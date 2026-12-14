@@ -1,8 +1,7 @@
 import {seedComputeWork,replaceComputeResult,fixtureDemand} from './pg/fixtures.mjs';
 // THE CONTRIBUTION RANKING (worker/contribution.js), with no network — docs/BOARD.md
 // §"Contribution". A signed-in browser claims its device and the first claim owns
-// it; an account's points are its devices' credited work, a refused device's
-// counting for nothing; the ranking lists every account with a claimed device,
+// it; an account retains every device’s settled work through cooldowns; the ranking lists every account with a claimed device,
 // most first, by all their points, the last thirty days' or the last seven,
 // and each account learns its place on all three; ANONYMOUS until
 // the account agrees to show its name; a browser can
@@ -142,8 +141,8 @@ await accounts.run("INSERT INTO record_compute_device_ownership_intervals (verif
 
 await claim(cy, Z); await claim(cy, W);
 const r = await ranking();
-check("the ranking is most first, a refused device counting for nothing",
-  r.map((e) => e.points).join(" ") === "9 5 3", JSON.stringify(r));
+check("the ranking is most first, with a cooled device retaining settled contributions",
+  r.map((e) => e.points).join(" ") === "59 5 3", JSON.stringify(r));
 check("...and an anonymous row carries no name, handle or mark, and the paid half is not asked about it",
   r.every((e) => e.name === null && !("username" in e) && !("mark" in e)) && askedCloud.length === 0,
   `${JSON.stringify(r)} ${askedCloud}`);
@@ -186,10 +185,10 @@ check("an answer that is not one is refused", (await call("/api/account/contribu
 
 const recent = await ranking("", "?period=recent");
 check("this month ranks by its days, and an account with none there is not on it",
-  recent.map((e) => `${e.name}:${e.recent}`).join(" ") === "bob:3 null:2", JSON.stringify(recent));
+  recent.map((e) => `${e.name}:${e.recent}`).join(" ") === "null:50 bob:3 null:2", JSON.stringify(recent));
 const week = await call("/api/contributors?period=week");
 check("this week ranks by its days from Monday, a week ago already outside them",
-  week.period === "week" && week.contributors.map((e) => `${e.name}:${e.week}`).join(" ") === "null:2", JSON.stringify(week));
+  week.period === "week" && week.contributors.map((e) => `${e.name}:${e.week}`).join(" ") === "null:50 null:2", JSON.stringify(week));
 check("...and the answer says each period's ends, Monday to Monday and the 1st to the 1st, in UTC",
   JSON.stringify(week.windows) === JSON.stringify({ week: { from: "2026-10-12T00:00:00.000Z", until: "2026-10-19T00:00:00.000Z" },
     recent: { from: "2026-10-01T00:00:00.000Z", until: "2026-11-01T00:00:00.000Z" },
@@ -202,8 +201,8 @@ check("a week turns at Monday 00:00 UTC and a month at the 1st, a year's end inc
   && periodStarts(UnpinnedDate.parse("2026-11-01T00:00:00Z")).month === "2026-11-01"
   && periodWindows(UnpinnedDate.parse("2026-12-31T23:00:00Z")).recent.until === "2027-01-01T00:00:00.000Z");
 check("an account learns its place on each ranking, and none where it has nothing",
-  JSON.stringify((await mine(ann)).ranks) === JSON.stringify({ all: 2, recent: 2, week: 1 })
-  && JSON.stringify((await mine(bob)).ranks) === JSON.stringify({ all: 3, recent: 1, week: null }),
+  JSON.stringify((await mine(ann)).ranks) === JSON.stringify({ all: 2, recent: 3, week: 2 })
+  && JSON.stringify((await mine(bob)).ranks) === JSON.stringify({ all: 3, recent: 2, week: null }),
   `${JSON.stringify((await mine(ann)).ranks)} ${JSON.stringify((await mine(bob)).ranks)}`);
 
 // THE RANKING IS EVERYONE, a page at a time, each row with a key the page
@@ -233,7 +232,7 @@ check("...and is another the next day, no key of one day in the next",
 const who = (name) => call(`/api/contributors?name=${encodeURIComponent(name)}`);
 const found = await who("bob");
 check("a named person is found by the name the ranking shows, with their place on all three",
-  JSON.stringify(found.person) === JSON.stringify({ name: "bob", points: 3, recent: 3, week: 0, ranks: { all: 3, recent: 1, week: null },
+  JSON.stringify(found.person) === JSON.stringify({ name: "bob", points: 3, recent: 3, week: 0, ranks: { all: 3, recent: 2, week: null },
     contributor_rank: { rank: 0, xp: 0, xp_at_rank: 0, xp_at_next: 2500 } }),
   JSON.stringify(found));
 globalThis.Date = UnpinnedDate;
@@ -467,7 +466,7 @@ check("...and a claimed one holds nothing of its own, every point its account's"
   JSON.stringify(await points(X)));
 check("...an id nobody claimed or credited earns nothing", (await points("q".repeat(24))).points === 0
   && (await points("q".repeat(24))).claimed === false);
-check("...a refused one, nothing either", (await points(W)).points === 0 && (await points(W)).recent === 0);
+check("...a claimed device in cooldown has no unowned balance", (await points(W)).points === 0 && (await points(W)).recent === 0);
 await library.run("INSERT INTO record_hourly_compute_totals (verifier, hour, work, tasks, ms) VALUES (?, '2999-01-01T05', ?, 4, 6000)", X, 3 * POINT);
 const day = await call("/api/board/points", { body: { verifier: X, since: "2999-01-01T00" } });
 check("a browser asks its own today from the hour its midnight falls in: results, time and points credited",
@@ -478,7 +477,7 @@ await accounts.run("DELETE FROM entity_accounts WHERE id = 'acct-cy'");
 check("deleting an account releases its devices, its place and its answer",
   !await accounts.get("SELECT 1 FROM relation_account_compute_devices WHERE account = 'acct-cy'")
   && !await accounts.get("SELECT 1 FROM state_account_public_attribution WHERE account = 'acct-cy'")
-  && !(await ranking()).some((e) => e.points === 9));
+  && !(await ranking()).some((e) => e.points === 59));
 
 // AN OWNER'S DEVICES, each with its name, what it last did and what it holds now.
 const ed = await person("acct-ed", "ed"), fay = await person("acct-fay", "fay");

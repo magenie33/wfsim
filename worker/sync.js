@@ -32,19 +32,20 @@ export { SYNC_BODY, SYNC_RESULTS_MAX, HELD_MAX };
 const STEP = /^[a-z_]{1,24}$/;
 const HOUR = /^\d{4}-\d\d-\d\dT\d\d$/;
 
-/// WHO A DEVICE IS, kept a minute per isolate: a claim takes effect within it.
-const WITNESS_KEEP_MS = 60_000;
-const witnesses = new Map();
-async function witness(env, device, now) {
-  const kept = witnesses.get(device);
-  if (kept && now - kept.at < WITNESS_KEEP_MS) return kept.who;
-  const who = await witnessOf(env, device);
+// Cache only maintenance heartbeats. A lease, answer or points request
+// always uses the current owner and recent trust links in one account read.
+let witnessCache = new WeakMap();
+async function witness(env, device, now, refresh, withSpan) {
+  const key = env.ACCOUNTS || env;
+  if (!witnessCache.has(key)) witnessCache.set(key, new Map());
+  const witnesses = witnessCache.get(key), kept = witnesses.get(device);
+  if (!refresh && !withSpan && kept && now >= kept.at && now - kept.at < 60_000) return kept.who;
+  const who = await witnessOf(env, device, now, withSpan);
   if (witnesses.size > 5000) witnesses.clear();
   witnesses.set(device, { at: now, who });
   return who;
 }
-/// …a check's moved clock and its claims are seen at once.
-export const forgetWitnesses = () => witnesses.clear();
+export const forgetWitnesses = () => { witnessCache = new WeakMap(); };
 
 const bad = () => json({ ok: false, error: "bad request" }, 400);
 
@@ -111,18 +112,10 @@ function syncStatusOf(db, device, at, states, requesting, points) {
 /// (`from`, null while an account holds it, read from the accounts beforehand).
 const WORK_PER_POINT = 1e9;
 const pointsOf = (x) => Math.floor(x / WORK_PER_POINT);
-async function spanOf(env, id) {
-  const last = env.ACCOUNTS && await env.ACCOUNTS.prepare("SELECT until_hour FROM record_compute_device_ownership_intervals WHERE verifier = ?1 ORDER BY from_hour DESC LIMIT 1")
-    .bind(id).first();
-  return last ? last.until_hour ?? null : "";
-}
-async function pointsSpan(env, id, since, now) {
+function pointsSpan(who, since, now) {
   if (typeof since !== "string") return null;
-  try {
-    const from = await spanOf(env, id);
-    const { month, week } = periodStarts(now);
-    return { from, recent_from: month, week_from: week, since_hour: HOUR.test(since) ? since : null };
-  } catch { return null; }
+  const { month, week } = periodStarts(now);
+  return { from: who.from, recent_from: month, week_from: week, since_hour: HOUR.test(since) ? since : null };
 }
 const pointsSaid = (x) => ({ points: pointsOf(x.work), recent: pointsOf(x.recent), week: pointsOf(x.week), claimed: x.held,
   ...(x.today ? { today: { tasks: x.today.tasks, ms: x.today.ms, points: pointsOf(x.today.work) } } : {}) });
@@ -181,7 +174,7 @@ async function sync(request, env, onReply) {
   const lanes = Number.isInteger(b.lanes) && b.lanes > 0 && b.lanes <= MAX_COMPUTE_LANES ? b.lanes : 1;
   const pace = Number.isInteger(b.pace_ms) && b.pace_ms >= MIN_PACE_MS && b.pace_ms <= d.sync_lease_ms ? b.pace_ms : null;
   const requested = Number.isInteger(b.want_ms) && b.want_ms >= 0 ? Math.min(b.want_ms, d.pack8_ms) : d.pack8_ms;
-  const who = await witness(env, id, now);
+  const who = await witness(env, id, now, requested > 0 || p.results.length > 0, typeof b.since === "string");
   const w = { device: id, owner: who.owner, siblings: [...who.siblings, ...["calculation-reports-v1","fixed-board-input-v1"].filter(c=>b.capabilities?.includes(c)).map(c=>"cap:"+c), ...await explorationDispatch(env,who,id)], net: await netOf(request, env), lanes };
   const f = facts();
 
@@ -189,7 +182,10 @@ async function sync(request, env, onReply) {
   const want = room > 0 ? requested : 0;
   const rcs = want > 0 && consented ? await rcsPackPilot(env, b, who.owner, served.engine, now, d) : null;
   const rowMax = Math.min(room, d.pack8_max);
-  const packMax = rcs ? room : rowMax;
+  // Share the measured look-ahead across the negotiated slots. Keep the
+  // original demand for scarcity decisions and the independent RCS budget.
+  const pacedMax = queuedPack && pace ? Math.max(1, Math.floor(d.pack8_ms / (pace * packsHeld))) : rowMax;
+  const packMax = rcs ? room : Math.min(rowMax, pacedMax);
   const x = { rcs, queuedPack, twoSpares, packsHeld, rowMax, packMax, request, env, b, p, d, db, now, at, id, ms, say, served, release, grace, stale, consented, lanes, pace, want, who, w, f };
 
   // THE CLIENT, ITS YES, ITS DAY, ITS IDLE HOURS — one batch, as `/work` writes them.
@@ -262,7 +258,8 @@ async function rest(x, { taken, dropped }, seen = []) {
     me = replies.at(-1).results[0];
     if (typeof b.since === "string") points = await devicePointsOf(env, id, b.since).catch(() => null);
   } else {
-    const [, span] = await Promise.all([releaseUnnamed.run(), pointsSpan(env, id, b.since, now)]);
+    await releaseUnnamed.run();
+    const span = pointsSpan(who, b.since, now);
     if (span) {
       // Optional accounting can fail independently of dispatch.
       me = await status([span.from, span.recent_from, span.week_from, span.since_hour]).first().catch(() => null);
@@ -295,14 +292,17 @@ async function rest(x, { taken, dropped }, seen = []) {
   if (me.packs >= packsHeld) return full();
 
   const engine = b.engine;
+  const per = { ...d, pack_ms: Math.max(1, want), pack_max: rowMax }, rows = packRows(pace, per);
+  const availability = db.prepare("SELECT * FROM factory_open(?1::text, ?2::bigint, ?3::text, ?4::bigint)")
+    .bind(at, null, iso(now - 2 * d.asked_every_ms), rcs ? packMax : rows);
+  let fair;
   if (!grace && me.questions === 0) {
-    const head = await f.headOf(env, w, engine, now, d).first();
+    const [heads, counts] = await db.batch([f.headOf(env, w, engine, now, d), availability]);
+    const head = heads.results[0];
     if (!head) return idle({}, true);
     if (!f.packable(head)) return alone(x, base, idle);
-  }
-  const per = { ...d, pack_ms: Math.max(1, want), pack_max: rowMax }, rows = packRows(pace, per);
-  const fair = await db.prepare("SELECT * FROM factory_open(?1::text, ?2::bigint, ?3::text, ?4::bigint)")
-    .bind(at, null, iso(now - 2 * d.asked_every_ms), rcs ? packMax : rows).first();
+    fair = counts.results[0];
+  } else fair = await availability.first();
   const { open, asking } = fair;
   if (d.compute_cap && asking > d.compute_cap && !(me.last_at && me.last_at > iso(now - 600_000))) {
     if (!grace && me.questions > 0 && !await f.headOf(env, w, engine, now, d, true).first()) return idle();
@@ -316,7 +316,7 @@ async function rest(x, { taken, dropped }, seen = []) {
   if (short && throttled(await fairTable(request, env, served.engine, now), accountOf(who.owner, id))) return idle();
   const n = packSize(pace, open, asking, per), lease_ms = short ? d.pack_lease_ms : d.sync_lease_ms;
   const price = rcs && !short ? { ...rcs, fallback_rows: n } : null;
-  const limit = price ? Math.min(packMax, Math.floor(open / Math.max(1, asking))) : n;
+  const limit = price ? Math.min(packMax, Math.floor(open / Math.max(1, asking))) : Math.min(n, packMax);
   const got = await f.nextPack(env, w, engine, { n: limit, lease_ms, rcs: price, most: packsHeld,
     heldRowLimit: HELD_MAX, spareSlots: me.packs > 0 ? d.spare_pick_slots : 0, exclude: grace && !grace.join ? grace.changed : null, join: grace && grace.join ? served.engine : null,
     producer: null }, now);
@@ -371,7 +371,7 @@ async function packed({ db, now, id, ms, say, d, grace, served, pace, queuedPack
 async function viaProcedure(x, given) {
   const { request, env, b, p, d, db, now, at, id, ms, say, served, release, grace, stale, consented, pace, want, who, w, f, packsHeld, rowMax, packMax, queuedPack, twoSpares, rcs } = x;
   const rules = f.syncRules, rows = packRows(pace, { ...d, pack_ms: Math.max(1, want), pack_max: rowMax }), a = askedArgs({ ...b, lanes: w.lanes, ahead: false }, now, d);
-  const span = await pointsSpan(env, id, b.since, now);
+  const span = pointsSpan(who, b.since, now);
   const throttle = throttled(await fairTable(request, env, served.engine, now), accountOf(who.owner, id));
   const call = {
     id, at, day: day(), seen: !given, consent_v: consented ? b.consent.v : null, consent_at: consented ? b.consent.at : null,

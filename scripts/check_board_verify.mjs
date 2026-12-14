@@ -230,7 +230,7 @@ check("a cool-down is a day, then three times as long each time", coolDownMs(0) 
 
 // A REFUSED CLIENT'S AGREEMENTS ARE WITHDRAWN: a spot check that disproves the
 // two who agreed takes the clients' number off the board, owes the row again,
-// and takes back what they were paid.
+// and preserves their settled credit.
 await build("three");
 await queue(arrivals, "three");
 await ask(arrivals, "three");
@@ -251,8 +251,8 @@ const spot = await post(officialRoute, "/api/tasks/official/claim",
   { witness: "official:live", engine: "e1", states: ["spot"], producers: ["new_build", "sweep"], max: 3 }, TOKEN);
 await tell([measured("three")], "e1",
   (what, body) => post(officialRoute, `/api/tasks/official/${what}`, { ...body, witness: "official:live" }, TOKEN), captured(spot));
-check("a spot check that disproves them refuses both and takes back what they were paid",
-  spot.tasks.length === 1 && await credited(G) === 0 && await credited(H) === 0
+check("a spot check that disproves them refuses both without removing settled credit",
+  spot.tasks.length === 1 && await credited(G) === WORK && await credited(H) === WORK
   && (await L.get("SELECT banned FROM entity_compute_devices WHERE id = ?", G)).banned === 1);
 check("...and the official fact stands", (await question("three")).state === "fact"
   && (await L.get("SELECT count(*) AS n FROM record_candidate_answers WHERE void = 1 AND question = ?", (await question("three")).id)).n === 2);

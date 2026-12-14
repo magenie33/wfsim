@@ -52,9 +52,9 @@ function describe(f, now) {
       `\n异常：引擎或客户端可能有不确定性。叫 agent 查。`];
   }
   if (f.kind === "unsettled") {
-    return ["watch", "争议/抽查题等官方结算",
-      `${f.questions} 个题最后一个回答之后已超过 2 小时还没结算。settle 每小时跑一次（GitHub 常晚开半小时）。` +
-      `\n偶尔一轮可能是 settle 晚开；连续几轮都在，就看 GitHub Actions 里 settle 有没有跑、有没有领到题。`];
+    const pending = f.disputes + f.unstable;
+    return [pending ? "act" : "watch", "等待官方复核超过两小时",
+      `已确认待抽查 ${f.checks} 条，争议 ${f.disputes} 条，结果不稳定 ${f.unstable} 条。抽查不会扣除已结算的贡献。请核实官方复核渠道是否启用及最近一次成功处理时间。`];
   }
   if (f.kind === "overdue") {
     const oldest = f.producers.reduce((m, p) => Math.max(m, hoursAgo(p.oldest_due, now)), 0);

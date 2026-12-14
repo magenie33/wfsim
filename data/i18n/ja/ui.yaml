@@ -1,6 +1,9 @@
 # ja — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "This device is paused. Its settled points and counts are kept.": "この端末の受注は一時停止中です。獲得済みのポイントと累計回数は維持されます。"
+  "The official pool holds {n} points.": "公式プールには {n} ポイントあります。"
+  "Linked devices can work on different tasks but cannot verify each other. Rechecks never reduce earned points or lifetime counts.": "関連付けられた端末では別々のタスクを実行できますが、互いの結果は検証できません。再検証で獲得ポイントや累計回数が減ることはありません。"
   "Current signatures": "現在の署名数"
   "Role not recorded": "役割の記録なし"
   "My credits \u00b7 30 days": "自分の貢献 · 過去30日間"

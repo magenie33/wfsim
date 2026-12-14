@@ -78,7 +78,7 @@ function ledgerHtml(l, key) {
   const top = `<p class="set-note" style="margin:0 0 6px">${escHtml(
     tr("{p} points in all — {d} kept on this device, {y} in your account, {o} in another account.")
       .replace("{p}", n(s.points)).replace("{d}", n(s.device)).replace("{y}", n(s.you)).replace("{o}", n(s.other)))}</p>`
-    + (l.refused ? `<p class="set-note" style="margin:0 0 6px">${aT("This device is refused for now: its points count for nothing until the refusal ends.")}</p>` : "")
+    + (l.refused ? `<p class="set-note" style="margin:0 0 6px">${aT("This device is paused. Its settled points and counts are kept.")}</p>` : "")
     + (u.disagreed || u.waiting || u.refused ? `<p class="set-note" style="margin:0 0 6px">${escHtml(
       tr("In this window, results that earned nothing: {d} disagreed with the agreed result, {w} wait for another computer's result, {r} were set aside by a refusal.")
         .replace("{d}", n(u.disagreed)).replace("{w}", n(u.waiting)).replace("{r}", n(u.refused)))}</p>` : "");

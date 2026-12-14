@@ -1616,7 +1616,7 @@ questions, never a heavier client.
   volunteer first — nothing credited meanwhile, a third who differs makes a
   dispute — and a `SPOT_SHARE` of facts, credited at once, is a `spot` the
   official machines check again. A difference is a `dispute`. The answer never says which.
-- **Settling.** `settle.yml`, hourly, runs `live_orders.mjs settle` on hosted
+- **Settling.** When enabled, the hourly `settle.yml` runs `live_orders.mjs settle` on hosted
   runners, a witness `official:settle-<shard>` each: it claims what only the
   official machines may settle — `disputed`, `spot`, `nondeterministic` —
   fights each on the volunteers' own engine — the checked-out site's wasm under
@@ -1626,9 +1626,9 @@ questions, never a heavier client.
   settlement script never writes a measurement before acceptance. The board server
   fights nothing. The factory credits matching answers. Disproved answers are
   unpaid. Client penalties are currently disabled (`REFUSING` in
-  `worker/verify.js`). With penalties enabled, a disproved client is refused: its answers stop counting, what it was
-  paid within the library's window (`KEPT_MS`) is taken back, and a fact it
-  witnessed in that window that nobody official checked is opened again, its number taken off the board and its row owed again. A score
+  `worker/verify.js`). With penalties enabled, a disproved client enters a cooldown. Its answers stop counting as proof.
+  Earned points and counts remain on the ledger and rankings. A fact it
+  witnessed within the library's window (`KEPT_MS`) that nobody official checked is opened again, its number taken off the board and its row owed again. A score
   within a part in 10^12 of the fact's, its work equal, is the runs folded in
   another grouping (docs/WASM.md): unpaid, never refused. A
   REFUSAL IS A COOL-DOWN, never for good: a day, then three times as long each
@@ -1737,7 +1737,9 @@ yes, since each ask again is a reader interrupted. Eight rules:
    order, an unclaimed device being its own owner — nor to one asking from the
    network a result came from (`netOf`: a salted hash of the address, kept on
    the open order and cleared with it), so two browsers on one desk are one
-   witness.
+   witness. A recent shared account also excludes a pair even after removal
+   or transfer. The independent witness rules in `docs/COMPUTE_TASKS.md`
+   apply at dispatch, settlement and proof review.
 5. **A DEVICE'S WORK IS WHOSE IT WAS WHEN IT WAS EARNED.** A signed-in page
    claims its browser's id (`/api/account/devices/claim`, `devices` in the
    accounts database), and from the next hour that account holds what the
@@ -1749,11 +1751,12 @@ yes, since each ask again is a reader interrupted. Eight rules:
    ONLY THAT BROWSER CAN CLAIM IT: its full id is a secret it alone keeps, and
    no answer carries one (`check_contribution`). A signed-in page claims its
    browser once a load, the server's row the only record of it, so a browser
-   stops counting for an account by signing out there. A client in
-   its cool-down is off the ranking until it ends.
+   leaves an account by explicit removal or transfer. Signing out ends the
+   session and leaves device ownership intact. A client in
+   its cooldown retains its earned points. A device association affects
+   independent verification only. Account visibility affects display only.
    **CREDIT THAT LEAVES ITS HOLDER GOES TO THE OFFICIAL POOL** (`points_pool`):
-   a deleted account's, once its week is over (docs/ACCOUNTS.md), and what a
-   refusal takes back. Points are compute, so none is uncounted; the pool keeps
+   a deleted account's, once its week is over (docs/ACCOUNTS.md). The pool keeps
    only when and why, never whose, and the ranking states it on its own line.
    The owner sees every device of theirs at `/compute`: the name they call it
    (the browser's coarse guess until renamed), when it last answered

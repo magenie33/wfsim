@@ -1,6 +1,9 @@
 # pt — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "This device is paused. Its settled points and counts are kept.": "Este dispositivo está em pausa. Os pontos ganhos e totais acumulados são mantidos."
+  "The official pool holds {n} points.": "O fundo oficial tem {n} pontos."
+  "Linked devices can work on different tasks but cannot verify each other. Rechecks never reduce earned points or lifetime counts.": "Dispositivos vinculados podem executar tarefas diferentes, mas não verificar os resultados uns dos outros. As revisões nunca reduzem os pontos ganhos nem os totais acumulados."
   "Current signatures": "Assinaturas atuais"
   "Role not recorded": "Função não registrada"
   "My credits \u00b7 30 days": "Minhas contribuições · 30 dias"

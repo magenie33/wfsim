@@ -6,12 +6,13 @@ import { USER_TASK_PRODUCERS, userCalculationWork, reportCanon, purgeUserCalcula
 import { factory, canon, nearAnswer, inIdOrder } from "./tasks.js";
 import { attributionAudit, computationWrites } from "./computation_records.js";
 import { RIVEN_PRODUCERS, rivenWork } from "./appraise.js";
-import { BOARD_REVIEW_PRODUCER } from "./board_reviews.js";
+import { BOARD_REVIEW_PRODUCER, retireBoardRows } from "./board_reviews.js";
 import { FAMILY_PRODUCERS, askFamilyTransfers } from "./board_family.js";
 import { BUILD_WORKFLOW_PRODUCER, workflowWork } from './build_workflows.js';
 import { BOARD_PRODUCERS, boardWork, boardPackTask, cellsFilling } from "./board_tasks.js";
 import { BOARD_ORDER_PRODUCER } from "./board_orders.js";
 import { CLIENTS_PER_FACT, SPOT_SHARE, RECHECK_SHARE, REFUSING, servedRelease } from "./verify.js";
+import { reviewClaims } from "./witness_trust.js";
 import { watchdogText } from "./watchdog_say.js";
 import { idleFindings } from "./idle_devices.js";
 import { iso } from "./instant.js";
@@ -255,6 +256,10 @@ export async function watchdog(env, now = Date.now()) {
   }, {});
   found.push(...await observe("audit", () => facts().audit(env, now, engine), []));
   found.push(...await observe("measurement_attribution", () => attributionAudit(db), []));
+  if (engine) await observe("witness_claims", () => reviewClaims(env, now, async row => {
+    const response = await retireBoardRows(env, [row], engine);
+    if (!response.ok) throw Error("independent review unavailable");
+  }));
   const starved = await observe("starved", () => starvedFinding(env));
   if (starved) found.push(starved);
   // THE SETTLER'S FAIR TABLE AGAINST THIS WORKER'S, while it runs in shadow

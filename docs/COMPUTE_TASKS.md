@@ -1113,6 +1113,59 @@ queue counts remain authoritative. Restoring a full inventory report requires
 separate qualification of its captured cut membership.
 
 
+## Independent witnesses and credit
+
+Dispatch uses the current device holder and devices linked directly through a
+shared account. After unlinking or a transfer, that link restricts verification
+for 30 days. A link does not authorize private work or move credit. Two devices
+linked through different accounts on an intermediate device do not inherit
+each other's links. A device without a known holder is its own witness.
+A shared network also excludes a pair. Different networks alone do not prove
+that different people operate the devices.
+
+Every work request resolves current links. The verifier checks again in a
+single account read per batch before forming a quorum. Credit recovery and
+the settlement shadow use the same independence check. During account read
+failures, retry settlement with the original evidence. A claim commits its
+audit cursor in the same database transaction. The watchdog rechecks retained
+rounds and selected scores using the owner at the credit hour, including a
+first claim of previously unassigned hours. A new claim supersedes an older
+cursor. The scan looks back 30 days, visits up to eight devices per pass, and
+limits each device to 500 recent answers and 250 current build records. A pass
+submits at most four different board repairs through the existing review
+path. It never invents missing evidence. An official proof needs no replacement.
+
+A current measurement that loses independent support is retired pending a
+fresh independent review, with its exact measurement clock as the precondition.
+An active factory result with insufficient support moves to official spot
+review. The official reviewer must actually answer a spot check even when
+its answer matches the recorded result. Official reviews require a running
+official worker. A queued check alone supplies no additional witness.
+
+After a joining engine has two independent matching answers that differ from
+the served result, further picks skip that round for that engine. A void
+answer cannot close the pair. Work already issued may finish. Proven work
+on a different result can receive verification credit but cannot sign the
+selected result. A cooldown, a review, or a change of the selected result
+never reverses settled credit. Weekly and monthly counts still follow their
+UTC periods.
+
+### Deployment and monitoring
+
+Apply the account upgrade from `node scripts/computation_schema.mjs accounts`
+and the read grants in `deploy/factoryd_accounts_grants.sql` before starting
+the updated daemon with `PG_ACCOUNTS_URL`. Apply the library task upgrade,
+then deploy the matching daemon and Worker. The SQL-only dispatch upgrade
+is also available from `scripts/dispatch_phases.mjs install-sql`. Neither
+upgrade enables a paused workflow.
+
+Compare fleet facts per five minutes, unused grants, verification latency,
+and the share of divergent answers across comparable engine windows. Treat
+the official spot backlog separately from disputes, nondeterministic tasks
+and the pending volunteer verification queue. Inspect the oldest due
+`state_witness_claim_audits` row and any `watchdog_failed:witness_claims`
+finding before treating a quiet interval as complete.
+
 ## Volunteer dispatch phases
 
 The current task round and its linked candidate answers own the result. The

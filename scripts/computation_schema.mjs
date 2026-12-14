@@ -13,7 +13,8 @@ export function computationSchemaSql(kind = "library") {
   if (kind === "accounts") {
     const source = read("accounts");
     return find(source, /ALTER TABLE entity_accounts ADD COLUMN IF NOT EXISTS profile_id[^;]+;/) + "\n"
-      + find(source, /CREATE UNIQUE INDEX IF NOT EXISTS accounts_profile_id[^;]+;/) + "\n";
+      + find(source, /CREATE UNIQUE INDEX IF NOT EXISTS accounts_profile_id[^;]+;/) + "\n"
+      + find(source, /CREATE TABLE IF NOT EXISTS state_recent_witness_links[^]*?EXECUTE FUNCTION track_witness_claim\(\);/) + "\n";
   }
   if (kind !== "library") throw new Error("Choose library or accounts");
   const schema = read("schema"), library = read("library"), statements = [];

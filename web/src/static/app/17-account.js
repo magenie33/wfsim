@@ -795,14 +795,14 @@ function contributorsPage() {
       : rows ? `<ol class="rank-list">${head}${rows}</ol><div id="rank-more"></div>` : `<p class="set-note" style="margin:0">${aT("Nobody yet.")}</p>`}</div></div>
     <div id="rank-totals">${contributorsTotalsHtml()}</div>
     <p class="set-note">${aT("Points count verified compute and nothing else. A membership adds none.")}
+      ${aT("Linked devices can work on different tasks but cannot verify each other. Rechecks never reduce earned points or lifetime counts.")}
       ${aT("The badge is the contributor rank: ten points are one experience, and the ranks climb as Mastery Rank does.")}</p></div></div>`;
 }
 
 /// THE POOL AND MERIT LINES, as the last answer carried them.
 function contributorsTotalsHtml() {
-  return `${contributorsPool ? `<p class="set-note">${escHtml(trF("Official pool: {n} points — {d} from deleted accounts, {r} taken back from refused clients. Points are compute, so none is lost.", {
-      n: contributorsPool.points.toLocaleString(accountLocale()), d: contributorsPool.deleted_account.toLocaleString(accountLocale()),
-      r: contributorsPool.refused.toLocaleString(accountLocale()) }))}</p>` : ""}
+  return `${contributorsPool ? `<p class="set-note">${escHtml(trF("The official pool holds {n} points.", {
+      n: contributorsPool.points.toLocaleString(accountLocale()) }))}</p>` : ""}
     ${contributorsMerit ? `<p class="set-note">${escHtml(trF(tr("Merit, everyone together: {g} granted, {m} minted since, {s} spent, {h} held."), {
       g: contributorsMerit.granted.toLocaleString(accountLocale()), m: contributorsMerit.minted.toLocaleString(accountLocale()),
       s: Math.max(0, contributorsMerit.spent - contributorsMerit.refunded).toLocaleString(accountLocale()), h: contributorsMerit.held.toLocaleString(accountLocale()) }))}</p>` : ""}`;

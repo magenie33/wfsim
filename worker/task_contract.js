@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Shared task identity, witness rules and lifecycle constants.
 import { DIAL_DEFAULTS } from "./dials.js";
+import { iso } from "./instant.js";
 import { computationCanon, computationId } from "./computation_input.js";
 
 export const OFFICIAL_STATES = ["disputed", "spot", "nondeterministic"];
@@ -41,10 +42,9 @@ export const canon = computationCanon;
 /// official machines refuse nobody for it (`settleOfficial`).
 export const SCORE_NEAR = 1e-12;
 /// WHEN THE WATCHDOG SPEAKS of a backlog past due: this many questions, or any
-/// left this long past its deadline; settling runs hourly, so less is a queue.
+/// left this long past its deadline.
 export const OVERDUE_MAX = 1000, OVERDUE_HOURS_MS = 3 * 3_600_000;
-/// …AND OF A QUESTION WAITING ON THEM: settling is an hourly cron GitHub
-/// starts up to ~45 min late, so under two hours is the next run not yet come.
+/// Report quiet official reviews separately from ordinary answer settlement.
 export const UNSETTLED_MS = 2 * 3_600_000;
 /// …AND OF CLIENTS DISAGREEING: this many answers in the hour, and this share
 /// of all of them. A healthy hour runs under one in a hundred.
@@ -87,24 +87,52 @@ export function acceptedWitnesses(answers, creditedAt, previous = []) {
         ? previous.find(w => w.device === a.device && w.completed_at === a.at)?.credited_at : null) || creditedAt, position }));
 }
 
-/// WHO A DEVICE IS, as eligibility needs it: its owner — the account that claimed
-/// it, or the device itself — and every device of that owner, so a further answer
-/// never comes from the same person's other computer.
-export async function witnessOf(env, device) {
-  const row = env.ACCOUNTS && await env.ACCOUNTS.prepare(`SELECT d.account,
-    to_json(ARRAY(SELECT peer.verifier FROM relation_account_compute_devices peer
-      WHERE peer.account = d.account AND peer.verifier <> d.verifier ORDER BY peer.verifier)) AS peers
-    FROM relation_account_compute_devices d WHERE d.verifier = ?`).bind(device).first();
-  return row ? { owner: row.account, siblings: [device, ...row.peers] } : { owner: device, siblings: [device] };
+function accountsOf(env) {
+  if (env.HYPERDRIVE && !env.ACCOUNTS) throw new Error("witness ownership unavailable");
+  return env.ACCOUNTS;
+}
+
+const links = `SELECT verifier,account FROM relation_account_compute_devices
+  UNION ALL SELECT verifier,account FROM state_recent_witness_links WHERE expires_at>?2::timestamptz`;
+
+// One account read per settlement batch, including claims made during the lease.
+export async function resolveWitnesses(env, answers, now) {
+  const devices = [...new Set(answers.filter(a => !a.official).map(a => a.device))];
+  if (devices.length < 2 || !accountsOf(env)) return;
+  const { results } = await env.ACCOUNTS.prepare(`WITH links AS NOT MATERIALIZED (${links})
+    SELECT verifier,account FROM links WHERE verifier IN (SELECT jsonb_array_elements_text((?1::text)::jsonb))`)
+    .bind(JSON.stringify(devices), iso(now)).all();
+  const groups = new Map();
+  for (const { verifier, account } of results) {
+    if (!groups.has(verifier)) groups.set(verifier, new Set());
+    groups.get(verifier).add(account);
+  }
+  for (const a of answers) if (!a.official) a.groups = groups.get(a.device);
+}
+
+export async function witnessOf(env, device, now = Date.now(), withSpan = false) {
+  if (!accountsOf(env)) return { owner: device, siblings: [device], ...(withSpan ? { from: "" } : {}) };
+  const span = withSpan ? `,(SELECT json_build_object('until_hour',until_hour) FROM record_compute_device_ownership_intervals
+    WHERE verifier=?1::text ORDER BY from_hour DESC LIMIT 1) AS last_span` : "";
+  const row = await env.ACCOUNTS.prepare(`WITH links AS NOT MATERIALIZED (${links})
+    SELECT (SELECT account FROM relation_account_compute_devices WHERE verifier=?1::text) AS account,
+      to_json(ARRAY(SELECT DISTINCT peer.verifier FROM links mine JOIN links peer USING(account)
+        WHERE mine.verifier=?1::text AND peer.verifier<>?1::text ORDER BY peer.verifier)) AS peers${span}`)
+    .bind(device, iso(now)).first();
+  return { owner: row?.account || device, siblings: [device, ...(row?.peers || [])],
+    ...(withSpan ? { from: row.last_span ? row.last_span.until_hour : "" } : {}) };
 }
 
 /// THE ANSWERS THAT COUNT AS WITNESSES, in the order they came: no owner and no
 /// network twice. Two browsers on one desk are one witness. The settler's
 /// shadow (worker/settler.js) judges with this same rule.
 export function independent(answers) {
-  const owners = new Set(), nets = new Set(), out = [];
+  const owners = new Set(), devices = new Set(), nets = new Set(), out = [];
   for (const a of answers) {
-    if (owners.has(a.owner) || (a.net && nets.has(a.net))) continue;
+    if ((a.device && devices.has(a.device)) || owners.has(a.owner) || (a.net && nets.has(a.net))
+        || (a.groups && [...a.groups].some(group => owners.has(group)))) continue;
+    if (a.groups) for (const group of a.groups) owners.add(group);
+    if (a.device) devices.add(a.device);
     owners.add(a.owner);
     if (a.net) nets.add(a.net);
     out.push(a);

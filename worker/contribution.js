@@ -115,9 +115,7 @@ export async function ownersOf(env, ids) {
 
 const since = (days) => new Date(Date.now() - (days - 1) * 86_400_000).toISOString().slice(0, 10);
 
-/// THE WORK EACH OF `ids` IS CREDITED — `{ work, recent, week }`, all of it,
-/// this month's and this week's (`periodStarts`) — a refused client's
-/// counting for nothing.
+/// Settled contributions remain visible during a device cooldown.
 async function workOf(env, ids) {
   const out = new Map();
   const db = env.LIBRARY;
@@ -129,7 +127,7 @@ async function workOf(env, ids) {
       (SELECT SUM(d.work) FROM record_hourly_compute_totals d WHERE d.verifier = v.id AND d.hour >= ?1::text) AS recent,
       (SELECT SUM(d.work) FROM record_hourly_compute_totals d WHERE d.verifier = v.id AND d.hour >= ?2::text) AS week,
       (SELECT SUM(d.work) FROM record_hourly_compute_totals d WHERE d.verifier = v.id AND d.hour >= ?4::text AND d.hour < ?2::text) AS last_week
-    FROM entity_compute_devices v WHERE v.banned = 0 AND v.id IN (SELECT jsonb_array_elements_text((?3::text)::jsonb))`)
+    FROM entity_compute_devices v WHERE v.id IN (SELECT jsonb_array_elements_text((?3::text)::jsonb))`)
     .bind(from, week, JSON.stringify(ids), last_week).all();
   for (const r of results) out.set(r.id, { work: r.work || 0, signatures: r.signatures || 0, calculations: r.calculations || 0, verifications: r.verifications || 0, recent: r.recent || 0, week: r.week || 0, last_week: r.last_week || 0, consent_at: r.consent_at || null });
   return out;
@@ -175,7 +173,6 @@ async function spanWork(env, spans) {
     GROUP BY s.k`).bind(from, week, JSON.stringify(list), last_week).all();
   for (const r of results) {
     const [sp, k] = cut[r.k];
-    // A REFUSED CLIENT counts for nothing, as `workOf` says by leaving it out.
     out[k] = whole.has(sp.verifier) ? { ...out[k], work: r.work || 0, signatures: r.signatures || 0, calculations: r.calculations || 0, verifications: r.verifications || 0, recent: r.recent || 0, week: r.week || 0, last_week: r.last_week || 0 } : { ...NONE };
   }
   return out;

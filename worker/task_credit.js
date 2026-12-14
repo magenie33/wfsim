@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Idempotent contribution settlement and repayment.
 import { iso } from "./instant.js";
-import { independent, FACTS_PER_REFUSAL_FORGIVEN } from "./task_contract.js";
+import { resolveWitnesses, independent, FACTS_PER_REFUSAL_FORGIVEN } from "./task_contract.js";
 
 export function createCredit() {
   const REDELIVER_BACK_MS = 7 * 86_400_000, REPAY_SLICE_MS = 3_600_000;
@@ -84,6 +84,7 @@ export function createCredit() {
     for (const q of qs) {
       const { results: all } = await db.prepare("SELECT * FROM record_candidate_answers WHERE question = ? AND void = 0 AND official = 0 AND canon = ? AND at <= ? ORDER BY id")
         .bind(q.id, q.canon, q.fact_at).all();
+      await resolveWitnesses(env, all, now);
       const group = independent([...all.filter((a) => a.engine === q.fact_engine), ...all.filter((a) => a.engine !== q.fact_engine)]);
       const owed = group.filter((a) => !a.credited);
       if (!owed.length) continue;

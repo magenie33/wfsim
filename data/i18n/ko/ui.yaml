@@ -1,6 +1,9 @@
 # ko — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "This device is paused. Its settled points and counts are kept.": "이 기기는 작업 수신이 일시 중지되었습니다. 획득한 포인트와 누적 횟수는 유지됩니다."
+  "The official pool holds {n} points.": "공식 풀에는 {n}포인트가 있습니다."
+  "Linked devices can work on different tasks but cannot verify each other. Rechecks never reduce earned points or lifetime counts.": "연결된 기기는 서로 다른 작업을 할 수 있지만 서로의 결과를 검증할 수 없습니다. 재검증으로 획득한 포인트나 누적 횟수가 줄어들지 않습니다."
   "Current signatures": "현재 유효한 서명"
   "Role not recorded": "역할 미기록"
   "My credits \u00b7 30 days": "내 기여 · 최근 30일"

@@ -185,7 +185,7 @@ console.log("\nonly unresolved official work without a recent answer is unsettle
   await db.run(`INSERT INTO record_compute_order_cancellations
     SELECT id,task_id,'unsettled',? FROM state_compute_scheduling WHERE id='cancelled'`, old);
   const found = (await f.audit(env, NOW)).find(finding => finding.kind === "unsettled");
-  check("a recent opening still uses its last answer and a boundary answer is recent", found?.questions === 2, JSON.stringify(found));
+  check("a recent opening still uses its last answer and a boundary answer is recent", found?.questions === 2 && found.checks === 1 && found.disputes === 1 && found.unstable === 0, JSON.stringify(found));
 }
 
 console.log("\nlegacy redelivery advances without an unbounded history scan");

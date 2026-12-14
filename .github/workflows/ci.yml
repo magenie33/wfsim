@@ -1510,7 +1510,9 @@ jobs:
       - name: Developer honors coexist and community projects link only named profiles
         run: node scripts/check_developer_honors.mjs
       - name: Computation witnesses retain credit independently of fourteen day details
-        run: node scripts/check_compute_attribution.mjs
+        run: |
+          node scripts/check_compute_attribution.mjs
+          node scripts/check_independent_credit.mjs
       - name: A device's ledger says where every point went, and names nobody else
         run: node scripts/check_ledger.mjs
       - name: Task modules isolate dispatch, committed results and retryable consumers

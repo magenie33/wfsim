@@ -89,7 +89,7 @@ already multiplied by the owner's `sync_scale_pct`.
 - **Refusals are paused while clients settle into a new engine** (`REFUSING`
   in worker/verify.js): a disproved answer is unpaid and nothing more. When
   they resume, the rule below applies.
-- **A penalty is a cool-down and credit taken back, never a permanent ban.**
+- **A cooldown stops dispatch and preserves settled credit.**
   `coolDownMs(k)` is `86_400_000 · 3^k` for a client with `k` refusals before
   this one, with no ceiling. When it ends, the next ask lifts it
   (`banned = 0` where `refused_until <= now`) and the client earns again
@@ -204,7 +204,9 @@ expired authorization rows; deleting an account removes its authorization rows.
     moves with the code) is a witness to it and paid as one;
     one that differs is paid too (`GRACE_SHARE` of its work, worker/tasks.js)
     when an independent answer of the same engine agrees with it, and nothing
-    when none does. Such answers alone never make a fact.
+    when none does. A confirmed divergent pair ends further assignments to
+    that joining engine for the round. It supplies no signature on the selected
+    result. Work already in flight uses the same settlement rules.
   Any other engine gets `stale: true` and nothing, and `/answers` naming it
   releases the lease and drops the answers. Every `/work`
   answer carries `release`; the official page reloads into a newer one as
@@ -431,6 +433,11 @@ Clients assume at most two total packs when that field is absent.
 The CLI keeps one protocol 8 sync in flight while it runs buffered work.
 It saves each result as it finishes. A reply can acknowledge only its
 submitted batch. Work granted during a pause is returned on the next sync.
+
+A queued client with measured pace shares the server's pack time horizon
+across its negotiated slots. Each ordinary grant is limited to at least one
+row when eligible work and room exist. The server keeps the original request
+for scarcity decisions. Priced packs keep their separate RCS budget.
 
 Successful grants have no cooldown. During scarcity the server defers
 the third grant. The `spares` dispatch control sets the negotiated depth. Existing leases drain normally. Empty grants and
@@ -665,9 +672,9 @@ simulation runs on a worker fleet").
 - **SPOT CHECK.** `SPOT_SHARE` of facts, credited at once, are fought again by
   the official machines on the site's wasm.
 - **WHAT A WRONG ANSWER COSTS.** An answer a dispute or spot check disproves on
-  the same engine is a refusal: a cool-down, every answer of that id voided,
-  everything it was credited taken back, and every fact it witnessed that
-  nothing official checked opened again. A disagreement with every other answer
+  the same engine is ineligible for new credit. If refusals are enabled,
+  the device enters a cooldown and its evidence can trigger independent
+  repair. All previously settled points and counts remain credited. A disagreement with every other answer
   (`nondeterministic`) refuses nobody.
 - **FAIR SHARE.** While open rows are fewer than the asking computers would
   take, an account over its target share of the last ten minutes' work gets

@@ -10,7 +10,7 @@ import { explorationKey } from "../worker/explorations.js";
 import { PROTOCOL, PACK_PROTOCOL, PROTOCOLS_SERVED, verifyRoute } from "../worker/verify.js";
 import { noteFactoryCall } from "../worker/factory_calls.js";
 import { syncRoute, forgetWitnesses, HELD_MAX } from "../worker/sync.js";
-import { setDial, forgetDials, DIALS, SYNC_CLIENT_DIALS } from "../worker/dials.js";
+import { dialsOf, setDial, forgetDials, DIALS, SYNC_CLIENT_DIALS } from "../worker/dials.js";
 import { boardTasksRoute } from "../worker/board_tasks.js";
 import { facts } from "../worker/factory.js";
 import { testDb } from "./pg/test_db.mjs";
@@ -305,6 +305,19 @@ const snap = (open, at) => L.run(`INSERT INTO state_factory_snapshot (id, at, op
   VALUES (1, ?1, ?2, 0, 5, 0, 0, 0, ?1, 'check') ON CONFLICT (id) DO UPDATE SET at = excluded.at, open = excluded.open, asking = excluded.asking`, at, open);
 await free(); await comeBack(E);
 await snap(1_000_000, new Date().toISOString());
+const initialSyncProc = (await dialsOf(env)).sync_proc;
+for (const proc of [0, 1]) {
+  await setDial(env, 'sync_proc', proc, 'fixture');
+  await free(); await comeBack(E);
+  const slow = await as(E, { ...trial, pace_ms: 100000, want_ms: 600000 });
+  check("slow devices split a ten-minute buffer across three packs on path " + proc,
+    slow.pack?.tasks.length === 2, String(slow.pack?.tasks.length));
+  const next = await as(E, { ...trial, pace_ms: 100000, want_ms: 600000, held: [namedPack(slow.pack)] });
+  check("a spare is bounded without waiting for a first pack to drain on path " + proc,
+    next.pack?.tasks.length === 2 && next.next_ms === 0, String(next.pack?.tasks.length));
+}
+await setDial(env, "sync_proc", initialSyncProc, "fixture");
+await free(); await comeBack(E);
 const plenty = await as(E, { pace_ms: 1000 });
 check("a fresh snapshot of plenty open is not short: a fast computer's pack is leased long",
   plenty.pack && plenty.pack.lease_ms === DIALS.sync_lease_ms.default, JSON.stringify(plenty.pack && { n: plenty.pack.tasks.length, lease_ms: plenty.pack.lease_ms }));

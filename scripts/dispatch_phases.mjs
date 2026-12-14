@@ -15,6 +15,7 @@ async function main([command, engine]) {
   if (command === "install-sql" && !engine) {
     const sync = readFileSync(new URL("../worker/pg/sync.sql", import.meta.url), "utf8");
     const definitions = [
+      sync.match(/CREATE OR REPLACE FUNCTION device_points\([^]*?\$\$;/)?.[0],
       sync.match(/CREATE OR REPLACE FUNCTION factory_phase_candidates\([^]*?END \$\$;/)?.[0],
       sync.match(/CREATE OR REPLACE FUNCTION factory_candidates\([^]*?END \$function\$;/)?.[0],
       sync.match(/CREATE OR REPLACE FUNCTION factory_take_pack_rcs\([^]*?\$\$;/)?.[0],

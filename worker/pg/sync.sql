@@ -210,8 +210,24 @@ pick text:=$pick$
         AND ($12 IS NULL OR q.waits=0 AND q.verb IN(SELECT jsonb_array_elements_text($12::jsonb)))
         AND ($14 IS NULL OR coalesce(q.request::jsonb#>>'{record,weapon}',q.request::jsonb->>'weapon') NOT IN(SELECT jsonb_array_elements_text($14::jsonb)))
         AND ($16 IS NULL OR q.producer=$16)
-        AND ($15 IS NULL OR EXISTS(SELECT 1 FROM (SELECT a.engine,a.void,a.owner,a.net FROM factory_task_answers(q.id,q.task_id) a OFFSET 0) a
-          WHERE a.engine=$15 AND a.void=0 AND a.owner<>$6 AND ($7='' OR a.net<>$7))))
+        AND ($15 IS NULL OR EXISTS(SELECT 1 FROM (SELECT a.engine,a.void,a.owner,a.net,a.device FROM factory_task_answers(q.id,q.task_id) a OFFSET 0) a
+          WHERE a.engine=$15 AND a.void=0 AND a.owner<>$6 AND ($7='' OR a.net<>$7)
+            AND NOT ($5::jsonb ? a.device)))
+        -- Two independent, identical answers on a joining engine settle its
+        -- divergent work allowance. Keep searching for another eligible task.
+        AND ($15 IS NULL OR NOT EXISTS (
+          WITH prior AS MATERIALIZED (
+            SELECT id,engine,owner,net,canon FROM factory_task_answers(q.id,q.task_id)
+            WHERE void=0 AND official=0 AND engine IN ($4,$15)
+          )
+          SELECT FROM prior a JOIN prior b ON a.id<b.id AND a.engine=b.engine AND a.canon=b.canon
+            AND a.owner<>b.owner AND (a.net='' OR a.net<>b.net)
+          WHERE a.engine=$4 AND NOT EXISTS (
+            SELECT FROM prior lead WHERE lead.engine=$15 AND
+              CASE WHEN lead.canon IS JSON OBJECT AND a.canon IS JSON OBJECT
+                THEN lead.canon::jsonb-'work'=a.canon::jsonb-'work' ELSE lead.canon=a.canon END
+          )
+        )))
   SELECT chosen.* FROM (
     (SELECT candidate.* FROM LATERAL(SELECT q.* FROM state_compute_scheduling guard CROSS JOIN LATERAL(SELECT e.* FROM eligible e WHERE e.id=guard.id OFFSET 0) q
       WHERE /* state */ AND factory_takeable(guard.lease_until,guard.leased_at,$1,$9) AND ($12 IS NULL OR guard.waits=0) AND NOT EXISTS(SELECT 1 FROM cut) ORDER BY coalesce(guard.zone,factory_default_zone(guard.producer)),coalesce(guard.zone_position,guard.task_id),guard.id LIMIT $13 /* lock */) candidate)
@@ -1116,7 +1132,7 @@ CREATE OR REPLACE FUNCTION device_points(text, text, text, text, text) RETURNS j
       ELSE COALESCE((SELECT sum(h.work) FROM record_hourly_compute_totals h WHERE h.verifier = $1 AND h.hour >= $2 AND h.hour >= $4), 0) END,
     'today', CASE WHEN $5 IS NULL THEN NULL ELSE (SELECT jsonb_build_object('tasks', COALESCE(sum(h.tasks), 0),
       'ms', COALESCE(sum(h.ms), 0), 'work', COALESCE(sum(h.work), 0)) FROM record_hourly_compute_totals h WHERE h.verifier = $1 AND h.hour >= $5) END)
-  FROM (SELECT 1) one LEFT JOIN entity_compute_devices v ON v.id = $1 AND v.banned = 0
+  FROM (SELECT 1) one LEFT JOIN entity_compute_devices v ON v.id = $1
 $$;
 
 -- PROTOCOL 8'S SYNC, ONE CALL AND ONE TRANSACTION (worker/sync.js, which builds

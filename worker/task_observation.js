@@ -119,10 +119,10 @@ export function createObservation() {
     await observe("unsettled", async () => {
       const cutoff = iso(now - UNSETTLED_MS);
       const boundary = `?${OFFICIAL_STATES.length + 1}::text`;
-      const unsettled = (await db.prepare(
+      const unsettled = await db.prepare(
       `WITH settlement_cut AS MATERIALIZED (SELECT id FROM compute_order_cut()),
         official AS MATERIALIZED (
-          SELECT s.id,s.opened_at FROM state_compute_scheduling s
+          SELECT s.id,s.opened_at,s.state FROM state_compute_scheduling s
           WHERE s.state IN (${OFFICIAL_STATES.map((_, i) => `?${i + 1}`).join(", ")})
             AND NOT EXISTS (SELECT 1 FROM record_compute_order_cancellations c
               WHERE (c.question,c.task_id,c.cut_id)=(s.id,s.task_id,(SELECT id FROM settlement_cut)))
@@ -143,15 +143,18 @@ export function createObservation() {
           SELECT DISTINCT question FROM recent_sample WHERE (SELECT bulk FROM strategy)
         ),
         quiet AS MATERIALIZED (
-          SELECT q.id,q.opened_at FROM official q LEFT JOIN answered a ON a.question=q.id WHERE a.question IS NULL
+          SELECT q.id,q.opened_at,q.state FROM official q LEFT JOIN answered a ON a.question=q.id WHERE a.question IS NULL
             AND CASE WHEN (SELECT bulk FROM strategy) THEN true ELSE NOT EXISTS (
               SELECT 1 FROM (SELECT at FROM record_candidate_answers WHERE question=q.id OFFSET 0) recent
               WHERE recent.at>=${boundary}) END
         )
-        SELECT count(*) AS n FROM quiet q WHERE CASE WHEN q.opened_at<${boundary} THEN true ELSE
+        SELECT count(*) AS n,count(*) FILTER (WHERE state='spot') AS checks,
+          count(*) FILTER (WHERE state='disputed') AS disputes,
+          count(*) FILTER (WHERE state='nondeterministic') AS unstable FROM quiet q WHERE CASE WHEN q.opened_at<${boundary} THEN true ELSE
           EXISTS (SELECT 1 FROM record_candidate_answers a WHERE a.question=q.id LIMIT 1 OFFSET 0) END`)
-        .bind(...OFFICIAL_STATES, cutoff).first()).n;
-      if (unsettled) out.push({ kind: "unsettled", questions: unsettled });
+        .bind(...OFFICIAL_STATES, cutoff).first();
+      if (unsettled.n) out.push({ kind: "unsettled", questions: unsettled.n, checks: unsettled.checks,
+        disputes: unsettled.disputes, unstable: unsettled.unstable });
     });
     // PAST DUE AND STILL OPEN, by kind. Stop once the alert threshold is crossed;
     // a large queue is a lower bound, not another full inventory scan.

@@ -4,8 +4,7 @@
 // on statement handles over the local socket.
 //   PG_URL=postgres://wfsim_factoryd@localhost/wfsim PG_SOCKET=/var/run/postgresql node scripts/factoryd.mjs
 //   … --once   every tick once, then exit (what a deploy checks)
-// PG_ACCOUNTS_URL (read-only) lets the fair table see whose devices are whose;
-// without it every device is a walk-in, as the worker's tables without ACCOUNTS.
+// PG_ACCOUNTS_URL supplies read-only witness associations and fair shares.
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import postgres from "./pg/node_modules/postgres/src/index.js";
@@ -516,5 +515,6 @@ export async function readSignalEdge(url = SIGNAL_URL) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (!process.env.PG_ACCOUNTS_URL) throw Error("PG_ACCOUNTS_URL is required for independent verification");
   process.exitCode = await run({ once: process.argv.includes("--once") });
 }

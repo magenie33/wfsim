@@ -2,7 +2,7 @@
 // Answer recording and independent-witness verification.
 import { iso } from "./instant.js";
 import { dialsOf } from "./dials.js";
-import { GRACE_SHARE, sansWork, sameAs, newLease, independent, acceptedWitnesses, CLAIM_STALE_MS, inIdOrder, coolDownMs, KEPT_MS, PRODUCER_MEAN_SHARE } from "./task_contract.js";
+import { resolveWitnesses, GRACE_SHARE, sansWork, sameAs, newLease, independent, acceptedWitnesses, CLAIM_STALE_MS, inIdOrder, coolDownMs, KEPT_MS, PRODUCER_MEAN_SHARE } from "./task_contract.js";
 
 export function createVerification({ verbs, producers, producerOf, threshold, spot, recheck, random, on_disproved, on_fact_writes, refusing, learnCost, answerCosts, prepareCredit, credit, deliver, deliverPlan, flush, commit, readyFact, release } = {}) {
   const listOf = (db, p) => `(SELECT value FROM jsonb_array_elements_text((${p}::text)::jsonb))`;
@@ -67,7 +67,7 @@ export function createVerification({ verbs, producers, producerOf, threshold, sp
     if (task_id !== undefined) {
       if (q.task_id !== task_id) return null;
       const canonical = verbs[q.verb].canon(a.result, a.work);
-      if (["fact", "spot"].includes(q.state) && q.fact_engine === a.engine && q.canon === canonical) {
+      if (q.state === "fact" && q.fact_engine === a.engine && q.canon === canonical) {
         await deliver(env, q, now);
         return q.state;
       }
@@ -208,6 +208,7 @@ export function createVerification({ verbs, producers, producerOf, threshold, sp
       db.prepare(`SELECT * FROM state_compute_candidate_answers WHERE question IN ${ids_} AND void = 0 ORDER BY id`).bind(list),
       db.prepare(`SELECT * FROM relation_task_consumers WHERE question IN ${ids_} AND state = 'live'`).bind(list),
     ]);
+    await resolveWitnesses(env, as.results, now);
     const writes = [], later = [], credits = [], errors = [];
     for (const q of [...qs.results].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
       const demands = ds.results.filter((d) => d.question === q.id);
@@ -285,12 +286,16 @@ export function createVerification({ verbs, producers, producerOf, threshold, sp
       // can land after a settler pass took its time, and every reader of a fact
       // counts only the answers at or before `fact_at` (`repay`, the shadow).
       const formed = [iso(now), ...group.map((a) => a.at)].sort().pop();
-      const accepted = [...group, ...joinersParted(all, served, group, same, engine)];
-      const witnesses = acceptedWitnesses(accepted, iso(now), JSON.parse(q.witnesses || "[]"));
+      // Independent proof of divergent work earns credit without signing
+      // the selected score. One device group can contribute only once here.
+      const accepted = independent([...group, ...joinersParted(all, served, group, same, engine)]);
+      const witnesses = acceptedWitnesses(group, iso(now), JSON.parse(q.witnesses || "[]"));
       writes.push(acceptResult(db,q,state,lead.canon,engine,formed,0,witnesses));
       writes.push(readyFact(db, q.id, lead.canon, engine, formed));
       writes.push(...factWrites(env, { ...q, canon: lead.canon }, witnesses, engine, formed));
-      credits.push(...withPositions(accepted, witnesses));
+      credits.push(...withPositions(group, witnesses));
+      // The additional work checked a different engine and is verification credit only.
+      for (const a of accepted.slice(group.length)) credits.push({ ...a, credit_position: 1 });
       deliverPlan(env, { ...q, canon: lead.canon, fact_at: formed, fact_engine: engine, witnesses }, now, lead, demands, writes, later);
       return;
     }
@@ -305,9 +310,7 @@ export function createVerification({ verbs, producers, producerOf, threshold, sp
   }
 
 
-  /// AN OLDER ENGINE'S ANSWERS THAT PARTED FROM THE FACT, paid `GRACE_SHARE`
-  /// of their work: computed in good faith on the engine its owner had, and
-  /// less, so an engine is worth updating. Only where two independent answers
+  /// Divergent work earns its configured share only where two independent answers
   /// of that engine agree with each other — the engine's own bits, which one
   /// alone cannot tell from a made-up number.
   function joinersParted(all, served, group, same, engine) {
@@ -393,30 +396,18 @@ export function createVerification({ verbs, producers, producerOf, threshold, sp
   }
 
 
-  /// A WITNESS THE OFFICIAL MACHINES DISPROVED, refused — for a cool-down, never
-  /// for good (`coolDownMs`). Its answers stop counting; what it was credited is
-  /// taken back, in its hour; a fact it witnessed that the official machines
-  /// never checked is opened again, and its producers told it no longer stands
-  /// (`on_retract`). All of it within `KEPT_MS`: an answer older has been
-  /// forgotten, and what it earned and witnessed stands.
+  /// Invalid evidence can require a new round. Earned credit is permanent.
   async function refuse(env, device, now = Date.now()) {
     const db = env.LIBRARY, at = iso(now), since = iso(now - KEPT_MS);
     const v = await db.prepare("SELECT refusals FROM entity_compute_devices WHERE id = ?").bind(device).first();
     const cool = coolDownMs(v && v.refusals);
-    const paid = (await db.prepare("SELECT coalesce(sum(work), 0) AS w FROM record_candidate_answers WHERE device = ? AND credited = 1 AND official = 0 AND at >= ?")
-      .bind(device, since).first()).w;
     const { results: touched } = await db.prepare(
       `SELECT DISTINCT q.id, q.state FROM state_compute_candidate_answers a JOIN state_compute_work q ON q.id = a.question
         WHERE a.device = ? AND a.at >= ? AND a.void = 0 AND a.official = 0 AND q.state IN ('fact', 'spot')
           AND NOT EXISTS (SELECT 1 FROM state_compute_candidate_answers o WHERE o.question = q.id AND o.official = 1 AND o.void = 0)`).bind(device, since).all();
     await db.batch([
       db.prepare("UPDATE entity_compute_devices SET banned = 1, refusals = refusals + 1, clean = 0, refused_until = ? WHERE id = ?").bind(iso(now + cool), device),
-      db.prepare("UPDATE entity_compute_devices SET work = GREATEST(0, work - ?::bigint) WHERE id = ?::text").bind(paid, device),
-      db.prepare(`INSERT INTO record_hourly_compute_totals AS h (verifier, hour, work) VALUES (?, ?, ?)
-                  ON CONFLICT (verifier, hour) DO UPDATE SET work = h.work + excluded.work`).bind(device, at.slice(0, 13), -paid),
-      db.prepare("UPDATE record_candidate_answers SET void = 1, credited = 0 WHERE device = ? AND official = 0").bind(device),
-      // WHAT IT TAKES BACK GOES TO THE OFFICIAL POOL: compute is never uncounted.
-      db.prepare("INSERT INTO record_unowned_credit_transfers (at, source, work) SELECT ?::text, 'refused', ?::bigint WHERE ?::bigint > 0").bind(at, paid, paid),
+      db.prepare("UPDATE record_candidate_answers SET void=1 WHERE device=? AND official=0 AND void=0").bind(device),
     ]);
     for (const q of touched) {
       await db.prepare("SELECT compute_open_task(?1::text,'refused_evidence',NULL,?2::text,true)").bind(q.id,iso(now)).run();
@@ -427,7 +418,7 @@ export function createVerification({ verbs, producers, producerOf, threshold, sp
         await db.prepare("UPDATE relation_task_consumers SET state = 'live', served_at = NULL, delivery_at=NULL WHERE producer = ? AND ref = ?").bind(d.producer, d.ref).run();
       }
     }
-    return { cool_ms: cool, taken_back: paid, reopened: touched.length };
+    return { cool_ms: cool, taken_back: 0, reopened: touched.length };
   }
 
   const queueable = (q) => !!(verbs[q.verb] || {}).pack && !!producers[q.producer] && !producers[q.producer].on_answer;

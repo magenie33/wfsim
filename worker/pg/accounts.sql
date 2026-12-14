@@ -538,3 +538,48 @@ CREATE TABLE IF NOT EXISTS entity_feedback (
   images     BIGINT NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS feedback_by_account ON entity_feedback (account, created_at);
+
+-- Witness independence is separate from credit ownership and public visibility.
+CREATE TABLE IF NOT EXISTS state_recent_witness_links (
+  verifier text COLLATE "C" NOT NULL,
+  account text COLLATE "C" NOT NULL REFERENCES entity_accounts(id) ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL,
+  PRIMARY KEY(verifier,account)
+);
+CREATE INDEX IF NOT EXISTS recent_witness_by_account ON state_recent_witness_links(account,verifier);
+-- Seed unexpired associations from closed hour spans, including on repeat upgrades.
+INSERT INTO state_recent_witness_links(verifier,account,expires_at)
+  SELECT verifier,account,max((until_hour||':00:00Z')::timestamptz) + interval '30 days'
+  FROM record_compute_device_ownership_intervals
+  WHERE account IS NOT NULL AND until_hour > to_char(now() AT TIME ZONE 'UTC' - interval '30 days','YYYY-MM-DD"T"HH24')
+    AND pg_input_is_valid(until_hour||':00:00Z','timestamptz')
+  GROUP BY verifier,account
+  ON CONFLICT(verifier,account) DO UPDATE SET expires_at=greatest(state_recent_witness_links.expires_at,excluded.expires_at);
+CREATE TABLE IF NOT EXISTS state_witness_claim_audits (
+  verifier text COLLATE "C" PRIMARY KEY,
+  generation bigint GENERATED ALWAYS AS IDENTITY,
+  due_at timestamptz NOT NULL,
+  cursor_at text COLLATE "C" NOT NULL,
+  board_cursor text DEFAULT '["9999","~","~","~"]',
+  cursor_id bigint NOT NULL
+);
+CREATE INDEX IF NOT EXISTS witness_audits_due ON state_witness_claim_audits(due_at,verifier);
+
+CREATE OR REPLACE FUNCTION track_witness_claim() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP='UPDATE' AND OLD.account=NEW.account THEN RETURN NULL; END IF;
+  IF TG_OP<>'INSERT' THEN
+    INSERT INTO state_recent_witness_links(verifier,account,expires_at)
+      SELECT OLD.verifier,OLD.account,now()+interval '30 days' WHERE EXISTS(SELECT FROM entity_accounts WHERE id=OLD.account)
+      ON CONFLICT(verifier,account) DO UPDATE SET expires_at=excluded.expires_at;
+  END IF;
+  IF TG_OP<>'DELETE' THEN
+    INSERT INTO state_witness_claim_audits(verifier,due_at,cursor_at,cursor_id)
+      VALUES(NEW.verifier,now()+interval '2 minutes','9999',0)
+      ON CONFLICT(verifier) DO UPDATE SET generation=DEFAULT,due_at=excluded.due_at,cursor_at='9999',cursor_id=0,board_cursor=DEFAULT;
+  END IF;
+  RETURN NULL;
+END $$;
+DROP TRIGGER IF EXISTS witness_claim_changed ON relation_account_compute_devices;
+CREATE TRIGGER witness_claim_changed AFTER INSERT OR UPDATE OF account OR DELETE ON relation_account_compute_devices
+  FOR EACH ROW EXECUTE FUNCTION track_witness_claim();

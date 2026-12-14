@@ -6,6 +6,9 @@
 # localized strings in descriptions.yaml, whole sentences at a time.
 
 ui:
+  "This device is paused. Its settled points and counts are kept.": "这台设备已暂停接单。已结算的积分和累计次数都会保留。"
+  "The official pool holds {n} points.": "官方公共池共有 {n} 积分。"
+  "Linked devices can work on different tasks but cannot verify each other. Rechecks never reduce earned points or lifetime counts.": "关联设备可以同时计算不同任务，但不能互相验算。复核不会扣除已获得的积分，也不会减少累计次数。"
   "Added to the library": "已收录"
   "Saved privately": "已保存到私人记录"
   "Private record unavailable": "私人记录未保存"
@@ -3009,7 +3012,6 @@ ui:
   "Show all history": 显示全部历史
   "Show the last 30 days": 只看最近 30 天
   "In this window, results that earned nothing: {d} disagreed with the agreed result, {w} wait for another computer's result, {r} were set aside by a refusal.": "这段时间里没有得分的结果：{d} 个与公认结果不一致，{w} 个在等另一台电脑的结果，{r} 个因拒收被作废。"
-  "This device is refused for now: its points count for nothing until the refusal ends.": "这台设备目前被拒收：拒收结束前，它的积分不计。"
   "Points by day": 每日积分
   "What came in to your account each day, device by device.": "你的账号每天进账多少，按设备分开。"
   "Rename": 改名
@@ -3213,7 +3215,6 @@ ui:
   "Disconnected.": "已断开。"
   "Your account will be deleted in 7 days. Sign in before then to cancel.": "账号将在 7 天后删除。在此之前登录即可撤销。"
   "Deletion cancelled.": "已撤销删除。"
-  "Official pool: {n} points — {d} from deleted accounts, {r} taken back from refused clients. Points are compute, so none is lost.": "官方公共池：{n} 分 —— 来自注销账号 {d} 分，处罚收回 {r} 分。积分就是算力，一分都不会丢。"
   "Connected.": "已连接。"
   "That sign-in already belongs to another WFSim account. Sign in with it and disconnect it there first.": "这个登录方式已经属于另一个 WFSim 账号。请先用它登录那个账号，并在那里断开。"
   "This is your last way to sign in. Disconnecting it deletes the account \u2014 do that below if you mean to.": "这是你最后一种登录方式，断开它等于删除账号。如果确实要删除，请在下方操作。"

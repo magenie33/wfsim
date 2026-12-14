@@ -951,7 +951,7 @@ await runCase("fixed:last-witness", async () => {
     q.state === "fact" && q.fact_at >= later, JSON.stringify(q));
 });
 
-console.log("\nwhat a refusal takes back goes to the official pool");
+console.log("\nrefusals preserve earned credit");
 await runCase("fixed:official-pool", async () => {
   const db = await testDb("library"), env = { LIBRARY: db };
   const f = factory({ verbs: VERBS, producers: PRODUCERS, random: () => 1 });
@@ -960,7 +960,9 @@ await runCase("fixed:official-pool", async () => {
     VALUES ('q', 'e1', 'r-lied', 'r-lied', '', 0, '{}', '{}', 300, 1, ?, 1, 0)`, new Date(NOW).toISOString());
   await f.refuse(env, "r-lied", NOW);
   const pool = await db.all("SELECT source, SUM(work) AS w FROM record_unowned_credit_transfers GROUP BY source");
-  check("the credit a refusal takes back is the pool's, not lost", pool.length === 1 && pool[0].source === "refused" && pool[0].w === 300,
+  check("a refusal invalidates evidence without a debit or a transfer", pool.length === 0
+    && (await db.get("SELECT work FROM entity_compute_devices WHERE id='r-lied'")).work === 300
+    && (await db.get("SELECT count(*) n FROM record_candidate_answers WHERE device='r-lied' AND void=1 AND credited=1")).n === 1,
     JSON.stringify(pool));
 });
 

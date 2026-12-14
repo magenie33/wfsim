@@ -206,8 +206,15 @@ Homepage record, recommendation and preset lists use the compute page's shared
 pager, with at most ten items displayed. Pages replace rows; filtering resets the
 page. Nested recommendation dates also use ten-date pages and load when expanded.
 Unregistered contributors earn anonymous credit without a contribution profile.
-The first device claim includes its unclaimed history. Deleting an account
-removes its profile and name links while retaining anonymous calculation credit.
+A claim includes the unclaimed history of the device. Public anonymity
+does not remove the account from verification checks. Signing out leaves
+a claim intact. Device removal or transfer closes the credit interval and
+retains a private verification association for 30 days. This association
+cannot transfer points, authorize a private calculation or publish a name.
+Deleting the account cascades through its retained verification links.
+See `docs/COMPUTE_TASKS.md` for claim review and the scope of retained proofs.
+
+Deleting an account removes its profile and name links while retaining anonymous calculation credit.
 Closed ownership spans remain with no account, so a later claim cannot inherit
 the deleted account's history or cumulative signatures.
 The existing `contribution_choice.named` governs all public attribution.

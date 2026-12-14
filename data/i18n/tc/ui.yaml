@@ -3,6 +3,9 @@
 # Generated from zh core UI via OpenCC (s2twp) locked to DE official tc
 # Warframe terminology; community PRs welcome for native phrasing polish.
 ui:
+  "This device is paused. Its settled points and counts are kept.": "這台裝置已暫停接單。已結算的積分和累計次數都會保留。"
+  "The official pool holds {n} points.": "官方公共池共有 {n} 積分。"
+  "Linked devices can work on different tasks but cannot verify each other. Rechecks never reduce earned points or lifetime counts.": "關聯裝置可以同時計算不同任務，但不能互相驗算。複核不會扣除已獲得的積分，也不會減少累計次數。"
   "Current signatures": "目前有效署名"
   "Role not recorded": "未區分角色的歷史署名"
   "My credits \u00b7 30 days": "我的貢獻 · 近 30 天"
@@ -2823,7 +2826,6 @@ ui:
   "Show all history": "顯示全部歷史"
   "Show the last 30 days": "只看最近 30 天"
   "In this window, results that earned nothing: {d} disagreed with the agreed result, {w} wait for another computer's result, {r} were set aside by a refusal.": "這段時間裡沒有得分的結果：{d} 個與公認結果不一致，{w} 個在等另一臺電腦的結果，{r} 個因拒收被作廢。"
-  "This device is refused for now: its points count for nothing until the refusal ends.": "這臺裝置目前被拒收：拒收結束前，它的積分不計。"
   "Points by day": "每日積分"
   "What came in to your account each day, device by device.": "你的賬號每天進賬多少，按裝置分開。"
   "Rename": "改名"
@@ -3025,7 +3027,6 @@ ui:
   "Disconnected.": "已斷開。"
   "Your account will be deleted in 7 days. Sign in before then to cancel.": "賬號將在 7 天后刪除。在此之前登入即可撤銷。"
   "Deletion cancelled.": "已撤銷刪除。"
-  "Official pool: {n} points — {d} from deleted accounts, {r} taken back from refused clients. Points are compute, so none is lost.": "官方公共池：{n} 分 —— 來自注銷賬號 {d} 分，處罰收回 {r} 分。積分就是算力，一分都不會丟。"
   "Connected.": "已連線。"
   "That sign-in already belongs to another WFSim account. Sign in with it and disconnect it there first.": "這個登入方式已經屬於另一個 WFSim 賬號。請先用它登入那個賬號，並在那裡斷開。"
   "This is your last way to sign in. Disconnecting it deletes the account — do that below if you mean to.": "這是你最後一種登入方式，斷開它等於刪除賬號。如果確實要刪除，請在下方操作。"

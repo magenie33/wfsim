@@ -8,7 +8,7 @@
 // writes only its own tables and compares its judgement with the request path's.
 import { iso } from "./instant.js";
 import { tableOf, FAIR_KEEP_MS } from "./fair.js";
-import { independent, sameAs, askingIds } from "./tasks.js";
+import { resolveWitnesses, independent, sameAs, askingIds } from "./tasks.js";
 import { dialsOf, HELD_MAX } from "./dials.js";
 import { COMPUTING_MS } from "./contribution.js";
 import { facts } from "./factory.js";
@@ -237,9 +237,10 @@ export async function settleShadow(env, { threshold, from, max = SHADOW_PAGE_MAX
   const qs = page.filter(q => q.effective);
   const { results: as } = qs.length ? await db.prepare(`SELECT a.* FROM jsonb_array_elements_text((?::text)::jsonb) q(id)
       CROSS JOIN LATERAL (
-        SELECT id, question, engine, owner, net, official, canon, credited, at
+        SELECT id, question, engine, device, owner, net, official, canon, credited, credit_work, at
         FROM record_candidate_answers WHERE question = q.id AND void = 0 OFFSET 0
       ) a ORDER BY a.id`).bind(JSON.stringify(qs.map(q => q.id))).all() : { results: [] };
+  await resolveWitnesses(env, as, now);
   const byQ = new Map(qs.map((q) => [q.id, []]));
   for (const a of as) byQ.get(a.question).push(a);
   for (const q of qs) {

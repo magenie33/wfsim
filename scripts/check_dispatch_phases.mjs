@@ -24,6 +24,19 @@ export async function checkDispatchPhases(sql) {
     assert.equal(await head("fleet-b","campus-b"),"fleet-1085");
     await tx`UPDATE state_compute_scheduling SET state='withdrawn' WHERE id='fleet-1085'`;
     assert.equal(await head("fleet-b","campus-b"),"fleet-1");
+    const join = async siblings => (await tx`SELECT id FROM factory_candidates(${at},0,3,'old-engine',${JSON.stringify(siblings)},
+      'fresh','net-fresh',NULL,7200,0,'["open"]','["simulate"]',1,NULL,'fleet-engine',NULL,false)`)[0]?.id;
+    assert.equal(await join([]),'fleet-1');
+    await tx`INSERT INTO record_candidate_answers(question,engine,device,owner,net,canon,result,work,at)
+      VALUES ('fleet-1','old-engine','x','x','x','{"score":2}','{}',1,${at})`;
+    assert.equal(await join([]),'fleet-1','one divergent answer still needs independent confirmation');
+    await tx`INSERT INTO record_candidate_answers(question,engine,device,owner,net,canon,result,work,at)
+      VALUES ('fleet-1','old-engine','y','y','y','{"score":2}','{}',1,${at})`;
+    assert.equal(await join([]),'fleet-2','a completed grace pair must yield to the next eligible question');
+    assert.equal(await join(['prior']),undefined,'a linked device cannot validate its peer across versions');
+    await tx`UPDATE record_candidate_answers SET void=1 WHERE device='y'`;
+    assert.equal(await join([]),'fleet-1');
+    await tx`DELETE FROM record_candidate_answers WHERE engine='old-engine'`;
     assert.equal(await head("fleet-a","another-net"),"fleet-1025");
     assert.equal(await head("another-owner","campus-a"),"fleet-1025");
     for (let i=0;i<60;i++) {
