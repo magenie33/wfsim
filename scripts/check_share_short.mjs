@@ -133,6 +133,23 @@ check("…in the page's <title> too", /<title>Torid build \| WFSim<\/title>/.tes
 check("…with a large card image drawn for this link",
   og("og:image") === `https://wfsim.app/og/s/${tiny.j.id}.png?v=1` && og("twitter:card") === "summary_large_image",
   `${og("og:image")} ${og("twitter:card")}`);
+const zhShown = await (await worker.fetch(new Request(`https://wfsim.app/zh/weapons/Torid/s/${tiny.j.id}`), envP)).text();
+const zhOg = (p) => (zhShown.match(new RegExp(`<meta (?:property|name)="${p}" content="([^"]*)"`)) || [])[1];
+check("a locale-prefixed short link keeps build OG preview, card image and route language",
+  zhOg("og:title") === "Torid build | WFSim"
+  && zhOg("og:description") === "Mods: Serration · Split Chamber. Riven: +Critical Chance −Zoom. Arcane: Primary Merciless."
+  && zhOg("og:url") === `https://wfsim.app/zh/weapons/Torid/s/${tiny.j.id}`
+  && zhOg("og:image") === `https://wfsim.app/og/s/${tiny.j.id}.png?v=1`
+  && zhOg("robots") === "noindex"
+  && zhShown.includes('window.__wfsimRouteLang="zh"'),
+  `${zhOg("og:title")} | ${zhOg("og:image")} | ${zhOg("og:url")}`);
+const jaSignedShown = await (await worker.fetch(new Request(`https://wfsim.app/ja/weapons/Torid/s/${tiny.j.id}/AbCd1234`), envP)).text();
+const jaOg = (p) => (jaSignedShown.match(new RegExp(`<meta (?:property|name)="${p}" content="([^"]*)"`)) || [])[1];
+check("a locale-prefixed signed short link preserves signature in og:url and route language",
+  jaOg("og:url") === `https://wfsim.app/ja/weapons/Torid/s/${tiny.j.id}/AbCd1234`
+  && jaOg("og:image") === `https://wfsim.app/og/s/${tiny.j.id}.png?v=1`
+  && jaSignedShown.includes('window.__wfsimRouteLang="ja"'),
+  `${jaOg("og:url")} | ${jaOg("og:image")}`);
 const noCard = await worker.fetch(new Request("https://wfsim.app/og/s/BBBBBBBBBB.png"), envP);
 check("a card for a link that does not exist is a 404, not a broken image", noCard.status === 404);
 const svg = shareCardSvg({ weapon: "Torid <x>", mods: ["Serration", "Split Chamber"], rivenSlots: 1,

@@ -92,6 +92,7 @@ const HASHED = ["/asset/", "/pkg/", "/ocr/"];
 // A module opens at its own address with the weapon's document and canonical.
 const WEAPON_MODULE = /^(\/weapons\/[^/]+)\/(builder|build-library|simulator|optimizer|rivens|riven-analyst|enemies|benchmark|card)\/?$/;
 const SEO_LOCALE = /^\/(zh|tc|ja|ko|pt|es|ru)(?:\/(.*))?$/;
+export const SHORT_SHARE_PATH = /^(?:\/(zh|tc|ja|ko|pt|es|ru))?\/weapons\/([^/]+)\/s\/([0-9A-Za-z]{10})(?:\/[0-9A-Za-z]{8})?\/?$/;
 const EN_MODULE_TITLES = {
   builder: "{name} Build Editor & Stats Calculator | WFSim",
   simulator: "{name} 3D Combat & DPS Simulator | WFSim",
@@ -103,7 +104,7 @@ const CJK_CYR = new Set(["zh", "tc", "ja", "ko", "ru"]);
 const SITE_ORIGIN = "https://wfsim.app";
 
 let seoI18nCache = null;
-async function loadSeoI18n(env, origin) {
+export async function loadSeoI18n(env, origin) {
   if (seoI18nCache) return seoI18nCache;
   try {
     const r = await env.ASSETS.fetch(new Request(`${origin}/seo-i18n.json`));
@@ -263,7 +264,7 @@ export async function edgeServe(request, env) {
       url.pathname = rest;
       return Response.redirect(url.toString(), 308);
     }
-    if (rest.startsWith("/api/") || HASHED.some((p) => rest.startsWith(p))) return null;
+    if (rest.startsWith("/api/") || HASHED.some((p) => rest.startsWith(p)) || SHORT_SHARE_PATH.test(rest)) return null;
     const wm = WEAPON_MODULE.exec(rest);
     const basePath = wm ? wm[1] : rest;
     const modName = wm ? wm[2] : null;
