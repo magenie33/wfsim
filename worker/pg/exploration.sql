@@ -4,9 +4,9 @@ CREATE TABLE IF NOT EXISTS state_exploration_pages (
   weapon TEXT COLLATE "C" NOT NULL,
   ruler TEXT COLLATE "C" NOT NULL,
   revision TEXT COLLATE "C" NOT NULL,
-  queued_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+  queued_at TEXT COLLATE "C" NOT NULL DEFAULT board_input_timestamp(clock_timestamp()),
   prior JSONB,
-  cursor_at BIGINT NOT NULL DEFAULT 0,
+  row_cursor BIGINT NOT NULL DEFAULT 0,
   places JSONB NOT NULL DEFAULT '{}',
   PRIMARY KEY(weapon,ruler,revision)
 );
@@ -120,7 +120,7 @@ DECLARE job state_exploration_pages%ROWTYPE; packet jsonb; running_places jsonb;
 BEGIN
   SELECT * INTO job FROM state_exploration_pages ORDER BY queued_at LIMIT 1 FOR UPDATE SKIP LOCKED;
   IF NOT FOUND THEN RETURN false; END IF;
-  packet:=board_read_page(job.weapon,job.ruler,job.revision,job.cursor_at,128);
+  packet:=board_read_page(job.weapon,job.ruler,job.revision,job.row_cursor,128);
   running_places:=job.places;
   IF packet->>'ok'='true' THEN
     FOR item IN SELECT v AS page,coalesce(v->>'mode','base') AS mode,
@@ -147,7 +147,7 @@ BEGIN
         record_at=CASE WHEN e.first_entry AND item.score>previous THEN (packet->>'captured_at') END
       FROM entity_weapon_builds b WHERE e.identity=b.id AND e.weapon=job.weapon AND e.ruler=job.ruler
         AND e.mode=item.mode AND e.mods_key=md5((item.page->'mods')::text)
-        AND e.best_place IS DISTINCT FROM 1 AND e.submitted_at<=to_char(job.queued_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+        AND e.best_place IS DISTINCT FROM 1 AND e.submitted_at<=job.queued_at
         AND (e.best_place IS NULL OR e.best_place>place)
         AND (b.record::jsonb - ARRAY['weapon','riven_pos','riven_neg','riven_rolls']) ||
           jsonb_build_object('valence',coalesce(b.record::jsonb->>'valence','')) ||
@@ -157,8 +157,8 @@ BEGIN
           item.page - ARRAY['benchmark','mode','score','shown','measured_at','measured_by','unverified'];
     END LOOP;
   END IF;
-  IF (packet->>'next')::bigint>job.cursor_at THEN
-    UPDATE state_exploration_pages j SET cursor_at=(packet->>'next')::bigint,places=running_places
+  IF (packet->>'next')::bigint>job.row_cursor THEN
+    UPDATE state_exploration_pages j SET row_cursor=(packet->>'next')::bigint,places=running_places
       WHERE (j.weapon,j.ruler,j.revision)=(job.weapon,job.ruler,job.revision);
   ELSE
     DELETE FROM state_exploration_pages j WHERE (j.weapon,j.ruler,j.revision)=(job.weapon,job.ruler,job.revision);
