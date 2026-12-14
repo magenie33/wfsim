@@ -1408,6 +1408,20 @@ pub struct StackSpec {
     pub earned_on: Option<&'static str>,
 }
 
+#[wfsim_gas_macro::metered]
+impl StackSpec {
+    /// Melee Condition Overload (`earned_on: None`) is persistent; Galvanized
+    /// stacks (`earned_on: Some(_)`) are timed decay piles regardless of card
+    /// locking (`duration == NO_TIMEOUT`).
+    pub fn lifetime(&self) -> crate::model::BuffLifetime {
+        if self.earned_on.is_none() {
+            crate::model::BuffLifetime::Persistent
+        } else {
+            crate::model::BuffLifetime::Timed
+        }
+    }
+}
+
 /// WHAT A STANCE PUBLISHES: `(form id, its swings)`.
 ///
 /// NO NAME, and that is a decision rather than an omission. A MODE'S NAME IS FIXED and the stance changes what it is WORTH:

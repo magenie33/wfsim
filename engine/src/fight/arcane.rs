@@ -264,8 +264,11 @@ impl ArcRuntime {
                 .map_or(0.0, |b| if b.initial_active { b.duration } else { 0.0 }),
             instance: 0,
             blast_pops: Vec::new(),
-            rage: crate::data::warframes::warframe(&params.tenno.id).and_then(|f| f.rage).map(|s| {
-                let (start, held) = params.rage_open.unwrap_or((0.0, false));
+            rage: (params.rage_open != Some((-1.0, false)))
+                .then(|| crate::data::warframes::warframe(&params.tenno.id).and_then(|f| f.rage))
+                .flatten()
+                .map(|s| {
+                    let (start, held) = params.rage_open.unwrap_or((0.0, false));
                 crate::data::rage::Rage::new(s, start, held)
             }),
             darkshot_until: if params.arcane.darkshot_duration == crate::model::NO_TIMEOUT {

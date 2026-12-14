@@ -1140,12 +1140,24 @@ label.check input{width:auto}
 .buff-card.denied{opacity:.5}
 .buff-card.denied .bn{text-decoration:line-through;text-decoration-color:var(--muted)}
 .buff-card .bnot.bdenied{color:var(--gold);text-decoration:none}
+.buff-card .blife{display:inline-flex;align-items:center;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:500;border:1px solid var(--line);color:var(--text-2);background:var(--panel3);vertical-align:middle}
+.buff-card .blife-persistent{border-color:rgba(94,219,155,.45);color:#6ee7b7;background:rgba(16,185,129,.1)}
+.buff-card .blife-magazine{border-color:rgba(96,165,250,.42);color:#93c5fd;background:rgba(59,130,246,.1)}
+.buff-card .blife-timed{border-color:rgba(217,179,106,.38);color:var(--gold);background:rgba(217,179,106,.08)}
 
 /* WHICH TRIGGERS FIRE NO BUFF — in LIMITS, beside Infinite ammo, and the grid
    gives it the full row because it is a set rather than a field. NINETEEN of
    them, so they are GROUPED: a header ticks its members and the row indents
    under it. */
 .bev-h{font-size:11px;color:var(--muted);margin:6px 0 4px;grid-column:1/-1}
+.bev-scope{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:0 0 8px}
+.bev-scope-k{font-size:11px;color:var(--muted);margin-right:3px}
+.bev-life,.fd-trig-life .ftrg-life{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--text-2);cursor:pointer;line-height:1.35}
+.bev-life.on,.fd-trig-life .ftrg-life.on{border-color:var(--gold);color:var(--gold);background:rgba(217,179,106,.12);font-weight:600}
+.bev-life em{font-style:normal;font-size:10px;opacity:.85;margin-left:2px}
+.fd-trig-life{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}
+.fd-tg button.some{border-color:rgba(217,179,106,.55);color:var(--gold)}
+.fd-tg button small,.bev-sub{font-size:10px;color:var(--gold);opacity:.9;margin-left:3px}
 .bevg{grid-column:1/-1;margin-bottom:4px}
 .bevg-h{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:12px;
   font-weight:600;color:var(--text-2);cursor:pointer;padding:2px 0}
@@ -1161,6 +1173,7 @@ label.check input{width:auto}
   padding:4px 9px;background:var(--panel2);cursor:pointer}
 .bev input{width:auto;accent-color:var(--gold)}
 .bev.on{color:var(--gold);border-color:var(--gold)}
+.bev.some{color:var(--text);border-color:rgba(217,179,106,.55)}
 
 /* ---- Optimizer ---- */
 /* The optimizer's starts: each the simulator's own build card, with a fixed

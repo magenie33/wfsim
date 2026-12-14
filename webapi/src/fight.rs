@@ -495,7 +495,7 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
         .map(|a| {
             a.iter()
                 .filter_map(Value::as_str)
-                .filter(|s| wfsim_engine::data::buff_events::ALL.iter().any(|(id, _)| id == s))
+                .filter(|s| wfsim_engine::data::buff_events::valid_switch(s))
                 .map(String::from)
                 .collect()
         })

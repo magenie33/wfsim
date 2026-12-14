@@ -3,7 +3,7 @@ use super::*;
 /// One configurable buff an evolution grants — everything the Sim's and
 /// the Optimizer's buff cards need, with no caller-side knowledge of which
 /// effect produced it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EvoBuffCard {
     /// The `apply_buff_config` key this card writes.
     pub id: &'static str,
@@ -11,16 +11,11 @@ pub struct EvoBuffCard {
     /// PERMANENT stacks (no in-sim trigger, no decay): the count is a
     /// static choice for the run, so the card defaults locked.
     pub permanent: bool,
-    /// WHERE THE CARD OPENS, and there are only two rules: a permanent buff
-    /// starts full, an earned one starts at zero.
-    ///
-    /// A third briefly existed — "one reload's worth", for Mounting Momentum —
-    /// and it was wrong twice over. Nothing a player sets should depend on the
-    /// weapon's stats when the ceiling is the same 99 for every weapon, and it contradicted the sim, which opens that buff at zero
-    /// because an empty magazine takes the pile. A card that defaults to six
-    /// while the fight starts at none is the plainest kind of lie a panel can
-    /// tell.
     pub opens_at: CardOpens,
+    /// Mechanical retention class derived from the evolution's clock and reset rule.
+    pub lifetime: crate::model::BuffLifetime,
+    /// Finite duration in seconds when `lifetime == BuffLifetime::Timed`.
+    pub duration_seconds: Option<f64>,
 }
 
 /// See [`EvoBuffCard::opens_at`].
@@ -60,13 +55,15 @@ impl EvolutionDef {
                 // ONLY THE TIER THAT STATES THE WINDOW draws it. A card that
                 // only lowers the arming — the Praedos's Swift Transmute —
                 // states no seconds and is not a second buff.
-                EvoEffect::IncarnonWindow { seconds: Some(_), .. } => Some(EvoBuffCard {
+                EvoEffect::IncarnonWindow { seconds: Some(s), .. } => Some(EvoBuffCard {
                     id: "melee_incarnon",
                     max_stacks: 1,
                     // EARNED, like every other timed buff: the fight opens
                     // un-armed and buys the window with a heavy attack.
                     permanent: false,
                     opens_at: CardOpens::Zero,
+                    lifetime: crate::model::BuffLifetime::Timed,
+                    duration_seconds: Some(*s),
                 }),
                 EvoEffect::BaseDamageBonus(_)
                 | EvoEffect::InitialCombo(_)
@@ -131,17 +128,21 @@ impl EvolutionDef {
                 // PAYS NOTHING, which is the whole point — the sim reproduces
                 // the game, and the game pays nothing here.
                 EvoEffect::LiveBug { .. } => None,
-                EvoEffect::StackingDamageOnPlainHit { max_stacks, .. } => Some(EvoBuffCard {
+                EvoEffect::StackingDamageOnPlainHit { max_stacks, duration, .. } => Some(EvoBuffCard {
                     id: "on_plain_hit_damage",
                     max_stacks: *max_stacks,
                     permanent: false,
                     opens_at: CardOpens::Zero,
+                    lifetime: crate::model::BuffLifetime::Timed,
+                    duration_seconds: Some(*duration),
                 }),
-                EvoEffect::StackingReloadSpeedOnHeadshot { max_stacks, .. } => Some(EvoBuffCard {
+                EvoEffect::StackingReloadSpeedOnHeadshot { max_stacks, duration, .. } => Some(EvoBuffCard {
                     id: "on_headshot_reload_speed",
                     max_stacks: *max_stacks,
                     permanent: false,
                     opens_at: CardOpens::Zero,
+                    lifetime: crate::model::BuffLifetime::Timed,
+                    duration_seconds: Some(*duration),
                 }),
                 // OPENS WHERE THE PRECOMBAT LIST LEAVES IT — full, since it
                 // performs the trigger until the cap. NOT `permanent`, which
@@ -149,24 +150,33 @@ impl EvolutionDef {
                 // This one the fight fires too, so a card set to zero builds
                 // back.
                 EvoEffect::StackingGrant {
-                    trigger, grant, max_stacks, precombat, card, ..
-                } => Some(EvoBuffCard {
-                    id: card.unwrap_or_else(|| stacking_card_id(*trigger, *grant)),
-                    max_stacks: *max_stacks,
-                    permanent: false,
-                    opens_at: if *precombat { CardOpens::Full } else { CardOpens::Zero },
-                }),
+                    trigger, grant, max_stacks, duration, cleared_by, precombat, card, ..
+                } => {
+                    let lifetime = crate::model::BuffLifetime::from_clock_and_clear(*duration, *cleared_by);
+                    Some(EvoBuffCard {
+                        id: card.unwrap_or_else(|| stacking_card_id(*trigger, *grant)),
+                        max_stacks: *max_stacks,
+                        permanent: false,
+                        opens_at: if *precombat { CardOpens::Full } else { CardOpens::Zero },
+                        lifetime,
+                        duration_seconds: (*duration < crate::model::NO_TIMEOUT).then_some(*duration),
+                    })
+                }
                 EvoEffect::StackingMultishotOnFiring { max_stacks, .. } => Some(EvoBuffCard {
                     id: "on_firing_multishot",
                     max_stacks: *max_stacks,
                     permanent: false,
                     opens_at: CardOpens::Zero,
+                    lifetime: crate::model::BuffLifetime::Magazine,
+                    duration_seconds: None,
                 }),
-                EvoEffect::StackingMultishotOnStatus { max_stacks, .. } => Some(EvoBuffCard {
+                EvoEffect::StackingMultishotOnStatus { max_stacks, duration, .. } => Some(EvoBuffCard {
                     id: "on_status_multishot",
                     max_stacks: *max_stacks,
                     permanent: false,
                     opens_at: CardOpens::Zero,
+                    lifetime: crate::model::BuffLifetime::Timed,
+                    duration_seconds: Some(*duration),
                 }),
                 EvoEffect::StackingFireRatePerShellReloaded { max_stacks, .. } => {
                     Some(EvoBuffCard {
@@ -174,33 +184,33 @@ impl EvolutionDef {
                         max_stacks: *max_stacks,
                         permanent: false,
                         opens_at: CardOpens::Zero,
+                        lifetime: crate::model::BuffLifetime::Magazine,
+                        duration_seconds: None,
                     })
                 }
-                EvoEffect::StackingFireRateOnHeadshot { max_stacks, .. } => Some(EvoBuffCard {
+                EvoEffect::StackingFireRateOnHeadshot { max_stacks, duration, .. } => Some(EvoBuffCard {
                     id: "on_headshot_fire_rate",
                     max_stacks: *max_stacks,
                     permanent: false,
                     opens_at: CardOpens::Zero,
+                    lifetime: crate::model::BuffLifetime::Timed,
+                    duration_seconds: Some(*duration),
                 }),
-                // READY RETALIATION IS NOT A CARD, and the distinction is the
-                // one this list exists for. A card is a CONTROL: it configures
-                // a buff the sim cannot earn on its own (Fevered Frenzy's
-                // permanent stacks) or locks one it can. This buff is earned by
-                // an event the sim already simulates — a reload from empty —
-                // and there is nothing for a player to set, so a card here
-                // would be a control that does nothing.
-                //
-                // It is still VISIBLE, which is what BUFFS.md actually requires:
-                // `buff_roster` lists it and the replay draws its window, the
-                // same way Pressurized Magazine's `on_reload_fr` is drawn
-                // without an evolution card.
-                // LINGERING JUDGEMENT earns its window from a headshot STREAK,
-                // so the card starts at zero like every other earned buff.
-                EvoEffect::HeadshotDamageOnStreak { .. } => Some(EvoBuffCard {
+                EvoEffect::BaseDamagePerFullBurst { max_stacks, .. } => Some(EvoBuffCard {
+                    id: "full_burst_damage",
+                    max_stacks: *max_stacks,
+                    permanent: false,
+                    opens_at: CardOpens::Zero,
+                    lifetime: crate::model::BuffLifetime::Magazine,
+                    duration_seconds: None,
+                }),
+                EvoEffect::HeadshotDamageOnStreak { duration, .. } => Some(EvoBuffCard {
                     id: "evo_headshot_streak",
                     max_stacks: 1,
                     permanent: false,
                     opens_at: CardOpens::Zero,
+                    lifetime: crate::model::BuffLifetime::Timed,
+                    duration_seconds: Some(*duration),
                 }),
                 EvoEffect::ReloadSpeedOnEmptyReload { .. }
                 // Nor is Executioner's Fortune: it is a roll on an event the
@@ -224,7 +234,6 @@ impl EvolutionDef {
                 | EvoEffect::FieldDurationOnEmptyReload(_)
                 | EvoEffect::MultishotBeyondRange { .. }
                 | EvoEffect::MultishotOnLastRound { .. }
-                | EvoEffect::BaseDamagePerFullBurst { .. }
                 | EvoEffect::ArmorStripPerPunctureStatus(_)
                 | EvoEffect::MultishotConsumesAmmo(_)
                 | EvoEffect::ConditionOverload { .. }

@@ -923,6 +923,12 @@ fn every_buff_params() -> FightParams {
         // them: the tendril card exists only where a mod reads the count.
         tendril_max: 4,
         crit_chance_per_tendril: 0.1,
+        reload_grenade: {
+            let base = crate::model::WeaponBase::from_data("coda_catabolyst", false, &[]);
+            let mods = crate::data::mods::pool_for_weapon("coda_catabolyst");
+            let cm = mods.iter().find(|m| m.id == "critical_mutation").unwrap();
+            crate::build::loadout::resolve(&base, &[cm], crate::model::StackPolicy::Emergent).reload_grenade
+        },
         kill_streak_summon: Some(crate::model::KillStreakSummonSpec {
             kills: 3,
             kill_window_seconds: 2.0,

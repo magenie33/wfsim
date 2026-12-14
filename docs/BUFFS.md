@@ -1004,3 +1004,33 @@ test that holds it is DERIVED from the roster. What a shard pays, and where:
 
 A LOCALE'S TABLES ARE NO LONGER A HAND LIST: `LocaleSpec::merge` is tested by
 serializing the merged spec and asking the question of every field there is.
+
+## Retention classes and scoped trigger switches (`BuffLifetime`)
+
+Every buff card and event-triggered effect resolves deterministically to one of
+four retention classes (`engine::model::BuffLifetime`), derived from its clock
+(`duration`) and reset boundary (`cleared_by`):
+
+- **`timed`** — finite clock (`duration < NO_TIMEOUT` or combo/rage decay):
+  Galvanized stacks, Merciless/Deadhead/Dexterity/Flare/Frostbite/Blight/Crux,
+  Frenzy, Biotic Rounds, Argon Scope, Bladed Rounds, timed evolutions and
+  weapon passives. Lapses during a long traversal with no combat.
+- **`magazine`** — no clock (`duration >= NO_TIMEOUT`), cleared on reload,
+  empty magazine, next shot, or critical discharge (`ClearedBy::Reload |
+  EmptyMagazine | MagazineRefilled`, Ocucor tendrils, Hata-Satya, Secondary
+  Enervate, Clip Delegation, Mounting Momentum, Reaver's Rapture, Longbow
+  Sharpshot).
+- **`persistent`** — no clock and retained across normal reloads
+  (`ClearedBy::Nothing | PartialReload`, Critical Mutation, Reified Bane, Fresh
+  Havoc, Mauler's Magazine, Sequential Skullbuster, Resonant Restore, Fevered
+  Frenzy, melee Condition Overload).
+- **`instant`** — fires at the moment of the event with no stored window or
+  pile (Sentient Surge magazine refill, Exact Penance / Executioner's Fortune
+  instant reload, Acid Shells / Combustion Beam corpse blast, Jahu Canticle
+  strip, Secondary Cryogenic burst, Galvanic Reload).
+
+`buff_triggers_off` accepts both bare trigger ids (`"kill"`) and
+lifetime-scoped tokens (`"kill:timed"`, `"kill:magazine"`,
+`"kill:persistent"`, `"kill:instant"`). Bare `"kill"` disables all four classes
+under `"kill"`; `"kill:timed"` disables only `timed` kill buffs while leaving
+`persistent`, `magazine`, and `instant` effects active.

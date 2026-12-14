@@ -906,6 +906,12 @@ function renderBuffCards(box, list, cfg, have, opts = {}) {
     // What one stack count buys, when the source grants more than one thing
     // off the same trigger — they are the same count by construction.
     const grants = b.grants ? `<small class="bgr">${escHtml(tf(b.grants))}</small>` : "";
+    const life = b.lifetime || (b.permanent ? "persistent" : "");
+    const lifeDur = life === "timed" && Number.isFinite(b.duration_seconds) && b.duration_seconds > 0
+      ? ` · ${Number(b.duration_seconds.toFixed(1))}s` : "";
+    const lifeTag = life && BUFF_LIFETIME_SHORT[life]
+      ? `<small class="blife blife-${escHtml(life)}" title="${escHtml(tr(BUFF_LIFETIME_HINT[life] || ""))}">${escHtml(tr(BUFF_LIFETIME_SHORT[life]))}${escHtml(lifeDur)}</small>`
+      : "";
     const why = denied
       ? ` <small class="bnot bdenied" title="${escHtml(
           tr("what would trigger it triggers no buff in this fight, so it stays at zero all run"))}">${
@@ -915,11 +921,11 @@ function renderBuffCards(box, list, cfg, have, opts = {}) {
       const weapon = (META.weapons || []).find(row => row.id === id);
       return weapon ? [weapon.name,weapon.name_en,weapon.slot,weapon.weapon_class].filter(Boolean).join(" ") : id;
     });
-    const search = [b.name,...(b.source_names || []),...weapons].join(" ");
+    const search = [b.name, life, life && tr(BUFF_LIFETIME_SHORT[life] || ""), ...(b.source_names || []), ...weapons].filter(Boolean).join(" ");
     const effective = have?.has(b.id) && (denied || (c.stacks > b.max_stacks && !b.uncapped))
       ? `<small class="scenario-effective">${escHtml(tr("Current effective value"))}: ${denied ? 0 : b.max_stacks}</small>` : "";
-    return `<div class="buff-card${off ? " off" : ""}${denied ? " denied" : ""}" data-buff-id="${escHtml(b.id)}" data-search="${escHtml(search)}">
-      <span class="bn">${escHtml(buffCardName(b.name))}${grants}<span class="buff-status">${b.applicable === false ? escHtml(tr("Not used by this weapon")) : off ? escHtml(tr("not equipped")) : ""}${why}</span></span>
+    return `<div class="buff-card${off ? " off" : ""}${denied ? " denied" : ""}" data-buff-id="${escHtml(b.id)}" data-buff-lifetime="${escHtml(life)}" data-search="${escHtml(search)}">
+      <span class="bn">${escHtml(buffCardName(b.name))}${lifeTag}${grants}<span class="buff-status">${b.applicable === false ? escHtml(tr("Not used by this weapon")) : off ? escHtml(tr("not equipped")) : ""}${why}</span></span>
       <span class="bctl"><span class="buff-control-label">${escHtml(tr(startingLabel))}</span>${ctl}</span>
       ${lock}${effective}
       ${cfg[b.id] ? `<button type="button" class="ghost-btn small buff-reset" data-buff-reset="${escHtml(b.id)}">${escHtml(tr("Use source default"))}</button>` : `<small class="buff-default">${escHtml(tr(b.default_varies ? "Defaults depend on source" : "Source default"))}</small>`}
@@ -982,15 +988,22 @@ const BUFF_TRIGGER_NAME = {
   kill: "any kill",
   headshot_kill: "weak-point kills",
   melee_kill: "melee kills",
+  airborne_kill: "airborne kills",
+  cold_kill: "kills on targets with 3+ Cold stacks",
   hit: "any hit",
   crit: "critical hits",
+  final_neutral_hit: "final neutral combo hits",
   plain_hit: "hits that neither crit nor proc",
   headshot: "weak-point hits",
   weakpoint_hit: "weak-point hits, counted per pellet",
   consecutive_headshot: "weak-point hits in a row",
   punch_through: "punch through into a second body",
+  pierce_three_targets: "piercing three targets",
+  reel_target: "reeling a target",
+  five_head_pellets: "five weak-point pellets in one shot",
   status_applied: "a status landing",
   hit_enemy_with_status: "hitting a target that already carries a status",
+  puncture_status: "a Puncture status landing",
   heat_status: "a Heat status landing",
   electricity_status: "an Electricity status landing",
   toxin_status: "a Toxin status landing",
@@ -1005,6 +1018,38 @@ const BUFF_GROUP_NAME = {
   kill: "killing", hit: "hitting", status: "status effects",
   equip: "equipping", reload: "reloading", firing: "firing",
 };
+const BUFF_LIFETIME_ORDER = ["timed", "magazine", "persistent", "instant"];
+const BUFF_LIFETIME_NAME = {
+  all: "All buff types",
+  timed: "Timed decay",
+  magazine: "Magazine / cycle",
+  persistent: "Persistent",
+  instant: "Instant effect",
+};
+const BUFF_LIFETIME_SHORT = {
+  timed: "Timed",
+  magazine: "Magazine-bound",
+  persistent: "Persistent",
+  instant: "Instant",
+};
+const BUFF_LIFETIME_HINT = {
+  all: "Switch off every buff and triggered effect from the ticked triggers.",
+  timed: "Finite duration or combo decay — expires during a long traversal without combat.",
+  magazine: "No timer, cleared on reload, empty magazine, next shot, or critical discharge.",
+  persistent: "No timer and survives normal reloads — stays stacked across rooms.",
+  instant: "One-shot payload at the moment of the event (refill, instant reload, corpse blast).",
+};
+let buffTriggerScope = "all";
+const buffLifetimes = () => (META && META.buff_lifetimes) || BUFF_LIFETIME_ORDER;
+function deniedLifetimesOf(offSet, id) {
+  const all = buffLifetimes();
+  return offSet.has(id) ? all.slice() : all.filter((l) => offSet.has(`${id}:${l}`));
+}
+function triggerScopeState(offSet, id, scope = buffTriggerScope) {
+  const all = buffLifetimes(), denied = deniedLifetimesOf(offSet, id);
+  if (scope === "all") return { full: offSet.has(id) || denied.length === all.length, some: denied.length > 0 && denied.length < all.length, denied };
+  return { full: denied.includes(scope), some: false, denied };
+}
 
 /// The groups, in the order `/api/meta.buff_triggers` lists them.
 function buffTriggerGroups() {
@@ -1021,25 +1066,35 @@ function buffTriggersField() {
   const groups = buffTriggerGroups();
   if (!groups.length) return "";
   const off = new Set(sim.buff_triggers_off || []);
-  const box = (id, label, extra) =>
-    `<label class="bev${off.has(id) ? " on" : ""}"><input type="checkbox" ${extra}${
-      off.has(id) ? " checked" : ""}> ${escHtml(label)}</label>`;
-  return `<div class="bev-h">${escHtml(tr("no buff is triggered by"))}</div>${
-    groups.map((g) => {
-      // A HEADER IS TICKED WHEN ALL OF ITS OWN ARE, and half-ticked otherwise —
-      // the state a reader needs is "is this whole group off", and a bare
-      // checkbox has no third position to say "some of it".
-      const on = g.ids.filter((id) => off.has(id)).length;
-      const mark = on === g.ids.length ? " checked" : (on ? " data-some=\"1\"" : "");
+  const allIds = groups.flatMap((g) => g.ids);
+  const scopePills = ["all", ...buffLifetimes()].map((life) => {
+    const active = life === "all" ? off.size : allIds.filter((id) => deniedLifetimesOf(off, id).includes(life)).length;
+    return `<button type="button" class="bev-life${buffTriggerScope === life ? " on" : ""}" data-view-only data-bev-life="${escHtml(life)}" aria-pressed="${buffTriggerScope === life}" title="${escHtml(tr(BUFF_LIFETIME_HINT[life] || ""))}">${escHtml(tr(BUFF_LIFETIME_NAME[life] || life))}${life !== "all" && active ? ` <em>${active}</em>` : ""}</button>`;
+  }).join("");
+  const box = (id, label, extra) => {
+    const st = triggerScopeState(off, id);
+    const sub = buffTriggerScope === "all" && st.some
+      ? ` <small class="bev-sub">${escHtml(st.denied.map((l) => tr(BUFF_LIFETIME_SHORT[l] || l)).join("+"))}</small>`
+      : "";
+    return `<label class="bev${st.full ? " on" : st.some ? " some" : ""}"><input type="checkbox" ${extra}${
+      st.full ? " checked" : st.some ? " data-some=\"1\"" : ""}> ${escHtml(label)}${sub}</label>`;
+  };
+  return `<div class="bev-h">${escHtml(tr("no buff is triggered by"))}</div>`
+    + `<div class="bev-scope" role="group" aria-label="${escHtml(tr("Buff retention scope"))}"><span class="bev-scope-k">${escHtml(tr("Retention class"))}</span>${scopePills}</div>`
+    + groups.map((g) => {
+      const states = g.ids.map((id) => triggerScopeState(off, id));
+      const fullCount = states.filter((s) => s.full).length;
+      const anyCount = states.filter((s) => s.full || s.some).length;
+      const mark = fullCount === g.ids.length ? " checked" : (anyCount ? " data-some=\"1\"" : "");
       return `<div class="bevg">
-        <label class="bevg-h${on ? " on" : ""}"><input type="checkbox" data-bevg="${
+        <label class="bevg-h${anyCount ? " on" : ""}"><input type="checkbox" data-bevg="${
           escHtml(g.id)}"${mark}> ${escHtml(tr(BUFF_GROUP_NAME[g.id] || g.id))}${
-          on && on < g.ids.length ? ` <small>${on}/${g.ids.length}</small>` : ""}</label>
+          anyCount && fullCount < g.ids.length ? ` <small>${fullCount}/${g.ids.length}</small>` : ""}</label>
         <div class="bev-row">${g.ids.map((id) =>
           box(id, tr(BUFF_TRIGGER_NAME[id] || id), `data-bev="${escHtml(id)}"`)).join("")}</div>
       </div>`;
-    }).join("")}
-    <div class="bev-why">${escHtml(tr(
+    }).join("")
+    + `<div class="bev-why">${escHtml(tr(
       "the run still does all of these and the score still counts them — only the buffs they would trigger are off"))}</div>`;
 }
 
@@ -1047,33 +1102,54 @@ function buffTriggersField() {
 /// two spellings of one fight compare as two fights. An id the page does not
 /// know is KEPT, so an older page cannot strip a newer fight's terms.
 function setBuffTriggersOff(set) {
-  const known = (META.buff_triggers || []).map((t) => t.id);
+  const triggers = (META.buff_triggers || []).map((t) => t.id);
+  const lifetimes = buffLifetimes();
+  const known = triggers.flatMap((id) => [id, ...lifetimes.map((l) => `${id}:${l}`)]);
   sim.buff_triggers_off = known.filter((x) => set.has(x))
     .concat([...set].filter((x) => !known.includes(x)));
   markScenarioDirty();
   renderSim();
 }
 
-function toggleBuffTrigger(id, on) {
+function applyScopedTriggerToggle(set, id, on, scope = buffTriggerScope) {
+  const lifetimes = buffLifetimes();
+  if (scope === "all") {
+    set.delete(id);
+    lifetimes.forEach((l) => set.delete(`${id}:${l}`));
+    if (on) set.add(id);
+    return;
+  }
+  const cur = new Set(deniedLifetimesOf(set, id));
+  if (on) cur.add(scope); else cur.delete(scope);
+  set.delete(id);
+  lifetimes.forEach((l) => set.delete(`${id}:${l}`));
+  if (cur.size === lifetimes.length) set.add(id);
+  else lifetimes.forEach((l) => { if (cur.has(l)) set.add(`${id}:${l}`); });
+}
+
+function toggleBuffTrigger(id, on, scope = buffTriggerScope) {
   const set = new Set(sim.buff_triggers_off || []);
-  if (on) set.add(id); else set.delete(id);
+  applyScopedTriggerToggle(set, id, on, scope);
   setBuffTriggersOff(set);
 }
 
 /// A GROUP TICKS ITS MEMBERS AND STORES NOTHING. Off = every one of them off,
 /// which is what makes the header's own state readable back out of the list.
-function toggleBuffTriggerGroup(group, on) {
+function toggleBuffTriggerGroup(group, on, scope = buffTriggerScope) {
   const g = buffTriggerGroups().find((x) => x.id === group);
   if (!g) return;
   const set = new Set(sim.buff_triggers_off || []);
-  g.ids.forEach((id) => { if (on) set.add(id); else set.delete(id); });
+  g.ids.forEach((id) => applyScopedTriggerToggle(set, id, on, scope));
   setBuffTriggersOff(set);
 }
 
-/// Is this card's trigger switched off? The RUN answers it from the same table
-/// server-side, which keeps the grey and the number together.
-const buffDenied = (b) =>
-  !!b.trigger && (sim.buff_triggers_off || []).includes(b.trigger);
+/// Is this card's trigger switched off? Bare `kill` denies all retention
+/// classes; `kill:timed` denies only cards whose `lifetime === "timed"`.
+const buffDenied = (b) => {
+  if (!b.trigger) return false;
+  const off = sim.buff_triggers_off || [];
+  return off.includes(b.trigger) || (!!b.lifetime && off.includes(`${b.trigger}:${b.lifetime}`));
+};
 
 async function runSim() {
   markPresetDirty();
