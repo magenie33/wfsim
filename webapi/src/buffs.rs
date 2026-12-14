@@ -133,7 +133,14 @@ pub(crate) fn enumerate_buffs(
     // already emptied every bucket feeding it — "set to its default ignoring
     // other bonuses" — so a card for one would be a control that moves no
     // number: Frenzy under a Cannonade, Galvanized Diffusion under an Acuity.
-    let locked = |s: &'static str| always.iter().any(|m| m.disables.contains(&s));
+    let forms_for_locks = wfsim_engine::data::weapons::forms_of(&info.id);
+    let paced_by_casting = !forms_for_locks.is_empty()
+        && forms_for_locks.iter().all(|f| {
+            wfsim_engine::data::weapons::spec(f.weapon_id).is_some_and(|w| w.attack.paced_by_casting)
+        });
+    let locked = |s: &'static str| {
+        (s == "fire_rate" && paced_by_casting) || always.iter().any(|m| m.disables.contains(&s))
+    };
     let mut out: Vec<BuffMeta> = Vec::new();
     let mut push = |b: BuffMeta| {
         if !out.iter().any(|x| x.id == b.id) {

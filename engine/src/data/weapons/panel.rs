@@ -302,6 +302,7 @@ fn panel_for_spec(
             base_status_chance: r.status_chance.unwrap_or(s.attack.status_chance),
             radius_m: r.radius_m,
             takes_blast_radius_mods: r.takes_blast_radius_mods,
+            takes_melee_range_mods: r.takes_melee_range_mods,
             falloff_start_m: r.falloff_start_m.unwrap_or(0.0),
             falloff_reduction: r.falloff_reduction.unwrap_or(0.0),
             forced_procs: crate::rules::damage::ForcedProcs::from_names(
@@ -377,6 +378,7 @@ fn panel_for_spec(
         blast_kind: BlastKind::default(),
         extra_hit_reads: None,
         takes_blast_radius_mods: false,
+        takes_melee_range_mods: false,
         crit_chance: None,
         crit_multiplier: None,
         status_chance: None,
@@ -431,6 +433,7 @@ fn panel_for_spec(
             // A CONTACT HIT HAS NO RADIUS TO GROW. Firestorm pays on the
             // bomblet's explosion below and on nothing else here.
             takes_blast_radius_mods: false,
+            takes_melee_range_mods: false,
             crit_chance: c.crit_chance,
             crit_multiplier: c.crit_multiplier,
             status_chance: c.status_chance,
@@ -477,6 +480,7 @@ fn panel_for_spec(
             blast_kind: BlastKind::default(),
             extra_hit_reads: None,
             takes_blast_radius_mods: false,
+            takes_melee_range_mods: false,
             crit_chance: t.crit_chance,
             crit_multiplier: t.crit_multiplier,
             status_chance: t.status_chance,
@@ -519,6 +523,7 @@ fn panel_for_spec(
             blast_kind: BlastKind::default(),
             extra_hit_reads: None,
             takes_blast_radius_mods: false,
+            takes_melee_range_mods: false,
             crit_chance: None,
             crit_multiplier: None,
             status_chance: None,

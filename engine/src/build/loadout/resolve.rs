@@ -1446,16 +1446,23 @@ pub fn resolve_for(
         // account of how far off that is rather than a second multiplication.
         // Those metres are MODDED too: the table's Primed Firestorm column is
         // 1.44x on the Vectis (+8% -> +11.52%) and the Miter (+16% -> +23.04%).
+        let radial_melee_add = melee_range_add + base.evo_melee_range_m;
         let attack_radius = base
             .radial
             .as_ref()
-            .map(|r| (r.radius_m + flat_blast_radius_m) * if r.takes_blast_radius_mods { 1.0 + br } else { 1.0 })
+            .map(|r| {
+                ((r.radius_m + flat_blast_radius_m) * if r.takes_blast_radius_mods { 1.0 + br } else { 1.0 }
+                    + if r.takes_melee_range_mods { radial_melee_add } else { 0.0 })
+                    .max(0.0)
+            })
             .or_else(|| base.lingering.as_ref().map(|f| f.radius_m * (1.0 + br)))
             .unwrap_or(0.0);
         let merged = c.radius_calculation == "merged";
         let primary_radius_lost_m = if merged {
             crate::data::weapons::spec(base.group_id).and_then(|s| s.attack.radial.as_ref()).map_or(0.0, |r| {
-                let radius = (r.radius_m + flat_blast_radius_m) * if r.takes_blast_radius_mods { 1.0 + br } else { 1.0 };
+                let radius = ((r.radius_m + flat_blast_radius_m) * if r.takes_blast_radius_mods { 1.0 + br } else { 1.0 }
+                    + if r.takes_melee_range_mods { radial_melee_add } else { 0.0 })
+                    .max(0.0);
                 radius * (1.0 - COMPRESSION_RADIUS_KEPT)
             })
         } else { 0.0 };
@@ -1742,13 +1749,15 @@ pub fn resolve_for(
             // Radius`, which is a different bucket from the blast-radius mods
             // above: those are Firestorm and Fulmination, which no melee weapon
             // can hold, and this one pays on a slam and on nothing else.
-            radius_m: r.radius_m
+            radius_m: (r.radius_m
                 * if r.takes_blast_radius_mods { 1.0 + br } else { 1.0 }
                 * if r.blast_kind == crate::model::BlastKind::Slam {
                     1.0 + base.evo_slam_radius_bonus
                 } else {
                     1.0
-                },
+                }
+                + if r.takes_melee_range_mods { melee_range_add + base.evo_melee_range_m } else { 0.0 })
+                .max(0.0),
             falloff_start_m: r.falloff_start_m
                 * if r.takes_blast_radius_mods { 1.0 + br } else { 1.0 },
             falloff_reduction: r.falloff_reduction,
@@ -1842,6 +1851,7 @@ pub fn resolve_for(
                 blast_kind: crate::model::BlastKind::Contact,
                 radius_m,
                 takes_blast_radius_mods: true,
+                takes_melee_range_mods: false,
                 falloff_start_m: 0.0,
                 falloff_reduction,
                 forced_procs: crate::rules::damage::ForcedProcs::default(),
@@ -1897,8 +1907,10 @@ pub fn resolve_for(
     let radial = base.radial.as_ref().map(|base_r| {
         let mut r = a_resolved(base_r);
         if flat_blast_radius_m != 0.0 {
-            r.radius_m = (base_r.radius_m + flat_blast_radius_m)
-                * if base_r.takes_blast_radius_mods { 1.0 + br } else { 1.0 };
+            r.radius_m = ((base_r.radius_m + flat_blast_radius_m)
+                * if base_r.takes_blast_radius_mods { 1.0 + br } else { 1.0 }
+                + if base_r.takes_melee_range_mods { melee_range_add + base.evo_melee_range_m } else { 0.0 })
+                .max(0.0);
         }
         if radial_sc_bonus != 0.0 && !locked_stat("status_chance") {
             r.status_chance = relative_for(
@@ -2127,6 +2139,7 @@ pub fn resolve_for(
                 blast_kind: crate::model::BlastKind::Contact,
                 radius_m: radius,
                 takes_blast_radius_mods: true,
+                takes_melee_range_mods: false,
                 falloff_start_m: 0.0,
                 falloff_reduction: falloff,
                 forced_procs: forced,
@@ -2212,6 +2225,7 @@ pub fn resolve_for(
             blast_kind: crate::model::BlastKind::Contact,
             radius_m: spec.merge_radius_m,
             takes_blast_radius_mods: true,
+            takes_melee_range_mods: false,
             falloff_start_m: 0.0,
             falloff_reduction: 0.5,
             forced_procs: crate::rules::damage::ForcedProcs::default(),

@@ -562,6 +562,8 @@ fn the_only_condition_overload_anomalies_are_the_ones_the_catalog_names() {
         "ambassador_charged", "ferrox", "tenet_ferrox",
         "opticor", "opticor_quick", "opticor_vandal", "opticor_vandal_quick",
         "trumna", "trumna_prime",
+        // Exalted melee strike delivered as a radial burst.
+        "whipclaw",
     ];
     let mut radial_co: Vec<&str> = all()
         .iter()

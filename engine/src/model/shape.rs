@@ -123,6 +123,8 @@ pub struct RadialBase {
     pub radius_m: f64,
     /// See [`crate::data::weapons::RadialSpec::takes_blast_radius_mods`].
     pub takes_blast_radius_mods: bool,
+    /// See [`crate::data::weapons::RadialSpec::takes_melee_range_mods`].
+    pub takes_melee_range_mods: bool,
     /// Linear falloff window and the fraction of damage REMOVED at max
     /// distance: `mult(d) = 1 − reduction × clamp((d−start)/(end−start))`.
     /// Only bites once the sim has targets away from the epicentre.

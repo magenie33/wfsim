@@ -448,6 +448,7 @@ fn build_pool(weapon_id: &str, evolutions: &[&str]) -> Vec<&'static ModDef> {
                 && (m.excludes_weapon.contains(&"sentinel_weapon")
                     || m.stance.is_some()
                     || m.effects.iter().any(|e| matches!(e, ModEffect::Tennokai { .. }))))
+                && !(weapon.class == "exalted_weapon" && weapon.fixed_stance.is_none() && m.stance.is_some())
                 && !(weapon.exalted && m.excludes_weapon.contains(&"power_weapon"))
                 && !weapon.compatibility_tags.iter().any(|t| m.excludes_weapon.contains(&t.as_str()))
         })

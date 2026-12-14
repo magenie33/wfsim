@@ -6,7 +6,7 @@ class: exalted_weapon
 form: tap_cast
 default_form: true
 transform_group: blade_storm
-mod_pools: [melee]
+mod_pools: [melee, dagger]
 mastery_rank: 0
 max_rank: 30
 no_riven: true
@@ -14,7 +14,7 @@ exalted: true
 wielders: [ash_prime, ash]
 wielder_names:
   ash_prime: Shadow Clones Prime
-compatibility_tags: [power_weapon, power_weapon_lite, no_slide, no_attack_speed]
+compatibility_tags: [power_weapon, power_weapon_lite, no_slide]
 no_exilus_slot: true
 accuracy: ~
 polarities: [madurai, madurai]
@@ -36,17 +36,17 @@ attack:
   multishot: 1.0
   ammo_cost: 0
   no_magazine: true
-  crit_chance: 0.25
-  crit_multiplier: 2.0
+  crit_chance: 0.05
+  crit_multiplier: 1.2
   status_chance: 0.05
   punch_through_m: 0.0
   range_m: 50.0
-  follow_through: 1.0
+  follow_through: 0.5
   combo_multiplies_damage: true
   forced_procs: [slash]
-  damage: { "true": 2000.0 }
+  damage: { "true": 1500.0 }
   combo_script:
-    - { multiplier: 1.0, delay_seconds: 1.0, combo_points: 1, combo_points_base: 1 }
+    - { multiplier: 1.0, delay_seconds: 1.0, combo_points: 3, combo_points_base: 1 }
 
 source:
   url: https://wiki.warframe.com/w/Shadow_Clones

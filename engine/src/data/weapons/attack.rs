@@ -886,6 +886,10 @@ pub struct RadialSpec {
     /// equipped. docs/CATALOGS.md §2.
     #[serde(default = "yes")]
     pub takes_blast_radius_mods: bool,
+    /// Does the melee range bucket (Reach, Primed Reach) add metres to this
+    /// radial's radius? False on explosions; true on Whipclaw's strike radius.
+    #[serde(default)]
+    pub takes_melee_range_mods: bool,
     #[serde(default)]
     pub crit_chance: Option<f64>,
     #[serde(default)]

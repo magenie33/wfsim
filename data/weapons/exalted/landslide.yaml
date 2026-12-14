@@ -17,7 +17,7 @@ wielder_names:
 compatibility_tags: [power_weapon, power_weapon_lite, no_finisher, no_slide, no_attack_speed]
 no_exilus_slot: true
 accuracy: ~
-polarities: [madurai, vazarin]
+polarities: [madurai, madurai]
 stance_polarity: zenurik
 introduced: "Update 38.5"
 internal_name: /Lotus/Powersuits/Brawler/AtlasPunchWeapon
@@ -41,13 +41,13 @@ attack:
   status_chance: 0.15
   punch_through_m: 0.0
   range_m: 15.0
-  follow_through: 1.0
+  follow_through: 0.5
   combo_multiplies_damage: true
   damage: { impact: 350.0 }
   combo_script:
-    - { multiplier: 1.0, delay_seconds: 0.8, combo_points: 1, combo_points_base: 1 }
-    - { multiplier: 2.0, delay_seconds: 0.8, combo_points: 1, combo_points_base: 1 }
-    - { multiplier: 4.0, delay_seconds: 0.8, combo_points: 1, combo_points_base: 1 }
+    - { multiplier: 1.0, delay_seconds: 0.8, combo_points: 20, combo_points_base: 1 }
+    - { multiplier: 2.0, delay_seconds: 0.8, combo_points: 20, combo_points_base: 1 }
+    - { multiplier: 4.0, delay_seconds: 0.8, combo_points: 20, combo_points_base: 1 }
 
 source:
   url: https://wiki.warframe.com/w/Landslide_Fists

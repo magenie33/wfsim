@@ -387,13 +387,67 @@ fn exalted_weapons_scale_with_strength_augments_and_bespoke_ricochet() {
         "Bodyshot does not trigger Neutralizer ricochet: {body_by_body:?}"
     );
 
-    // Shattered Lash rework: 800 base damage scaled by Ability Strength
+    // Shattered Lash: 400 base damage scaled by Ability Strength.
     let sl = WeaponBase::from_data("shattered_lash", true, &[]);
     let sl_panel = resolve_for(&sl, &[], StackPolicy::Emergent, &tenno_for("gara_prime", 1.5, &[]));
-    assert!((sl_panel.damage.get(DamageType::Puncture) - 1200.0).abs() < 1e-6);
+    assert!((sl_panel.damage.get(DamageType::Puncture) - 600.0).abs() < 1e-6);
     let sl_hold = WeaponBase::from_data("shattered_lash_hold", true, &[]);
     let slh_panel = resolve_for(&sl_hold, &[], StackPolicy::Emergent, &tenno_for("gara_prime", 1.5, &[]));
-    assert!((slh_panel.damage.get(DamageType::Slash) - 1200.0).abs() < 1e-6);
+    assert!((slh_panel.damage.get(DamageType::Slash) - 600.0).abs() < 1e-6);
+
+    // Whipclaw: 150 even-IPS radial strike, 25% status chance, 20 combo points per cast,
+    // scales with Condition Overload and melee range mods (Primed Reach).
+    let wc = WeaponBase::from_data("whipclaw", true, &[]);
+    let pool = crate::data::mods::pool_for_build("whipclaw", &[]);
+    let reach = pool.iter().find(|m| m.id == "primed_reach").expect("primed_reach");
+    let khora = tenno_for("khora_prime", 1.0, &[]);
+    let wc_base_panel = resolve_for(&wc, &[], StackPolicy::Emergent, &khora);
+    let wc_rad = wc_base_panel.radial.as_ref().expect("whipclaw radial");
+    assert!((wc_rad.damage.total() - 150.0).abs() < 1e-4);
+    assert!((wc_rad.status_chance - 0.25).abs() < 1e-9);
+    assert!((wc_rad.radius_m - 5.0).abs() < 1e-9);
+    assert!(wc_rad.takes_condition_overload);
+    assert!((wc_base_panel.combo_script[0].combo_points - 20.0).abs() < 1e-9);
+
+    let wc_reach_panel = resolve_for(&wc, &[reach], StackPolicy::Emergent, &khora);
+    assert!((wc_reach_panel.radial.as_ref().unwrap().radius_m - (5.0 + 2.9997)).abs() < 1e-6);
+
+    let wc_no_co = build_fight_with_tenno(
+        "whipclaw",
+        &["primed_fever_strike", "volcanic_edge", "weeping_wounds"],
+        &khora,
+        20.0,
+    );
+    let wc_with_co = build_fight_with_tenno(
+        "whipclaw",
+        &["primed_fever_strike", "volcanic_edge", "weeping_wounds", "condition_overload"],
+        &khora,
+        20.0,
+    );
+    let dmg_no_co = monte_carlo(&wc_no_co, 16, 42).mean_damage;
+    let dmg_with_co = monte_carlo(&wc_with_co, 16, 42).mean_damage;
+    assert!(
+        dmg_with_co > dmg_no_co * 2.5,
+        "Condition Overload must scale Whipclaw radial strike: {dmg_no_co} -> {dmg_with_co}"
+    );
+
+    // Shadow Clones (Blade Storm): 1500 True damage, 5% CC / 1.2x CD, 3 combo points,
+    // equips dagger-exclusive Covert Lethality without offering regular dagger stances.
+    let bs = WeaponBase::from_data("blade_storm", true, &[]);
+    let bs_panel = resolve_for(&bs, &[], StackPolicy::Emergent, &tenno_for("ash_prime", 1.0, &[]));
+    assert!((bs_panel.damage.get(DamageType::True) - 1500.0).abs() < 1e-6);
+    assert!((bs_panel.crit_chance - 0.05).abs() < 1e-9);
+    assert!((bs.base_crit_damage - 1.2).abs() < 1e-9);
+    assert!((bs_panel.crit_damage - f64::from(crate::rules::critical::quantize(1.2))).abs() < 1e-6);
+    assert!((bs_panel.combo_script[0].combo_points - 3.0).abs() < 1e-9);
+    let bs_pool: Vec<&str> = crate::data::mods::pool_for_build("blade_storm", &[])
+        .into_iter()
+        .map(|m| m.id)
+        .collect();
+    assert!(bs_pool.contains(&"covert_lethality"));
+    assert!(!bs_pool.contains(&"homing_fang"));
+    assert!(!bs_pool.contains(&"pointed_wind"));
+    assert!(!bs_pool.contains(&"stinging_thorn"));
 }
 
 #[test]
