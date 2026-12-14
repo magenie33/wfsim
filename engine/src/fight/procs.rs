@@ -14,13 +14,31 @@ pub(super) fn apply_independent_forced(
     duration: f64,
 ) {
     let og_blocks = scene_3d.is_some() && body.state.overguard > 0.0;
-    if forced.independent("lifted") && !og_blocks && scene_3d.is_none_or(|s| s.can_apply_lifted(body_index)) {
+    let interrupted = scene_3d.is_some()
+        && (body.debuffs.knockdown.is_some_and(|e| e > t) || body.debuffs.stunned_until > t);
+    if forced.independent("lifted") && !og_blocks && !interrupted && scene_3d.is_none_or(|s| s.can_apply_lifted(body_index)) {
+        let was_lifted = body.debuffs.lifted.is_some_and(|e| e > t);
         let until = t + super::debuffs::proc_duration(LIFTED_SECONDS, duration);
         body.debuffs.lifted = Some(body.debuffs.lifted.map_or(until, |e| e.max(until)));
+        if !was_lifted {
+            body.debuffs.lift_bounces = 0;
+        }
     }
     if forced.independent("knockdown") && !og_blocks && scene_3d.is_none_or(|s| s.can_apply_knockdown(body_index)) {
         let until = t + super::debuffs::proc_duration(KNOCKDOWN_SECONDS, duration);
         body.debuffs.knockdown = Some(body.debuffs.knockdown.map_or(until, |e| e.max(until)));
+        if scene_3d.is_some() {
+            body.debuffs.lifted = None;
+            body.debuffs.last_interrupt = Some(t);
+        }
+    }
+    if forced.independent("stagger")
+        && !og_blocks
+        && !body.debuffs.knockdown.is_some_and(|e| e > t)
+        && scene_3d.is_some_and(|s| s.can_apply_knockdown(body_index))
+    {
+        body.debuffs.last_interrupt = Some(t);
+        body.debuffs.stagger_until = body.debuffs.stagger_until.max(t + 0.8);
     }
 }
 
@@ -545,6 +563,8 @@ pub(super) fn drain_area_procs(
             f.debuffs.corpse_clouds.clear();
             f.debuffs.pending_proliferations.clear();
             f.debuffs.pending_cold_spreads.clear();
+            f.debuffs.pending_pulls.clear();
+            f.debuffs.magnetic_wielder_kill_offset = None;
             if !f.debuffs.radial_ticks.is_empty() {
                 f.debuffs.radial_ticks.clear();
             }
@@ -558,6 +578,7 @@ pub(super) fn drain_area_procs(
     let mut hit_count = 0usize;
     let mut prolif_count = 0usize;
     let mut cold_spread_count = 0usize;
+    let mut pull_count = 0usize;
     for f in bodies.iter_mut() {
         let debuffs = &mut f.debuffs;
         debuffs.corpse_clouds.retain_mut(|(pulse, expiry)| {
@@ -571,8 +592,24 @@ pub(super) fn drain_area_procs(
         hit_count += f.debuffs.area_hit.len();
         prolif_count += f.debuffs.pending_proliferations.len();
         cold_spread_count += f.debuffs.pending_cold_spreads.len();
+        if params.arcane.melee_vortex_chance > 0.0 {
+            if let Some(off) = f.debuffs.magnetic_wielder_kill_offset.take() {
+                if status_rng.chance(params.arcane.melee_vortex_chance) {
+                    f.debuffs.pending_pulls.push(super::displacement::PendingPull {
+                        origin_offset: off,
+                        kind: super::displacement::PullKind::KinematicSphere {
+                            radius_m: params.arcane.melee_vortex_radius_m,
+                            duration_seconds: params.arcane.melee_vortex_duration_seconds,
+                        },
+                    });
+                }
+            }
+        } else {
+            f.debuffs.magnetic_wielder_kill_offset = None;
+        }
+        pull_count += f.debuffs.pending_pulls.len();
     }
-    if tick_count == 0 && hit_count == 0 && prolif_count == 0 && cold_spread_count == 0 {
+    if tick_count == 0 && hit_count == 0 && prolif_count == 0 && cold_spread_count == 0 && pull_count == 0 {
         return;
     }
     let mut exploded = vec![false; bodies.len()];
@@ -583,6 +620,59 @@ pub(super) fn drain_area_procs(
 
     loop {
         let mut did_any = false;
+        let mut pulls: Vec<(usize, super::displacement::PendingPull)> = Vec::new();
+        for (b, f) in bodies.iter_mut().enumerate() {
+            if params.arcane.melee_vortex_chance > 0.0 {
+                if let Some(off) = f.debuffs.magnetic_wielder_kill_offset.take() {
+                    if status_rng.chance(params.arcane.melee_vortex_chance) {
+                        f.debuffs.pending_pulls.push(super::displacement::PendingPull {
+                            origin_offset: off,
+                            kind: super::displacement::PullKind::KinematicSphere {
+                                radius_m: params.arcane.melee_vortex_radius_m,
+                                duration_seconds: params.arcane.melee_vortex_duration_seconds,
+                            },
+                        });
+                    }
+                }
+            } else {
+                f.debuffs.magnetic_wielder_kill_offset = None;
+            }
+            for p in f.debuffs.pending_pulls.drain(..) {
+                pulls.push((b, p));
+            }
+        }
+        if !pulls.is_empty() {
+            did_any = true;
+            for (from, pull) in pulls {
+                match pull.kind {
+                    super::displacement::PullKind::TauImpactTether { stacks } => {
+                        super::displacement::apply_tau_impact_tether(
+                            bodies,
+                            scene_3d.map(|s| &**s),
+                            params,
+                            from,
+                            pull.origin_offset,
+                            stacks,
+                            at_now,
+                        );
+                    }
+                    super::displacement::PullKind::KinematicSphere { radius_m, duration_seconds } => {
+                        if let Some(scene) = scene_3d {
+                            let center = scene.root(from).along(pull.origin_offset, 1.);
+                            super::displacement::apply_pull_trigger(
+                                bodies,
+                                Some(&**scene),
+                                center,
+                                radius_m,
+                                duration_seconds,
+                                Some(from),
+                                at_now,
+                            );
+                        }
+                    }
+                }
+            }
+        }
         tick_count = bodies.iter().map(|f| f.debuffs.radial_ticks.len()).sum();
 
     // 1. Host-emitted Electricity & Gas radial tick pulses, delivered in
@@ -601,23 +691,52 @@ pub(super) fn drain_area_procs(
             let reach_max = pulse.radius_m
                 + crate::rules::space::BODY_RADIUS_M
                 + if scene_3d.is_some() { 2.0 } else { 1e-9 };
-            let mut origin = scene_3d.map(|scene| {
-                SceneRadialGeometry::origin(&mut area.radial_geometry, scene, from, pulse.origin_part)
-            });
-            for (slot, &(centre_gap, j_u32)) in area.near.list_from(from).iter().enumerate() {
-                if centre_gap > reach_max {
-                    break;
+            let dynamic = pulse.origin_offset.is_some()
+                || bodies.iter().any(|b| b.debuffs.displacement.is_some());
+            let host_off = pulse
+                .origin_offset
+                .unwrap_or_else(|| super::displacement::live_offset(&bodies[from], pulse.at));
+            let mut origin = (!dynamic).then(|| {
+                scene_3d.map(|scene| {
+                    SceneRadialGeometry::origin(&mut area.radial_geometry, scene, from, pulse.origin_part)
+                })
+            }).flatten();
+            let candidates: Vec<(Option<usize>, usize)> = if !dynamic {
+                let mut v = Vec::new();
+                for (slot, &(centre_gap, j_u32)) in area.near.list_from(from).iter().enumerate() {
+                    if centre_gap > reach_max {
+                        break;
+                    }
+                    let j = j_u32 as usize;
+                    if j != from {
+                        v.push((Some(slot), j));
+                    }
                 }
-                let j = j_u32 as usize;
-                if j == from {
-                    continue;
-                }
+                v
+            } else {
+                (0..bodies.len())
+                    .filter(|&j| j != from)
+                    .map(|j| (None, j))
+                    .collect()
+            };
+            for (slot_opt, j) in candidates {
                 let (Some(spec), Some(here)) = (params.body(j), bodies.get_mut(j)) else { continue };
                 if here.state.phase != crate::fight::target_state::Phase::Physical {
                     continue;
                 }
+                if dynamic && scene_3d.is_none() {
+                    let Some(from_spec) = params.body(from) else { continue };
+                    let p_from = crate::rules::space::Vec2::new(
+                        from_spec.at.x + host_off.0[0],
+                        from_spec.at.y + host_off.0[2],
+                    );
+                    let p_j = super::displacement::live_floor_at(here, spec.at, pulse.at);
+                    if !crate::rules::space::caught_by_blast(p_from.distance(p_j), pulse.radius_m) {
+                        continue;
+                    }
+                }
                 let (state, dbf, fp, parts) = (&mut here.state, &mut here.debuffs, spec.params, spec.body_parts);
-                let landing = if let (Some(scene), Some(origin)) = (scene_3d, origin.as_deref_mut()) {
+                let landing = if let (Some(scene), Some(slot), Some(origin)) = (scene_3d, slot_opt, origin.as_deref_mut()) {
                     let point = origin.point;
                     let geometry = origin.neighbour(scene, slot, j);
                     if geometry.distance > pulse.radius_m + 1e-9 {
@@ -627,6 +746,23 @@ pub(super) fn drain_area_procs(
                     if let Some(hp) = head_part.filter(|_| {
                         *geometry.head.get_or_insert_with(|| scene.nearest_part_to(point, j) == 1)
                     }) {
+                        ProcLanding::at(pulse.head_landing, hp)
+                    } else {
+                        ProcLanding::default()
+                    }
+                } else if let Some(scene) = scene_3d {
+                    let point = scene.body_part_origin(from, pulse.origin_part).along(host_off, 1.);
+                    let j_off = dbf
+                        .displacement
+                        .map_or(crate::rules::geometry::Vec3([0.; 3]), |m| {
+                            m.offset(super::displacement::effective_clock(dbf, pulse.at))
+                        });
+                    let local_pt = point.minus(j_off);
+                    if scene.distance_to_body(local_pt, j) > pulse.radius_m + 1e-9 {
+                        continue;
+                    }
+                    let head_part = parts.iter().find(|part| part.is_head);
+                    if let Some(hp) = head_part.filter(|_| scene.nearest_part_to(local_pt, j) == 1) {
                         ProcLanding::at(pulse.head_landing, hp)
                     } else {
                         ProcLanding::default()
@@ -727,22 +863,59 @@ pub(super) fn drain_area_procs(
             let hit = *hit;
             let dtype = hit.shares.dominant();
             let reach_max = hit.radius_m + crate::rules::space::BODY_RADIUS_M + 1e-9;
-            for &(centre_gap, j_u32) in area.near.list_from(from) {
-                if centre_gap > reach_max {
-                    break;
+            let dynamic = hit.origin_offset != crate::rules::geometry::Vec3([0.; 3])
+                || bodies.iter().any(|b| b.debuffs.displacement.is_some());
+            let recipients: Vec<(usize, f64)> = if !dynamic {
+                let mut v = Vec::new();
+                for &(centre_gap, j_u32) in area.near.list_from(from) {
+                    if centre_gap > reach_max {
+                        break;
+                    }
+                    let j = j_u32 as usize;
+                    if j != from {
+                        v.push((j, centre_gap));
+                    }
                 }
-                let j = j_u32 as usize;
-                // THE HOST IS NEVER ONE OF THEM: it took the single-target half and
-                // the page excludes it from this one.
-                if j == from {
-                    continue;
+                v
+            } else if let Some(scene) = scene_3d {
+                let origin = scene.body_aabb_center(from).along(hit.origin_offset, 1.);
+                let mut v = Vec::new();
+                for (j, foe) in bodies.iter().enumerate() {
+                    if j == from {
+                        continue;
+                    }
+                    let surf_d = super::displacement::distance(foe, scene, j, origin, at_now);
+                    if surf_d <= hit.radius_m + 1e-9 {
+                        v.push((j, surf_d + crate::rules::space::BODY_RADIUS_M));
+                    }
                 }
+                v
+            } else if let Some(from_spec) = params.body(from) {
+                let origin = crate::rules::space::Vec2::new(
+                    from_spec.at.x + hit.origin_offset.0[0],
+                    from_spec.at.y + hit.origin_offset.0[2],
+                );
+                let mut v = Vec::new();
+                for (j, foe) in bodies.iter().enumerate() {
+                    if j == from {
+                        continue;
+                    }
+                    if let Some(j_spec) = params.body(j) {
+                        let gap = origin.distance(super::displacement::live_floor_at(foe, j_spec.at, at_now));
+                        if gap <= reach_max {
+                            v.push((j, gap));
+                        }
+                    }
+                }
+                v
+            } else {
+                Vec::new()
+            };
+            for (j, centre_gap) in recipients {
                 if hit.corpse_explosion && params.scene_3d.as_ref().is_some_and(|scene| {
-                    let point = |idx: usize| {
-                        let center = scene.body_aabb_center(idx);
-                        bodies[idx].debuffs.displacement.map_or(center, |m| center.along(m.offset(at_now), 1.))
-                    };
-                    scene.obstructed(point(from), point(j))
+                    let p_from = scene.body_aabb_center(from).along(hit.origin_offset, 1.);
+                    let p_j = super::displacement::live_aabb_center(&bodies[j], scene, j, at_now);
+                    scene.obstructed(p_from, p_j)
                 }) { continue; }
                 let (Some(spec), Some(here)) = (params.body(j), bodies.get_mut(j)) else { continue };
                 if here.state.phase != crate::fight::target_state::Phase::Physical {
@@ -922,6 +1095,14 @@ pub(super) fn drain_area_procs(
                         status_rng,
                     );
                 }
+                if !killed && eff > 0. && !hit.corpse_explosion && dtype == DamageType::Blast && bodies[j].state.overguard <= 0. {
+                    bodies[j].debuffs.last_interrupt = Some(at_now);
+                    bodies[j].debuffs.stagger_until = bodies[j].debuffs.stagger_until.max(at_now + 0.8);
+                    if let Some(scene) = scene_3d {
+                        let p_from = scene.body_aabb_center(from).along(hit.origin_offset, 1.);
+                        super::displacement::flinch_from(&mut bodies[j], scene, j, p_from, 0.35, 0.35, at_now);
+                    }
+                }
             }
         }
     }
@@ -958,15 +1139,39 @@ pub(super) fn drain_area_procs(
         if !cold_spreads.is_empty() {
             did_any = true;
             let reach_max = 6.0 + crate::rules::space::BODY_RADIUS_M + 1e-9;
+            let dynamic = bodies.iter().any(|b| b.debuffs.displacement.is_some());
             for (from, (at, dur_mult, extra_secs, target_stacks)) in cold_spreads {
-                for &(centre_gap, nb_u32) in area.near.list_from(from) {
-                    if centre_gap > reach_max {
-                        break;
+                let nbs: Vec<usize> = if !dynamic {
+                    let mut v = Vec::new();
+                    for &(centre_gap, nb_u32) in area.near.list_from(from) {
+                        if centre_gap > reach_max {
+                            break;
+                        }
+                        let nb = nb_u32 as usize;
+                        if nb != from {
+                            v.push(nb);
+                        }
                     }
-                    let nb = nb_u32 as usize;
-                    if nb == from {
-                        continue;
-                    }
+                    v
+                } else if let Some(scene) = scene_3d {
+                    let origin = super::displacement::live_aabb_center(&bodies[from], scene, from, at);
+                    (0..bodies.len())
+                        .filter(|&nb| nb != from && super::displacement::distance(&bodies[nb], scene, nb, origin, at) <= 6.0 + 1e-9)
+                        .collect()
+                } else if let Some(from_spec) = params.body(from) {
+                    let origin = super::displacement::live_floor_at(&bodies[from], from_spec.at, at);
+                    (0..bodies.len())
+                        .filter(|&nb| {
+                            nb != from
+                                && params
+                                    .body(nb)
+                                    .is_some_and(|s| origin.distance(super::displacement::live_floor_at(&bodies[nb], s.at, at)) <= reach_max)
+                        })
+                        .collect()
+                } else {
+                    Vec::new()
+                };
+                for nb in nbs {
                     let Some(spec) = params.body(nb) else { continue; };
                     if bodies[nb].state.phase != super::target_state::Phase::Physical
                         || spec.params.status_immunities.contains(&DamageType::Cold)
@@ -990,6 +1195,8 @@ pub(super) fn drain_area_procs(
                     || !f.debuffs.area_hit.is_empty()
                     || !f.debuffs.pending_proliferations.is_empty()
                     || !f.debuffs.pending_cold_spreads.is_empty()
+                    || !f.debuffs.pending_pulls.is_empty()
+                    || (params.arcane.melee_vortex_chance > 0.0 && f.debuffs.magnetic_wielder_kill_offset.is_some())
             })
         {
             break;
@@ -1337,12 +1544,22 @@ pub(super) fn settle_procs(
         if !accepted { continue; }
         r.procs += 1;
         match proc {
-            DamageType::Impact => debuffs.push_proc_stack(
-                super::debuffs::ProcStackKind::Stagger,
-                at + duration(STAGGER_DURATION),
-                stagger_cap,
-                at,
-            ),
+            DamageType::Impact => {
+                debuffs.push_proc_stack(
+                    super::debuffs::ProcStackKind::Stagger,
+                    at + duration(STAGGER_DURATION),
+                    stagger_cap,
+                    at,
+                );
+                if target.overguard <= 0.0
+                    && !debuffs.knockdown.is_some_and(|e| e > at)
+                    && params.scene_3d.as_ref().is_some_and(|s| s.can_apply_knockdown(body_index))
+                {
+                    let flinch = if debuffs.stagger.len() >= 5 { 1.2 } else { 0.8 };
+                    debuffs.last_interrupt = Some(at);
+                    debuffs.stagger_until = debuffs.stagger_until.max(at + flinch);
+                }
+            }
             DamageType::Puncture => {
                 debuffs.push_proc_stack(
                     super::debuffs::ProcStackKind::Weakened,
@@ -1639,6 +1856,10 @@ pub(super) fn settle_procs(
                         linear_falloff: false,
                         blast_and_stagger: false, corpse_explosion: false,
                         blast_xh_bracket: if total > 0.0 { xh_total / total } else { 0.0 },
+                        origin_offset: debuffs.displacement.map_or(
+                            crate::rules::geometry::Vec3([0.; 3]),
+                            |m| m.offset(super::displacement::effective_clock(debuffs, at)),
+                        ),
                     });
                     let mit = debuffs.mitigation(
                         at,

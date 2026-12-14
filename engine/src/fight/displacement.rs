@@ -4,6 +4,19 @@ use super::*;
 use crate::rules::geometry::Vec3;
 use std::sync::Arc;
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum MotionCurve {
+    Linear,
+    /// Smooth quadratic ease-out (`1 - (1 - u)^2`) used by spring tether pulls.
+    TetherSpring,
+    /// Constant inward acceleration capped at `max_mps` up to `total_m`.
+    KinematicAccel {
+        accel_mps2: f64,
+        max_mps: f64,
+        total_m: f64,
+    },
+}
+
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Motion {
     from: Vec3,
@@ -11,22 +24,108 @@ pub(super) struct Motion {
     start: f64,
     end: f64,
     arc_height: f64,
+    curve: MotionCurve,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) enum PullKind {
+    /// Composite Tau-Impact death tether (`5 + stacks` m, up to 8 targets, `0.75 s`, `0.5 m` shell).
+    TauImpactTether { stacks: u8 },
+    /// Spherical kinematic pull trigger (`100 m/s^2`, `10 m/s` cap, `0.5 m` shell).
+    KinematicSphere { radius_m: f64, duration_seconds: f64 },
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct PendingPull {
+    pub(super) origin_offset: Vec3,
+    pub(super) kind: PullKind,
 }
 
 #[wfsim_gas_macro::metered]
 impl Motion {
+    pub(super) fn stationary(held: Vec3, at: f64) -> Self {
+        Self {
+            from: held,
+            to: held,
+            start: at,
+            end: at,
+            arc_height: 0.,
+            curve: MotionCurve::Linear,
+        }
+    }
+
     pub(super) fn offset(self, at: f64) -> Vec3 {
-        let progress = ((at - self.start) / (self.end - self.start).max(1e-9)).clamp(0., 1.);
+        let span = (self.end - self.start).max(1e-9);
+        let dt = (at - self.start).clamp(0., span);
+        let progress = match self.curve {
+            MotionCurve::Linear => dt / span,
+            MotionCurve::TetherSpring => {
+                let u = dt / span;
+                1. - (1. - u) * (1. - u)
+            }
+            MotionCurve::KinematicAccel {
+                accel_mps2,
+                max_mps,
+                total_m,
+            } => {
+                if total_m <= 1e-9 {
+                    1.
+                } else {
+                    let t_ramp = (max_mps / accel_mps2.max(1e-9)).min(dt);
+                    let d_ramp = 0.5 * accel_mps2 * t_ramp * t_ramp;
+                    let d_cruise = max_mps * (dt - t_ramp).max(0.);
+                    ((d_ramp + d_cruise) / total_m).clamp(0., 1.)
+                }
+            }
+        };
         let mut offset = self.from.along(self.to.minus(self.from), progress);
         offset.0[1] += 4. * self.arc_height * progress * (1. - progress);
         offset
     }
 }
 
+#[wfsim_gas_macro::metered]
+pub(super) fn effective_clock(debuffs: &DebuffState, at: f64) -> f64 {
+    if debuffs.frozen_until.is_some_and(|end| end > at) {
+        debuffs.frozen_at.unwrap_or(at).min(at)
+    } else {
+        at
+    }
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn live_offset(body: &Body, at: f64) -> Vec3 {
+    let clock = effective_clock(&body.debuffs, at);
+    body.debuffs
+        .displacement
+        .map_or(Vec3([0.; 3]), |m| m.offset(clock))
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn active_pose(body: &Body, at: f64) -> u8 {
+    if body.debuffs.frozen_until.is_some_and(|end| end > at) {
+        body.debuffs.frozen_pose
+    } else if body.debuffs.lifted.is_some_and(|end| end > at) {
+        1
+    } else if body.debuffs.knockdown.is_some_and(|end| end > at) {
+        2
+    } else {
+        0
+    }
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn any_active(bodies: &[Body], at: f64) -> bool {
+    bodies
+        .iter()
+        .any(|b| b.debuffs.displacement.is_some() || active_pose(b, at) != 0)
+}
+
 #[derive(Clone)]
 pub(super) struct MovedScene {
     base: Arc<crate::scene::Scene>,
     offsets: Vec<Vec3>,
+    poses: Vec<u8>,
     moved: Arc<crate::scene::Scene>,
 }
 
@@ -37,26 +136,25 @@ pub(super) fn posed(
     at: f64,
     cache: &mut Option<MovedScene>,
 ) -> Arc<crate::scene::Scene> {
-    if !bodies.iter().any(|b| b.debuffs.displacement.is_some()) {
+    if !any_active(bodies, at) {
         return base;
     }
-    let offsets: Vec<_> = bodies
-        .iter()
-        .map(|b| b.debuffs.displacement.map_or(Vec3([0.; 3]), |m| m.offset(at)))
-        .collect();
+    let offsets: Vec<_> = bodies.iter().map(|b| live_offset(b, at)).collect();
+    let poses: Vec<_> = bodies.iter().map(|b| active_pose(b, at)).collect();
     if let Some(saved) = cache
         .as_ref()
-        .filter(|s| Arc::ptr_eq(&s.base, &base) && s.offsets == offsets)
+        .filter(|s| Arc::ptr_eq(&s.base, &base) && s.offsets == offsets && s.poses == poses)
     {
         return saved.moved.clone();
     }
-    let Some(scene) = base.with_offsets(&offsets) else {
+    let Some(scene) = base.with_offsets_and_poses(&offsets, &poses) else {
         return base;
     };
     let moved = Arc::new(scene);
     *cache = Some(MovedScene {
         base,
         offsets,
+        poses,
         moved: moved.clone(),
     });
     moved
@@ -74,7 +172,7 @@ pub(super) fn reel(
         return false;
     }
     let root = scene.root(index);
-    let offset = body.debuffs.displacement.map_or(Vec3([0.; 3]), |m| m.offset(at));
+    let offset = live_offset(body, at);
     let from = root.along(offset, 1.);
     let player = scene.player_origin();
     let horizontal = Vec3([from.0[0] - player.0[0], 0., from.0[2] - player.0[2]]);
@@ -89,6 +187,7 @@ pub(super) fn reel(
         start: at,
         arc_height: 0.,
         end: at + travel,
+        curve: MotionCurve::Linear,
     });
     body.debuffs.last_interrupt = Some(at);
     body.debuffs.stunned_until = at + travel.max(hook.hold_seconds);
@@ -98,24 +197,56 @@ pub(super) fn reel(
 
 #[wfsim_gas_macro::metered]
 pub(super) fn distance(body: &Body, scene: &crate::scene::Scene, index: usize, point: Vec3, at: f64) -> f64 {
-    let local = body.debuffs.displacement.map_or(point, |m| point.minus(m.offset(at)));
+    let local = point.minus(live_offset(body, at));
     scene.distance_to_body(local, index)
 }
 
 #[wfsim_gas_macro::metered]
+pub(super) fn radial_distance(body: &Body, scene: &crate::scene::Scene, index: usize, point: Vec3, at: f64) -> f64 {
+    let local = point.minus(live_offset(body, at));
+    scene.distance_to_radial_body(local, index)
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn live_aabb_center(body: &Body, scene: &crate::scene::Scene, index: usize, at: f64) -> Vec3 {
+    scene.body_aabb_center(index).along(live_offset(body, at), 1.)
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn live_floor_at(
+    body: &Body,
+    base_at: crate::rules::space::Vec2,
+    at: f64,
+) -> crate::rules::space::Vec2 {
+    let off = live_offset(body, at);
+    crate::rules::space::Vec2::new(base_at.x + off.0[0], base_at.y + off.0[2])
+}
+
+#[wfsim_gas_macro::metered]
 pub(super) fn attract(body: &mut Body, scene: &crate::scene::Scene, index: usize, point: Vec3, speed: f64, at: f64) {
-    if body.state.overguard > 0. || !scene.can_apply_knockdown(index) {
+    if body.state.overguard > 0. || body.debuffs.frozen_until.is_some_and(|e| e > at) || !scene.can_apply_knockdown(index) {
         return;
     }
     let root = scene.root(index);
-    let from = body.debuffs.displacement.map_or(Vec3([0.; 3]), |m| m.offset(at));
-    let to = Vec3([point.0[0] - root.0[0], 0., point.0[2] - root.0[2]]);
+    let from = live_offset(body, at);
+    let live = root.along(from, 1.);
+    let gap = Vec3([point.0[0] - live.0[0], 0., point.0[2] - live.0[2]]);
+    let dist = gap.length();
+    let travel = (dist - 0.5).max(0.);
+    if travel <= 1e-6 {
+        return;
+    }
+    let dir = gap.normalized().unwrap_or(Vec3([0.; 3]));
+    let wall = scene.projectile_surface(live, dir).0;
+    let actual = travel.min(wall);
+    let to = from.along(dir, actual);
     body.debuffs.displacement = Some(Motion {
         from,
         to,
         start: at,
         arc_height: 0.,
-        end: at + to.minus(from).length() / speed,
+        end: at + actual / speed.max(1e-6),
+        curve: MotionCurve::Linear,
     });
 }
 
@@ -269,11 +400,11 @@ pub(super) fn blast_push(
     velocity: (f64, f64),
     at: f64,
 ) {
-    if body.state.overguard > 0. || !scene.can_apply_knockdown(index) {
+    if body.state.overguard > 0. || body.debuffs.frozen_until.is_some_and(|e| e > at) || !scene.can_apply_knockdown(index) {
         return;
     }
     let root = scene.root(index);
-    let from = body.debuffs.displacement.map_or(Vec3([0.; 3]), |m| m.offset(at));
+    let from = live_offset(body, at);
     let gap = root.along(from, 1.).minus(center);
     let direction = Vec3([gap.0[0], 0., gap.0[2]])
         .normalized()
@@ -287,6 +418,7 @@ pub(super) fn blast_push(
         start: at,
         end: at + time,
         arc_height: velocity.1 * velocity.1 / 19.6,
+        curve: MotionCurve::Linear,
     });
     body.debuffs.knockdown = Some(at + time);
     body.debuffs.last_interrupt = Some(at);
@@ -294,7 +426,7 @@ pub(super) fn blast_push(
 
 #[wfsim_gas_macro::metered]
 pub(super) fn impale(body: &mut Body, scene: &crate::scene::Scene, index: usize, hit: crate::scene::Impact, at: f64) {
-    if body.state.overguard > 0. || !scene.can_apply_knockdown(index) {
+    if body.state.overguard > 0. || body.debuffs.frozen_until.is_some_and(|e| e > at) || !scene.can_apply_knockdown(index) {
         return;
     }
     let direction = hit
@@ -303,7 +435,7 @@ pub(super) fn impale(body: &mut Body, scene: &crate::scene::Scene, index: usize,
         .normalized()
         .or_else(|| hit.point.minus(scene.player_origin()).normalized());
     if let Some(direction) = direction {
-        let from = body.debuffs.displacement.map_or(Vec3([0.; 3]), |m| m.offset(at));
+        let from = live_offset(body, at);
         let wall = scene.projectile_surface(hit.point, direction).0;
         if wall.is_finite() {
             body.debuffs.displacement = Some(Motion {
@@ -312,9 +444,326 @@ pub(super) fn impale(body: &mut Body, scene: &crate::scene::Scene, index: usize,
                 start: at,
                 end: at + wall / 90.,
                 arc_height: 0.,
+                curve: MotionCurve::Linear,
             });
         }
     }
     body.debuffs.impaled_until = at + 20.;
     body.debuffs.last_interrupt = Some(at);
+}
+
+/// Composite Tau-Impact on-death black hole tether (`5 + stacks` m, up to 8 targets, `0.75 s`, `0.5 m` equilibrium).
+#[wfsim_gas_macro::metered]
+pub(super) fn apply_tau_impact_tether(
+    bodies: &mut [Body],
+    scene: Option<&crate::scene::Scene>,
+    params: &FightParams,
+    source_body: usize,
+    origin_offset: Vec3,
+    stacks: u8,
+    at: f64,
+) {
+    let radius_m = 5.0 + f64::from(stacks);
+    if let Some(scene) = scene {
+        let center = scene.root(source_body).along(origin_offset, 1.);
+        let tether_eye = Vec3([center.0[0], center.0[1] + 0.5, center.0[2]]);
+        let mut candidates: Vec<(usize, f64)> = Vec::new();
+        for (j, foe) in bodies.iter().enumerate() {
+            if j == source_body
+                || foe.fallen
+                || foe.state.health <= 0.
+                || foe.state.phase != Phase::Physical
+                || foe.state.overguard > 0.
+                || foe.debuffs.frozen_until.is_some_and(|e| e > at)
+                || !scene.can_apply_knockdown(j)
+                || scene.resists_push_pull(j)
+            {
+                continue;
+            }
+            let target_center = live_aabb_center(foe, scene, j, at);
+            let dist_3d = target_center.minus(tether_eye).length();
+            let surf_dist = distance(foe, scene, j, tether_eye, at);
+            if surf_dist > radius_m + 1e-9 || scene.obstructed(tether_eye, target_center) {
+                continue;
+            }
+            candidates.push((j, dist_3d));
+        }
+        candidates.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+        for (j, _) in candidates.into_iter().take(8) {
+            let root = scene.root(j);
+            let from = live_offset(&bodies[j], at);
+            let live = root.along(from, 1.);
+            let gap = Vec3([center.0[0] - live.0[0], 0., center.0[2] - live.0[2]]);
+            let dist = gap.length();
+            let travel = (dist - 0.5).max(0.);
+            if travel > 1e-6 {
+                let dir = gap.normalized().unwrap_or(Vec3([0.; 3]));
+                let wall = scene.projectile_surface(live, dir).0;
+                let to = from.along(dir, travel.min(wall));
+                bodies[j].debuffs.displacement = Some(Motion {
+                    from,
+                    to,
+                    start: at,
+                    end: at + 0.75,
+                    arc_height: 0.,
+                    curve: MotionCurve::TetherSpring,
+                });
+            }
+            bodies[j].debuffs.last_interrupt = Some(at);
+            bodies[j].debuffs.stagger_until = bodies[j].debuffs.stagger_until.max(at + 0.75);
+        }
+    } else if bodies.len() > 1 {
+        let Some(src_spec) = params.body(source_body) else { return };
+        let center_2d = crate::rules::space::Vec2::new(
+            src_spec.at.x + origin_offset.0[0],
+            src_spec.at.y + origin_offset.0[2],
+        );
+        let mut candidates: Vec<(usize, f64)> = Vec::new();
+        for (j, foe) in bodies.iter().enumerate() {
+            let Some(spec) = params.body(j) else { continue };
+            if j == source_body
+                || foe.fallen
+                || foe.state.health <= 0.
+                || foe.state.phase != Phase::Physical
+                || foe.state.overguard > 0.
+                || foe.debuffs.frozen_until.is_some_and(|e| e > at)
+                || spec.params.tether_immune
+            {
+                continue;
+            }
+            let pos = live_floor_at(foe, spec.at, at);
+            let d = pos.distance(center_2d);
+            if crate::rules::space::caught_by_blast(d, radius_m) {
+                candidates.push((j, d));
+            }
+        }
+        candidates.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+        for (j, d) in candidates.into_iter().take(8) {
+            let Some(spec) = params.body(j) else { continue };
+            let from = live_offset(&bodies[j], at);
+            let pos = crate::rules::space::Vec2::new(spec.at.x + from.0[0], spec.at.y + from.0[2]);
+            let travel = (d - 0.5).max(0.);
+            if travel > 1e-6 && d > 1e-9 {
+                let ux = (center_2d.x - pos.x) / d;
+                let uz = (center_2d.y - pos.y) / d;
+                let to = Vec3([from.0[0] + ux * travel, 0., from.0[2] + uz * travel]);
+                bodies[j].debuffs.displacement = Some(Motion {
+                    from,
+                    to,
+                    start: at,
+                    end: at + 0.75,
+                    arc_height: 0.,
+                    curve: MotionCurve::TetherSpring,
+                });
+            }
+            bodies[j].debuffs.last_interrupt = Some(at);
+            bodies[j].debuffs.stagger_until = bodies[j].debuffs.stagger_until.max(at + 0.75);
+        }
+    }
+}
+
+/// Spherical kinematic pull trigger (`PullTrigger`: `100 m/s^2`, `10 m/s` max velocity, `0.5 m` equilibrium).
+#[wfsim_gas_macro::metered]
+pub(super) fn apply_pull_trigger(
+    bodies: &mut [Body],
+    scene: Option<&crate::scene::Scene>,
+    center_3d: Vec3,
+    radius_m: f64,
+    duration_seconds: f64,
+    skip_body: Option<usize>,
+    at: f64,
+) {
+    if let Some(scene) = scene {
+        for (j, foe) in bodies.iter_mut().enumerate() {
+            if skip_body == Some(j)
+                || foe.fallen
+                || foe.state.health <= 0.
+                || foe.state.phase != Phase::Physical
+                || foe.state.overguard > 0.
+                || foe.debuffs.frozen_until.is_some_and(|e| e > at)
+                || !scene.can_apply_knockdown(j)
+            {
+                continue;
+            }
+            let surf_dist = distance(foe, scene, j, center_3d, at);
+            if surf_dist > radius_m + 1e-9 {
+                continue;
+            }
+            let root = scene.root(j);
+            let from = live_offset(foe, at);
+            let live = root.along(from, 1.);
+            let gap = Vec3([center_3d.0[0] - live.0[0], 0., center_3d.0[2] - live.0[2]]);
+            let dist = gap.length();
+            let desired = (dist - 0.5).max(0.);
+            if desired <= 1e-6 {
+                continue;
+            }
+            let accel = 100.0_f64;
+            let max_v = if scene.resists_push_pull(j) { 5.0_f64 } else { 10.0_f64 };
+            let t_ramp = (max_v / accel).min(duration_seconds);
+            let max_reach = 0.5 * accel * t_ramp * t_ramp + max_v * (duration_seconds - t_ramp).max(0.);
+            let dir = gap.normalized().unwrap_or(Vec3([0.; 3]));
+            let wall = scene.projectile_surface(live, dir).0;
+            let total_m = desired.min(max_reach).min(wall);
+            if total_m <= 1e-6 {
+                continue;
+            }
+            let reach_time = if total_m <= 0.5 * accel * t_ramp * t_ramp {
+                (2.0 * total_m / accel).sqrt()
+            } else {
+                t_ramp + (total_m - 0.5 * accel * t_ramp * t_ramp) / max_v
+            };
+            let to = from.along(dir, total_m);
+            foe.debuffs.displacement = Some(Motion {
+                from,
+                to,
+                start: at,
+                end: at + reach_time.min(duration_seconds),
+                arc_height: 0.,
+                curve: MotionCurve::KinematicAccel {
+                    accel_mps2: accel,
+                    max_mps: max_v,
+                    total_m,
+                },
+            });
+            foe.debuffs.last_interrupt = Some(at);
+        }
+    }
+}
+
+/// Per-hit horizontal drift on an already-Lifted target (`0.7 m/s`, clamped `<= 1.5 m/s`, up to 9 bounce steps).
+#[wfsim_gas_macro::metered]
+pub(super) fn nudge_lifted_on_hit(
+    body: &mut Body,
+    scene: &crate::scene::Scene,
+    index: usize,
+    at: f64,
+    status_duration_multiplier: f64,
+) {
+    if body.state.overguard > 0.
+        || body.debuffs.frozen_until.is_some_and(|e| e > at)
+        || !body.debuffs.lifted.is_some_and(|e| e > at)
+        || body.debuffs.lift_bounces >= 9
+    {
+        return;
+    }
+    body.debuffs.lift_bounces += 1;
+    let reset = at + super::debuffs::proc_duration(1.5, status_duration_multiplier);
+    body.debuffs.lifted = Some(body.debuffs.lifted.map_or(reset, |e| e.max(reset)));
+    let root = scene.root(index);
+    let from = live_offset(body, at);
+    let live = root.along(from, 1.);
+    let player = scene.player_origin();
+    let away = Vec3([live.0[0] - player.0[0], 0., live.0[2] - player.0[2]])
+        .normalized()
+        .unwrap_or(Vec3([0., 0., 1.]));
+    let cur_speed = match body.debuffs.displacement {
+        Some(m) if m.end > at && m.end > m.start => {
+            m.to.minus(m.from).length() / (m.end - m.start)
+        }
+        _ => 0.0,
+    };
+    let speed = (cur_speed + 0.7).min(1.5);
+    let window = 0.5;
+    let wall = scene.projectile_surface(live, away).0;
+    let travel = (speed * window).min(wall);
+    if travel > 1e-6 {
+        body.debuffs.displacement = Some(Motion {
+            from,
+            to: from.along(away, travel),
+            start: at,
+            end: at + travel / speed,
+            arc_height: 0.,
+            curve: MotionCurve::Linear,
+        });
+    }
+}
+
+/// Telos Boltace Stormpath Slide 1 pull (`0.6 s` active field, `a(d) = 12 / max(1, 1 + 0.05 * d)`, `0.5 m` stop).
+#[wfsim_gas_macro::metered]
+pub(super) fn apply_stormpath_pull(
+    body: &mut Body,
+    scene: &crate::scene::Scene,
+    index: usize,
+    anchor: Vec3,
+    at: f64,
+) {
+    if body.state.overguard > 0.
+        || body.debuffs.frozen_until.is_some_and(|e| e > at)
+        || !scene.can_apply_knockdown(index)
+    {
+        return;
+    }
+    let root = scene.root(index);
+    let from = live_offset(body, at);
+    let live = root.along(from, 1.);
+    let gap = Vec3([anchor.0[0] - live.0[0], 0., anchor.0[2] - live.0[2]]);
+    let d = gap.length();
+    let avail = (d - 0.5).max(0.);
+    if avail <= 1e-6 {
+        return;
+    }
+    let accel = (12.0 / (1.0 + 0.05 * d).max(1.0)) * if scene.resists_push_pull(index) { 0.5 } else { 1.0 };
+    let total_m = (0.5 * accel * 0.6 * 0.6).min(avail);
+    let dir = gap.normalized().unwrap_or(Vec3([0.; 3]));
+    let wall = scene.projectile_surface(live, dir).0;
+    let actual = total_m.min(wall);
+    if actual > 1e-6 {
+        body.debuffs.displacement = Some(Motion {
+            from,
+            to: from.along(dir, actual),
+            start: at,
+            end: at + 0.6,
+            arc_height: 0.,
+            curve: MotionCurve::KinematicAccel {
+                accel_mps2: accel,
+                max_mps: accel * 0.6,
+                total_m: actual,
+            },
+        });
+    }
+    body.debuffs.last_interrupt = Some(at);
+    body.debuffs.stagger_until = body.debuffs.stagger_until.max(at + 0.6);
+}
+
+/// Short backward flinch (`0.35 m` over `0.35 s`) on heavy impact (`BIG_STAGGER` / radial blast stagger).
+#[wfsim_gas_macro::metered]
+pub(super) fn flinch_from(
+    body: &mut Body,
+    scene: &crate::scene::Scene,
+    index: usize,
+    origin: Vec3,
+    distance_m: f64,
+    duration_seconds: f64,
+    at: f64,
+) {
+    if body.state.overguard > 0.
+        || body.debuffs.frozen_until.is_some_and(|e| e > at)
+        || body.debuffs.knockdown.is_some_and(|e| e > at)
+        || !scene.can_apply_knockdown(index)
+    {
+        return;
+    }
+    // Do not overwrite an active larger grouping pull or launch with a tiny flinch.
+    if body.debuffs.displacement.is_some_and(|m| m.end > at && m.to.minus(m.offset(at)).length() > distance_m) {
+        return;
+    }
+    let root = scene.root(index);
+    let from = live_offset(body, at);
+    let live = root.along(from, 1.);
+    let away = Vec3([live.0[0] - origin.0[0], 0., live.0[2] - origin.0[2]])
+        .normalized()
+        .unwrap_or(Vec3([0., 0., 1.]));
+    let wall = scene.projectile_surface(live, away).0;
+    let actual = distance_m.min(wall);
+    if actual > 1e-6 {
+        body.debuffs.displacement = Some(Motion {
+            from,
+            to: from.along(away, actual),
+            start: at,
+            end: at + duration_seconds.max(0.05),
+            arc_height: 0.,
+            curve: MotionCurve::TetherSpring,
+        });
+    }
 }

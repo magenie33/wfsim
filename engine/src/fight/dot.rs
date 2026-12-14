@@ -407,6 +407,7 @@ pub(super) struct AreaHit {
     /// trigger all active Extra Hits, whose status kills do not retrigger the
     /// corpse explosion).
     pub(super) corpse_explosion: bool,
+    pub(super) origin_offset: crate::rules::geometry::Vec3,
 }
 
 /// ONE HOST-EMITTED RADIAL STATUS PULSE (Electricity 3 m arc or Gas 3.3–6.0 m cloud tick).
@@ -439,4 +440,5 @@ pub(super) struct RadialTick {
     /// recursively trigger another Acid Shells corpse explosion.
     pub(super) no_corpse_explosion: bool,
     pub(super) non_weapon: bool,
+    pub(super) origin_offset: Option<crate::rules::geometry::Vec3>,
 }

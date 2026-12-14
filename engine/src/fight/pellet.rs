@@ -364,6 +364,7 @@ pub(super) fn settle_pellet(
     let mut ranged_sampled_dev_phi: Option<(f64, f64)> = None;
     let ranged_m3d_owned: Option<Melee3dStrike> = match (arena.scene_3d.as_ref(), melee_3d) {
         (Some(scene), Some(m)) if m.is_projectile && spatial.is_none() => {
+            let scene = super::displacement::posed(scene.clone(), bodies, t, &mut bespoke.moved_scene);
             if !follows && pellet_idx > 0 {
                 round_aim.round += 1;
             }
@@ -3402,7 +3403,15 @@ pub(super) fn settle_pellet(
             let want_toxin_burst = active.bespoke.as_deref().is_some_and(|b| b.toxin_death_burst.is_some())
                 && !params.foe.status_immunities.contains(&DamageType::Toxin);
             let want_prolif = params.tenno.contagious_bond.is_some();
-            if want_toxin_burst || want_prolif {
+            let want_tau_impact = bodies.len() > 1
+                && (qvec.get(DamageType::TauImpact) > 0.0 || forced.contains(&DamageType::TauImpact))
+                && !params.foe.status_immunities.contains(&DamageType::TauImpact);
+            let want_melee_vortex = bodies.len() > 1
+                && params.arcane.melee_vortex_chance > 0.0
+                && seat == Seat::WIELDER
+                && (qvec.get(DamageType::Magnetic) > 0.0 || forced.contains(&DamageType::Magnetic))
+                && !params.foe.status_immunities.contains(&DamageType::Magnetic);
+            if want_toxin_burst || want_prolif || want_tau_impact || want_melee_vortex {
                 let chipflip_sc = if direct && !part.is_weak_point && t < arc.chipflip_non_wp_sc_until {
                     params.arcane.chipflip_bonus
                 } else {
@@ -3426,6 +3435,16 @@ pub(super) fn settle_pellet(
                 }
                 if want_toxin_burst {
                     killing_toxin = killing_procs.iter().filter(|&&p| p == DamageType::Toxin).count() as u32;
+                }
+                if want_tau_impact {
+                    for &kp in killing_procs.iter() {
+                        if kp == DamageType::TauImpact {
+                            bodies[body_index].debuffs.tau_impact.push(t + 8.0);
+                        }
+                    }
+                }
+                if want_melee_vortex && killing_procs.iter().any(|&p| p == DamageType::Magnetic) {
+                    bodies[body_index].debuffs.disrupt.push(t + 6.0);
                 }
                 if want_prolif {
                     let target_foe = params.body(body_index).map_or(&params.foe, |s| s.params);
@@ -3726,23 +3745,43 @@ pub(super) fn settle_pellet(
     let scene_cc = arena.scene_3d.as_deref();
     let duplicate = params.arcane.displacement_stacks > 0 && displacement.accepted(&bodies[body_index], scene_cc, body_index, t);
     let og_blocks_cc = scene_cc.is_some() && bodies[body_index].state.overguard > 0.0;
-    let can_lift = !og_blocks_cc && scene_cc.is_none_or(|s| s.can_apply_lifted(body_index));
-    let can_kd = !og_blocks_cc && scene_cc.is_none_or(|s| s.can_apply_knockdown(body_index));
-    if active.independent_procs.contains(&"lifted") && can_lift {
-        let until = t + super::debuffs::proc_duration(LIFTED_SECONDS, params.status_duration_multiplier);
-        bodies[body_index].debuffs.lifted = Some(bodies[body_index].debuffs.lifted.map_or(until, |e| e.max(until)));
+    if let Some(scene) = scene_cc.filter(|_| !killed && effective > 0.0 && (body_index != 0 || !active.uses_melee_volume())) {
+        if bodies[body_index].debuffs.lifted.is_some_and(|e| e > t) {
+            super::displacement::nudge_lifted_on_hit(
+                &mut bodies[body_index],
+                scene,
+                body_index,
+                t,
+                params.status_duration_multiplier,
+            );
+        }
     }
-    if swing_forced_independent.contains(&"lifted") && can_lift {
+    let lift_interrupted = scene_cc.is_some()
+        && (bodies[body_index].debuffs.knockdown.is_some_and(|e| e > t) || bodies[body_index].debuffs.stunned_until > t);
+    let can_lift = !og_blocks_cc && !lift_interrupted && scene_cc.is_none_or(|s| s.can_apply_lifted(body_index));
+    let can_kd = !og_blocks_cc && scene_cc.is_none_or(|s| s.can_apply_knockdown(body_index));
+    if (active.independent_procs.contains(&"lifted") || swing_forced_independent.contains(&"lifted")) && can_lift {
+        let was_lifted = bodies[body_index].debuffs.lifted.is_some_and(|e| e > t);
         let until = t + super::debuffs::proc_duration(LIFTED_SECONDS, params.status_duration_multiplier);
         bodies[body_index].debuffs.lifted = Some(bodies[body_index].debuffs.lifted.map_or(until, |e| e.max(until)));
+        if !was_lifted {
+            bodies[body_index].debuffs.lift_bounces = 0;
+        }
     }
     if swing_forced_independent.contains(&"knockdown") && can_kd {
         let until = t + super::debuffs::proc_duration(KNOCKDOWN_SECONDS, params.status_duration_multiplier);
         bodies[body_index].debuffs.knockdown = Some(bodies[body_index].debuffs.knockdown.map_or(until, |e| e.max(until)));
+        if scene_cc.is_some() {
+            bodies[body_index].debuffs.lifted = None;
+            bodies[body_index].debuffs.last_interrupt = Some(t);
+        }
     }
     if direct && can_kd {
         if active.stun_on_contact_seconds > 0.0 {
             bodies[body_index].debuffs.stunned_until = t + active.stun_on_contact_seconds;
+            if scene_cc.is_some() {
+                bodies[body_index].debuffs.lifted = None;
+            }
         }
         if swing.as_ref().is_some_and(|h| h.event_timing.is_some_and(|timing| timing.starts_input && timing.input == 0)) {
             if let Some(sig) = active.bespoke.as_ref().and_then(|b| b.signature.as_ref()).filter(|s|
@@ -3754,6 +3793,10 @@ pub(super) fn settle_pellet(
     if (active.independent_procs.contains(&"knockdown") || direct && active.knockdown_on_contact) && can_kd {
         let until = t + super::debuffs::proc_duration(KNOCKDOWN_SECONDS, params.status_duration_multiplier);
         bodies[body_index].debuffs.knockdown = Some(bodies[body_index].debuffs.knockdown.map_or(until, |e| e.max(until)));
+        if scene_cc.is_some() {
+            bodies[body_index].debuffs.lifted = None;
+            bodies[body_index].debuffs.last_interrupt = Some(t);
+        }
     }
     if let Some(radial) = radial_stage {
         apply_independent_forced(

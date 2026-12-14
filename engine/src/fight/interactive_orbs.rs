@@ -163,8 +163,8 @@ pub(super) fn settle_area_radial(
             b,
         );
         let reach = match (centre, params.scene_3d.as_deref(), here.debuffs.displacement) {
-            (OrbCentre::Spatial(point), Some(scene), Some(motion)) => {
-                scene.distance_to_radial_body(point.minus(motion.offset(at)), b)
+            (OrbCentre::Spatial(point), Some(scene), Some(_)) => {
+                super::displacement::radial_distance(here, scene, b, point, at)
             }
             _ => centre.reach(params, b, pos),
         };
@@ -498,6 +498,16 @@ pub(super) fn tick_interactive_orbs(
                 let orb = bespoke.simulor_orbs[i];
                 let interval = orb.parts.spec.vortex_interval_seconds.max(1e-3);
                 bespoke.simulor_orbs[i].next_vortex_tick += interval;
+                if let (OrbCentre::Spatial(center), Some(scene)) = (orb.at, params.scene_3d.as_deref()) {
+                    let pull_r = (orb.parts.spec.vortex_radius_m * 2.0).max(orb.parts.spec.vortex_radius_m);
+                    for (b, foe) in bodies.iter_mut().enumerate() {
+                        if foe.state.phase == Phase::Physical
+                            && super::displacement::distance(foe, scene, b, center, next_event) <= pull_r
+                        {
+                            super::displacement::attract(foe, scene, b, center, 6.0, next_event);
+                        }
+                    }
+                }
                 settle_area_field_tick(
                     seat,
                     w,

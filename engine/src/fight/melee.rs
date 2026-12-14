@@ -844,6 +844,24 @@ pub(super) fn after_swing(
                 |s| s.input().player.world.point(crate::rules::geometry::Vec3([0.0; 3]))), |l| l.pos);
             arc.queue_evolution_field(arc.owner_seat, active, true, pos, t);
         }
+        if params.arcane.slam_pull_radius_m > 0.0
+            && input_ends
+            && (h.slam_multiplier.is_some() || active.radial.is_some_and(|rad| rad.blast_kind == crate::model::BlastKind::Slam))
+            && d.extra.chance(params.arcane.slam_pull_chance)
+        {
+            let pos = melee.locomotion_3d.as_ref().map_or_else(|| params.scene_3d.as_ref().map_or(
+                crate::rules::geometry::Vec3([params.player_at.x, 0.0, params.player_at.y]),
+                |s| s.input().player.world.point(crate::rules::geometry::Vec3([0.0; 3]))), |l| l.pos);
+            super::displacement::apply_pull_trigger(
+                bodies,
+                params.scene_3d.as_deref(),
+                pos,
+                params.arcane.slam_pull_radius_m,
+                params.arcane.slam_pull_duration_seconds,
+                None,
+                t,
+            );
+        }
         if stun_radius > 0.0 {
             for (i, body) in bodies.iter_mut().enumerate() {
                 if !body.fallen && body.state.phase == Phase::Physical && body.state.overguard <= 0.0

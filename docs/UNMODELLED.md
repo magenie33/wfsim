@@ -883,12 +883,12 @@ wielder's heavy-kill duration buff is earned, configurable and recorded.
 
 ## Zaw Exodia
 
-Triumph and Valor use the existing additional-combo mechanism. Contagion and
-Force require independent damage instances; Epidemic needs its wave and
-suspension; Hunt needs pull movement; Brave and Might need energy regeneration,
-finishers and wielder healing. Those six are explicitly marked as unmodelled
-on their cards and contribute no effects. [ZAW.md](ZAW.md) owns their source
-rules and calibration requirements.
+Triumph and Valor use the existing additional-combo mechanism, and Hunt applies
+its slam pull in posed 3D fights. Contagion and Force require independent damage
+instances; Epidemic needs its wave and suspension; Brave and Might need energy
+regeneration, finishers and wielder healing. Those five are explicitly marked as
+unmodelled on their cards and contribute no effects. [ZAW.md](ZAW.md) owns their
+source rules and calibration requirements.
 
 ## Catalogued mods
 
@@ -992,10 +992,10 @@ details remain open.
 ## Tau composite crowd-control and Operator Amp arcanes
 
 `TauImpact`, `TauPuncture`, and `TauSlash` damage channels, neutral resistance
-columns, status stack caps, Condition Overload type counts, and `TauPuncture`
-incoming-damage redirection are simulated. Non-damage crowd-control and drop
-effects of `TauImpact` (root/tether movement restriction) and `TauSlash`
-(extra health-orb drops on kill) do not affect weapon damage calculations without
-enemy locomotion or health-orb consumption rules. Operator Amp arcanes
-(`Magus Phase`) remain outside the weapon arena while Amp firing is not part of
-Operator builds.
+columns, status stack caps, Condition Overload type counts, `TauImpact` on-death
+tether grouping in multi-target scenes, and `TauPuncture` incoming-damage
+redirection are simulated. Non-damage root locomotion limits on living
+`TauImpact` targets and `TauSlash` extra health-orb drops on kill do not affect
+weapon damage calculations without enemy patrol locomotion or health-orb
+consumption rules. Operator Amp arcanes (`Magus Phase`) remain outside the
+weapon arena while Amp firing is not part of Operator builds.

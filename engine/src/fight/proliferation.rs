@@ -33,6 +33,7 @@ pub(super) struct ProliferationPending {
     pub(super) counts: [u32; 13],
     /// Sum of `proc_base` across active stacks for `[Slash, Heat, Electricity, Toxin, Blast, Gas]`.
     pub(super) dot_bases: [f64; 6],
+    pub(super) origin_offset: crate::rules::geometry::Vec3,
 }
 
 #[wfsim_gas_macro::metered]
@@ -105,7 +106,11 @@ impl ProliferationPending {
         if counts.iter().all(|&c| c == 0) {
             return None;
         }
-        Some(Self { at: now, owner, counts, dot_bases })
+        let clock = super::displacement::effective_clock(d, now);
+        let origin_offset = d
+            .displacement
+            .map_or(crate::rules::geometry::Vec3([0.; 3]), |m| m.offset(clock));
+        Some(Self { at: now, owner, counts, dot_bases, origin_offset })
     }
 
     /// Pooled per-stack base damage shared across all transferred DoTs (`sum_p (total_base[p] / count[p]) * ratio`).
@@ -329,14 +334,43 @@ pub(super) fn deliver_proliferation(
     let owner = burst.owner;
     let seat_p = params.seat_params(owner).unwrap_or(params);
 
-    for &(centre_gap, j_u32) in near.list_from(from) {
-        if centre_gap > reach_max {
-            break;
+    let dynamic = burst.origin_offset != crate::rules::geometry::Vec3([0.; 3])
+        || bodies.iter().any(|b| b.debuffs.displacement.is_some());
+    let mut targets: Vec<usize> = Vec::new();
+    if !dynamic {
+        for &(centre_gap, j_u32) in near.list_from(from) {
+            if centre_gap > reach_max {
+                break;
+            }
+            let j = j_u32 as usize;
+            if j != from {
+                targets.push(j);
+            }
         }
-        let j = j_u32 as usize;
-        if j == from {
-            continue;
+    } else if let Some(scene) = params.scene_3d.as_deref() {
+        let origin = scene.body_aabb_center(from).along(burst.origin_offset, 1.);
+        for (j, foe) in bodies.iter().enumerate() {
+            if j != from && super::displacement::distance(foe, scene, j, origin, at) <= cb.radius_m + 1e-9 {
+                targets.push(j);
+            }
         }
+    } else if let Some(from_spec) = params.body(from) {
+        let origin = crate::rules::space::Vec2::new(
+            from_spec.at.x + burst.origin_offset.0[0],
+            from_spec.at.y + burst.origin_offset.0[2],
+        );
+        for (j, foe) in bodies.iter().enumerate() {
+            if j != from {
+                if let Some(j_spec) = params.body(j) {
+                    if origin.distance(super::displacement::live_floor_at(foe, j_spec.at, at)) <= reach_max {
+                        targets.push(j);
+                    }
+                }
+            }
+        }
+    }
+
+    for j in targets {
         let Some(spec) = params.body(j) else { continue };
         if bodies.get(j).is_none_or(|b| b.state.phase != crate::fight::target_state::Phase::Physical) {
             continue;
@@ -580,6 +614,10 @@ pub(super) fn deliver_proliferation(
                                     blast_xh_bracket: 0.0,
                                     blast_and_stagger: false,
                                     corpse_explosion: false,
+                                    origin_offset: dbf.displacement.map_or(
+                                        crate::rules::geometry::Vec3([0.; 3]),
+                                        |m| m.offset(super::displacement::effective_clock(dbf, at)),
+                                    ),
                                 });
                                 let mit = dbf.mitigation(
                                     at,

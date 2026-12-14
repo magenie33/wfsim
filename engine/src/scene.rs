@@ -229,6 +229,7 @@ struct Body {
     radial_proxy: Option<Collider>,
     can_lift_og0: bool,
     can_kd_og0: bool,
+    resist_push_pull: bool,
     pose_idx: Option<u8>,
     low: Vec3,
     high: Vec3,
@@ -980,6 +981,7 @@ impl Scene {
                 .and_then(crate::data::unified_3d::enemy_rules);
             let can_lift_og0 = erules.map_or(true, |r| r.lift_og0);
             let can_kd_og0 = erules.map_or(true, |r| r.kd_og0);
+            let resist_push_pull = erules.is_some_and(|r| r.resist_push_pull);
             let pose_idx = erules.and_then(|r| r.pose_idx);
             let center = body.world.point(body.steering_center).0.map(|v| v as f32);
             let posed = Vec3(center.map(f64::from));
@@ -1000,6 +1002,7 @@ impl Scene {
                 radial_proxy,
                 can_lift_og0,
                 can_kd_og0,
+                resist_push_pull,
                 pose_idx,
                 low,
                 high,
@@ -1151,11 +1154,29 @@ impl Scene {
     }
 
     pub(crate) fn with_offsets(&self, offsets: &[Vec3]) -> Option<Self> {
+        self.with_offsets_and_poses(offsets, &[])
+    }
+
+    pub fn with_offsets_and_poses(&self, offsets: &[Vec3], poses: &[u8]) -> Option<Self> {
         let mut input = self.input.clone();
         input.placement = Placement::Supplied;
-        for (body, offset) in input.enemies.iter_mut().zip(offsets) {
-            for (axis, delta) in offset.0.into_iter().enumerate() {
-                body.world.0[axis * 4 + 3] += delta;
+        for (bi, body) in input.enemies.iter_mut().enumerate() {
+            if let Some(offset) = offsets.get(bi) {
+                for (axis, delta) in offset.0.into_iter().enumerate() {
+                    body.world.0[axis * 4 + 3] += delta;
+                }
+            }
+            let st = poses.get(bi).copied().unwrap_or(0);
+            if st == 1 || st == 2 {
+                if let Some(pidx) = self.bodies.get(bi).and_then(|b| b.pose_idx) {
+                    if let Some(locals) = crate::data::unified_3d::enemy_pose_proxies(pidx, st == 1) {
+                        if locals.len() == body.proxies.len() {
+                            for (proxy, local_mat) in body.proxies.iter_mut().zip(locals) {
+                                proxy.world = local_mat;
+                            }
+                        }
+                    }
+                }
             }
         }
         self.rebuild_pose(input)
@@ -2208,6 +2229,10 @@ impl Scene {
 
     pub fn can_apply_knockdown(&self, body: usize) -> bool {
         self.bodies.get(body).is_none_or(|b| b.can_kd_og0)
+    }
+
+    pub fn resists_push_pull(&self, body: usize) -> bool {
+        self.bodies.get(body).is_some_and(|b| b.resist_push_pull)
     }
 
     #[allow(clippy::too_many_arguments)]

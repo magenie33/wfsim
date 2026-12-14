@@ -98,6 +98,10 @@ pub enum ArcEffect {
     /// MELEE CAREEN — a damage MULTIPLIER on a target at ten Cold stacks.
     DamageVsFrozen(Scale),
     DuplicateStatusOnDisplacement(Scale),
+    /// Melee Vortex: chance on melee kill of a Magnetic-afflicted enemy to pull enemies within `radius_m` over `duration_seconds`.
+    MeleeVortex { chance: Scale, radius_m: f64, duration_seconds: f64 },
+    /// Exodia Hunt: chance on ground slam to pull enemies within `radius` over `duration_seconds`.
+    SlamPull { chance: f64, radius: Scale, duration_seconds: f64 },
     CritDamagePerPunctureChance(Scale),
     ShieldStepDamage { scale: Scale, step: f64, overshield_factor: f64, cap: f64 },
     /// Paid while `when` holds of the fight's Tenno; ungated, only under

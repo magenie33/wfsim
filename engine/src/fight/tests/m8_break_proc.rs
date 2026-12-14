@@ -861,7 +861,8 @@ fn blast_detonations_force_electricity_only_on_a_magnetized_neighbours_shield_br
         q.p.others.push(crate::formation::FoeSpec { id: "neighbour".into(), params: foe, at, body_parts: mono_body(1.0) });
         let blast = AreaHit { owner: Seat::WIELDER, damage: 2000.0, radius_m: 5.0,
             shares: TypeShares::single(DamageType::Blast), linear_falloff: false,
-            blast_xh_bracket: 0.0, blast_and_stagger: false, corpse_explosion: false };
+            blast_xh_bracket: 0.0, blast_and_stagger: false, corpse_explosion: false,
+            origin_offset: crate::rules::geometry::Vec3([0.; 3]) };
         q.body.debuffs.area_hit.extend([blast, blast]);
         let mut area = AreaProcs::new(crate::rules::space::Neighbours::build(&q.p.body_positions()));
         let mut bodies = vec![q.body, neighbour];

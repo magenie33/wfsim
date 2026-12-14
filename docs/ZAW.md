@@ -104,9 +104,10 @@ field. Pax/Residual remains in the `kitgun` seat.
 
 All eight records include internal names, rarity, max rank, rank parameters
 and source links in the bundle. Triumph and Valor are implemented through the
-measured M96/M97 combo mechanism. The other six remain selectable with an
-explicit not-modelled marker; their special attacks, control and wielder
-effects do not contribute to simulation or scores.
+measured M96/M97 combo mechanism, and Hunt applies its slam pull in posed 3D
+fights. The other five remain selectable with an explicit not-modelled marker;
+their special attacks, control and wielder effects do not contribute to
+simulation or scores.
 
 | Arcane | Source rule at max rank | Integration requirement |
 | --- | --- | --- |
@@ -114,7 +115,7 @@ effects do not contribute to simulation or scores.
 | [Valor](https://wiki.warframe.com/w/Exodia_Valor) | +200% additional combo count chance against Lifted enemies | Implemented: the target must currently be Lifted (0.5 per rank). |
 | [Brave](https://wiki.warframe.com/w/Exodia_Brave) | Direct heavy-attack kills grant 5 energy/s for 4 s, up to three stacks | Energy regeneration, channeling exclusions and refresh behavior need support. |
 | [Might](https://wiki.warframe.com/w/Exodia_Might) | Finisher kills have 50% chance to grant 30% melee lifesteal for 8 s | Finisher activation and wielder healing; ground finishers are excluded by the page. |
-| [Hunt](https://wiki.warframe.com/w/Exodia_Hunt) | Slams have 50% chance to pull within 12 m | Pull geometry and its short persistent window; it is not extra melee reach. |
+| [Hunt](https://wiki.warframe.com/w/Exodia_Hunt) | Slams have 50% chance to pull within 12 m | Implemented: slam pull within 6..12 m over 1.5 s in posed 3D fights. |
 | [Force](https://wiki.warframe.com/w/Exodia_Force) | Weapon status has 50% chance to cause a 200% weapon-damage burst within 6 m | Player-centered radial hit, full falloff, no crit/status; stance, faction and quarter-combo scaling with CO excluded. |
 | [Contagion](https://wiki.warframe.com/w/Exodia_Contagion) | Aim-gliding melee after a bullet/double jump launches an explosive projectile | Separate direct hit, embedded ticks and explosion; inherited crit/status, stance and distance/combo scaling. |
 | [Epidemic](https://wiki.warframe.com/w/Exodia_Epidemic) | A post-jump slam emits a wave that suspends targets for 4 s | Separate wave and explosion profiles; the page's approximate damage/geometry needs measurement. |

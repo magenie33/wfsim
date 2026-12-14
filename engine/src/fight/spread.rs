@@ -714,7 +714,14 @@ pub(super) fn spread_hit(
         // once-per-corpse guard (`exploded`); this path has none, so passing
         // them would detonate a Sobek's corpse once per spread instance. It
         // does not fire them today and this does not start.
-        if params.tenno.contagious_bond.is_some() {
+        let want_prolif = params.tenno.contagious_bond.is_some();
+        let want_tau_impact = (vector.get(DamageType::TauImpact) > 0.0 || forced.contains(&DamageType::TauImpact))
+            && !spec.params.status_immunities.contains(&DamageType::TauImpact);
+        let want_melee_vortex = params.arcane.melee_vortex_chance > 0.0
+            && seat == Seat::WIELDER
+            && (vector.get(DamageType::Magnetic) > 0.0 || forced.contains(&DamageType::Magnetic))
+            && !spec.params.status_immunities.contains(&DamageType::Magnetic);
+        if want_prolif || want_tau_impact || want_melee_vortex {
             let chipflip_sc = if !inst.headshot && by.is_the_shot_itself() && t < arc.chipflip_non_wp_sc_until {
                 params.arcane.chipflip_bonus
             } else {
@@ -732,11 +739,23 @@ pub(super) fn spread_hit(
                     &ordinary
                 }
             };
-            let mb_here = modded_base * bucket.bucket * inst.share * dauntless_scale;
-            foe.debuffs.add_lethal_procs_for_proliferation(
-                killing_procs, seat, t, mb_here, crit_multiplier, inst.status_part_factor,
-                status_damage, params, active, spec.params,
-            );
+            if want_tau_impact {
+                for &kp in killing_procs {
+                    if kp == DamageType::TauImpact {
+                        foe.debuffs.tau_impact.push(t + 8.0);
+                    }
+                }
+            }
+            if want_melee_vortex && killing_procs.contains(&DamageType::Magnetic) {
+                foe.debuffs.disrupt.push(t + 6.0);
+            }
+            if want_prolif {
+                let mb_here = modded_base * bucket.bucket * inst.share * dauntless_scale;
+                foe.debuffs.add_lethal_procs_for_proliferation(
+                    killing_procs, seat, t, mb_here, crit_multiplier, inst.status_part_factor,
+                    status_damage, params, active, spec.params,
+                );
+            }
         }
         foe.debuffs.on_death(t, seat, None, spec.params);
         // A FRESH INDIVIDUAL TAKES NO STATUS FROM THE HIT THAT KILLED THE LAST
@@ -1907,9 +1926,15 @@ pub(super) fn blast_at_ex(
         // went are legs of the same triangle, and a pellet that sailed above
         // the crowd is genuinely farther from every one of them.
         let distance = if let Some(scene) = params.scene_3d.as_ref().filter(|_| active.uses_melee_volume() || rad.fixed_damage) {
-            scene.melee_blast_distance(det, b)
+            if foe.debuffs.displacement.is_some() {
+                let world = scene.input().player.world.0;
+                let origin = crate::rules::geometry::Vec3([det.at.x, world[7] + det.height_m, det.at.y]);
+                super::displacement::radial_distance(foe, scene, b, origin, t)
+            } else {
+                scene.melee_blast_distance(det, b)
+            }
         } else {
-            let distance = det.distance_to(spec.at);
+            let distance = det.distance_to(super::displacement::live_floor_at(foe, spec.at, t));
             if !crate::rules::space::caught_by_blast(distance, rad.radius_m) {
                 continue;
             }

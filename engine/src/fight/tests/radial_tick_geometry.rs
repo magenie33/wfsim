@@ -109,6 +109,7 @@ fn pulse(
         cause,
         no_corpse_explosion: false,
         non_weapon: false,
+        origin_offset: None,
     }
 }
 

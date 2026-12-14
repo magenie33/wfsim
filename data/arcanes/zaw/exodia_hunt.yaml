@@ -11,8 +11,8 @@ seats:
 source:
   url: https://wiki.warframe.com/w/Exodia_Hunt
 effects:
-- kind: unmodelled
+- kind: slam_pull
+  chance: 0.50
   rank0: 6
   rankMax: 12
-unmodeled:
-- Slam attacks do not pull enemies into melee range.
+  duration: 1.5
