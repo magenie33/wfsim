@@ -73,6 +73,14 @@ the webview, keeps the site's cookies (`session.rs`, `session.json` beside
 provider's redirect back to `wfsim.app` is caught by `on_navigation` and
 replayed through the proxy, so the session lands in the shell.
 
+On glibc Linux, the shell reserves 16 KiB of optional static thread-local
+storage per thread before startup. The dynamic loader reads
+`glibc.rtld.optional_static_tls` at exec. The shell re-enters the extracted
+executable once before accessing the app layout. This leaves space for the
+signed native library's initial-exec TLS when it loads after WebKit.
+Other tunables and larger reserves are preserved. The packaged AppImage
+runs the same startup path for normal launches and its self-test.
+
 **THE NATIVE ENGINE IS CONTENT, NOT SHELL.** `wfsim-native` (`native/`, a
 cdylib over `webapi::route_text`, the wasm `api`'s own door) ships in the
 release as `native/wfsim_engine.<hash>.dll` beside its data pack and

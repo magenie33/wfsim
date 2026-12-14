@@ -9,6 +9,8 @@
 #![cfg_attr(all(not(debug_assertions), windows), windows_subsystem = "windows")]
 
 mod layout;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod linux_tls;
 mod native;
 mod notify;
 mod payload;
@@ -778,6 +780,8 @@ pub fn selftest_line(msg: &str) {
 }
 
 fn main() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    linux_tls::reserve();
     let measure_lanes: Option<usize> = std::env::args()
         .skip_while(|a| a != "--measure-lanes")
         .nth(1)
