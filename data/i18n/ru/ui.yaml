@@ -1,6 +1,22 @@
 # ru — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "Retention class": "Тип удержания"
+  "Buff retention scope": "Фильтр типа удержания эффектов"
+  "All buff types": "Все типы"
+  "Timed decay": "Временные"
+  "Magazine / cycle": "На магазин / цикл"
+  "Persistent": "Бессрочные"
+  "Instant effect": "Мгновенные"
+  "Timed": "Временный"
+  "Magazine-bound": "На магазин"
+  "Instant": "Мгновенный"
+  "Switch off every buff and triggered effect from the ticked triggers.": "Отключает все усиления и срабатывания от выбранных триггеров."
+  "Finite duration or combo decay — expires during a long traversal without combat.": "Конечная длительность или спад комбо — истекает при долгом переходе без боя."
+  "No timer, cleared on reload, empty magazine, next shot, or critical discharge.": "Без таймера; сбрасывается при перезарядке, опустошении магазина, следующем выстреле или разрядке крита."
+  "No timer and survives normal reloads — stays stacked across rooms.": "Без таймера и сохраняется при обычной перезарядке между комнатами."
+  "One-shot payload at the moment of the event (refill, instant reload, corpse blast).": "Разовый эффект в момент события (пополнение магазина, мгновенная перезарядка, взрыв трупа)."
+  "Critical Chance + Critical Damage": "Шанс крит. урона + Крит. урон"
   "Current signatures": "Текущие подписи"
   "Role not recorded": "Роль не записана"
   "My credits \u00b7 30 days": "Мой вклад за 30 дней"

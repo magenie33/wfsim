@@ -8,6 +8,8 @@
 //! the data tells apart — a weak-point KILL is not a kill, and the coarse
 //! vocabulary this replaced collapsed exactly those.
 
+pub use crate::model::BuffLifetime;
+
 /// EVERY TRIGGER, IN THE ORDER THE PAGE DRAWS THEM, with the group each sits
 /// under. The order is the wire's and the panel's, so it lives in one place.
 ///
@@ -65,7 +67,7 @@ pub fn of_builtin(id: &str) -> Option<Option<&'static str>> {
         // An evolution's CO-shaped multishot counts the statuses ON THE TARGET.
         "on_status_multishot" => "hit_enemy_with_status",
         "on_kill_multishot" | "on_kill_cd" | "on_kill_damage" | "on_kill_punch_through" | "on_kill_fire_rate"
-        | "on_kill_ammo_efficiency" | "tendrils"
+        | "on_kill_ammo_efficiency" | "tendrils" | "critical_mutation"
         | "kill_streak" | "kill_streak_summon" => "kill",
         "on_headshot_kill_cc" => "headshot_kill",
         "heavy_status_duration" => "melee_kill",
@@ -94,6 +96,7 @@ pub fn of_builtin(id: &str) -> Option<Option<&'static str>> {
         "evo_reload_damage" | "on_empty_reload_damage"
         | "on_empty_reload_crit_damage" => "reload_from_empty",
         "on_firing_fire_rate" | "on_firing_damage" | "on_firing_multishot" => "firing",
+        "full_burst_damage" => "full_burst",
         "on_puncture_status_chance" => "puncture_status",
         "on_equip_fire_rate" => "equip",
         "on_final_neutral_hit_fire_rate" => "final_neutral_hit",
@@ -125,6 +128,61 @@ pub fn of_builtin(id: &str) -> Option<Option<&'static str>> {
         _ if id.starts_with("bespoke_reload_from_empty_") => "reload_from_empty",
         _ => return None,
     }))
+}
+
+/// Intrinsic retention class for every named builtin buff id in [`of_builtin`].
+///
+/// Self-declaring [`crate::model::StackingBuff`] and [`crate::model::StackSpec`]
+/// entries derive their own [`BuffLifetime`] from their spec fields; this table
+/// classifies the fixed built-in ids (`frenzy`, `tendrils`, `critical_mutation`,
+/// `crit_per_hit`, `arcane:secondary_enervate`, etc.).
+#[wfsim_gas_macro::metered]
+pub fn lifetime_of_builtin(id: &str) -> Option<BuffLifetime> {
+    of_builtin(id)?;
+    Some(match id {
+        "critical_mutation"
+        | "evo_multishot"
+        | "evo_reload_damage"
+        | "on_empty_reload_damage"
+        | "on_empty_reload_crit_damage"
+        | "on_weakpoint_streak_headshot_damage" => BuffLifetime::Persistent,
+        "tendrils"
+        | "crit_per_hit"
+        | "arcane:secondary_enervate"
+        | "per_shell_fire_rate"
+        | "on_firing_multishot"
+        | "full_burst_damage"
+        | "on_burst_headshot_damage" => BuffLifetime::Magazine,
+        _ => BuffLifetime::Timed,
+    })
+}
+
+/// True when `token` is either a bare trigger in [`ALL`] (`"kill"`) or a
+/// lifetime-scoped switch (`"kill:timed"`, `"kill:magazine"`,
+/// `"kill:persistent"`, `"kill:instant"`).
+pub fn valid_switch(token: &str) -> bool {
+    match token.split_once(':') {
+        None => ALL.iter().any(|(id, _)| *id == token),
+        Some((trig, life)) => {
+            ALL.iter().any(|(id, _)| *id == trig) && BuffLifetime::from_id(life).is_some()
+        }
+    }
+}
+
+/// True when `denied` disables `(trigger, lifetime)`.
+///
+/// Bare `"kill"` denies every lifetime class under `"kill"`; `"kill:timed"`
+/// denies only [`BuffLifetime::Timed`].
+#[wfsim_gas_macro::metered]
+pub fn is_denied(denied: &[String], trigger: Option<&str>, lifetime: BuffLifetime) -> bool {
+    let Some(t) = trigger else { return false };
+    let life = lifetime.id();
+    denied.iter().any(|d| {
+        d == t
+            || d.strip_prefix(t)
+                .and_then(|rest| rest.strip_prefix(':'))
+                .is_some_and(|l| l == life)
+    })
 }
 
 #[cfg(test)]
@@ -180,13 +238,40 @@ mod tests {
     /// the buff the run drops are the same claim.
     #[test]
     fn every_builtin_names_a_listed_trigger() {
-        for id in ["frenzy", "on_status_multishot", "on_kill_multishot", "tendrils", "kill_streak_summon",
-                   "on_headshot_kill_cc", "sniper_combo", "evo_reload_damage"] {
+        for id in ["frenzy", "on_status_multishot", "on_kill_multishot", "tendrils", "critical_mutation",
+                   "kill_streak_summon", "on_headshot_kill_cc", "sniper_combo", "evo_reload_damage", "full_burst_damage"] {
             let t = of_builtin(id).unwrap_or_else(|| panic!("{id} is not in the table"));
             let t = t.unwrap_or_else(|| panic!("{id} claims no trigger"));
             assert!(ALL.iter().any(|(x, _)| *x == t), "{id} names `{t}`, not a switch");
+            assert!(lifetime_of_builtin(id).is_some(), "{id} names no lifetime");
         }
         assert_eq!(of_builtin("evo_multishot"), Some(None));
+        assert_eq!(lifetime_of_builtin("evo_multishot"), Some(BuffLifetime::Persistent));
+        assert_eq!(lifetime_of_builtin("critical_mutation"), Some(BuffLifetime::Persistent));
+        assert_eq!(lifetime_of_builtin("tendrils"), Some(BuffLifetime::Magazine));
+        assert_eq!(lifetime_of_builtin("on_kill_multishot"), Some(BuffLifetime::Timed));
         assert_eq!(of_builtin("nothing_of_the_sort"), None);
+    }
+
+    #[test]
+    fn scoped_switches_validate_and_match_only_their_lifetime() {
+        assert!(valid_switch("kill"));
+        assert!(valid_switch("kill:timed"));
+        assert!(valid_switch("kill:magazine"));
+        assert!(valid_switch("kill:persistent"));
+        assert!(valid_switch("kill:instant"));
+        assert!(!valid_switch("kill:unknown"));
+        assert!(!valid_switch("unknown:timed"));
+
+        let timed_only = vec!["kill:timed".to_string(), "headshot_kill:timed".to_string()];
+        assert!(is_denied(&timed_only, Some("kill"), BuffLifetime::Timed));
+        assert!(!is_denied(&timed_only, Some("kill"), BuffLifetime::Persistent));
+        assert!(!is_denied(&timed_only, Some("kill"), BuffLifetime::Magazine));
+        assert!(!is_denied(&timed_only, Some("kill"), BuffLifetime::Instant));
+
+        let all_kills = vec!["kill".to_string()];
+        for life in BuffLifetime::ALL {
+            assert!(is_denied(&all_kills, Some("kill"), *life));
+        }
     }
 }

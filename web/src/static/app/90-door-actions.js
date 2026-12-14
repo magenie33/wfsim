@@ -353,23 +353,36 @@ const AGENT_ACTIONS = [
     args: {},
     run() {
       const off = new Set(sim.buff_triggers_off || []);
-      return { groups: buffTriggerGroups().map((g) => ({ id: g.id, triggers: g.ids.map((id) => ({ id, off: off.has(id) })) })) };
+      return {
+        lifetimes: buffLifetimes(),
+        off: sim.buff_triggers_off || [],
+        groups: buffTriggerGroups().map((g) => ({
+          id: g.id,
+          triggers: g.ids.map((id) => ({ id, off: off.has(id), off_lifetimes: deniedLifetimesOf(off, id) })),
+        })),
+      };
     },
   },
   {
     id: "simulator.trigger.set",
     writes: "scenario",
-    what: "Switch a buff trigger off (off=true) or back on, or a whole group of them by the group's id.",
+    what: "Switch a buff trigger off (off=true) or back on, or a whole group of them by the group's id. Optional `lifetime` ('timed' | 'magazine' | 'persistent' | 'instant' | 'all') or `<trigger>:<lifetime>` restricts denial to one retention class.",
     anchor: "[data-bev], [data-bevg]",
     needs_weapon: true,
     args: {
-      id: { kind: "string", required: true, what: "trigger id or group id" },
+      id: { kind: "string", required: true, what: "trigger id, `<trigger>:<lifetime>`, or group id" },
       off: { kind: "boolean", required: true, what: "true = buffs from it do not fire" },
+      lifetime: { kind: "string", nullable: true, enum: () => ["all", ...buffLifetimes()], what: "optional retention scope ('all' by default)" },
     },
-    run({ id, off }) {
+    run({ id, off, lifetime }) {
       const groups = buffTriggerGroups();
-      if (groups.some((g) => g.id === id)) toggleBuffTriggerGroup(id, off);
-      else if ((META.buff_triggers || []).some((t) => t.id === id)) toggleBuffTrigger(id, off);
+      const [head, tail] = String(id).split(":");
+      const scope = tail ? tail : (lifetime || "all");
+      if (!["all", ...buffLifetimes()].includes(scope)) {
+        return agentNo("bad_argument", { argument: "lifetime", alternatives: ["all", ...buffLifetimes()] });
+      }
+      if (!tail && groups.some((g) => g.id === head)) toggleBuffTriggerGroup(head, off, scope);
+      else if ((META.buff_triggers || []).some((t) => t.id === head)) toggleBuffTrigger(head, off, scope);
       else return agentNo("bad_argument", { argument: "id", alternatives: groups.flatMap((g) => [g.id, ...g.ids]).slice(0, 30) });
       return { off: sim.buff_triggers_off || [] };
     },

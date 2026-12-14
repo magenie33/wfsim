@@ -402,14 +402,12 @@ impl Entrant {
         let (panel, mut params) = self.bare(refs, &self.fight.arena)?;
         params.sample_by = self.fight.metric.run;
         params.also_acting.extend(self.roster.iter().cloned());
-        // The per-buff configured policy onto the live specs (weapon-scoped:
-        // recurses into the incarnon cycle's base form)…
+        // First drop what the fight refuses to hand out while every spec still
+        // carries its natural clock, then apply per-buff card overrides.
+        params.deny_buff_triggers(&self.fight.denied_buff_triggers);
         if let Some(cfg) = &self.fight.buff_cfg {
             params.apply_buff_config(cfg);
         }
-        // …then what the fight refuses to hand out: the cards say where a run
-        // OPENS, this says what it can EARN.
-        params.deny_buff_triggers(&self.fight.denied_buff_triggers);
         if let Some(error)=params.scene_3d_error(){return Err(err_json(error));}
         Ok((panel, params))
     }

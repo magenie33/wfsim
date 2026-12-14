@@ -631,10 +631,15 @@ function renderScenarioFields(ids, opts = {}) {
     .map($);
   // A read-only projection uses the same values; edits use the shared editor.
   if (opts.readonly) {
-    boxes.forEach((box) => box.querySelectorAll("[data-k],[data-xk],[data-bev],[data-bevg]").forEach((el) => {
-      el.disabled = true;
-      el.title = tr("edit this in the Simulator");
-    }));
+    boxes.forEach((box) => {
+      box.querySelectorAll("[data-bev-life]").forEach((el) =>
+        el.addEventListener("click", () => { buffTriggerScope = el.dataset.bevLife; renderSim(); }));
+      box.querySelectorAll("[data-k],[data-xk],[data-bev],[data-bevg]").forEach((el) => {
+        if (el.dataset.some) el.indeterminate = true;
+        el.disabled = true;
+        el.title = tr("edit this in the Simulator");
+      });
+    });
     return;
   }
   refreshFightReadouts();
@@ -644,8 +649,12 @@ function renderScenarioFields(ids, opts = {}) {
   // A LIST, so it cannot ride the generic `data-k` binding, which stores a
   // scalar. It is still a scenario field in every other way.
   boxes.forEach((box) => {
-    box.querySelectorAll("[data-bev]").forEach((el) =>
-      el.addEventListener("change", () => toggleBuffTrigger(el.dataset.bev, el.checked)));
+    box.querySelectorAll("[data-bev-life]").forEach((el) =>
+      el.addEventListener("click", () => { buffTriggerScope = el.dataset.bevLife; renderSim(); }));
+    box.querySelectorAll("[data-bev]").forEach((el) => {
+      if (el.dataset.some) el.indeterminate = true;
+      el.addEventListener("change", () => toggleBuffTrigger(el.dataset.bev, el.checked));
+    });
     box.querySelectorAll("[data-bevg]").forEach((el) => {
       // HALF-TICKED, which HTML has no attribute for: the header shows it and
       // a click from there switches the whole group ON, because that is what a

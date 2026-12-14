@@ -329,6 +329,20 @@ pub struct ResolvedReloadGrenade {
     /// [`crate::model::ModEffect::CritPerKill`]. It rides the grenade's entry
     /// because the throw is what charges it; the fight reads it everywhere.
     pub crit_per_kill: Option<(f64, f64, f64)>,
+    /// Opening Critical Mutation stacks seeded by its buff card.
+    pub mutation_initial_stacks: u32,
+    /// When true, lonely grenade throws do not shed Critical Mutation stacks.
+    pub mutation_held: bool,
+}
+
+#[wfsim_gas_macro::metered]
+impl ResolvedReloadGrenade {
+    pub fn mutation_max_stacks(&self) -> u32 {
+        match self.crit_per_kill {
+            Some((per_kill, cap, _)) if per_kill > 0.0 => (cap / per_kill).round() as u32,
+            _ => 0,
+        }
+    }
 }
 
 /// THE BLOB ECONOMY through the mod buckets — see [`crate::model::BlobBase`].

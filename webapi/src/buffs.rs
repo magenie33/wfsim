@@ -40,6 +40,8 @@ pub(crate) struct BuffMeta {
     /// under a fight that switches that trigger off. EMPTY means nothing
     /// grants it and no switch can reach it.
     trigger: Option<&'static str>,
+    lifetime: wfsim_engine::data::buff_events::BuffLifetime,
+    duration_seconds: Option<f64>,
 }
 
 /// What one CARD asks of the fight, by the same tables the run reads.
@@ -152,14 +154,16 @@ pub(crate) fn enumerate_buffs(
     // a headshot, so a fight that has not started has not got it. Cheap to
     // earn — the first headshot turns it on — which is exactly why seeding it
     // bought nothing and cost the truth.
-    if wfsim_engine::data::weapons::spec(&info.id).and_then(|w| w.heavy_status.as_deref())
-        .is_some_and(|s| s.duration_bonus > 0.0) {
+    if let Some(s) = wfsim_engine::data::weapons::spec(&info.id).and_then(|w| w.heavy_status.as_deref())
+        .filter(|s| s.duration_bonus > 0.0) {
         push(BuffMeta {
             id: "heavy_status_duration".into(),
             name: "Heavy Kill Status Duration".into(),
             grants: String::new(),
             max_stacks: 1, kind: "toggle", default_stacks: 0,
             default_locked: false, permanent: false, uncapped: false, trigger: None,
+            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+            duration_seconds: Some(s.duration_seconds),
         });
     }
     if has_frenzy(info) && !locked("fire_rate") {
@@ -174,6 +178,8 @@ pub(crate) fn enumerate_buffs(
             permanent: false,
             uncapped: false,
             trigger: None,
+            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+            duration_seconds: Some(3.0),
         });
     }
     // PYRANA PRIME'S SECOND GUN and the streak that buys it: both earned, so
@@ -198,6 +204,8 @@ pub(crate) fn enumerate_buffs(
             permanent: false,
             uncapped: false,
             trigger: None,
+            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+            duration_seconds: Some(s.kill_window_seconds),
         });
         push(BuffMeta {
             id: wfsim_engine::model::KillStreakSummonSpec::BUFF_ID.into(),
@@ -213,6 +221,8 @@ pub(crate) fn enumerate_buffs(
             permanent: false,
             uncapped: false,
             trigger: None,
+            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+            duration_seconds: Some(s.duration_seconds),
         });
     }
     // THE SHOT COMBO COUNTER, the second weapon passive with a card — and the
@@ -227,13 +237,17 @@ pub(crate) fn enumerate_buffs(
     // scenario shows no card AND scores no combo, rather than showing a
     // control that moves nothing.
     if tenno.state.aiming {
-        let combo_min = wfsim_engine::data::weapons::spec(&info.id).and_then(|w| {
+        let combo_spec = wfsim_engine::data::weapons::spec(&info.id).and_then(|w| {
             w.sniper_combo
                 .as_deref()
-                .map(|c| c.min)
-                .or_else(|| w.bespoke.as_deref().and_then(|b| b.scoped_combo.map(|sc| sc.min)))
+                .map(|c| (c.min, c.seconds))
+                .or_else(|| {
+                    w.bespoke
+                        .as_deref()
+                        .and_then(|b| b.scoped_combo.map(|sc| (sc.min, sc.duration_seconds)))
+                })
         });
-        if let Some(min) = combo_min {
+        if let Some((min, dur)) = combo_spec {
             push(BuffMeta {
                 id: "sniper_combo".into(),
                 name: "Shot Combo Counter".into(),
@@ -253,6 +267,8 @@ pub(crate) fn enumerate_buffs(
                 // 11025 hits) and inventing a maximum would be inventing data.
                 uncapped: true,
                 trigger: None,
+                lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                duration_seconds: Some(dur),
             });
         }
     }
@@ -275,6 +291,8 @@ pub(crate) fn enumerate_buffs(
                     permanent: false,
                     uncapped: false,
                     trigger: None,
+                    lifetime: b.lifetime(),
+                    duration_seconds: (b.duration < wfsim_engine::model::NO_TIMEOUT).then_some(b.duration),
                 });
             }
         }
@@ -312,21 +330,15 @@ pub(crate) fn enumerate_buffs(
                     grants: String::new(),
                     max_stacks: b.max_stacks,
                     kind: "stacking",
-                    // EARNED, so it opens at zero: nothing in hand when the
-                    // fight starts, like every other triggered buff here.
-                    //
-                    // …UNLESS THE PLAYER EARNS IT BEFORE THE FIGHT, where the
-                    // count is the one the precombat list builds and the engine
-                    // opens on (`StackingBuff::initial_stacks`). It still HAS a
-                    // trigger, so it is not `permanent` — set the card to zero
-                    // and the run earns it back.
                     default_stacks: b.initial_stacks,
                     default_locked: false,
                     permanent: false,
                     uncapped: false,
                     trigger: None,
+                    lifetime: b.lifetime(),
+                    duration_seconds: (b.duration < wfsim_engine::model::NO_TIMEOUT).then_some(b.duration),
                 }),
-                OnKillMultishot { max_stacks, .. } if !locked("multishot") => push(BuffMeta {
+                OnKillMultishot { max_stacks, duration, .. } if !locked("multishot") => push(BuffMeta {
                     id: "on_kill_multishot".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -335,10 +347,12 @@ pub(crate) fn enumerate_buffs(
                     default_stacks: 0,
                     default_locked: false,
                     permanent: false,
-                uncapped: false,
-                trigger: None,
+                    uncapped: false,
+                    trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                    duration_seconds: Some(duration),
                 }),
-                ConditionOverload { max_stacks, earned_on, .. } => push(BuffMeta {
+                ConditionOverload { max_stacks, earned_on, duration, .. } => push(BuffMeta {
                     id: "condition_overload".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -349,8 +363,14 @@ pub(crate) fn enumerate_buffs(
                     permanent: earned_on.is_none(),
                     uncapped: false,
                     trigger: None,
+                    lifetime: if earned_on.is_none() {
+                        wfsim_engine::data::buff_events::BuffLifetime::Persistent
+                    } else {
+                        wfsim_engine::data::buff_events::BuffLifetime::Timed
+                    },
+                    duration_seconds: earned_on.is_some().then_some(duration),
                 }),
-                OnWeakpointElementAndStatus { .. } => push(BuffMeta {
+                OnWeakpointElementAndStatus { duration, .. } => push(BuffMeta {
                     id: "on_weakpoint_element".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -361,8 +381,10 @@ pub(crate) fn enumerate_buffs(
                     permanent: false,
                     uncapped: false,
                     trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                    duration_seconds: Some(duration),
                 }),
-                OnHeadshotCritChance { .. } => push(BuffMeta {
+                OnHeadshotCritChance { duration, .. } => push(BuffMeta {
                     id: "on_headshot_cc".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -371,10 +393,12 @@ pub(crate) fn enumerate_buffs(
                     default_stacks: 0,
                     default_locked: false,
                     permanent: false,
-                uncapped: false,
-                trigger: None,
+                    uncapped: false,
+                    trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                    duration_seconds: Some(duration),
                 }),
-                OnHeadshotKillCritChance { max_stacks, .. } => push(BuffMeta {
+                OnHeadshotKillCritChance { max_stacks, duration, .. } => push(BuffMeta {
                     id: "on_headshot_kill_cc".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -383,10 +407,12 @@ pub(crate) fn enumerate_buffs(
                     default_stacks: 0,
                     default_locked: false,
                     permanent: false,
-                uncapped: false,
-                trigger: None,
+                    uncapped: false,
+                    trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                    duration_seconds: Some(duration),
                 }),
-                OnKillCritDamage { .. } => push(BuffMeta {
+                OnKillCritDamage { duration, .. } => push(BuffMeta {
                     id: "on_kill_cd".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -395,15 +421,12 @@ pub(crate) fn enumerate_buffs(
                     default_stacks: 0,
                     default_locked: false,
                     permanent: false,
-                uncapped: false,
-                trigger: None,
+                    uncapped: false,
+                    trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                    duration_seconds: Some(duration),
                 }),
-                // EXIMUS ADVANTAGE. A toggle like the other windows, and the
-                // card is worth more here than for most of them: whether it can
-                // arm at all is a property of the TARGET, so a player looking at
-                // a fight against a non-Eximus can see the buff they are not
-                // getting instead of wondering where the damage went.
-                OnEximusWeakpointDamage { .. } => push(BuffMeta {
+                OnEximusWeakpointDamage { duration, .. } => push(BuffMeta {
                     id: "on_eximus_weakpoint_bd".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -414,20 +437,13 @@ pub(crate) fn enumerate_buffs(
                     permanent: false,
                     uncapped: false,
                     trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                    duration_seconds: Some(duration),
                 }),
-                // HATA-SATYA's pile. Its cap is the MOD's (500% / the rate),
-                // not the weapon's, so unlike the tendrils it needs no lookup —
-                // and the card is the whole measurement for the same reason the
-                // tendril card is: a stack costs a hit, so how deep the pile
-                // was when the fight started is a thing only the player knows.
                 CritChancePerHit(c) if !locked("crit_chance") => push(BuffMeta {
                     id: "crit_per_hit".into(),
                     name: nm.clone(),
                     grants: "Critical Chance".into(),
-                    // THE STEPPER IS IN HITS and the ceiling is in per cent, so
-                    // the maximum it offers is the first hit that reaches the
-                    // ceiling — 417 at max rank. Nothing above it moves a
-                    // number, and the replay draws the per cent.
                     max_stacks: c.max_stacks(),
                     kind: "stacking",
                     default_stacks: 0,
@@ -435,8 +451,10 @@ pub(crate) fn enumerate_buffs(
                     permanent: false,
                     uncapped: false,
                     trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Magazine,
+                    duration_seconds: None,
                 }),
-                OnReloadDamage { .. } => push(BuffMeta {
+                OnReloadDamage { duration, .. } => push(BuffMeta {
                     id: "on_reload_bd".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -445,33 +463,17 @@ pub(crate) fn enumerate_buffs(
                     default_stacks: 0,
                     default_locked: false,
                     permanent: false,
-                uncapped: false,
-                trigger: None,
+                    uncapped: false,
+                    trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                    duration_seconds: Some(duration),
                 }),
-                // SENTIENT SURGE reads the Ocucor's TENDRILS, and the count is
-                // a buff like any other: gained on a kill, cleared by a
-                // magazine event, capped by the weapon. Its cap comes from the
-                // WEAPON (`tendrils.max`) — the mod states only the rate, so a
-                // card that carried its own maximum would be free to disagree
-                // with the passive that produces it.
-                //
-                // The card is the whole point of the report: a tendril costs a
-                // kill, so at a level where kills are slow — or against a
-                // target that never dies — the weapon's own augment measures
-                // as nothing and there was no knob to say otherwise (player
-                // report). One count buys two stats by
-                // construction, so it is ONE card that names both, the same
-                // rule Frostbite's follows.
                 PerTendril { .. } => {
                     let cap = wfsim_engine::data::weapons::spec(&info.id)
                         .and_then(|w| w.tendrils.as_deref())
                         .map_or(0, |t| t.max);
                     if cap > 0 {
                         push(BuffMeta {
-                            // Named for the mod (the client localizes it off
-                            // META) with what the stacks ARE in the tail —
-                            // "Sentient Surge" alone would leave the reader
-                            // guessing what a stack of it is.
                             id: "tendrils".into(),
                             name: format!("{nm} (Tendrils)"),
                             grants: "Critical Chance + Status Chance".into(),
@@ -482,10 +484,32 @@ pub(crate) fn enumerate_buffs(
                             permanent: false,
                             uncapped: false,
                             trigger: None,
+                            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Magazine,
+                            duration_seconds: None,
                         });
                     }
                 }
-                OnReloadFireRate { .. } if !locked("fire_rate") => push(BuffMeta {
+                CritPerKill(per_kill, cap) if per_kill > 0.0 => {
+                    if wfsim_engine::data::weapons::spec(&info.id)
+                        .is_some_and(|w| w.attack.reload_grenade.is_some())
+                    {
+                        push(BuffMeta {
+                            id: "critical_mutation".into(),
+                            name: nm.clone(),
+                            grants: "Critical Chance + Critical Damage".into(),
+                            max_stacks: (cap / per_kill).round() as u32,
+                            kind: "stacking",
+                            default_stacks: 0,
+                            default_locked: false,
+                            permanent: false,
+                            uncapped: false,
+                            trigger: None,
+                            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Persistent,
+                            duration_seconds: None,
+                        });
+                    }
+                }
+                OnReloadFireRate { duration, .. } if !locked("fire_rate") => push(BuffMeta {
                     id: "on_reload_fr".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -494,8 +518,10 @@ pub(crate) fn enumerate_buffs(
                     default_stacks: 0,
                     default_locked: false,
                     permanent: false,
-                uncapped: false,
-                trigger: None,
+                    uncapped: false,
+                    trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                    duration_seconds: Some(duration),
                 }),
                 _ => {}
             }
@@ -519,14 +545,10 @@ pub(crate) fn enumerate_buffs(
             permanent: false,
             uncapped: true,
             trigger: None,
+            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Magazine,
+            duration_seconds: None,
         });
     }
-    // MELEE INFLUENCE IS A WINDOW, NOT A GRANT, so the arcane loop below — which
-    // walks `ArcBuffSpec`s — never saw it either. It is the one thing on a
-    // melee build a reader most wants to hold still: an Electricity status
-    // opens an 18 s clock and cannot refresh while it runs, so a fight's
-    // average is not what the card is worth WHILE IT IS OPEN. A toggle says
-    // which of the two is being read.
     if arcane.influence_chance > 0.0 {
         push(BuffMeta {
             id: "arcane:melee_influence".into(),
@@ -541,10 +563,13 @@ pub(crate) fn enumerate_buffs(
             permanent: false,
             uncapped: false,
             trigger: None,
+            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+            duration_seconds: Some(arcane.influence_seconds),
         });
     }
-    let melee = wfsim_engine::data::weapons::spec(&info.id).is_some_and(|s| s.rules_slot() == "melee");
-    if melee {
+    let melee_spec = wfsim_engine::data::weapons::spec(&info.id).filter(|s| s.rules_slot() == "melee");
+    let melee = melee_spec.is_some();
+    if let Some(ms) = melee_spec {
         push(BuffMeta {
             id: "melee_combo".into(),
             name: "Melee Combo Counter".into(),
@@ -556,10 +581,10 @@ pub(crate) fn enumerate_buffs(
             permanent: false,
             uncapped: false,
             trigger: None,
+            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+            duration_seconds: Some(ms.combo_duration_seconds),
         });
     }
-    // RAGE IS THE WIELDER'S, earned by a melee weapon: a card in whole percent
-    // that opens the meter and, locked, holds it (`wfsim_engine::data::rage`).
     if let Some(s) = wfsim_engine::data::warframes::warframe(&tenno.id).and_then(|f| f.rage).filter(|_| melee) {
         push(BuffMeta {
             id: wfsim_engine::data::rage::BUFF_ID.into(),
@@ -572,6 +597,8 @@ pub(crate) fn enumerate_buffs(
             permanent: false,
             uncapped: false,
             trigger: None,
+            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+            duration_seconds: None,
         });
     }
     // Arcane buffs — ONE CARD PER ARCANE, not per grant.
@@ -627,6 +654,7 @@ pub(crate) fn enumerate_buffs(
                 .map(|x| x.max_stacks)
                 .max()
                 .unwrap_or(1);
+            let timed = b.duration < wfsim_engine::model::NO_TIMEOUT;
             push(BuffMeta {
                 id: format!("arcane:{owner}"),
                 name: named(&owner),
@@ -638,17 +666,18 @@ pub(crate) fn enumerate_buffs(
                 permanent: false,
                 uncapped: false,
                 trigger: None,
+                lifetime: if timed {
+                    wfsim_engine::data::buff_events::BuffLifetime::Timed
+                } else {
+                    wfsim_engine::data::buff_events::BuffLifetime::Persistent
+                },
+                duration_seconds: timed.then_some(b.duration),
             });
         }
     }
-    // WHAT EACH CARD ASKS OF THE FIGHT, in ONE pass — at the push sites it
-    // would be fifteen places to remember, which is how a buff came to be
-    // drawn, set and dropped once already (docs/BUFFS.md, "THREE lists").
     for b in out.iter_mut() {
         b.trigger = card_trigger(&b.id, refs, arcane).unwrap_or_default();
     }
-    // THE WIELDER'S ARCANES THAT ARM A BUFF ON THIS WEAPON (Arcane Fury) —
-    // carded under the arcane's own name, by the id `resolve` hands the fight.
     let slot = wfsim_engine::data::weapons::spec(&info.id).map_or("", |s| s.rules_slot());
     for w in tenno.weapon_buffs.iter().filter(|w| w.slot == slot) {
         if !locked(w.buff.grant.locked_stat()) && !out.iter().any(|x| x.id == w.buff.id) {
@@ -663,6 +692,8 @@ pub(crate) fn enumerate_buffs(
                 permanent: false,
                 uncapped: false,
                 trigger: Some(w.buff.trigger.id()),
+                lifetime: w.buff.lifetime(),
+                duration_seconds: (w.buff.duration < wfsim_engine::model::NO_TIMEOUT).then_some(w.buff.duration),
             });
         }
     }
@@ -674,10 +705,6 @@ pub(crate) fn enumerate_buffs(
 /// in-sim trigger and no decay, so the stack count is a static choice (full
 /// by default) and the lock is display-only.
 pub(crate) fn evo_buffs(evo_ids: &[String]) -> Vec<BuffMeta> {
-    // NO per-effect knowledge here: the engine decides what is a
-    // configurable buff (`EvolutionDef::buff_cards`, an exhaustive match),
-    // so a new evolution mechanic surfaces on the cards the moment it is
-    // modeled — nothing to remember to add on this side.
     evo_ids
         .iter()
         .filter_map(|id| wfsim_engine::data::evolutions::get(id))
@@ -688,11 +715,6 @@ pub(crate) fn evo_buffs(evo_ids: &[String]) -> Vec<BuffMeta> {
                 grants: String::new(),
                 max_stacks: c.max_stacks,
                 kind: "stacking",
-                // WHERE THE CARD OPENS, and the engine says which rule
-                // applies. A permanent buff (no trigger, no decay) survives a
-                // lull so it starts full; an earned one starts at zero. No
-                // card's default depends on the weapon — the ceiling is the
-                // same for every weapon that has the perk.
                 default_stacks: match c.opens_at {
                     wfsim_engine::data::evolutions::CardOpens::Full => c.max_stacks,
                     wfsim_engine::data::evolutions::CardOpens::Zero => 0,
@@ -700,10 +722,10 @@ pub(crate) fn evo_buffs(evo_ids: &[String]) -> Vec<BuffMeta> {
                 default_locked: false,
                 permanent: c.permanent,
                 uncapped: false,
-                // An evolution's card ids are the engine's own, so the table
-                // answers all of them with no pool and no arcane.
                 trigger: card_trigger(c.id, &[], &wfsim_engine::data::arcanes::ArcaneFx::none())
                     .unwrap_or_default(),
+                lifetime: c.lifetime,
+                duration_seconds: c.duration_seconds,
             })
         })
         .collect()
@@ -718,8 +740,9 @@ pub(crate) fn buffs_json(list: &[BuffMeta]) -> Vec<Value> {
                 "default_stacks": b.default_stacks, "default_locked": b.default_locked,
                 "permanent": b.permanent,
                 "uncapped": b.uncapped,
-                // Absent means nothing grants it — a claim, not a gap.
                 "trigger": b.trigger,
+                "lifetime": b.lifetime.id(),
+                "duration_seconds": b.duration_seconds,
             })
         })
         .collect()
@@ -735,17 +758,24 @@ pub(crate) fn buffs_json(list: &[BuffMeta]) -> Vec<Value> {
 /// aiming) still names its trigger and no stat is locked — the finder asks
 /// "could this card ask for a weak-point kill", not "does it in this fight".
 /// A part nothing fires is absent, which is a claim, not a gap.
-pub(crate) fn part_triggers() -> &'static Value {
-    static MEMO: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+type PartTriggerMap = std::collections::BTreeMap<
+    &'static str,
+    std::collections::BTreeMap<String, std::collections::BTreeSet<(&'static str, wfsim_engine::data::buff_events::BuffLifetime)>>,
+>;
+
+fn part_trigger_entries() -> &'static PartTriggerMap {
+    static MEMO: std::sync::OnceLock<PartTriggerMap> = std::sync::OnceLock::new();
     MEMO.get_or_init(|| {
-        use std::collections::{BTreeMap, BTreeSet, HashSet};
+        use std::collections::{BTreeMap, HashSet};
         use crate::registry::{evo_group, weapons};
-        type Map = BTreeMap<String, BTreeSet<&'static str>>;
         let tenno = wfsim_engine::data::tenno::default_tenno().clone();
         let none = wfsim_engine::data::arcanes::ArcaneFx::none();
-        let mut axes: BTreeMap<&str, Map> = ["mods", "arcanes", "evolutions"].into_iter().map(|a| (a, Map::new())).collect();
-        let mut put = |axis: &str, id: &str, t: &'static str| {
-            axes.get_mut(axis).unwrap().entry(id.to_string()).or_default().insert(t);
+        let mut axes: PartTriggerMap = ["mods", "arcanes", "evolutions"]
+            .into_iter()
+            .map(|a| (a, BTreeMap::new()))
+            .collect();
+        let mut put = |axis: &str, id: &str, t: &'static str, life: wfsim_engine::data::buff_events::BuffLifetime| {
+            axes.get_mut(axis).unwrap().entry(id.to_string()).or_default().insert((t, life));
         };
         let mut seen = HashSet::new();
         for info in weapons().iter().filter(|i| !i.sentinel) {
@@ -760,7 +790,7 @@ pub(crate) fn part_triggers() -> &'static Value {
                     e => e,
                 }).collect();
                 for b in enumerate_buffs(&[&m], &[], &none, info, &tenno).into_iter().filter(|b| !mine.contains(&b.id)) {
-                    b.trigger.into_iter().for_each(|t| put("mods", m.id, t));
+                    b.trigger.into_iter().for_each(|t| put("mods", m.id, t, b.lifetime));
                 }
             }
             let base = arcane_base(info);
@@ -771,7 +801,7 @@ pub(crate) fn part_triggers() -> &'static Value {
                     }
                     let fx = a.fx(a.max_rank, StackPolicy::Emergent, base.traits, &tenno);
                     for b in enumerate_buffs(&[], &[], &fx, info, &tenno).into_iter().filter(|b| b.id.starts_with("arcane:")) {
-                        b.trigger.into_iter().for_each(|t| put("arcanes", &a.id, t));
+                        b.trigger.into_iter().for_each(|t| put("arcanes", &a.id, t, b.lifetime));
                     }
                 }
             }
@@ -781,51 +811,86 @@ pub(crate) fn part_triggers() -> &'static Value {
             {
                 if seen.insert(format!("evolutions:{}", d.id)) {
                     for b in evo_buffs(std::slice::from_ref(&d.id)) {
-                        b.trigger.into_iter().for_each(|t| put("evolutions", &d.id, t));
+                        b.trigger.into_iter().for_each(|t| put("evolutions", &d.id, t, b.lifetime));
                     }
                 }
             }
         }
-        for (axis, id, t) in declared_triggers() {
-            put(axis, &id, t);
+        for (axis, id, t, life) in declared_triggers() {
+            put(axis, &id, t, life);
+        }
+        axes
+    })
+}
+
+pub(crate) fn part_triggers() -> &'static Value {
+    static MEMO: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    MEMO.get_or_init(|| {
+        use std::collections::{BTreeMap, BTreeSet};
+        let mut axes: BTreeMap<&str, BTreeMap<&str, BTreeSet<&str>>> = BTreeMap::new();
+        for (axis, map) in part_trigger_entries() {
+            let out = axes.entry(axis).or_default();
+            for (id, pairs) in map {
+                out.insert(id.as_str(), pairs.iter().map(|(t, _)| *t).collect());
+            }
         }
         json!(axes)
     })
 }
 
-/// EFFECTS THAT WAIT FOR AN EVENT AND DRAW NO CARD, and the event: an instant
-/// reload, a magazine that grows, a corpse that explodes. A field on the effect
-/// (`condition: headshot_kill` on the Phenmor's reload) overrides the kind's.
-const EVENT_KINDS: &[(&str, &str)] = &[
-    ("airborne_kill_trap", "kill"),
-    ("weakpoint_element_window", "headshot_kill"),
-    ("disarm_on_hit", "hit"),
-    ("energy_orb_per_cold", "kill"),
-    ("conceal_on_three_hits", "hit"),
-    ("instant_reload_on_kill", "kill"),
-    ("instant_reload_on_headshot", "headshot"),
-    ("explosion_on_kill", "kill"),
-    ("blast_and_stagger_on_kill", "kill"),
-    ("ground_finisher_explosion_radius", "kill"),
-    ("strip_on_kill_in_range", "kill"),
-    ("crit_per_kill", "kill"),
-    ("round_restore_on_status_hit", "hit_enemy_with_status"),
-    ("combo_count_on_status_hit", "hit_enemy_with_status"),
-    ("magazine_growth_on_empty_reload", "reload_from_empty"),
-    ("field_duration_on_empty_reload", "reload_from_empty"),
-    ("flat_damage_on_status", "status_applied"),
-    ("heal_every_status_hits", "status_applied"),
-    ("petrify_hits", "hit"),
-    ("discharge_random_status", "hit"),
-    ("reload_critical_per_step", "reload_complete"),
-    ("burst_head_critical", "headshot"),
-    ("consecutive_hit_damage", "hit"),
+pub(crate) fn part_trigger_lifetimes() -> &'static Value {
+    static MEMO: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    MEMO.get_or_init(|| {
+        use std::collections::{BTreeMap, BTreeSet};
+        let mut axes: BTreeMap<&str, BTreeMap<&str, BTreeSet<String>>> = BTreeMap::new();
+        for (axis, map) in part_trigger_entries() {
+            let out = axes.entry(axis).or_default();
+            for (id, pairs) in map {
+                out.insert(
+                    id.as_str(),
+                    pairs.iter().map(|(t, life)| format!("{t}:{}", life.id())).collect(),
+                );
+            }
+        }
+        json!(axes)
+    })
+}
+
+/// EFFECTS THAT WAIT FOR AN EVENT AND DRAW NO CARD, with their trigger and
+/// retention class. A field on the effect (`condition: headshot_kill` on the
+/// Phenmor's reload) overrides the kind's trigger while keeping its retention.
+const EVENT_KINDS: &[(&str, &str, wfsim_engine::data::buff_events::BuffLifetime)] = &[
+    ("airborne_kill_trap", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("weakpoint_element_window", "headshot_kill", wfsim_engine::data::buff_events::BuffLifetime::Timed),
+    ("weakpoint_kill_energy", "headshot_kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("disarm_on_hit", "hit", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("energy_orb_per_cold", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("conceal_on_three_hits", "hit", wfsim_engine::data::buff_events::BuffLifetime::Timed),
+    ("instant_reload_on_kill", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("instant_reload_on_headshot", "headshot", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("explosion_on_kill", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("blast_and_stagger_on_kill", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("ground_finisher_explosion_radius", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("strip_on_kill_in_range", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("crit_per_kill", "kill", wfsim_engine::data::buff_events::BuffLifetime::Persistent),
+    ("round_restore_on_status_hit", "hit_enemy_with_status", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("combo_count_on_status_hit", "hit_enemy_with_status", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("magazine_growth_on_empty_reload", "reload_from_empty", wfsim_engine::data::buff_events::BuffLifetime::Persistent),
+    ("field_duration_on_empty_reload", "reload_from_empty", wfsim_engine::data::buff_events::BuffLifetime::Magazine),
+    ("flat_damage_on_status", "status_applied", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("heal_every_status_hits", "status_applied", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("petrify_hits", "hit", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("discharge_random_status", "hit", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("reload_critical_per_step", "reload_complete", wfsim_engine::data::buff_events::BuffLifetime::Magazine),
+    ("burst_head_critical", "headshot", wfsim_engine::data::buff_events::BuffLifetime::Magazine),
+    ("consecutive_hit_damage", "hit", wfsim_engine::data::buff_events::BuffLifetime::Timed),
 ];
 
-/// Every `(axis, id, trigger)` a part's DATA states: a `trigger:` or
+/// Every `(axis, id, trigger, lifetime)` a part's DATA states: a `trigger:` or
 /// `condition:` naming a word of `buff_events::ALL`, or an [`EVENT_KINDS`] kind.
-fn declared_triggers() -> Vec<(&'static str, String, &'static str)> {
+fn declared_triggers() -> Vec<(&'static str, String, &'static str, wfsim_engine::data::buff_events::BuffLifetime)> {
     use serde_norway::Value as Y;
+    use wfsim_engine::data::buff_events::BuffLifetime;
     let word = |w: &str| wfsim_engine::data::buff_events::ALL.iter().map(|(id, _)| *id).find(|id| *id == w);
     let mut out = Vec::new();
     for (axis, dir) in [("mods", "mods/"), ("arcanes", "arcanes/"), ("evolutions", "evolutions/")] {
@@ -838,9 +903,31 @@ fn declared_triggers() -> Vec<(&'static str, String, &'static str)> {
                     Y::Mapping(m) => {
                         let field = |k: &str| m.get(k).and_then(Y::as_str);
                         let named = field("trigger").and_then(word).or_else(|| field("condition").and_then(word));
-                        let kind = field("kind").and_then(|k| EVENT_KINDS.iter().find(|(x, _)| *x == k).map(|(_, t)| *t));
-                        if let Some(t) = named.or(kind) {
-                            out.push((axis, id.to_string(), t));
+                        let kind_entry = field("kind").and_then(|k| {
+                            EVENT_KINDS.iter().find(|(x, _, _)| *x == k).map(|(_, t, life)| (*t, *life))
+                        });
+                        if let Some((kt, kl)) = kind_entry {
+                            out.push((axis, id.to_string(), named.unwrap_or(kt), kl));
+                        } else if let Some(t) = named {
+                            let life = if m.get("duration").is_some() || m.get("duration_seconds").is_some() {
+                                BuffLifetime::Timed
+                            } else if field("kind") == Some("stacking_buff") {
+                                if field("trigger") == Some("full_burst") && field("grants") == Some("base_damage") {
+                                    BuffLifetime::Magazine
+                                } else {
+                                    BuffLifetime::from_clock_and_clear(
+                                        wfsim_engine::model::NO_TIMEOUT,
+                                        wfsim_engine::model::ClearedBy::from_id(field("cleared_by")),
+                                    )
+                                }
+                            } else if field("grants") == Some("magazine_refill")
+                                || matches!(field("kind"), Some("proc_burst" | "reload_speed_bonus" | "unmodelled"))
+                            {
+                                BuffLifetime::Instant
+                            } else {
+                                BuffLifetime::Magazine
+                            };
+                            out.push((axis, id.to_string(), t, life));
                         }
                         stack.extend(m.values());
                     }
@@ -1572,6 +1659,59 @@ mod part_trigger_tests {
         assert_eq!(of("evolutions", "furis_executioners_fortune"), ["headshot"]);
         assert_eq!(of("evolutions", "phenmor_executioners_fortune"), ["headshot_kill"]);
         assert!(super::part_triggers()["mods"].get("serration").is_none());
+    }
+
+    #[test]
+    fn part_trigger_lifetimes_distinguish_timed_magazine_persistent_and_instant() {
+        let scoped = |axis: &str, id: &str| -> Vec<String> {
+            super::part_trigger_lifetimes()[axis][id]
+                .as_array()
+                .map(|a| a.iter().map(|x| x.as_str().unwrap().to_string()).collect())
+                .unwrap_or_default()
+        };
+        assert_eq!(scoped("mods", "critical_mutation"), ["kill:persistent"]);
+        assert_eq!(scoped("mods", "galvanized_diffusion"), ["kill:timed"]);
+        assert_eq!(scoped("mods", "galvanized_crosshairs"), ["headshot:timed", "headshot_kill:timed"]);
+        assert_eq!(scoped("mods", "sentient_surge"), ["kill:instant", "kill:magazine"]);
+        assert_eq!(scoped("mods", "hata_satya"), ["hit:magazine"]);
+        assert_eq!(scoped("mods", "clip_delegation"), ["reload_complete:magazine"]);
+        assert_eq!(scoped("mods", "biotic_rounds"), ["headshot_kill:timed"]);
+        assert_eq!(scoped("mods", "jahu_canticle"), ["kill:instant"]);
+        assert_eq!(scoped("arcanes", "secondary_merciless"), ["kill:timed"]);
+        assert_eq!(scoped("arcanes", "secondary_deadhead"), ["headshot_kill:timed"]);
+        assert_eq!(scoped("arcanes", "secondary_enervate"), ["hit:magazine"]);
+        assert_eq!(scoped("arcanes", "longbow_sharpshot"), ["weakpoint_hit:magazine"]);
+        assert_eq!(scoped("evolutions", "boar_prime_reified_bane"), ["reload_from_empty:persistent"]);
+        assert_eq!(scoped("evolutions", "zylok_prime_maulers_magazine"), ["reload_from_empty:persistent"]);
+        assert_eq!(scoped("evolutions", "onos_sequential_skullbuster"), ["consecutive_headshot:persistent"]);
+        assert_eq!(scoped("evolutions", "sybaris_prime_reavers_rapture"), ["full_burst:magazine"]);
+        assert_eq!(scoped("evolutions", "lato_exact_penance"), ["kill:instant"]);
+    }
+
+    #[test]
+    fn scoped_kill_timed_denies_merciless_and_keeps_critical_mutation_in_simulate() {
+        use serde_json::json;
+        let run = |off: serde_json::Value| {
+            crate::simulate::simulate_json(&json!({
+                "weapon": "coda_catabolyst",
+                "mode": "base",
+                "mods": ["critical_mutation", "galvanized_diffusion"],
+                "arcane": ["secondary_merciless"],
+                "enemy": "crewman", "level": 80, "steel_path": false,
+                "duration": 20, "runs": 16, "seed": 11, "metric": "dps",
+                "headshot_pct": 100, "aiming": true, "infinite_ammo": true,
+                "buffs": { "critical_mutation": { "stacks": 10, "locked": false } },
+                "buff_triggers_off": off,
+            }))
+        };
+        let dps = |v: &serde_json::Value| v["dps"].as_f64().expect("dps");
+        let full = dps(&run(json!([])));
+        let timed_off = dps(&run(json!(["kill:timed", "headshot_kill:timed"])));
+        let all_kill_off = dps(&run(json!(["kill"])));
+        assert!(
+            full > timed_off && timed_off > all_kill_off,
+            "expected full ({full}) > kill:timed off ({timed_off}) > all kill off ({all_kill_off})"
+        );
     }
 
     /// AN EFFECT NAMED FOR AN EVENT HAS ONE. A new kind that fires on a kill,

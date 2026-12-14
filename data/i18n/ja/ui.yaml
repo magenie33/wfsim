@@ -1,6 +1,22 @@
 # ja — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "Retention class": "持続区分"
+  "Buff retention scope": "バフ持続区分フィルター"
+  "All buff types": "すべて"
+  "Timed decay": "時間制限"
+  "Magazine / cycle": "マガジン・周期リセット"
+  "Persistent": "無制限常駐"
+  "Instant effect": "即時発動"
+  "Timed": "時間制限"
+  "Magazine-bound": "マガジン維持"
+  "Instant": "即時"
+  "Switch off every buff and triggered effect from the ticked triggers.": "選択したトリガーによるすべてのバフと発動効果を無効化します。"
+  "Finite duration or combo decay — expires during a long traversal without combat.": "持続時間またはコンボ減衰あり — 非戦闘の移動中に失効します。"
+  "No timer, cleared on reload, empty magazine, next shot, or critical discharge.": "時間制限なし。リロード、弾倉消費、次弾、または大クリティカル消費でリセットされます。"
+  "No timer and survives normal reloads — stays stacked across rooms.": "時間制限なし・通常リロードで維持 — 部屋を跨いでもスタックを保持します。"
+  "One-shot payload at the moment of the event (refill, instant reload, corpse blast).": "イベント発生時のみ発動する単発効果（弾薬補充、即時リロード、死体爆発など）。"
+  "Critical Chance + Critical Damage": "クリティカル率 + クリティカルダメージ"
   "Current signatures": "現在の署名数"
   "Role not recorded": "役割の記録なし"
   "My credits \u00b7 30 days": "自分の貢献 · 過去30日間"

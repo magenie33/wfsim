@@ -434,6 +434,11 @@ pub(super) fn open<'a>(
     if let Some(s) = &params.multishot_stack {
         gal.multishot = LiveStacks::seed(s.initial_stacks, s.max_stacks, s.duration);
     }
+    if let Some(g) = &params.reload_grenade {
+        if let Some((per_kill, cap, _)) = g.crit_per_kill {
+            gal.mutation.bonus = (per_kill * f64::from(g.mutation_initial_stacks)).min(cap);
+        }
+    }
     // Overwhelming Attrition's stacks are EARNED in the run — the default
     // config seeds 0 so no trigger is invented at t = 0 — but a configured
     // buff card seeds them like any other stacking buff.

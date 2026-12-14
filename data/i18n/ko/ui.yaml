@@ -1,6 +1,22 @@
 # ko — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "Retention class": "유지 유형"
+  "Buff retention scope": "버프 유지 유형 필터"
+  "All buff types": "전체 유형"
+  "Timed decay": "시간 제한"
+  "Magazine / cycle": "탄창 / 주기 초기화"
+  "Persistent": "무제한 상시"
+  "Instant effect": "즉시 발동"
+  "Timed": "시간 제한"
+  "Magazine-bound": "탄창 유지"
+  "Instant": "즉시"
+  "Switch off every buff and triggered effect from the ticked triggers.": "선택한 트리거로 발동하는 모든 버프와 효과를 비활성화합니다."
+  "Finite duration or combo decay — expires during a long traversal without combat.": "지속 시간 또는 연속기 감소 있음 — 비전투 이동 중 만료됩니다."
+  "No timer, cleared on reload, empty magazine, next shot, or critical discharge.": "시간 제한 없으나 재장전, 탄창 소진, 다음 발사 또는 대형 치명타 시 초기화됩니다."
+  "No timer and survives normal reloads — stays stacked across rooms.": "시간 제한이 없으며 일반 재장전 후에도 중첩이 유지됩니다."
+  "One-shot payload at the moment of the event (refill, instant reload, corpse blast).": "이벤트 발생 순간에만 적용되는 단발 효과(탄약 보충, 즉시 재장전, 시체 폭발 등)."
+  "Critical Chance + Critical Damage": "치명타 확률 + 치명타 피해"
   "Current signatures": "현재 유효한 서명"
   "Role not recorded": "역할 미기록"
   "My credits \u00b7 30 days": "내 기여 · 최근 30일"

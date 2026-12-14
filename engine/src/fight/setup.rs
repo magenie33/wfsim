@@ -221,7 +221,7 @@ impl FightParams {
             push!("melee_incarnon", 1);
         }
         // RAGE, in whole percent out of its cap — the gauge the game draws.
-        if !self.combo_script.is_empty() {
+        if !self.combo_script.is_empty() && self.rage_open != Some((-1.0, false)) {
             if let Some(s) = crate::data::warframes::warframe(&self.tenno.id).and_then(|f| f.rage) {
                 push!(crate::data::rage::BUFF_ID, (s.cap * 100.0).round() as u32);
             }
@@ -242,6 +242,12 @@ impl FightParams {
         // no Sentient Surge equipped would move no number.
         if self.tendril_max > 0 && (self.crit_chance_per_tendril > 0.0 || self.sc_per_tendril > 0.0) {
             push!("tendrils", self.tendril_max);
+        }
+        if let Some(g) = &self.reload_grenade {
+            let max = g.mutation_max_stacks();
+            if max > 0 {
+                push!("critical_mutation", max);
+            }
         }
         // PYRANA PRIME'S SECOND GUN and the streak that buys it. The streak
         // never shows its last kill: that one turns into the gun.
@@ -471,6 +477,15 @@ impl FightParams {
                 self.crit_chance_per_hit_held = locked;
             }
         }
+        if let Some(g) = self.reload_grenade.as_mut() {
+            let max = g.mutation_max_stacks();
+            if max > 0 {
+                if let Some(&(stacks, locked)) = cfg.get("critical_mutation") {
+                    g.mutation_initial_stacks = stacks.min(max);
+                    g.mutation_held = locked;
+                }
+            }
+        }
         // Keyed off the buff's OWN arcane — not the merged set's id, because a
         // weapon may seat two (an Arch-Gun) and every buff would be renamed the
         // moment a second joined; and not by index either, because ONE ARCANE
@@ -504,16 +519,19 @@ impl FightParams {
     pub fn deny_buff_triggers(&mut self, denied: &[String]) {
         if let Some(heavy) = self.melee_heavy.as_mut() { heavy.deny_buff_triggers(denied); }
         for profile in self.melee_profiles.values_mut() { profile.deny_buff_triggers(denied); }
-        use crate::data::buff_events::of_builtin;
+        use crate::data::buff_events::{is_denied, lifetime_of_builtin, of_builtin, BuffLifetime};
         if denied.is_empty() {
             return;
         }
-        let hit = |t: Option<&str>| t.is_some_and(|x| denied.iter().any(|d| d == x));
+        let hit = |t: Option<&str>, life: BuffLifetime| is_denied(denied, t, life);
         // A ROSTERED ID WITH NO ENTRY IS A PANIC, not a buff nothing can deny:
         // the two look identical from outside.
         let by_id = |id: &str| {
-            hit(of_builtin(id)
-                .unwrap_or_else(|| panic!("buff `{id}` names no trigger — add it to buff_events::of_builtin")))
+            let trig = of_builtin(id)
+                .unwrap_or_else(|| panic!("buff `{id}` names no trigger — add it to buff_events::of_builtin"));
+            let life = lifetime_of_builtin(id)
+                .unwrap_or_else(|| panic!("buff `{id}` names no lifetime — add it to buff_events::lifetime_of_builtin"));
+            hit(trig, life)
         };
         if self.frenzy && by_id("frenzy") {
             self.frenzy = false;
@@ -526,6 +544,7 @@ impl FightParams {
         }
         if self.on_weakpoint.is_some() && by_id("on_weakpoint_element") {
             self.on_weakpoint = None;
+            self.weakpoint_open = None;
         }
         if self.crit_damage_on_kill.is_some() && by_id("on_kill_cd") {
             self.crit_damage_on_kill = None;
@@ -554,6 +573,13 @@ impl FightParams {
             self.tendril_max = 0;
             self.tendrils_initial = 0;
         }
+        if let Some(g) = self.reload_grenade.as_mut() {
+            if g.crit_per_kill.is_some() && by_id("critical_mutation") {
+                g.crit_per_kill = None;
+                g.mutation_initial_stacks = 0;
+                g.mutation_held = false;
+            }
+        }
         if self.kill_streak_summon.is_some()
             && by_id(crate::model::KillStreakSummonSpec::BUFF_ID)
         {
@@ -565,22 +591,136 @@ impl FightParams {
             self.arcane.enervate_rank = None;
             self.enervate_stacks = 0;
         }
-        // A KILL'S PAYLOAD IS DENIED; A KILL'S ECONOMY IS NOT. These three are
-        // payloads a card the BUILD carries hands over on a kill — a magazine
-        // back (Sentient Surge), a reload for free (Exact Penance), armour off
-        // a radius (Jahu Canticle) — and none has a buff card, which is the
-        // only reason they survived the ratchets below. What is NOT here is
-        // what the fight does with the corpse: affinity, ammo on the floor, an
-        // Incarnon gauge. The run still kills, so those still happen.
-        if hit(Some("kill")) {
+        if self.arcane.influence_chance > 0.0 && by_id("arcane:melee_influence") {
+            self.arcane.influence_chance = 0.0;
+            self.influence_open = None;
+        }
+        if !self.combo_script.is_empty()
+            && crate::data::warframes::warframe(&self.tenno.id).and_then(|f| f.rage).is_some()
+            && by_id(crate::data::rage::BUFF_ID)
+        {
+            self.rage_open = Some((-1.0, false));
+        }
+        // NON-CARD EVENT PAYLOADS, classified by the same four retention regimes.
+        if hit(Some("kill"), BuffLifetime::Instant) {
             self.magazine_refill_on_kill = 0.0;
             self.instant_reload_on_kill = None;
             self.strip_on_kill_in_range = None;
+            self.acid_shells = None;
+            self.ground_finisher_explosion = None;
+            if let Some(b) = self.bespoke.as_mut() {
+                b.spore_on_kill = None;
+                b.energy_orb_per_cold = 0.0;
+                b.airborne_trap_seconds = 0.0;
+            }
         }
-        // …AND THE THREE FAMILIES THAT DECLARE THEIR OWN TRIGGER, where a card
-        // the data adds tomorrow is classified by nobody.
+        if hit(Some("kill"), BuffLifetime::Timed) {
+            self.spawn_on_kill = None;
+            if let Some(b) = self.bespoke.as_mut() {
+                b.heavy_kill_speed = None;
+            }
+        }
+        if hit(Some("kill"), BuffLifetime::Magazine) {
+            if let Some(b) = self.bespoke.as_mut() {
+                b.vendetta = None;
+                b.slam_capacitor = None;
+                b.soul_swarm = None;
+            }
+        }
+        if hit(Some("headshot_kill"), BuffLifetime::Timed) {
+            if let Some(b) = self.bespoke.as_mut() {
+                b.weakpoint_element_window = 0.0;
+                b.overdrive_on_weakpoint_kill = None;
+            }
+        }
+        if hit(Some("headshot_kill"), BuffLifetime::Instant) {
+            if self.instant_reload.is_some_and(|r| r.needs_kill) {
+                self.instant_reload = None;
+            }
+            if let Some(b) = self.bespoke.as_mut() {
+                b.weakpoint_kill_energy = 0.0;
+            }
+        }
+        if hit(Some("headshot"), BuffLifetime::Instant)
+            && self.instant_reload.is_some_and(|r| !r.needs_kill)
+        {
+            self.instant_reload = None;
+        }
+        if hit(Some("headshot"), BuffLifetime::Timed) {
+            self.weakpoint_stacks = None;
+            if let Some(b) = self.bespoke.as_mut() {
+                b.free_ammo_on_headshots = None;
+            }
+        }
+        if hit(Some("headshot"), BuffLifetime::Magazine) {
+            if let Some(b) = self.bespoke.as_mut() {
+                b.burst_head_critical = 0.0;
+            }
+        }
+        if hit(Some("weakpoint_hit"), BuffLifetime::Magazine) {
+            self.arcane.weakpoint_next_shot_damage = 0.0;
+        }
+        if hit(Some("hit"), BuffLifetime::Timed) {
+            self.consecutive_hit_damage = None;
+            self.arcane.chipflip_bonus = 0.0;
+            self.arcane.chipflip_threshold = 0;
+            self.arcane.darkshot_crit_chance = 0.0;
+            if let Some(b) = self.bespoke.as_mut() {
+                b.free_ammo_on_hit = None;
+                b.conceal_seconds = 0.0;
+            }
+        }
+        if hit(Some("hit"), BuffLifetime::Magazine) {
+            self.consecutive_throw_damage = None;
+            self.power_shot_crit_per_hit = None;
+        }
+        if hit(Some("hit"), BuffLifetime::Instant) {
+            if let Some(b) = self.bespoke.as_mut() {
+                b.disarm_on_hit = 0.0;
+                b.petrify_hits = None;
+                b.discharge_random_status = false;
+            }
+        }
+        if hit(Some("status_applied"), BuffLifetime::Timed) {
+            if let Some(b) = self.bespoke.as_mut() {
+                b.status_frenzy = None;
+            }
+        }
+        if hit(Some("status_applied"), BuffLifetime::Instant) {
+            self.arcane.flat_damage_on_status = 0.0;
+            self.arcane.encumber_chance = 0.0;
+            if let Some(b) = self.bespoke.as_mut() {
+                b.heal_every_status_hits = None;
+            }
+        }
+        if hit(Some("puncture_status"), BuffLifetime::Instant) {
+            self.arcane.cold_bursts_on_puncture = 0;
+        }
+        if hit(Some("hit_enemy_with_status"), BuffLifetime::Instant) {
+            self.round_restore_on_status = None;
+            self.combo_count_on_status_hit = None;
+        }
+        if hit(Some("reload_complete"), BuffLifetime::Timed) {
+            self.arcane.plated_round_per_stack = 0.0;
+        }
+        if hit(Some("reload_complete"), BuffLifetime::Magazine) {
+            if let Some(b) = self.bespoke.as_mut() {
+                b.reload_critical_per_step = 0.0;
+            }
+        }
+        if hit(Some("reload_from_empty"), BuffLifetime::Persistent) {
+            self.magazine_growth_on_empty_reload = None;
+        }
+        if hit(Some("reload_from_empty"), BuffLifetime::Magazine) {
+            self.field_duration_on_empty_reload = 1.0;
+        }
+        if hit(Some("reload_from_empty"), BuffLifetime::Instant) {
+            self.rs_on_reload = 0.0;
+            self.empty_reload_radial = None;
+        }
+        // …AND THE THREE FAMILIES THAT DECLARE THEIR OWN TRIGGER AND LIFETIME.
         for spec in [&mut self.co_stack, &mut self.multishot_stack, &mut self.crit_chance_stack] {
-            if spec.as_ref().is_some_and(|s| hit(s.earned_on)) {
+            if spec.as_ref().is_some_and(|s| hit(s.earned_on, s.lifetime())) {
                 *spec = None;
             }
         }
@@ -590,9 +730,16 @@ impl FightParams {
                 crate::model::BuffTrigger::BurstHeadshot => "headshot",
                 other => other.id(),
             };
-            !hit(Some(switch))
+            !hit(Some(switch), b.lifetime())
         });
-        self.arcane.buffs.retain(|b| !hit(b.trigger.id()));
+        self.arcane.buffs.retain(|b| {
+            let life = if b.trigger == crate::model::ArcTrigger::Passive {
+                BuffLifetime::Persistent
+            } else {
+                BuffLifetime::Timed
+            };
+            !hit(b.trigger.id(), life)
+        });
         if let Some(cy) = self.cycle.as_mut() {
             cy.base_form.deny_buff_triggers(denied);
         }

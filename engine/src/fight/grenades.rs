@@ -203,6 +203,7 @@ pub(super) fn impact_reload_grenade(
 
     let schedule_check = |gal: &mut GalStacks, entities: &mut Vec<Entity>| {
         if let Some((_, _, loss)) = g.crit_per_kill {
+            let loss = if g.mutation_held { 0.0 } else { loss };
             if gal.mutation.should_schedule_check() {
                 let frame_dt = params.scene_3d.as_ref().map_or(DEFAULT_FRAME_SECONDS, |s| s.input().frame_seconds);
                 entities.push(Entity::MutationCheck(MutationCheck {
