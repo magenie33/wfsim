@@ -150,10 +150,16 @@ check("a delayed old packet cannot earn credit after expiry and re-ask", packet.
 // ---- a refusal reaches back the window ----
 await question("liar-old", "fact", { fact_engine: "e1" }); await demand("liar-old", "served"); await answer("liar-old", "liar", OLD, "e1");
 await question("liar-new", "fact", { fact_engine: "e1", at: RECENT }); await demand("liar-new", "served", "sweep", RECENT); await answer("liar-new", "liar", RECENT, "e1");
+await L.run("INSERT INTO entity_compute_devices(id, seen, work, signatures) VALUES ('liar', ?, 200, 2)", OLD);
+await L.run("INSERT INTO record_hourly_compute_totals(verifier,hour,work,signatures) VALUES ('liar',?,100,1),('liar',?,100,1)", OLD.slice(0,13), RECENT.slice(0,13));
 const out = await f.refuse(env, "liar", NOW);
 check("a refusal reopens the fact it witnessed inside the window", (await L.get("SELECT state FROM state_compute_work WHERE id = 'liar-new'")).state === "open");
 check("…and leaves standing one it witnessed before it", (await L.get("SELECT state FROM state_compute_work WHERE id = 'liar-old'")).state === "fact");
-check("…and takes back only the work of the window", out.taken_back === 100 && out.reopened === 1, JSON.stringify(out));
+const balance = await L.get("SELECT work, signatures FROM entity_compute_devices WHERE id='liar'");
+const hours = await L.get("SELECT sum(work) total, sum(signatures) n FROM record_hourly_compute_totals WHERE verifier='liar'");
+check("both sides of the evidence window retain their device and hourly credit",
+  out.taken_back === 0 && out.reopened === 1 && balance.work === 200 && balance.signatures === 2
+    && hours.total === 200 && hours.n === 2, JSON.stringify({ out, balance, hours }));
 
 const backlog = await testDb("library");
 for (let i=1;i<=5107;i++) await seedComputeWork(backlog,{id:`expired-${i}`,verb:"simulate",request:{},state:"fact",due_at:OLD,opened_at:OLD,canon:"c",fact_engine:"e0",fact_at:OLD});

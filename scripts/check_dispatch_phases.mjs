@@ -28,6 +28,10 @@ export async function checkDispatchPhases(sql) {
       'fresh','net-fresh',NULL,7200,0,'["open"]','["simulate"]',1,NULL,'fleet-engine',NULL,false)`)[0]?.id;
     assert.equal(await join([]),'fleet-1');
     await tx`INSERT INTO record_candidate_answers(question,engine,device,owner,net,canon,result,work,at)
+      VALUES ('fleet-1','fleet-engine','second','second','network-2','ok','{}',1,${at})`;
+    assert.equal(await join(['prior']),undefined,'a second lead cannot make a sibling independent');
+    await tx`DELETE FROM record_candidate_answers WHERE device='second'`;
+    await tx`INSERT INTO record_candidate_answers(question,engine,device,owner,net,canon,result,work,at)
       VALUES ('fleet-1','old-engine','x','x','x','{"score":2}','{}',1,${at})`;
     assert.equal(await join([]),'fleet-1','one divergent answer still needs independent confirmation');
     await tx`INSERT INTO record_candidate_answers(question,engine,device,owner,net,canon,result,work,at)
