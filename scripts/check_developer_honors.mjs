@@ -51,7 +51,9 @@ const badge = runInNewContext(source.slice(source.indexOf("function developerHon
 assert.match(badge(account.developer_honors), /WFSim Core Developer.*WFSim Community Developer/);
 assert.equal(badge(["unrecognized"]), "");
 const slot = { isConnected: true, innerHTML: "" }, main = { innerHTML: "", querySelector: () => slot };
-const render = runInNewContext(source.slice(source.indexOf("function developerHonors(")) + "\ncommunityProjectsPage", {
+const pageEnd = source.indexOf("\n}\n", source.indexOf("async function communityProjectsPage("));
+assert(pageEnd > source.indexOf("async function communityProjectsPage("));
+const render = runInNewContext(source.slice(source.indexOf("function developerHonors("), pageEnd + 2) + "\ncommunityProjectsPage", {
   aT: text => text, tr: text => text, escHtml: text => text, extHookNow: (_, mark) => mark ? "Existing identity mark" : "",
   userProfileLink: (id, name) => id ? '<a href="/user/' + id + '">' + name + '</a>' : name,
   accountCall: async () => ({ ok: true, projects: [listed, { name: "Second project",
