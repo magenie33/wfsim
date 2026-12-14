@@ -6,7 +6,7 @@
 <title>Privacy | WFSim</title>
 <meta name="description" content="What WFSim keeps about a person, with and without an account, and how to remove it.">
 <link rel="canonical" href="https://wfsim.app/privacy">
-<link rel="stylesheet" href="/asset/style.9e3f952b2cb4.css">
+<link rel="stylesheet" href="/asset/style.bc4269f17fcb.css">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <style>.legal{max-width:720px;margin:0 auto;padding:32px 16px 64px;line-height:1.6}
 .legal h1{margin-top:0}.legal a{color:var(--accent)}</style>
@@ -45,14 +45,24 @@ a copy for three months, where one browser's counts cannot be deleted. The id
 is replaced after 13 months. A browser that sends Do Not Track or Global Privacy Control is not
 counted at all, and <a href="/support#usage">the support page</a> says what is
 counted, lets you turn it off, and deletes what WFSim's database keeps under your id.</li>
-<li>A build you send to the leaderboard is stored as the build and the day, and
-nothing about you. If you are signed in when you send it, the request to compute
+<li>The public library stores the build and submission day without a submitter name. If you are signed in when you send it, the request to compute
 it also carries a code made from your account, which only your account can be
 matched to, so that no one person's builds can take more than a fair share of
 the community's computers. The code is deleted once the build is computed or
 withdrawn, and never appears on the public leaderboard or in its backup. Sent
 signed out, nothing about you is kept with it.
 A short share link stores the build it links to.</li>
+<li>If you enable <em>My explorations</em> in the simulator, this browser sends
+your profile identifier with future individual submissions to check the signed-in
+account. A separate private record keeps the build, exact time, admission status,
+available scores, best observed group rank, record improvements and optional
+compute preference under an account-derived code. Only you can view or copy
+these records. A copy can disclose the build and time to its recipients.
+The preference lets linked volunteer devices try eligible tasks first for up to
+24 hours. The browser remembers both choices for this account. Turning off
+history stops new records. Existing entries are in your account download and
+remain until you delete them or the account. Deleting them leaves the anonymous
+public build and independent score evidence intact.</li>
 <li>A riven screenshot you read on the Rivens tab is read inside your browser and
 does not leave it. Only if you tick <em>Send this read and your corrections</em>
 in the review window and press OK does WFSim receive the rectangle around the
@@ -102,8 +112,7 @@ guesses from its system and browser (such as "Mac · Chrome") and you can change
 or remove, and the work it computed is counted under your account. Your points then appear on the public
 contributors' ranking without your name. Only if you choose to show it does the
 ranking show your display name (or your username, if you have none) and any
-mark your account carries; you can take it back at any time. It is never joined
-to anything you submit.
+mark your account carries; you can take it back at any time. A calculation signature identifies work on a score. It never identifies a build submitter.
 Those points also mint your account's merit: WFSim keeps its balance and a
 record of each time it was minted or spent, which only you can see; only the
 totals over everyone are public.</p>
