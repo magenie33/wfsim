@@ -8,12 +8,8 @@
 // rather than a disclosure. (It is also inline: `prompt`/`alert`/`confirm` are
 // blocked in this project.)
 //
-// WHAT TRAVELS, stated because it is short enough to check: the weapon, its
-// mods, evolutions and arcanes, and which benchmark. No account, no
-// identifier, no riven (they are out of the benchmark entirely), and none of
-// the names you gave anything. NO SCORE either — the board scores builds
-// itself, which is what makes a row reproducible and a forged number
-// pointless.
+// Public submissions carry build axes without names or player scores.
+// A private receipt, when requested, is stored separately under the session.
 const BOARD_CONSENT = "wfsim-board-consent";   // "yes" | "no" | absent = never chosen
 
 // DEFAULT ON — and the important word is not "on", it is
@@ -341,6 +337,7 @@ let boardState = "";   // "" | "sent" | "failed" | "onboard"
 /// THE ROW THIS BUILD ALREADY IS, when it is one — a `builtinBuilds()` entry,
 /// so it can be NAMED ("#1 · Incarnon cycle") rather than merely asserted.
 let boardOnBoard = null;
+let explorationSaved = null;
 
 /// How many mods a board build is, from the ENGINE via META — never a literal
 /// here. The rule is `board::builds::validate_for_board`; this is the page repeating
@@ -481,7 +478,7 @@ const boardRowLabel = (r) =>
   `${r.group}${r.name ? ` · ${r.name}` : ""}`;
 
 /// The payload is captured by the submitting page; outcomes only repaint that context.
-async function submitBoardPayload(body) {
+async function submitBoardPayload(body, exploration) {
   const outcome = { state: "failed", onBoard: null, boards: null, door: null, refusal: "" };
   if (body.weapon === presetWeapon()) outcome.onBoard = await boardRowMatching(body);
   const verdict = await boardVerdict(body, true);
@@ -494,12 +491,17 @@ async function submitBoardPayload(body) {
   try {
     const target = verdict.target;
     const coverage = target ? { requested: true, ...(target !== body.benchmark ? { requested_ruler: target } : {}) } : {};
+    const choice = exploration && explorationChoice();
+    if (choice && choice.profile === exploration.profile) {
+      coverage.exploration = { profile: choice.profile, prefer: exploration.prefer && choice.prefer };
+    }
     const response = await fetch("/api/board/submit", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, ...coverage }),
       signal: timeoutSignal(30_000),
     });
     const receipt = response.ok && await response.json();
     if (receipt?.ok !== true || (target && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(receipt.request || ""))) return outcome;
+    if (coverage.exploration) outcome.remembered = receipt.remembered === true;
     outcome.state = outcome.onBoard ? "onboard" : "sent";
     track("board.submit", body.weapon);
   } catch (_) { /* a board upload does not invalidate a measurement */ }
@@ -516,8 +518,9 @@ async function offerBoardSubmit(captured) {
   }
   const body = captured ? captured.body : boardPayload();
   if (!body) return;
-  const outcome = await submitBoardPayload(body);
+  const outcome = await submitBoardPayload(body, captured?.exploration);
   if (!current() || boardConsent() !== "yes") return;
+  explorationSaved = outcome.remembered;
   boardState = outcome.state; boardOnBoard = outcome.onBoard;
   boardBoards = outcome.boards; boardDoor = outcome.door; boardRefusal = outcome.refusal;
   renderBoardConsent(); renderBoardOutcome();
@@ -678,9 +681,11 @@ function renderBoardOutcome() {
     // repaint, so there is no second answer to keep in step — and the sentence
     // beside it says what travels, because the strongest thing this mechanism
     // has going for it is that the SCORE is not sent: the board re-runs it.
+    + (explorationSaved != null && explorationChoice() && ["sent","onboard"].includes(boardState)
+      ? `<p class="fine">${aT(explorationSaved ? "Saved privately" : "Private record unavailable")} · <a href="${userProfilePath()}?section=explorations#explorations">${aT("My explorations")}</a></p>` : "")
     + `<div class="bo-consent">
         <span>${escHtml(boardConsent() === "yes"
-          ? tr("the build is sent — the weapon, its mods, evolutions and arcanes. No account, no names and no score.")
+          ? explorationChoice() ? tr("Your private submission record is separate from the anonymous build.") : tr("the build is sent — the weapon, its mods, evolutions and arcanes. No account, no names and no score.")
           : tr("nothing is sent from here."))}</span>
         <button type="button" class="ghost-btn small" id="bo-consent">${escHtml(
           boardConsent() === "yes" ? tr("turn automatic submission off") : tr("turn automatic submission on"))}</button>
@@ -719,7 +724,7 @@ function renderBoardConsent() {
     // it. Asking would be dishonest when the default has already decided.
     box.innerHTML =
       `<b>${escHtml(tr("Builds you run here are added to the official board."))}</b> ` +
-      escHtml(tr("Only the build is sent: the weapon and its mods, evolutions and arcanes. Not your fight, and nothing about you: no account and no score. The board takes builds with every main slot filled.")) +
+      escHtml(explorationChoice() ? tr("Your private submission record is separate from the anonymous build.") : tr("Only the build is sent: the weapon and its mods, evolutions and arcanes. Not your fight, and nothing about you: no account and no score. The board takes builds with every main slot filled.")) +
       // WHEN, on the FIRST visit too — this is the branch a new player reads,
       // and saying it only after the consent had been chosen told the fact to
       // everyone except the person meeting the board for the first time.
@@ -727,7 +732,7 @@ function renderBoardConsent() {
       ` ${escHtml(boardCutNote())}` +
       floorNote +
       ` <button class="ghost-btn small" id="board-no">${escHtml(tr("don't submit"))}</button>` +
-      boardVerifyHtml();
+      boardVerifyHtml() + explorationOptions();
     $("board-no").onclick = () => setBoardConsent("no");
     wireBoardVerify();
     return;
@@ -750,7 +755,7 @@ function renderBoardConsent() {
     (c === "yes" ? ` <span class="board-state">${escHtml(boardCutNote())}</span>` : "") +
     floorNote + ` ` +
     `<button class="ghost-btn small" id="board-flip">${escHtml(c === "yes" ? tr("stop submitting") : tr("start submitting"))}</button>` +
-    boardVerifyHtml();
+    boardVerifyHtml() + explorationOptions();
   $("board-flip").onclick = () => setBoardConsent(c === "yes" ? "no" : "yes");
   wireBoardVerify();
 }
@@ -1079,12 +1084,12 @@ async function runSim() {
   const origin = { context: resultContext(), build: taskClone(snapshotState()),
     fight: taskClone(snapshotScenario()), benchmark: scenario?.builtin || null,
     preset_name: presetLabel(activeBuild), scenario_name: presetLabel(scenario),
-    board: officialBuildActive() ? null : taskClone(boardPayload()) };
+    exploration: explorationChoice(), board: officialBuildActive() ? null : taskClone(boardPayload()) };
   const submitting = simulationContextId(origin.context);
   const submission = randomId();
   simulationSubmitting.set(submitting, submission);
   const accepted = () => { if (simulationSubmitting.get(submitting) === submission) simulationSubmitting.delete(submitting); };
-  boardState = ""; boardOnBoard = null;
+  boardState = ""; boardOnBoard = null; explorationSaved = null;
   btn.disabled = true;
   try {
     if (reference && reference.benchmark === origin.benchmark) {

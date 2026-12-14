@@ -34,6 +34,7 @@ import { qqRoute } from "./qq.js";
 import { worldRoute, purgeFissures } from "./world.js";
 import { userTasksRoute } from "./user_tasks.js";
 import { communityProjectsRoute } from "./community_projects.js";
+import { advanceExplorations, rememberExploration } from "./explorations.js";
 import { contributorProfilesRoute } from "./contributor_profiles.js";
 import { appraiseRoute } from "./appraise.js";
 import { watchdog, WATCHDOG_CRON, officialRoute } from "./factory.js";
@@ -278,7 +279,7 @@ async function submit(request, env) {
     ? { ok: false, error: item.err, retryable: false } : requested ? { ok: true, request: item.id } : { ok: true }) } : { ok: true };
   if (!valid.length) return new Response(JSON.stringify(result), { headers: { "content-type": "application/json" } });
 
-  // NOTHING ABOUT THE SUBMITTER IS STORED. Not the IP, not a token, not a
+  // PUBLIC BUILD RECORDS CONTAIN NO SUBMITTER. Not the IP, not a token, not a
   // timestamp that could order one person's submissions against another's.
   // The row is the build and the key it hashes to; `at` is the DAY, which is
   // coarse enough to say when and too coarse to identify anyone. The one thing
@@ -313,9 +314,11 @@ async function submit(request, env) {
         const item = valid[0];
         const args = [item.id, item.rec.at, JSON.stringify(item.rec), initiator];
         if (item.ruler !== item.rec.benchmark) args.push(item.ruler);
-        await env.LIBRARY.prepare("SELECT board_request_submit(" + args.map(() => "?::text").join(",") + ")")
-          .bind(...args).run();
-        return Response.json({ ok: true, request: item.id });
+        const submit = env.LIBRARY.prepare("SELECT board_request_submit(" + args.map(() => "?::text").join(",") + ")").bind(...args);
+        const receipt = b.exploration && await rememberExploration(env,account,b.exploration,item);
+        if (receipt) await env.LIBRARY.batch([submit,receipt]);
+        else await submit.run();
+        return Response.json({ ok: true, request: item.id, ...(receipt ? { remembered:true } : {}) });
       }
       const values = valid.map(() => "(?::text, ?::text, ?::text, ?::text, ?::text)").join(", ");
       await env.LIBRARY.prepare(
@@ -323,9 +326,17 @@ async function submit(request, env) {
       ).bind(...valid.flatMap(item => [item.id, item.rec.at, JSON.stringify(item.rec), initiator, item.ruler])).run();
     } else {
       const values = valid.map(() => "(?, ?, ?, ?, ?::bigint)").join(", ");
-      await env.LIBRARY.prepare(
+      const sources = valid.map(() => submissionSource());
+      const submit = env.LIBRARY.prepare(
         `SELECT build_inbox_submit(i.id,i.at,i.record,i.initiator,NULL,NULL,i.generation) FROM (VALUES ${values}) AS i(id,at,record,initiator,generation)`,
-      ).bind(...valid.flatMap(item => {const source=submissionSource();return [source.id,item.rec.at,JSON.stringify(item.rec),initiator,source.generation];})).run();
+      ).bind(...valid.flatMap((item,i) => [sources[i].id,item.rec.at,JSON.stringify(item.rec),initiator,sources[i].generation]));
+      const receipt = !many && b.exploration && sameSite(request) && await rememberExploration(env,account,b.exploration,
+        { ...valid[0], id:sources[0].id, ruler:"" });
+      if (receipt) {
+        await env.LIBRARY.batch([submit,receipt]);
+        return Response.json({ok:true,remembered:true});
+      }
+      await submit.run();
     }
   } catch (e) {
     console.log("inbox write failed:", (e && e.message) || String(e));
@@ -788,7 +799,7 @@ export default {
         // EACH JOB APART: one that throws never stops the others, and the
         // databases close only once every one has finished.
         const jobs = event.cron === WATCHDOG_CRON
-          ? [watchdog(f.env), publishContributors(f.env), mintMerit(f.env), settleMerit(f.env)]
+          ? [watchdog(f.env), publishContributors(f.env), mintMerit(f.env), settleMerit(f.env), advanceExplorations(f.env)]
           : [rollupUsage(f.env), purgeDeleted(f.env), purgeNotices(f.env), purgeFissures(f.env)];
         (await Promise.allSettled(jobs)).forEach((r) => r.status === "rejected" && console.error("cron", event.cron, r.reason));
       } finally {

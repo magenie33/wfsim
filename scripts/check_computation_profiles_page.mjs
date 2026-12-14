@@ -1,3 +1,4 @@
+import { explorationKey } from "../worker/explorations.js";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { openApp, serveSite } from "./cdp.mjs";
@@ -72,6 +73,34 @@ try {
   check("Inline profile edits save through the real account route without leaving the homepage", await app.evaluate("location.pathname === '/zh/user/" + fixture.profileIds.aaa + "' && accountState.account.display_name === 'Home edited name'"));
   await until("!computationProfile.recordsLoading && document.querySelector('.profile-build .computation-credits')?.innerText.includes('Home edited name')");
   check("Saving a profile name also refreshes the existing calculation signatures", await app.evaluate("document.querySelector('.profile-build .computation-credits').innerText.includes('Home edited name')"));
+  const explorationOwner = await explorationKey(fixture.env,fixture.account);
+  const saved = JSON.parse((await fixture.env.LIBRARY.get("SELECT record FROM entity_weapon_builds WHERE id=?",fixture.identity)).record);
+  await fixture.env.LIBRARY.run(`INSERT INTO record_private_explorations
+    (request_id,holder,submitted_at,weapon,ruler,mode,prefer,build,phase,first_entry,score,metric,best_place,ranked_score,ranked_at)
+    VALUES(?,?,?,'laetum',?,'base',true,(?::text)::jsonb,'admitted',true,17,'kpm',2,17,?)`,
+    crypto.randomUUID(),explorationOwner,new Date().toISOString(),fixture.row.benchmark,JSON.stringify(saved),new Date().toISOString());
+  await app.evaluate("document.querySelector('[data-user-section=explorations]').click()");
+  await until("!!document.querySelector('.explore-entry summary')");
+  check("private history shows the submitted build and published place",
+    await app.evaluate("document.querySelector('.explore-entry').innerText.includes('#2') && !!document.querySelector('.explore-entry .fd-card')"));
+  check("copying creates an anonymous build link without private identifiers",await app.evaluate(`(async()=>{
+    let copy="";
+    const prior=Object.getOwnPropertyDescriptor(navigator,"clipboard");
+    try {
+      Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{copy=text;}}});
+      document.querySelector("[data-explore-action=copy]").click();
+      const row=computationProfile.explorations.rows[0];
+      return copy.includes("/weapons/") && !copy.includes(row.request_id) && !copy.includes(accountState.account.profile_id)
+        && !copy.includes(accountState.account.display_name);
+    } finally {if(prior)Object.defineProperty(navigator,"clipboard",prior);else delete navigator.clipboard;}
+  })()`));
+  check("private records omit unknown measurements",await app.evaluate("!document.querySelector('.explore-entry').innerText.match(/null|undefined|NaN/)"));
+  await review("exploration-history");
+  await app.evaluate("document.querySelector('[data-explore-action=remove]').click()");
+  check("deleting a private receipt requires an inline confirmation",await app.evaluate("!!document.querySelector('[data-confirmed]')"));
+  await app.evaluate("document.querySelector('[data-confirmed]').click()");
+  await until("document.querySelector('#explorations')?.innerText.includes(tr('No saved submissions yet.'))");
+  check("deleting history preserves the public build",!!await fixture.env.LIBRARY.get("SELECT id FROM entity_weapon_builds WHERE id=?",fixture.identity));
   const publicReads = requested.get("records");
   await app.evaluate("localStorage.setItem(presetListKey('builder-builds'),JSON.stringify([{id:'home-private-test',name:'PRIVATE_ONLY_HOME_PRESET',scope:'laetum',savedAt:1,state:{}}]));document.querySelector('.profile-private [data-user-section=presets]').click()");
   check("Private presets are searchable inside the same homepage", await app.evaluate("location.pathname === '/zh/user/" + fixture.profileIds.aaa + "' && !!document.querySelector('#cloud-q') && document.querySelector('#cloud-items').innerText.includes('PRIVATE_ONLY_HOME_PRESET')"));
@@ -274,6 +303,21 @@ try {
   check("The final preset page contains the remaining three items", await app.evaluate("document.querySelectorAll('#cloud-items tbody [data-cpick]').length === 3 && document.querySelector('[data-home-presets-page=\"3\"]').disabled"));
   await app.evaluate("document.querySelector('#cloud-q').value='PRIVATE_PAGE_ITEM_22';document.querySelector('#cloud-q').dispatchEvent(new Event('input',{bubbles:true}))");
   check("Filtering from a later page resets to the first matching page", await app.evaluate("computePages['home-presets'] === 0 && document.querySelectorAll('#cloud-items tbody [data-cpick]').length === 1 && document.querySelector('#cloud-items tbody').innerText.includes('PRIVATE_PAGE_ITEM_22')"));
+  await app.load("/weapons/Laetum/simulator",1500);
+  await until("!!accountState.account && !!META && !!$('board-consent')");
+  await app.evaluate("activePreset='exploration-test';renderBoardConsent()");
+  check("the browser opts into private history and device preference separately",await app.evaluate(`(() => {
+    const save=()=>document.querySelector('[data-explore-save]'), prefer=()=>document.querySelector('[data-explore-prefer]');
+    if(!save() || save().checked || !prefer().disabled || explorationChoice())return false;
+    const computing=boardVerifyOn();
+    save().click();
+    if(!save().checked || prefer().checked || prefer().disabled || explorationChoice().prefer)return false;
+    prefer().click();
+    return explorationChoice().prefer && computing===boardVerifyOn() && !document.querySelector('.explore-options').innerText.includes('undefined');
+  })()`));
+  await app.evaluate("document.querySelector('.explore-options').scrollIntoView({block:'center'})");
+  await review("exploration-options");
+  check("history off clears the self-compute preference",await app.evaluate("document.querySelector('[data-explore-save]').click();!explorationChoice()"));
   console.log(`\n${passed} computation profile page checks passed`);
 } finally {
   for (const view of [...blocked]) await release(view);

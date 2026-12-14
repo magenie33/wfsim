@@ -16,6 +16,9 @@ import {boardRequestedAdmitUpgrade,boardRequestedIntentUpgrade,boardRequestedSch
 import {boardRequestedResultFunctionUpgrade} from './board_requested_result_schema.mjs';
 import {rawInboxRetentionPage} from './raw_inbox_retention.mjs';
 import {captureInbox,inboxSource} from './inbox_reader.mjs';
+import {advanceExplorations} from "../worker/explorations.js";
+import {explorationSchemaSql} from './exploration_schema.mjs';
+import {sha256} from '../worker/accounts.js';
 import {calculationId} from '../worker/board_tasks.js';
 
 const url=process.env.WFSIM_REQUESTED_INTAKE_TEST_URL||process.env.WFSIM_BOARD_MAILBOX_TEST_URL;
@@ -57,6 +60,8 @@ try{
   await assert.rejects(runInstall(install(schema+'_absent_http_role')),error=>error.code==='42704');
   assert.equal((await setup.unsafe("SELECT to_regclass('entity_board_requests') name"))[0].name,null,'late grants roll back source capture and schema');
   await runInstall(install(owner));
+  await runInstall(explorationSchemaSql());
+  await runInstall(explorationSchemaSql());
   await runInstall(boardRequestedSubmitUpgrade({httpRole:owner}));
   await runInstall(boardRequestedAdmitUpgrade({runnerRole}));
   await runInstall(boardRequestedResultFunctionUpgrade({schema,readerRole:owner}));
@@ -137,9 +142,23 @@ try{
  const {source}=await db.get('SELECT source FROM state_board_request_control');
  const pass=()=>requestedBoardPass(runner,{source,binary,nativeEngine:engine});
  assert.deepEqual(await requestedBoardPass(sql,{source:'00000000-0000-4000-8000-000000000000',binary}),{idle:true});
- const response=await post('/api/board/submit',{...body,benchmark:undefined,requested_ruler:ruler});assert.equal(response.status,200);
+ const profile='a'.repeat(32),cookie={cookie:'wfsim_session=explorer'};
+ await sql.unsafe(readFileSync(new URL('../worker/pg/accounts.sql',import.meta.url),'utf8'));
+ env.ACCOUNTS=db;env.AUTH_SECRET='test-only';
+ for(const user of ['explorer','other']){
+  await db.run('INSERT INTO entity_accounts(id,profile_id,created_at) VALUES(?,?,?)',user,user==='explorer'?profile:'b'.repeat(32),at);
+  await db.run("INSERT INTO state_login_sessions(token_hash,account,expires_at) VALUES(?,?,'2099')",await sha256(user),user);
+ }
+ const history=async(headers=cookie,args={})=>(await post('/api/account/explorations',args,headers)).json();
+ const response=await post('/api/board/submit',{...body,benchmark:undefined,requested_ruler:ruler,exploration:{profile,prefer:true}},cookie);assert.equal(response.status,200);
  const accepted=await response.json();assert.match(accepted.request,/^[a-f0-9-]{36}$/);
  const id=accepted.request;
+ assert.equal(accepted.remembered,true);
+ assert.equal((await history()).rows[0].phase,'pending');
+ assert.equal((await history({})).reason,'not_signed_in');
+ assert.deepEqual((await history({cookie:'wfsim_session=other'},{profile})).rows,[]);
+ assert.equal((await history()).rows[0].holder,undefined);
+ assert(!(await requestRow(id)).input.record.exploration);
  const custom=await requestRow(id);
  assert.equal(custom.ruler,ruler);
  assert.equal(custom.input.record.benchmark,undefined,'the requested score target is independent of the custom fight');
@@ -178,6 +197,10 @@ try{
  assert(!(await pass()).pending);assert.equal((await requestRow(id)).phase,'admitted');
  assert.equal(await count('state_compute_work'),2,'the existing shared calculation is reused');
  const sharedAfter=await db.get('SELECT * FROM state_compute_scheduling WHERE id=?',retained[1]);
+ const receipt=await db.get('SELECT * FROM record_private_explorations WHERE request_id=?',id);
+ assert.equal(receipt.identity,normalized.id);
+ assert.equal(receipt.first_entry,false);
+ assert.equal(receipt.task_id,sharedAfter.task_id);
  assert.equal(sharedAfter.zone,0,'explicit missing measurement requests use the human calculation zone');
  assert(sharedAfter.zone_position>sharedBefore.zone_position,'promotion joins the new zone tail');
  for(const key of ['task_id','lease','lease_until','leased_to','leased_at','lease_prev','leased_to_prev','lease_prev_until'])
@@ -204,6 +227,7 @@ try{
  assert.equal(await count('state_board_measurement_selection'),0,'one witness never publishes a fact');
  await answer('2',10);
  const selected=await db.get('SELECT * FROM state_board_measurement_selection WHERE identity=?',normalized.id);
+ assert.equal((await history()).rows[0].score,10);
  assert.equal(selected.score,10);assert.equal(selected.measured_by,'verified:'+engine);
  assert.equal(Number(selected.publication_zone),0,'the workflow must carry the accepted calculation zone to publication');
  assert.notEqual(selected.publication_zone,null);
@@ -259,10 +283,13 @@ try{
  const reviewed=await db.get('SELECT * FROM entity_measurement_reviews WHERE id=?',review.id);
  assert.equal(reviewed.state,'succeeded',JSON.stringify({reviewed,source:await requestRow(correction),queue:await db.all('SELECT id,state,task_id,fact_engine,canon FROM state_compute_work')}));
  assert.equal((await db.get('SELECT score FROM state_board_measurement_selection WHERE identity=?',normalized.id)).score,12);
- const duplicate=await (await post('/api/board/submit',body)).json();
+ const duplicate=await (await post('/api/board/submit',{...body,exploration:{profile,prefer:true}},cookie)).json();
  assert((await pass()).staged);await pass();
  assert.equal((await requestRow(duplicate.request)).phase,'admitted');
  assert.equal(await count('state_compute_work'),2,'existing coverage never creates another task');
+ const repeats=(await history()).rows;
+ assert.deepEqual(repeats.map(r=>r.score),[12,10]);
+ assert.equal(repeats[0].first_entry,false);
  const status=await (await post('/api/board/requests/status',{ids:[id,duplicate.request]})).json();
  assert(status.ok);assert.equal(status.requests[0].current_score,12);
  const [{source:publicationSource}]=await sql.unsafe('SELECT source FROM state_board_input_source');
@@ -272,6 +299,12 @@ try{
  for(let i=0;i<100;i++){const step=await flow.step();if(step.status==='idle')break;assert(i<99);}
  const page=await worker.fetch(new Request('https://wfsim.app/api/board/pages?'+new URLSearchParams({weapon:record.weapon,ruler})),env,{waitUntil(){}});
  assert.equal(page.status,200);const published=await page.json();
+ await advanceExplorations(env);
+ assert.equal((await history()).rows[0].best_place,1);
+ await history({cookie:'wfsim_session=other'},{remove:id});
+ assert.equal((await history()).rows.length,2);
+ await history(cookie,{remove:id});
+ assert.equal((await history()).rows.length,1);
  assert(published.rows.some(row=>row.score===12),'the website query must contain the independently accepted correction');
  const partition=await db.get('SELECT * FROM state_board_read_partitions WHERE weapon=? AND ruler=?',record.weapon,ruler);
  assert(partition.enabled&&partition.canonical_sources&&partition.revision,'complete native preparation atomically selects the new requested partition');
@@ -336,7 +369,7 @@ try{
   mods:['frostbite','riven','galvanized_diffusion','galvanized_shot','lethal_torrent','pistol_elementalist','pressurized_magazine','critical_mutation'],
   arcanes:['secondary_enervate'],exilus:'ruinous_extension',valence:'heat',
   riven_pos:['critical_damage','electricity','viral'],riven_neg:'zoom',riven_rolls:[1.02,0.99,1.08,1.03]};
- const rivenResponse=await post('/api/board/submit',actualRiven);
+ const rivenResponse=await post('/api/board/submit',{...actualRiven,exploration:{profile,prefer:true}},cookie);
  assert.equal(rivenResponse.status,200,await rivenResponse.clone().text());
  const rivenRequest=(await rivenResponse.json()).request;
  const standardized=await normalizeBoardRequest(binary,await requestRow(rivenRequest));
@@ -361,6 +394,12 @@ try{
  const rivenRows=(await rivenPage.json()).rows;
  assert(rivenRows.some(row=>row.score===88),'the public board gets the independently verified standard measurement');
  assert(!rivenRows.some(row=>row.score===99),'the same projection excludes an accepted legacy actual-roll measurement');
+ await advanceExplorations(env);
+ const rivenHistory=(await history()).rows.find(row=>row.request_id===rivenRequest);
+ assert.equal(rivenHistory.first_entry,true);
+ assert.equal(rivenHistory.score,88);
+ assert.equal(rivenHistory.best_place,1);
+ assert.deepEqual(rivenHistory.build.riven_rolls,actualRiven.riven_rolls);
  const durationRiven={weapon:'furis',benchmark:ruler,mode:'cycle',requested:true,
   mods:['crack_shot','riven','galvanized_crosshairs','galvanized_diffusion','galvanized_shot','lethal_torrent','magnetic_might','primed_target_cracker'],
   evolutions:['furis_evo1_incarnon_form','furis_stormburst','furis_practiced_grip','furis_elemental_balance'],
@@ -601,6 +640,40 @@ try{
  assert.equal(ordinary.status,200,'the ordinary batch is accepted with current inbox storage');
  assert.equal(await count('record_build_inbox_payloads'),1,'the ordinary build enters the rolling inbox');
  assert.equal(await count('entity_board_requests'),previousRequests,'ordinary bulk uploads remain outside requested admission');
+ // Check the history reader across a page boundary, a record and an engine change.
+ const shown=rivenRows.find(row=>row.score===88);
+ await db.run("UPDATE record_private_explorations SET best_place=NULL WHERE request_id=?",rivenRequest);
+ const publishHistory=async(revision,rows,version=engine)=>{
+  const stamp=new Date().toISOString();
+  await db.run(`INSERT INTO record_board_read_snapshots(weapon,ruler,revision,source,engine,inputs_sha256,rows,leaders,captured_at,published_at)
+    VALUES(?,?,?,'history',?,'test',?::bigint,(?::text)::jsonb,?,?)`,
+    actualRiven.weapon,ruler,revision,version,rows.length,JSON.stringify([rows[0]]),stamp,stamp);
+  await db.run(`INSERT INTO state_board_read_rows SELECT ?,?,?,n,value::text
+    FROM jsonb_array_elements((?::text)::jsonb) WITH ORDINALITY AS pages(value,n)`,
+    actualRiven.weapon,ruler,revision,JSON.stringify(rows));
+  await db.run("UPDATE state_board_public_heads SET revision=? WHERE weapon=? AND ruler=?",revision,actualRiven.weapon,ruler);
+  await advanceExplorations(env);
+  return (await history()).rows.find(row=>row.request_id===rivenRequest);
+ };
+ const leaders=Array.from({length:128},(_,i)=>({...shown,mods:['other_'+i],score:92}));
+ const tied=await publishHistory('tie-page',[...leaders,shown]);
+ assert.equal(tied.best_place,2,'equal higher scores cost one group place');
+ const improved=await publishHistory('improved',[{...shown,score:96}]);
+ assert.equal(improved.best_place,1);
+ assert.equal(improved.previous_best,92);
+ assert.equal(improved.record_score,96);
+ assert.equal(improved.score,88,'the first measurement is independent of later rankings');
+ const replaced=await publishHistory('engine-change',[{...shown,score:112,measured_by:'123456789abc'}],'123456789abc');
+ assert.equal(replaced.record_score,96);
+ assert.equal(replaced.ranked_score,96);
+ const beforeOrdinary=(await history()).rows.length;
+ const privateOnly=await post('/api/board/submit',{...record,mode,exploration:{profile,prefer:true}},cookie);
+ assert.equal((await privateOnly.json()).remembered,true);
+ const only=(await history()).rows[0];
+ assert.equal(only.ruler,'');assert.equal(only.prefer,false);
+ assert.equal((await history()).rows.length,beforeOrdinary+1);
+ await db.run("UPDATE record_build_inbox_payloads SET state='refused' WHERE id=?",only.request_id);
+ assert.equal((await history()).rows[0].phase,'rejected');
  console.log(JSON.stringify({ok:true,source_kinds:2,canonical_identity:normalized.id,community_witnesses:8,standard_riven:standardized.id,
   published_score:13,old_inbox_retained:true,bulk_admission_paused:true,active_cut_preserved:true,public_work_and_answers:true,
   automatic_partition:true,legacy_unadmitted_replaced:true,cancelled_execution_preserved:true,unqualified_static_retained:true,namespace_isolation:true,

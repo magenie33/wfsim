@@ -225,6 +225,14 @@ await check("a background board upload uses its captured build without repaintin
   assert.equal(sent.weapon, "original");
   assert.equal(sent.requested, true);
   assert.equal(sent.mods[0], "original-mod");
+  assert.equal(sent.exploration, undefined);
+  const captured = {body:{weapon:"original",mods:["original-mod"]},context:origin.context,exploration:{profile:"alice",prefer:true}};
+  context.explorationChoice = () => ({profile:"bob",prefer:true});
+  await context.offer(captured); assert.equal(sent.exploration,undefined);
+  context.explorationChoice = () => ({profile:"alice",prefer:false});
+  await context.offer(captured); assert.deepEqual(sent.exploration,{profile:"alice",prefer:false});
+  context.explorationChoice = () => null;
+  await context.offer(captured); assert.equal(sent.exploration,undefined);
   assert.equal(context.boardState, "unchanged");
   assert.equal(renders, 0);
 });

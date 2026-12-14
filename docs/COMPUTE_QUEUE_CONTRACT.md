@@ -56,6 +56,18 @@ Capacity sharing can limit a witness's next claim, but cannot reorder eligible
 items inside a zone. Physical partitions or readiness indexes must preserve
 this logical contract and one authority for each live queue item.
 
+### Personal device preference
+
+A signed-in submitter can opt into a private first calculation preference.
+On a linked volunteer device the normal pack picker may return one eligible
+unanswered task from the latest 64 preferred pending submissions in the
+preceding 24 hours. It matches the exact admitted computation and execution
+round. The preference does not reserve or change any queue position, preempt
+an active lease, start computing, add points or skip independent verification.
+Official claims, grace engines and unrelated devices use the public order.
+The ordinary capacity, consent, eligibility and fairness checks still apply.
+A stop or deletion affects future grants only.
+
 ## Field responsibilities
 
 | Group | Logical fields | Rule |

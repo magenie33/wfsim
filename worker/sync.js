@@ -17,6 +17,7 @@
 //         pack: { lease, lease_ms, tasks } | null, work, states, points?, early?, banned?, until?,
 //         stale?, busy?, paused?, fallback?, engine?, accepted_until?, join?, dials }
 
+import { explorationDispatch } from "./explorations.js";
 import { witnessOf, newLease, OFFICIAL_STATES, PRODUCER_MEAN_SHARE } from "./tasks.js";
 import { MAX_COMPUTE_LANES, MIN_PACE_MS, dialsOf, clientDials, SYNC_CLIENT_DIALS, SYNC_BODY, SYNC_RESULTS_MAX, HELD_MAX, STATES_MAX, REFUSED_MAX, packSlots, readRcsPilot } from "./dials.js";
 import { dispatchOrder } from "./task_dispatch.js";
@@ -181,7 +182,7 @@ async function sync(request, env, onReply) {
   const pace = Number.isInteger(b.pace_ms) && b.pace_ms >= MIN_PACE_MS && b.pace_ms <= d.sync_lease_ms ? b.pace_ms : null;
   const requested = Number.isInteger(b.want_ms) && b.want_ms >= 0 ? Math.min(b.want_ms, d.pack8_ms) : d.pack8_ms;
   const who = await witness(env, id, now);
-  const w = { device: id, owner: who.owner, siblings: [...who.siblings, ...["calculation-reports-v1","fixed-board-input-v1"].filter(c=>b.capabilities?.includes(c)).map(c=>"cap:"+c)], net: await netOf(request, env), lanes };
+  const w = { device: id, owner: who.owner, siblings: [...who.siblings, ...["calculation-reports-v1","fixed-board-input-v1"].filter(c=>b.capabilities?.includes(c)).map(c=>"cap:"+c), ...await explorationDispatch(env,who,id)], net: await netOf(request, env), lanes };
   const f = facts();
 
   const room = HELD_MAX - p.held.length;

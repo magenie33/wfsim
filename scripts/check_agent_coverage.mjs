@@ -68,7 +68,7 @@ const SCAN = `(() => {
     // A DROPDOWN IS DELEGATED: one document listener serves every [data-dd], so
     // the attribute is the only mark it leaves on the control itself.
     if (!(seen.has(el) || el.onclick || el.onchange || el.oninput
-      || el.matches("[data-dd],[data-computation-weapon],[data-computation-retry],[data-profile-page],[data-profile-weapon]"))) continue;
+      || el.matches("[data-dd],[data-explore-save],[data-explore-prefer],[data-explore-action],[data-explore-page],[data-computation-weapon],[data-computation-retry],[data-profile-page],[data-profile-weapon]"))) continue;
     if (!visible(el)) continue;
     const door = Math.min(...anchors.map(a => depth(el, a)).filter(d => d >= 0), Infinity);
     const ex = AGENT_EXEMPT.map(e => ({ e, d: depth(el, e.sel) })).filter(x => x.d >= 0).sort((a, b) => a.d - b.d)[0];
@@ -152,6 +152,17 @@ try {
   const personal = await evaluate(SCAN);
   personal.hit.forEach(s => hit.add(s));
   personal.uncovered.forEach(u => { if (!uncovered.has(u)) uncovered.set(u, "personal-panel"); });
+  await send("Page.navigate", { url: profileFixture.base + "/weapons/Laetum/simulator" });
+  for (let n=0; n<100; n++) {
+    if (await evaluate("typeof META!=='undefined' && META && accountState.account && modSuffix()==='simulator' && weaponEditorReady")) break;
+    await app.sleep(250);
+  }
+  await evaluate(`activePreset='exploration-test';renderBoardConsent();
+    document.querySelectorAll("[data-fold].shut").forEach(b=>setFold(b,false))`);
+  const controls=await evaluate(SCAN);
+  controls.hit.forEach(s=>hit.add(s));
+  controls.uncovered.forEach(u=>{if(!uncovered.has(u)) uncovered.set(u,"personal-simulator");});
+  check("private settings are visible to the signed-in reader",await evaluate("!!document.querySelector('[data-explore-prefer]')?.getClientRects().length"));
 } finally { await profileFixture.close(); }
 
 const KINDS = ["outward", "view", "pref", "reader", "todo"];

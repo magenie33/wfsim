@@ -1719,3 +1719,38 @@ RETURNS boolean LANGUAGE sql STABLE AS $$
         (p.zone,p.engine,p.anchor,p.witness_owner,p.witness_net)=(g.zone,g.engine,g.anchor,g.witness_owner,g.witness_net)
         AND NOT EXISTS(SELECT FROM state_compute_dispatch_phases h WHERE h.question=p.question AND h.engine=served)))
 $$;
+
+-- No profile, account or receipt key belongs in a build, page or witness.
+CREATE TABLE IF NOT EXISTS record_private_explorations (
+  request_id TEXT COLLATE "C" PRIMARY KEY,
+  holder TEXT COLLATE "C" NOT NULL,
+  submitted_at TEXT COLLATE "C" NOT NULL,
+  build JSONB NOT NULL,
+  phase TEXT NOT NULL DEFAULT 'pending',
+  weapon TEXT COLLATE "C" NOT NULL,
+  ruler TEXT COLLATE "C" NOT NULL,
+  mode TEXT COLLATE "C" NOT NULL,
+  prefer BOOLEAN NOT NULL DEFAULT false,
+  identity TEXT COLLATE "C",
+  first_entry BOOLEAN,
+  mods_key TEXT COLLATE "C",
+  question TEXT COLLATE "C",
+  task_id BIGINT,
+  score DOUBLE PRECISION,
+  metric TEXT,
+  measured_at TEXT,
+  measured_by TEXT,
+  best_place BIGINT,
+  ranked_score DOUBLE PRECISION,
+  ranked_at TEXT,
+  ranked_engine TEXT,
+  previous_best DOUBLE PRECISION,
+  record_score DOUBLE PRECISION,
+  record_at TEXT
+);
+REVOKE ALL ON record_private_explorations FROM PUBLIC;
+CREATE INDEX IF NOT EXISTS exploration_history ON record_private_explorations(holder,submitted_at DESC,request_id DESC);
+CREATE INDEX IF NOT EXISTS exploration_waiting ON record_private_explorations(holder,submitted_at DESC)
+ WHERE prefer AND task_id IS NOT NULL AND score IS NULL;
+CREATE INDEX IF NOT EXISTS exploration_measure ON record_private_explorations(identity,ruler,mode) WHERE score IS NULL;
+CREATE INDEX IF NOT EXISTS exploration_ranks ON record_private_explorations(weapon,ruler,mode,mods_key) WHERE best_place IS DISTINCT FROM 1;

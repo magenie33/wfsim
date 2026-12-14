@@ -184,7 +184,7 @@ END $$;
 -- Filter open state after the point lookup so the open index is not scanned per task.
 CREATE OR REPLACE FUNCTION factory_candidates(text,bigint,bigint,text,text,text,text,text,bigint,bigint,text,text,bigint,text,text,text,boolean)
 RETURNS SETOF state_compute_work LANGUAGE plpgsql SET jit=off AS $function$
-DECLARE prefix_pick text;tail_pick text;found_count bigint;remaining bigint:=$13;cutoff bigint;indexed_tail boolean:=false;
+DECLARE personal record; prefix_pick text;tail_pick text;found_count bigint;remaining bigint:=$13;cutoff bigint;indexed_tail boolean:=false;
 post_cut_pick text:=$post$
     (SELECT candidate.* FROM LATERAL(SELECT q.* FROM (
         SELECT guard.id,guard.task_id,coalesce(guard.zone,factory_default_zone(guard.producer)) AS zone,
@@ -244,6 +244,30 @@ pick text:=$pick$
 $pick$;
 BEGIN
   IF $13 IS NULL OR $13<1 OR $13>100000 THEN RAISE EXCEPTION 'invalid candidate bound';END IF;
+  -- A linked volunteer may take their own unleased first calculation.
+  -- This changes only that device's next ordinary pack. No reservation or queue write.
+  IF $2=0 AND $17 AND $12 IS NOT NULL AND $14 IS NULL AND $15 IS NULL AND $16 IS NULL
+    AND $11::jsonb ? 'open' AND ($5::jsonb->>-1) LIKE 'explore:%' THEN
+    FOR personal IN
+      WITH recent AS MATERIALIZED (
+        SELECT e.question,e.task_id FROM record_private_explorations e
+        WHERE e.holder=($5::jsonb->>-1) AND e.prefer AND e.score IS NULL AND e.task_id IS NOT NULL
+          AND e.submitted_at >= to_char(($1::timestamptz - interval '24 hours') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+        ORDER BY e.submitted_at DESC LIMIT 64
+      )
+      SELECT DISTINCT question,task_id FROM recent ORDER BY task_id,question
+    LOOP
+      RETURN QUERY SELECT q.* FROM state_compute_scheduling guard
+        CROSS JOIN LATERAL (SELECT e.* FROM factory_eligible($1,0,$3,$4,$5,$6,$7,$8,$9,$10) e
+          WHERE e.id=personal.question AND e.task_id=personal.task_id OFFSET 0) q
+        WHERE guard.id=q.id AND guard.task_id=q.task_id AND guard.state='open'
+          AND (guard.lease_until IS NULL OR guard.lease_until<=$1)
+          AND q.waits=0 AND $12::jsonb ? q.verb
+          AND NOT EXISTS(SELECT FROM factory_task_answers(q.id,q.task_id) a WHERE a.void=0)
+        FOR UPDATE OF guard SKIP LOCKED;
+      IF FOUND THEN RETURN; END IF;
+    END LOOP;
+  END IF;
   IF $2=0 AND $15 IS NULL AND (SELECT ready FROM state_compute_dispatch_build WHERE id=1) THEN
     IF NOT coalesce($11::jsonb ? 'open',false) THEN RETURN; END IF;
     RETURN QUERY SELECT * FROM factory_phase_candidates($1,$3,$4,$5,$6,$7,$8,$9,$10,$12,$13,$14,$16,$17);

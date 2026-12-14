@@ -151,6 +151,22 @@ next hour, so what they earn after is their own again.
 Every way in ends in one function, `arrive` in `worker/accounts.js`, so no way
 in can have its own idea of what linking means.
 
+## Private exploration history
+
+Simulator history is off by default, scoped to a browser and profile. Only
+individual submissions that opt in under the same signed-in profile create
+receipts. Automatic search uploads, public cards and legacy requests cannot
+claim an account. The session determines the holder using a domain-separated
+HMAC. Its key must remain available for the lifetime of the receipts.
+
+`POST /api/account/explorations` uses the same session and origin checks as
+account export. Its twenty-item pages use an exclusive `before` pair of
+submission time and request ID. A `stop` request clears one preference and
+`remove` deletes one private entry. Both require a matching holder. The account
+export includes receipts, and final account deletion purges them. Neither a
+named profile nor a public build lookup grants access. A receipt records
+submission and library admission only. It confers no authorship or points.
+
 ## Calculation attribution
 
 `accounts.profile_id` is a random public address, independent of the account
