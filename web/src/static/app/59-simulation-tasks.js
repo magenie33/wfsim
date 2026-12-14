@@ -149,6 +149,7 @@ async function openSimulationReport(weapon, id) {
   openBuildPreview(record.build, weapon.id);
   activeScenario = record.scenario;
   sim = taskClone(record.fight);
+  normalizeSquad(sim);
   sim.__weapon = weapon.id;
   history.replaceState(null, "", path);
   $("sim-history").replaceChildren();

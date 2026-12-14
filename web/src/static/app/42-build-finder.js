@@ -776,6 +776,7 @@ function snapshotScenario() {
 function applyScenario(st) {
   // ONTO THE DEFAULTS, NEVER ONTO THE FIGHT YOU ARE LEAVING (`headlessScenarioOnto`).
   sim = headlessScenarioOnto(META, st, CONTACT_M, METRIC_FALLBACK.id);
+  normalizeSquad(sim);
   // Context changes the view; the shared document retains every saved value.
   sim.__weapon = $("weapon").value;
   // A CUSTOM TARGET THIS BROWSER DOES NOT HOLD is held, not dropped

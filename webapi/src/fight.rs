@@ -539,7 +539,7 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
     // HOW MANY PEOPLE ARE SHOOTING — a property of the FIGHT, so it is parsed
     // here and nowhere else. It decides two things that must not disagree: how
     // often a body drops ammo (`engine::ammo`), and how much health a unit
-    // whose health reads the squad has (a Demolisher, and nothing else).
+    // whose health reads the squad has, including persistent Steel Path spawns.
     //
     // ONE PLAYER STILL FIRES. A bigger squad is a HARDER TARGET here, not three
     // more guns — this arena has one shooter and always has — so a ruler that
@@ -549,7 +549,7 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
     //
     // SIX is the Icebind's squad. Past four the ammo table has no column and
     // reads the four-player one (`rules::ammo::on_kill`).
-    let squad_size = get_u32(v, "squad_size", 1).clamp(1, 6);
+    let squad_size = squad_size_from(v);
     let (steel_path, empowered) = empowerment_from(v, squad_size)?;
     // A SENTINEL'S HEADSHOT RATE IS NOT THE PLAYER'S TO SET. Its companion
     // picks its own targets and never aims for a head, so this is 0 whatever
@@ -1173,6 +1173,24 @@ fn ability_picks(v: &Value) -> Vec<wfsim_engine::data::abilities::AbilityPick<'_
         .unwrap_or_default()
 }
 
+// Mission limits apply at the request boundary. The scaling curves themselves
+// accept arbitrary counts for measurement controls (MECHANICS, Empowered).
+pub(crate) const STANDARD_SQUAD_MAX: u32 = 4;
+pub(crate) const ICEBIND_SQUAD_MAX: u32 = 6;
+
+pub(crate) fn squad_size_from(v: &Value) -> u32 {
+    let limit = if v.get("empowered").and_then(Value::as_str) == Some("icebind") {
+        ICEBIND_SQUAD_MAX
+    } else {
+        STANDARD_SQUAD_MAX
+    };
+    // Saved scenarios can contain a select's string value.
+    v.get("squad_size").and_then(Value::as_str)
+        .and_then(|s| s.parse::<u32>().ok())
+        .unwrap_or_else(|| get_u32(v, "squad_size", 1))
+        .clamp(1, limit)
+}
+
 /// THE FIGHT'S ONE EMPOWERMENT, as `(steel_path, empowered)`: Steel Path or a
 /// mission's Empowered Enemies, never both — *"Missions with Empowered Enemies
 /// are not considered Steel Path"* (wiki). `empowered` names it (`steel_path`,
@@ -1403,6 +1421,31 @@ fn aimed_body(
 mod the_demolisher_ruler {
     
     use serde_json::json;
+
+    #[test]
+    fn squad_sizes_match_between_target_preview_and_fight() {
+        for (mission, steel, input, expected) in [
+            ("icebind", false, json!("6"), 6),
+            ("icebind", false, json!(7), 6),
+            ("archimedea", false, json!(6), 4),
+            ("archimedea", false, json!("2"), 2),
+            ("", true, json!("6"), 4),
+            ("", true, json!("invalid"), 1),
+            ("", false, json!(0), 1),
+        ] {
+            let v = json!({
+                "weapon":"braton", "enemy":"angst", "level":1000, "duration":1,
+                "steel_path":steel, "empowered":mission, "squad_size":input
+            });
+            let fight = super::parse_fight(&v).unwrap();
+            assert_eq!(fight.arena.squad_size, expected);
+            let preview = crate::targets_json(&v);
+            let row = preview["targets"].as_array().unwrap().iter().find(|r| r["id"]=="angst").unwrap();
+            assert_eq!(row["health"], fight.arena.target.max_health());
+            assert_eq!(row["shield"], fight.arena.target.max_shield());
+            assert_eq!(row["overguard"], fight.arena.target.overguard());
+        }
+    }
 
     /// **THE SQUAD THE RULER NAMES REACHES THE TARGET, AND NOTHING ELSE MOVES.**
     ///

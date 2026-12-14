@@ -287,7 +287,7 @@ async function openOptimizationReport(id) {
   }
   optimizationReport = record;
   if (record.origin.build) openBuildPreview(record.origin.build, weapon);
-  if (record.origin.fight) { sim = taskClone(record.origin.fight); sim.__weapon = weapon; }
+  if (record.origin.fight) { sim = taskClone(record.origin.fight); normalizeSquad(sim); sim.__weapon = weapon; }
   if (record.origin.scenario) activeScenario = record.origin.scenario;
   if (record.origin.search) {
     activeOptPreset = null; applyOptState(record.origin.search); optSeeded = true; renderOpt();

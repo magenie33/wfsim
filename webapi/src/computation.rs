@@ -81,6 +81,7 @@ pub(crate) fn normalize(
     out.insert("metric".into(), json!(fight.metric.id));
     out.insert("level".into(), json!(fight.level));
     out.insert("steel_path".into(), json!(fight.steel_path));
+    out.insert("squad_size".into(), json!(fight.arena.squad_size));
     out.insert("eximus".into(), json!(fight.eximus));
     out.insert("headshot_pct".into(), json!(fight.headshot_pct));
     out.insert("infinite_ammo".into(), json!(fight.infinite_ammo));
@@ -98,7 +99,7 @@ pub(crate) fn normalize(
         if !out.get(key).is_some_and(Value::is_array) {out.insert(key.into(),json!([]));}
     }
     for (key,default) in [("frame",json!("")),("ability_strength",Value::Null),("aim_at",Value::Null),
-        ("guardian_aura",json!(false)),("ancient_protector_aura",json!(false)),("scope_zoom",json!(0)),("squad_size",json!(1))] {
+        ("guardian_aura",json!(false)),("ancient_protector_aura",json!(false)),("scope_zoom",json!(0))] {
         if !out.contains_key(key) {out.insert(key.into(),default);}
     }
     if !out.contains_key("arcane") {out.insert("arcane".into(),json!([]));}
@@ -193,6 +194,19 @@ mod tests {
         let after = crate::simulate_json(&plain);
         assert_eq!(before["dps"], after["dps"]);
     }
+    #[test]
+    fn squad_size_is_numeric_for_simulation_and_optimization() {
+        for kind in ["simulation", "optimization"] {
+            let mut input = json!({"weapon":"braton", "enemy":"angst", "empowered":"icebind", "squad_size":"6"});
+            let saved = normalize(kind, &input).unwrap().0;
+            input["squad_size"] = json!(6);
+            assert_eq!(saved, normalize(kind, &input).unwrap().0);
+            assert_eq!(saved["squad_size"], 6);
+            input["empowered"] = json!("steel_path");
+            assert_eq!(normalize(kind, &input).unwrap().0["squad_size"], 4);
+        }
+    }
+
     #[test]
     fn partition_metadata_and_equipped_shards_survive_normalization_independently() {
         let shards = json!([{"shard": "crimson_archon_shard", "effect": "melee_critical_damage"}]);

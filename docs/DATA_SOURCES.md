@@ -1117,7 +1117,10 @@ the object the game spawns — and the other one is explainable:
 The Acolyte client records also give 2500 health and 1500 shields. A head
 hit combines 1.5 × 0.666 for a net 0.999 multiplier and uses the ordinary
 weapon critical multiplier. Equipping the suit supplies 50 base armour.
-The Steel Path persistent spawn scales maximum health by human squad size
+The Steel Path persistent spawn (`SetupPersistentEnemy`, implemented in
+`engine/src/target.rs` and checked by
+`persistent_spawn_uses_human_squad_size_and_viral_immunity_on_steel_path`)
+scales maximum health by human squad size
 (0.75, 1.25, 2, 3), applies a 0.25 incoming damage multiplier at the pool
 before attenuation and grants Viral status immunity. The Viral damage type
 still lands. At level 101 the solo spawn has 507805 maximum health. The

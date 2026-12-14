@@ -2954,11 +2954,15 @@ mission's own multiplier, and **not Steel Path**: *"Missions with Empowered
 Enemies are not considered Steel Path"*; stacking the two at Netracell's release
 *"was recognized as a bug and was fixed later"*. So a fight has ONE
 EMPOWERMENT: the field `empowered` names it — `steel_path`, `archimedea` or
-`icebind` — and `squad_size` (1–6) sizes a mission's (`rules::scaling::Empowered`).
+`icebind` — and `squad_size` sizes a mission's (`rules::scaling::Empowered`).
 Absent, the fight's `steel_path` flag decides, which is how every saved fight
 and link has always said Steel Path; a mission switches Steel Path off whatever
 the flag says (webapi `empowerment_from`). The page offers one Empowerment
-choice, None, Steel Path, Archimedea or Icebind, and writes those two fields.
+choice. Switching to None or Steel Path selects one player, Archimedea
+selects four and Icebind selects six. An explicit size overrides the switch
+default. Target previews and fight requests share a limit of four players
+except in Icebind, which allows six. An omitted count on the wire means solo.
+The Acolytes' Steel Path persistent spawn reads the same count.
 
 | mission | health multiplier / Shield stat operation | armor |
 | --- | --- | --- |
