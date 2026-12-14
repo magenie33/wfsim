@@ -155,7 +155,9 @@ in can have its own idea of what linking means.
 
 Simulator history is off by default, scoped to a browser and profile. Only
 individual submissions that opt in under the same signed-in profile create
-receipts. Automatic search uploads, public cards and legacy requests cannot
+receipts. Priority on a linked device requires a registered account with a
+valid session at submission. An anonymous, expired or mismatched session
+can submit publicly but cannot set a preference. Automatic search uploads, public cards and legacy requests cannot
 claim an account. The session determines the holder using a domain-separated
 HMAC. Its key must remain available for the lifetime of the receipts.
 
