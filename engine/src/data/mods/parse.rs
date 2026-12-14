@@ -139,6 +139,8 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
         "overguard_damage_bonus" => ModEffect::OverguardDamage(max("rankMax")),
         "additional_forced_procs" => ModEffect::AdditionalForcedProcs(
             element(v.get("element")?.as_str()?)?, max("rankMax").max(0.0) as u32),
+        "knockdown_on_contact" => ModEffect::KnockdownOnContact,
+        "slam_pull_radius" => ModEffect::SlamPullRadius(max("rankMax")),
         "base_damage_added" => ModEffect::CombinedElement(
             element(v.get("element")?.as_str()?)?, max("rankMax")),
         // A BONUS THE PLAYER DECIDES — Dreadful Killshot, and the mod-side twin

@@ -11,6 +11,14 @@ pub enum FrameEffect {
     ShieldMultiplier(Vec<f64>),
     /// A fixed shield-gate length, per rank (Catalyzing Shields).
     ShieldGateSeconds(Vec<f64>),
+    /// Chance to block staggers and knockdowns (`Primed Sure Footed`, `Sure Footed`, `Fortitude`, `Power Drift`).
+    KnockdownResistance(f64),
+    /// Knockdown recovery speed bonus (`Handspring`, `Constitution`).
+    KnockdownRecovery(f64),
+    /// Stagger recovery speed bonus (`Pain Threshold`).
+    StaggerRecovery(f64),
+    /// `Biting Frost` passive augment: `(crit_chance, crit_damage)` ladders against frozen enemies.
+    BitingFrost { crit_chance: Vec<f64>, crit_damage: Vec<f64> },
     /// A line of the card this panel does not compute, verbatim.
     Unmodelled(String),
     /// A line that cannot pay out in a Warframe's own panel, and why.
@@ -96,6 +104,19 @@ pub(super) fn effect(path: &str, e: &RawEffect) -> FrameEffect {
             e.text.clone().unwrap_or_else(|| panic!("{path}: an unmodelled line carries its text")),
         ),
         "out_of_scope" => FrameEffect::OutOfScope(e.applies_to.clone().unwrap_or_default()),
+        "knockdown_resistance" => FrameEffect::KnockdownResistance(e.rank_max),
+        "knockdown_recovery" => FrameEffect::KnockdownRecovery(e.rank_max),
+        "stagger_recovery" => FrameEffect::StaggerRecovery(e.rank_max),
+        "biting_frost" => {
+            assert!(
+                !e.ranks.is_empty() && e.cap.len() == e.ranks.len(),
+                "{path}: `biting_frost` carries matching `ranks` (CC) and `cap` (CD) ladders"
+            );
+            FrameEffect::BitingFrost {
+                crit_chance: e.ranks.clone(),
+                crit_damage: e.cap.clone(),
+            }
+        }
         "max_shield_multiplier" | "shield_gate_seconds" => {
             assert!(!e.ranks.is_empty(), "{path}: `{}` carries its `ranks`", e.kind);
             if e.kind == "max_shield_multiplier" {

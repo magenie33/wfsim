@@ -12,8 +12,8 @@ effects:
   # +15% Ability Strength
   - kind: ability_strength_bonus
     rankMax: 0.15
-  - kind: unmodelled
-    text: "+30% Chance to Resist Knockdown"
+  - kind: knockdown_resistance
+    rankMax: 0.30
 
 source:
   url: https://wiki.warframe.com/w/Power_Drift

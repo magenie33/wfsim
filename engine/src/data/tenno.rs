@@ -153,6 +153,18 @@ pub struct Tenno {
     /// CONTAGIOUS BOND on the companion body (`Proliferation`), at the seated rank.
     #[serde(skip)]
     pub contagious_bond: Option<crate::model::ContagiousBond>,
+    /// Summed Warframe knockdown/stagger block probability (`0.0..=1.0`).
+    #[serde(default)]
+    pub knockdown_resistance: f64,
+    /// Summed Warframe knockdown recovery speed bonus (`Handspring`, `Constitution`).
+    #[serde(default)]
+    pub knockdown_recovery_bonus: f64,
+    /// Summed Warframe stagger recovery speed bonus (`Pain Threshold`).
+    #[serde(default)]
+    pub stagger_recovery_bonus: f64,
+    /// `Biting Frost` `(crit_chance_bonus, crit_damage_bonus)` against frozen targets.
+    #[serde(skip)]
+    pub biting_frost: Option<(f64, f64)>,
 }
 
 fn full_strength() -> f64 {
@@ -867,6 +879,7 @@ mod tests {
         assert_eq!(t.armor, 105.0, "Ash, Banshee, Gyre");
         assert_eq!(t.energy, 0.0, "Hildryn, Lavos — \"Energy 0 (0 at Rank 30)\"");
         assert_eq!(t.sprint, 0.9, "Atlas and Qorvex");
+        assert_eq!(t.knockdown_resistance, 1.0, "Prototype seats Primed Sure Footed by default");
         // Overguard is the exception and stays zero: it is not a frame STAT,
         // it is something an ability grants, and the neutral Tenno casts none.
         assert_eq!(t.overguard, 0.0);

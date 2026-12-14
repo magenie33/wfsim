@@ -601,6 +601,9 @@ pub fn run_once_traced(
                 OperatorEvent::Cloak { until } => {
                     bespoke.invisible_until = bespoke.invisible_until.max(until);
                 }
+                OperatorEvent::Poise { until } => {
+                    bespoke.poise_until = bespoke.poise_until.max(until);
+                }
             }
         }
     }
@@ -650,11 +653,6 @@ pub fn run_once_traced(
             .into_iter()
             .flatten()
             .any(|p| p.bespoke.as_ref().is_some_and(|b| b.support_spear_radius > 0.))
-    });
-    let has_dissolving_blast = seats.iter().any(|seat| {
-        let has = |p: &FightParams| p.impact_explosion.is_some_and(|b| b.dissolves_projectile);
-        has(seat.params) || seat.params.cycle.as_ref().is_some_and(|c| has(&c.base_form))
-            || seat.params.toggle.as_ref().is_some_and(|toggle| has(&toggle.other))
     });
     let has_evolution_fields = seats.iter().any(|s| s.params.evolution_field.is_some() || s.params.melee_perks.shard_echo.is_some() || s.params.shockwave.is_some_and(|wave| wave.shatters_glass));
     let has_scheduled_entities = seats.iter().any(|s| {
@@ -716,18 +714,19 @@ pub fn run_once_traced(
                 entities.extend(s.arc.shard_hits.drain(..).map(Entity::ShardHit));
             }
         }
-        if has_dissolving_blast {
-            for actor in &mut seats {
-                if !actor.bespoke.stagger_events.is_empty() {
-                    actor.bespoke.stagger_events.sort_by(|a, b| a.0.total_cmp(&b.0));
-                    let before = actor.next_t;
-                    actor.bespoke.stagger_events.retain(|&(at, recovery)| {
-                        if at > actor.next_t { return true; }
-                        actor.next_t = actor.next_t.max(at + recovery);
-                        false
-                    });
-                    r.downtime_seconds += actor.next_t.min(params.duration_seconds) - before.min(params.duration_seconds);
-                }
+        for actor in &mut seats {
+            if !actor.bespoke.stagger_events.is_empty() {
+                actor.bespoke.stagger_events.sort_by(|a, b| a.0.total_cmp(&b.0));
+                let before = actor.next_t;
+                actor.bespoke.stagger_events.retain(|&(at, recovery)| {
+                    if at > actor.next_t {
+                        return true;
+                    }
+                    actor.next_t = actor.next_t.max(at + recovery);
+                    false
+                });
+                r.downtime_seconds +=
+                    actor.next_t.min(params.duration_seconds) - before.min(params.duration_seconds);
             }
         }
         let due = next_seat(&seats, params.duration_seconds);

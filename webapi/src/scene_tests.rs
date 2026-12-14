@@ -4263,3 +4263,108 @@ fn five_by_five_tau_impact_pull_respawn_melee_vortex_and_weakpoint_pose_tracking
     thrax_single["scene_3d"] = json!({"preset": "source_standard"});
     assert!(params(&thrax_single).scene_3d.as_ref().unwrap().resists_push_pull(0));
 }
+
+#[test]
+fn stagger_panic_poses_radial_blast_impulse_and_player_self_stagger() {
+    // 1. 3D Stagger (`3`), BigStagger (`4`), and StunPanic (`5`) hitbox poses + raised-arm frontal occlusion:
+    let mut single = request("vectis_prime", 1, false);
+    single["enemy"] = json!("corrupted_heavy_gunner");
+    single["scene_3d"] = json!({"preset": "source_standard"});
+    single["weakpoint_aim_pct"] = json!(100);
+    single["headshot_pct"] = json!(100);
+    let p_single = params(&single);
+    let base_scene = p_single.scene_3d.as_ref().expect("3d scene");
+    let eligible = [true];
+    let zero_off = [wfsim_engine::rules::geometry::Vec3([0.0, 0.0, 0.0])];
+
+    let standing_flight = base_scene.trace(true, 0.0, 0.0, None, None, 0.0, false, false, 0.0, 100.0, &eligible, None);
+    for (pose_code, label) in [(3u8, "Stagger"), (4u8, "BigStagger")] {
+        let posed = base_scene.with_offsets_and_poses(&zero_off, &[pose_code]).expect(label);
+        let flight = posed.trace(true, 0.0, 0.0, None, None, 0.0, false, false, 0.0, 100.0, &eligible, None);
+        assert!(
+            flight.head_anchor.minus(standing_flight.head_anchor).length() > 0.05,
+            "{label} must physically shift the 3D head hitbox away from standing"
+        );
+        assert!(!flight.impacts.is_empty(), "{label} must be tracked by 100% weakpoint aim");
+        assert_eq!(flight.impacts[0].part, 1, "{label} un-occluded head shot lands on HEAD");
+    }
+
+    // Pose 5 (`StunPanic`, Heat panic / Electricity convulsion): enemy hunches forward and raises forearm in front of face.
+    // Under Option B (`100%` weakpoint aim), a pinpoint frontal shot aimed directly at the live head anchor is physically
+    // intercepted by the raised forearm capsule (`proxy == 3`, `part != 1`), reproducing in-game Heat-panic arm occlusion!
+    let panic_scene = base_scene.with_offsets_and_poses(&zero_off, &[5]).expect("StunPanic");
+    let blocked = panic_scene.trace(true, 0.0, 0.0, None, None, 0.0, false, false, 0.0, 100.0, &eligible, None);
+    assert!(
+        blocked.head_anchor.minus(standing_flight.head_anchor).length() > 0.05,
+        "StunPanic hunches the head forward/down"
+    );
+    assert_eq!(blocked.impacts.len(), 1, "frontal shot hits the enemy once");
+    assert_eq!(blocked.impacts[0].proxy, 3, "raised right forearm capsule intercepts center-head ray");
+    assert_ne!(blocked.impacts[0].part, 1, "forearm interception prevents weakpoint headshot on center ray");
+
+    // 2. Client-parsed `radial_impulse` metadata on AoE launchers:
+    let bramma_impulse = wfsim_engine::data::unified_3d::radial_impulse_spec("kuva_bramma").expect("kuva_bramma radial_impulse");
+    assert_eq!(bramma_impulse.self_tiers.as_ref(), &[2, 3]);
+    assert!(bramma_impulse.horiz_impulse >= 150.0);
+
+    // 3. Player Radial Self-Stagger & Prototype `Primed Sure Footed` / Warframe Knockdown Resistance ecosystem:
+    // Kuva Bramma + Primed Firestorm (blast radius ~11.95 m > 10 m) at 10 m detonates inside its own blast radius.
+    // - Default Prototype Warframe (`wielder: None`) seats Primed Sure Footed (+100% knockdown resistance) -> 0 downtime.
+    // - Bare Excalibur (`wielder: { frame: "excalibur" }`) has 0% resistance -> suffers real self-knockdown downtime.
+    // - Excalibur + Primed Sure Footed, or grounded Atlas passive -> 0 downtime.
+    // - Excalibur + Handspring, or weapon Cautious Shot -> mitigates self-stagger downtime.
+    let mk_bramma = |wielder: Option<serde_json::Value>, weapon_mods: &[&str]| {
+        let mut req = request("kuva_bramma", 1, false);
+        req["mode"] = json!("charged");
+        req["mods"] = json!(weapon_mods);
+        req["enemy"] = json!("corrupted_heavy_gunner");
+        req["level"] = json!(180);
+        req["steel_path"] = json!(true);
+        req["scene_3d"] = json!({"preset": "source_standard", "placement": {"kind": "center_distance", "distance": 5.0}});
+        req["duration"] = json!(12.0);
+        req["runs"] = json!(4);
+        req["seed"] = json!(23);
+        if let Some(w) = wielder {
+            req["wielder"] = w;
+        }
+        let out = crate::simulate::simulate_json(&req);
+        assert_eq!(out["ok"], true, "{out}");
+        (
+            out["downtime"].as_f64().unwrap(),
+            out["shots"].as_f64().unwrap(),
+        )
+    };
+
+    let (dt_proto, shots_proto) = mk_bramma(None, &["primed_firestorm"]);
+    let (dt_bare_excal, shots_bare_excal) = mk_bramma(Some(json!({"frame": "excalibur"})), &["primed_firestorm"]);
+    let (dt_psf_excal, shots_psf_excal) = mk_bramma(
+        Some(json!({"frame": "excalibur", "exilus": {"id": "primed_sure_footed"}})),
+        &["primed_firestorm"],
+    );
+    let (dt_atlas, shots_atlas) = mk_bramma(Some(json!({"frame": "atlas"})), &["primed_firestorm"]);
+    let (dt_handspring, shots_handspring) = mk_bramma(
+        Some(json!({"frame": "excalibur", "exilus": {"id": "handspring"}})),
+        &["primed_firestorm"],
+    );
+    let (dt_cautious, shots_cautious) = mk_bramma(
+        Some(json!({"frame": "excalibur"})),
+        &["primed_firestorm", "cautious_shot"],
+    );
+
+    assert!(
+        dt_bare_excal > dt_proto + 1.5 && shots_bare_excal < shots_proto * 0.65,
+        "unmodded Excalibur inside 11.95 m blast must suffer self-stagger downtime: dt_bare={dt_bare_excal:.2} vs dt_proto={dt_proto:.2}, shots_bare={shots_bare_excal:.1} vs proto={shots_proto:.1}"
+    );
+    assert!((dt_psf_excal - dt_proto).abs() < 1e-6, "Excalibur + Primed Sure Footed matches Prototype (zero self-stagger)");
+    assert!((dt_atlas - dt_proto).abs() < 1e-6, "grounded Atlas passive matches Prototype (zero self-stagger)");
+    assert!((shots_psf_excal - shots_proto).abs() < 1e-6);
+    assert!((shots_atlas - shots_proto).abs() < 1e-6);
+    assert!(
+        dt_handspring < dt_bare_excal && shots_handspring > shots_bare_excal,
+        "Handspring (+160% recovery) shortens knockdown downtime: dt_hs={dt_handspring:.2}/shots={shots_handspring:.1} vs bare={dt_bare_excal:.2}/shots={shots_bare_excal:.1}"
+    );
+    assert!(
+        shots_cautious > shots_bare_excal || dt_cautious < dt_bare_excal,
+        "Cautious Shot steps down self-stagger severity: dt_cs={dt_cautious:.2}/shots={shots_cautious:.1} vs bare={dt_bare_excal:.2}/shots={shots_bare_excal:.1}"
+    );
+}

@@ -482,6 +482,10 @@ pub(super) fn settle_pellet(
     // Same split as crit chance above: `crit_damage_relative` is a bucket bonus every
     // stage scales by its OWN base crit damage; `cd_abs` is a flat add
     // every stage takes as-is.
+    let (bf_cc_rel, bf_cd_rel) = match params.tenno.biting_frost {
+        Some(pair) if bodies[body_index].debuffs.frozen_until.is_some_and(|e| e > t) => pair,
+        _ => (0.0, 0.0),
+    };
     let concealed = active.bespoke.as_ref().filter(|_| t < bespoke.invisible_until);
     let crit_damage_relative = bespoke.discharge_live_bonus + concealed.map_or(0.,|b|b.concealed_crit) + bespoke.reload_critical + arc.total(&params.arcane.buffs, ArcGrant::CritDamage, t)
         + arc.cd_bonus(active, t)
@@ -492,7 +496,8 @@ pub(super) fn settle_pellet(
         // CRITICAL MUTATION: "additive with mods such as Target Cracker" (M107).
         + gal.mutation.bonus
         + params.arcane.crit_damage_relative
-        + power_shot_crit_damage;
+        + power_shot_crit_damage
+        + bf_cd_rel;
     // SPITEFUL DEFILEMENT rides the same after-mods FLAT bucket Cold's
     // received bonus does — "Bonus is added after mods as a flat value"
     // (wiki, supplied measured 2026-08-10), so it is added to the
@@ -797,7 +802,7 @@ pub(super) fn settle_pellet(
         .as_deref()
         .filter(|b| b.flat_crit_chance_per_status_type > 0.0)
         .map_or(0.0, |b| b.flat_crit_chance_per_status_type * f64::from(bodies[body_index].debuffs.distinct_statuses() as u32));
-    let cc_pellet = effective_cc + shard_cc + active.unmodded_crit_chance * weakpoint_relative + per_status_cc;
+    let cc_pellet = effective_cc + shard_cc + active.unmodded_crit_chance * (weakpoint_relative + bf_cc_rel) + per_status_cc;
     // KING'S GAMBIT, the other half of the same bullet: "x0 Critical
     // Chance on Bodyshots". MULTIPLICATIVE, and the card's own note is
     // why it is applied here rather than folded into a bucket —
@@ -1783,8 +1788,8 @@ pub(super) fn settle_pellet(
                 // field never did, and the radial's copy of this line
                 // was the odd one out.
                 let rcc = match r.critical_inputs {
-                    Some(inputs) => inputs.chance(crit_chance_relative, flat_crit),
-                    None => r.crit_chance + flat_crit + r.base_crit_chance * crit_chance_relative,
+                    Some(inputs) => inputs.chance(crit_chance_relative + bf_cc_rel, flat_crit),
+                    None => r.crit_chance + flat_crit + r.base_crit_chance * (crit_chance_relative + bf_cc_rel),
                 };
                 // The set promotes a critical hit "from Primary
                 // Weapons" with no qualifier about which attack part
@@ -1916,7 +1921,13 @@ pub(super) fn settle_pellet(
             active.independent_procs.contains(&kind) || (swing_forced_independent.contains(&kind)
                 && swing.as_ref().and_then(|h| h.forced_hits).is_none_or(|n| pellet_idx < n))
         };
-        let displacement = afflictions::Displacement { knockdown: displaces("knockdown") || (direct && active.knockdown_on_contact), lifted: displaces("lifted"), ragdoll: displaces("ragdoll") };
+        let radial_impulse_kd = rad.is_some()
+            && active.radial_impulse.is_some_and(|imp| imp.enemy_reaction >= 3 || imp.horiz_impulse >= 140.0);
+        let displacement = afflictions::Displacement {
+            knockdown: displaces("knockdown") || (direct && active.knockdown_on_contact) || radial_impulse_kd,
+            lifted: displaces("lifted"),
+            ragdoll: displaces("ragdoll") || active.radial_impulse.is_some_and(|imp| rad.is_some() && imp.enemy_reaction >= 4),
+        };
         let spread_composition = TargetComposition {
             displacement,
             vector: *spread_vector,
@@ -2365,10 +2376,9 @@ pub(super) fn settle_pellet(
             false
         };
         if !killed && effective > 0. {
-            if let Some(((spatial, scene), weapon)) = spatial.zip(params.scene_3d.as_ref()).zip(active.bespoke.as_ref())
-            {
+            if let Some((spatial, scene)) = spatial.zip(params.scene_3d.as_ref()) {
                 if !direct {
-                    if let Some(velocity) = weapon.radial_launch_velocity {
+                    if let Some(velocity) = active.bespoke.as_ref().and_then(|b| b.radial_launch_velocity) {
                         super::displacement::blast_push(
                             &mut bodies[body_index],
                             scene,
@@ -2377,8 +2387,21 @@ pub(super) fn settle_pellet(
                             velocity,
                             t,
                         );
+                    } else if let Some(impulse) = active.radial_impulse {
+                        let rad_m = rad.as_ref().map_or(0.0, |r| r.radius_m);
+                        super::displacement::apply_radial_explosion_impulse(
+                            &mut bodies[body_index],
+                            scene,
+                            body_index,
+                            spatial.impact.point,
+                            spatial.impact.radial_distance,
+                            rad_m,
+                            impulse,
+                            params.status_duration_multiplier,
+                            t,
+                        );
                     }
-                } else if weapon.support_spear_radius > 0. {
+                } else if active.bespoke.as_ref().is_some_and(|b| b.support_spear_radius > 0.) {
                     super::displacement::impale(&mut bodies[body_index], scene, body_index, spatial.impact, t);
                 }
             }
@@ -2463,6 +2486,9 @@ pub(super) fn settle_pellet(
         if ground_finisher && active.melee_perks.finisher_radius > 0.0 {
             finisher_radial(seat, body_index, raw, active.melee_perks.finisher_radius, arena, active, t,
                 bodies, r, rec, gal, arc, &mut d.status);
+        }
+        if ground_finisher && active.melee_perks.finisher_knockdown_radius_m > 0.0 {
+            finisher_knockdown(body_index, active.melee_perks.finisher_knockdown_radius_m, arena, t, bodies);
         }
         replay_armed = arms_replay(params, replay, tier, qtotal, killed, d);
         if let (Some(rr), false) = (rad.filter(|_| spatial.is_none() || is_inline_radial), bodies.len() < 2) {

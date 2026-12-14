@@ -318,10 +318,15 @@ pub(super) fn field_tick_seeded(
     // Crit: the field's OWN base stats. Relative bonuses scale its base,
     // absolute ones land flat (MECHANICS §7).
     // Critical Mutation's pile is a global buff, the reload grenade's too (M107).
+    let (bf_cc_rel, bf_cd_rel) = match params.tenno.biting_frost {
+        Some(pair) if debuffs.frozen_until.is_some_and(|e| e > at) => pair,
+        _ => (0.0, 0.0),
+    };
     let crit_chance_relative = ctx.crit_chance_relative_mods
         + params.arcane.crit_chance_relative
         + if at < arc.darkshot_until { params.arcane.darkshot_crit_chance } else { 0.0 }
-        + gal.mutation.bonus;
+        + gal.mutation.bonus
+        + bf_cc_rel;
     let relative = crit_chance_relative + if ctx.weakpoint_direct {
         active.weakpoint_crit_chance_relative + params.arcane.weakpoint_crit_chance_relative
     } else { 0.0 };
@@ -336,7 +341,8 @@ pub(super) fn field_tick_seeded(
         + arc.cd_bonus(active, at)
         + gal.mutation.bonus
         + ctx.crit_damage_relative_mods
-        + params.arcane.crit_damage_relative;
+        + params.arcane.crit_damage_relative
+        + bf_cd_rel;
     // Ordinary area damage excludes Cold and Puncture. Declared area direct
     // hits take their direct-hit bonuses (Stug, M127); GunCO is a separate gate.
     let flat_damage = if ctx.direct_hit { debuffs.cold_cd_bonus(at) } else { 0.0 }

@@ -9,8 +9,8 @@ internal_name: /Lotus/Upgrades/Mods/Warframe/Events/AvatarStaggerRecoveryMod
 description: "+160% Faster Stagger Recovery"
 
 effects:
-  - kind: unmodelled
-    text: "+160% Faster Stagger Recovery"
+  - kind: stagger_recovery
+    rankMax: 1.60
 
 source:
   url: https://wiki.warframe.com/w/Pain_Threshold

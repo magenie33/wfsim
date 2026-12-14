@@ -266,6 +266,7 @@ pub struct MeleePerks {
     pub stance_slam_flat_fraction: f64,
     pub neutral_stun_chance: f64,
     pub finisher_stun_radius: f64,
+    pub finisher_knockdown_radius_m: f64,
     pub field: Option<MeleeDamageField>,
     pub slide_slash: Option<(f64, f64)>,
     pub impale_efficiency: Option<(f64, f64, usize)>,

@@ -11,7 +11,6 @@ polarities: [naramon, vazarin, madurai, madurai]
 aura_polarity: madurai
 
 passive: "Becomes immune to Knockdown effects while on the ground."
-passive_unmodelled: frame
 abilities: [landslide, tectonics, petrify, rumblers]
 
 source:

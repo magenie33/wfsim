@@ -844,23 +844,32 @@ pub(super) fn after_swing(
                 |s| s.input().player.world.point(crate::rules::geometry::Vec3([0.0; 3]))), |l| l.pos);
             arc.queue_evolution_field(arc.owner_seat, active, true, pos, t);
         }
-        if params.arcane.slam_pull_radius_m > 0.0
+        if (params.arcane.slam_pull_radius_m > 0.0 || active.slam_pull_radius_m > 0.0)
             && input_ends
             && (h.slam_multiplier.is_some() || active.radial.is_some_and(|rad| rad.blast_kind == crate::model::BlastKind::Slam))
-            && d.extra.chance(params.arcane.slam_pull_chance)
         {
-            let pos = melee.locomotion_3d.as_ref().map_or_else(|| params.scene_3d.as_ref().map_or(
-                crate::rules::geometry::Vec3([params.player_at.x, 0.0, params.player_at.y]),
-                |s| s.input().player.world.point(crate::rules::geometry::Vec3([0.0; 3]))), |l| l.pos);
-            super::displacement::apply_pull_trigger(
-                bodies,
-                params.scene_3d.as_deref(),
-                pos,
-                params.arcane.slam_pull_radius_m,
-                params.arcane.slam_pull_duration_seconds,
-                None,
-                t,
-            );
+            let arc_pulled = params.arcane.slam_pull_radius_m > 0.0
+                && d.extra.chance(params.arcane.slam_pull_chance);
+            let mut pull_radius_m = active.slam_pull_radius_m;
+            let mut pull_duration_seconds: f64 = if pull_radius_m > 0.0 { 1.0 } else { 0.0 };
+            if arc_pulled {
+                pull_radius_m = pull_radius_m.max(params.arcane.slam_pull_radius_m);
+                pull_duration_seconds = pull_duration_seconds.max(params.arcane.slam_pull_duration_seconds);
+            }
+            if pull_radius_m > 0.0 {
+                let pos = melee.locomotion_3d.as_ref().map_or_else(|| params.scene_3d.as_ref().map_or(
+                    crate::rules::geometry::Vec3([params.player_at.x, 0.0, params.player_at.y]),
+                    |s| s.input().player.world.point(crate::rules::geometry::Vec3([0.0; 3]))), |l| l.pos);
+                super::displacement::apply_pull_trigger(
+                    bodies,
+                    params.scene_3d.as_deref(),
+                    pos,
+                    pull_radius_m,
+                    pull_duration_seconds,
+                    None,
+                    t,
+                );
+            }
         }
         if stun_radius > 0.0 {
             for (i, body) in bodies.iter_mut().enumerate() {

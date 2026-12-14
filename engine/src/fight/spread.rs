@@ -957,6 +957,36 @@ pub(super) fn spread_hit(
         landed.killed |= afflictions::duplicate_status(seat, inst.target, foe, spec.params, params, active,
             t, gal, arc, r, rec, &mut d.status, 0.0);
     }
+    if !landed.killed
+        && foe.state.generation == hit_generation
+        && foe.state.overguard <= 0.0
+        && (params.scene_3d.is_some() || active.knockdown_on_contact)
+        && matches!(by, SpreadBy::FollowThrough | SpreadBy::Contact | SpreadBy::Blast | SpreadBy::MeleeRadius)
+    {
+        let scene_cc = params.scene_3d.as_deref();
+        if (status_vector.displacement.knockdown || status_vector.displacement.ragdoll)
+            && scene_cc.is_none_or(|s| s.can_apply_knockdown(inst.target))
+        {
+            let until = t + super::debuffs::proc_duration(KNOCKDOWN_SECONDS, params.status_duration_multiplier);
+            foe.debuffs.knockdown = Some(foe.debuffs.knockdown.map_or(until, |e| e.max(until)));
+            if scene_cc.is_some() {
+                foe.debuffs.lifted = None;
+                foe.debuffs.last_interrupt = Some(t);
+            }
+        } else if scene_cc.is_some()
+            && status_vector.displacement.lifted
+            && foe.debuffs.knockdown.is_none_or(|e| e <= t)
+            && foe.debuffs.stunned_until <= t
+            && scene_cc.is_none_or(|s| s.can_apply_lifted(inst.target))
+        {
+            let was_lifted = foe.debuffs.lifted.is_some_and(|e| e > t);
+            let until = t + super::debuffs::proc_duration(LIFTED_SECONDS, params.status_duration_multiplier);
+            foe.debuffs.lifted = Some(foe.debuffs.lifted.map_or(until, |e| e.max(until)));
+            if !was_lifted {
+                foe.debuffs.lift_bounces = 0;
+            }
+        }
+    }
     if by == SpreadBy::FollowThrough && active.form == crate::model::FormKind::Neutral
         && active.melee_perks.neutral_stun_chance > 0.0 && foe.state.generation == hit_generation
         && foe.state.overguard <= 0.0 && d.extra.chance(active.melee_perks.neutral_stun_chance) {

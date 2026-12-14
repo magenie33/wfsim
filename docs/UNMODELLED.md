@@ -157,14 +157,12 @@ Distance (m) field invalidates it.
 
 ### 3. NO MOVEMENT, NO STANCE
 
-The wielder aims and fires. They do not slide, aim-glide, bullet-jump, or get
-knocked down.
+The wielder aims and fires. They do not slide, aim-glide, or bullet-jump along
+a path.
 
 - Agile Executor (ammo efficiency while aim gliding and sliding);
-- "with sprint speed or higher" perks;
-- self-stagger from one's own explosions (Cautious Shot);
-- Stagger as a proc — it is deliberately dropped when transcribing
-  `ForcedProcs`, because a knockdown has nothing to act on here.
+- "with sprint speed or higher" perks (evaluated from the linked Warframe's
+  sprint stat rather than live path movement).
 
 **What would have to exist first:** a wielder with a position and a state
 machine. `data/tenno/` is the seam; `TennoState` already carries `aiming`,

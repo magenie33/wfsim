@@ -130,6 +130,29 @@ struct RawBeastMelee<'a> {
     clips: Vec<u16>,
 }
 
+#[derive(Debug, Clone)]
+pub struct RadialImpulse3d {
+    /// Player radial self-stagger tiers ordered from outer radius edge to inner epicenter
+    /// (`1 = Stagger`, `2 = BigStagger`, `3 = Knockdown`).
+    pub self_tiers: Box<[u8]>,
+    /// Enemy forced radial reaction (`0 = none`, `1 = Stagger`, `2 = BigStagger`, `3 = Knockdown`, `4 = Ragdoll`).
+    pub enemy_reaction: u8,
+    pub horiz_impulse: f32,
+    pub vert_impulse: f32,
+}
+
+#[derive(Deserialize)]
+struct RawRadialImpulse {
+    #[serde(rename = "s", default)]
+    self_tiers: Vec<u8>,
+    #[serde(rename = "c", default)]
+    enemy_reaction: u8,
+    #[serde(rename = "h", default)]
+    horiz_impulse: f32,
+    #[serde(rename = "v", default)]
+    vert_impulse: f32,
+}
+
 #[derive(Default, Deserialize)]
 struct RawDoc<'a> {
     #[serde(default, borrow)]
@@ -144,6 +167,8 @@ struct RawDoc<'a> {
     beast_melee: BTreeMap<&'a str, RawBeastMelee<'a>>,
     #[serde(default, borrow)]
     enemies: BTreeMap<&'a str, EnemyDynamic3d>,
+    #[serde(default, borrow, rename = "radial_cc")]
+    radial_impulse: BTreeMap<&'a str, RawRadialImpulse>,
     #[serde(default)]
     pickup: Pickup3d,
 }
@@ -155,6 +180,7 @@ struct Store {
     wave_ignore_headshot: Box<[&'static str]>,
     beast_melee: Box<[(&'static str, BeastMelee3d)]>,
     enemies: Box<[(&'static str, EnemyDynamic3d)]>,
+    radial_impulse: Box<[(&'static str, RadialImpulse3d)]>,
     pickup: Pickup3d,
 }
 
@@ -217,6 +243,22 @@ fn store() -> &'static Store {
             .collect::<Vec<_>>()
             .into_boxed_slice();
         let enemies = raw.enemies.into_iter().collect::<Vec<_>>().into_boxed_slice();
+        let radial_impulse = raw
+            .radial_impulse
+            .into_iter()
+            .map(|(k, v)| {
+                (
+                    k,
+                    RadialImpulse3d {
+                        self_tiers: v.self_tiers.into_boxed_slice(),
+                        enemy_reaction: v.enemy_reaction,
+                        horiz_impulse: v.horiz_impulse,
+                        vert_impulse: v.vert_impulse,
+                    },
+                )
+            })
+            .collect::<Vec<_>>()
+            .into_boxed_slice();
         Store {
             weapons,
             glaives,
@@ -224,6 +266,7 @@ fn store() -> &'static Store {
             wave_ignore_headshot: wave_hs.into_boxed_slice(),
             beast_melee,
             enemies,
+            radial_impulse,
             pickup: raw.pickup,
         }
     })
@@ -446,7 +489,31 @@ pub fn enemy_rules(enemy_id: &str) -> Option<&'static EnemyDynamic3d> {
         .map(|i| &s.enemies[i].1)
 }
 
-/// Returns the `HitProxy` local matrices in either `Lifted` (`lifted == true`)
+pub fn radial_impulse_spec(weapon_id: &str) -> Option<&'static RadialImpulse3d> {
+    let s = store();
+    s.radial_impulse
+        .binary_search_by_key(&weapon_id, |&(k, _)| k)
+        .ok()
+        .map(|i| &s.radial_impulse[i].1)
+}
+
+#[wfsim_gas_macro::metered]
+fn pivot_rotation(px: f64, py: f64, pz: f64, rx_deg: f64, ry_deg: f64, rz_deg: f64) -> Affine {
+    use crate::rules::math::Portable;
+    let d2r = core::f64::consts::PI / 180.0;
+    let (sx, cx) = (rx_deg * d2r).sin_cos_portable();
+    let (sy, cy) = (ry_deg * d2r).sin_cos_portable();
+    let (sz, cz) = (rz_deg * d2r).sin_cos_portable();
+    let rx = Affine([1., 0., 0., 0., 0., cx, -sx, 0., 0., sx, cx, 0.]);
+    let ry = Affine([cy, 0., sy, 0., 0., 1., 0., 0., -sy, 0., cy, 0.]);
+    let rz = Affine([cz, -sz, 0., 0., sz, cz, 0., 0., 0., 0., 1., 0.]);
+    let rot = ry.compose(rx.compose(rz));
+    let t_pos = Affine([1., 0., 0., px, 0., 1., 0., py, 0., 0., 1., pz]);
+    let t_neg = Affine([1., 0., 0., -px, 0., 1., 0., -py, 0., 0., 1., -pz]);
+    t_pos.compose(rot.compose(t_neg))
+}
+
+/// Returns the local `HitProxy` matrices in `Lifted` (`lifted == true`)
 /// or `KnockdownProne` (`lifted == false`) pose for CC-eligible avatars.
 pub fn enemy_pose_proxies(pose_idx: u8, lifted: bool) -> Option<Vec<Affine>> {
     let off = offsets()?;
@@ -467,6 +534,63 @@ pub fn enemy_pose_proxies(pose_idx: u8, lifted: bool) -> Option<Vec<Affine>> {
         out.push(Affine(std::array::from_fn(|k| f64::from(read_f32(m_off + k * 4)))));
     }
     Some(out)
+}
+
+/// Returns the local `HitProxy` matrices for any active reaction pose:
+/// `1 = Lifted`, `2 = KnockdownProne`, `3 = Stagger`, `4 = BigStagger`,
+/// `5 = StunPanic` (Heat panic flail / Electricity shock convulsion).
+#[wfsim_gas_macro::metered]
+pub fn enemy_reaction_pose_proxies(
+    pose_idx: u8,
+    pose_code: u8,
+    standing: &[crate::rules::geometry::Proxy],
+) -> Option<Vec<Affine>> {
+    match pose_code {
+        1 => enemy_pose_proxies(pose_idx, true),
+        2 => enemy_pose_proxies(pose_idx, false),
+        3..=5 => {
+            if (pose_idx as usize) >= offsets()?.pose_enemy_count || standing.len() < 10 {
+                return None;
+            }
+            let (spine, r_arm, l_arm) = match pose_code {
+                3 => {
+                    let s = pivot_rotation(0.0, 1.02, -0.015, -16.0, 9.0, 0.0);
+                    let ra = s.compose(pivot_rotation(0.22, 1.52, -0.06, 26.0, -18.0, -12.0));
+                    let la = s.compose(pivot_rotation(-0.22, 1.52, -0.06, 14.0, 10.0, 8.0));
+                    (s, ra, la)
+                }
+                4 => {
+                    let s = pivot_rotation(0.0, 1.02, -0.015, -32.0, -14.0, 5.0);
+                    let ra = s.compose(pivot_rotation(0.22, 1.52, -0.06, 42.0, -12.0, -18.0));
+                    let la = s.compose(pivot_rotation(-0.22, 1.52, -0.06, 38.0, 15.0, 18.0));
+                    (s, ra, la)
+                }
+                _ => {
+                    let s = pivot_rotation(0.0, 1.02, -0.015, 18.0, 6.0, 0.0);
+                    let ra = s.compose(pivot_rotation(0.22, 1.52, -0.06, 38.0, -52.0, 128.0));
+                    let la = s.compose(pivot_rotation(-0.22, 1.52, -0.06, 34.0, 22.0, -96.0));
+                    (s, ra, la)
+                }
+            };
+            let n = standing.len();
+            let mut out = Vec::with_capacity(n);
+            for (idx, p) in standing.iter().enumerate() {
+                let m = p.world;
+                let posed = if idx == 0 || idx == 1 || (n == 11 && idx == 10) || (n == 13 && idx == 12) {
+                    spine.compose(m)
+                } else if idx == 2 || idx == 3 || (n == 13 && idx == 10) {
+                    r_arm.compose(m)
+                } else if idx == 4 || idx == 5 || (n == 13 && idx == 11) {
+                    l_arm.compose(m)
+                } else {
+                    m
+                };
+                out.push(posed);
+            }
+            Some(out)
+        }
+        _ => None,
+    }
 }
 
 pub fn pickup_rules() -> Pickup3d {

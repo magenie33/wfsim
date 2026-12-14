@@ -44,6 +44,23 @@ fn card_lines(effects: &[FrameEffect], description: &str, rank: u32, max_rank: u
                 let pct = (at_rank(*v, rank, max_rank) * 1000.0).round() / 10.0;
                 format!("{}{}% {}", if pct >= 0.0 { "+" } else { "" }, pct, s.label())
             }
+            FrameEffect::KnockdownResistance(v) => {
+                let pct = (at_rank(*v, rank, max_rank) * 1000.0).round() / 10.0;
+                format!("+{pct}% Chance to Resist Knockdown")
+            }
+            FrameEffect::KnockdownRecovery(v) => {
+                let pct = (at_rank(*v, rank, max_rank) * 1000.0).round() / 10.0;
+                format!("+{pct}% Faster Knockdown Recovery")
+            }
+            FrameEffect::StaggerRecovery(v) => {
+                let pct = (at_rank(*v, rank, max_rank) * 1000.0).round() / 10.0;
+                format!("+{pct}% Faster Stagger Recovery")
+            }
+            FrameEffect::BitingFrost { crit_chance, crit_damage } => {
+                let cc = (by_rank(crit_chance, rank) * 1000.0).round() / 10.0;
+                let cd = (by_rank(crit_damage, rank) * 1000.0).round() / 10.0;
+                format!("Frost gains +{cc}% Critical Chance and +{cd}% Critical Damage against frozen enemies.")
+            }
             _ => line.to_string(),
         })
         .collect()

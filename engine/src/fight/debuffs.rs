@@ -17,6 +17,9 @@ pub(super) struct DebuffState {
     pub(super) frozen_at: Option<f64>,
     pub(super) frozen_pose: u8,
     pub(super) stagger_until: f64,
+    pub(super) big_stagger_until: f64,
+    pub(super) stun_panic_until: f64,
+    pub(super) heat_panic_window: Option<(f64, f64)>,
     pub(super) lift_bounces: u8,
     pub(super) petrify_hits: [u32; crate::formation::MAX_COMBATANTS],
     pub(super) inkblot_until: f64,
@@ -2262,15 +2265,28 @@ impl DebuffState {
         if !no_frozen && self.freeze.len() >= TEN_STACK_CAP {
             self.frozen_until = Some(t + proc_duration(FROZEN_DURATION, status_damage));
             self.frozen_at = Some(t);
-            self.frozen_pose = if self.lifted.is_some_and(|e| e > t) {
-                1
-            } else if self.knockdown.is_some_and(|e| e > t) {
-                2
-            } else {
-                0
-            };
+            self.frozen_pose = self.live_unfrozen_pose(t);
         }
         true
+    }
+
+    #[inline]
+    pub(super) fn live_unfrozen_pose(&self, t: f64) -> u8 {
+        if self.lifted.is_some_and(|end| end > t) {
+            1
+        } else if self.knockdown.is_some_and(|end| end > t) {
+            2
+        } else if self.big_stagger_until > t {
+            4
+        } else if self.stun_panic_until > t
+            || self.heat_panic_window.is_some_and(|(start, end)| t >= start && t < end)
+        {
+            5
+        } else if self.stagger_until > t {
+            3
+        } else {
+            0
+        }
     }
 
     /// Heat armor-strip ramp-UP: 15/30/40/50% at 0.5 s steps after the

@@ -682,6 +682,7 @@ pub struct ResolvedPanel {
     pub heavy_attack_damage: f64,
     /// `+X%` damage on a slam alone (Seismic Wave).
     pub slam_damage: f64,
+    pub slam_pull_radius_m: f64,
     /// See [`crate::data::weapons::AttackSpec::no_magazine`] — carried through
     /// unmodded, because no bucket can give a weapon a clip it does not have.
     pub no_magazine: bool,
@@ -700,6 +701,8 @@ pub struct ResolvedPanel {
     pub glaive_3d: Option<crate::rules::geometry::GlaiveProj3d>,
     pub ranged_melee_3d: Option<crate::rules::geometry::RangedMelee3d>,
     pub beast_melee_3d: Option<&'static crate::rules::geometry::BeastMelee3d>,
+    pub radial_impulse: Option<&'static crate::data::unified_3d::RadialImpulse3d>,
+    pub self_stagger_reduction: f64,
     pub wave_ignore_headshot: bool,
     /// A thrown glaive's bounces, with what its cards did to them.
     pub thrown_bounce: Option<ThrownBounce>,

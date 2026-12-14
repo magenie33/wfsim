@@ -23,6 +23,7 @@ pub enum EvoEffect {
     FinisherRadius(f64),
     NeutralStunChance(f64),
     FinisherStunRadius(f64),
+    FinisherKnockdownRadius(f64),
     DamageField(crate::model::MeleeDamageField),
     SlideSlash(f64, f64),
     ImpaleEfficiency(f64, f64, usize),

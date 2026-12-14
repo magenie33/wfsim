@@ -159,3 +159,45 @@ pub(super) fn finisher_radial(owner: Seat, from: usize, raw: f64, radius: f64, p
         }
     }
 }
+
+/// Devastating Mercy knocks down surviving enemies within `radius` of a ground-finished target.
+#[wfsim_gas_macro::metered]
+pub(super) fn finisher_knockdown(
+    from: usize,
+    radius: f64,
+    params: &FightParams,
+    at: f64,
+    bodies: &mut [Body],
+) {
+    let scene_cc = params.scene_3d.as_deref();
+    let origin_2d = bodies[from].state.at;
+    let origin_3d = scene_cc.map(|scene| super::displacement::live_aabb_center(&bodies[from], scene, from, at));
+    let until = at + super::debuffs::proc_duration(KNOCKDOWN_SECONDS, params.status_duration_multiplier);
+    for (i, body) in bodies.iter_mut().enumerate() {
+        if i == from || body.fallen || body.state.phase != Phase::Physical {
+            continue;
+        }
+        if body.state.overguard > 0.0 || body.debuffs.frozen_until.is_some_and(|e| e > at) {
+            continue;
+        }
+        if scene_cc.is_some_and(|s| !s.can_apply_knockdown(i)) {
+            continue;
+        }
+        let in_range = if let (Some(scene), Some(origin_3d)) = (scene_cc, origin_3d) {
+            crate::rules::space::within(
+                super::displacement::radial_distance(body, scene, i, origin_3d, at),
+                radius,
+            )
+        } else {
+            params.melee_area_distance(from, i, origin_2d.distance(body.state.at), radius).is_some()
+        };
+        if !in_range {
+            continue;
+        }
+        body.debuffs.knockdown = Some(body.debuffs.knockdown.map_or(until, |e| e.max(until)));
+        if scene_cc.is_some() {
+            body.debuffs.lifted = None;
+            body.debuffs.last_interrupt = Some(at);
+        }
+    }
+}

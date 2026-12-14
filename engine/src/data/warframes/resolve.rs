@@ -235,6 +235,14 @@ pub struct Resolved {
     pub weapon_buffs: Vec<crate::model::WielderBuff>,
     /// Set ids of the legally seated Warframe cards, one entry per card.
     pub mod_sets: Vec<String>,
+    /// Summed knockdown/stagger block probability (`0.0..=1.0`).
+    pub knockdown_resistance: f64,
+    /// Summed knockdown recovery speed bonus (`Handspring`, `Constitution`).
+    pub knockdown_recovery_bonus: f64,
+    /// Summed stagger recovery speed bonus (`Pain Threshold`).
+    pub stagger_recovery_bonus: f64,
+    /// `Biting Frost` `(crit_chance_bonus, crit_damage_bonus)` against frozen targets.
+    pub biting_frost: Option<(f64, f64)>,
 }
 
 pub(super) fn by_rank(ladder: &[f64], rank: u32) -> f64 {
@@ -380,6 +388,14 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
     // fixed gate length.
     let mut shield_times: Vec<(String, f64)> = Vec::new();
     let mut gate_fixed: Option<(String, f64)> = None;
+    let mut knockdown_resistance = if matches!(frame.id.as_str(), "atlas" | "atlas_prime") {
+        1.0
+    } else {
+        0.0
+    };
+    let mut knockdown_recovery_bonus = 0.0_f64;
+    let mut stagger_recovery_bonus = 0.0_f64;
+    let mut biting_frost: Option<(f64, f64)> = None;
 
     for (m, rank) in &seated {
         // A SET BONUS counts the set's cards seated, and adds a share of THIS
@@ -395,6 +411,25 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                 FrameEffect::Flat(s, v) => add(*s, &m.id, *v, true),
                 FrameEffect::ShieldMultiplier(r) => shield_times.push((m.id.clone(), by_rank(r, *rank))),
                 FrameEffect::ShieldGateSeconds(r) => gate_fixed = Some((m.id.clone(), by_rank(r, *rank))),
+                FrameEffect::KnockdownResistance(v) => {
+                    knockdown_resistance = (knockdown_resistance + at_rank(*v, *rank, m.max_rank)).clamp(0.0, 1.0);
+                }
+                FrameEffect::KnockdownRecovery(v) => {
+                    knockdown_recovery_bonus += at_rank(*v, *rank, m.max_rank);
+                }
+                FrameEffect::StaggerRecovery(v) => {
+                    stagger_recovery_bonus += at_rank(*v, *rank, m.max_rank);
+                }
+                FrameEffect::BitingFrost { crit_chance, crit_damage } => {
+                    let cc = by_rank(crit_chance, *rank);
+                    let cd = by_rank(crit_damage, *rank);
+                    biting_frost = Some((cc, cd));
+                    admissions.push(Admission {
+                        from: m.id.clone(),
+                        text: "paid to weapons in the simulator's fight against frozen enemies".into(),
+                        kind: AdmissionKind::OutOfScope,
+                    });
+                }
                 FrameEffect::Unmodelled(t) => admissions.push(Admission {
                     from: m.id.clone(),
                     text: t.clone(),
@@ -434,6 +469,16 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                 FrameEffect::Flat(s, v) => add(*s, &a.id, *v, true),
                 FrameEffect::ShieldMultiplier(r) => shield_times.push((a.id.clone(), by_rank(r, rank))),
                 FrameEffect::ShieldGateSeconds(r) => gate_fixed = Some((a.id.clone(), by_rank(r, rank))),
+                FrameEffect::KnockdownResistance(v) => {
+                    knockdown_resistance = (knockdown_resistance + at_rank(*v, rank, a.max_rank)).clamp(0.0, 1.0);
+                }
+                FrameEffect::KnockdownRecovery(v) => {
+                    knockdown_recovery_bonus += at_rank(*v, rank, a.max_rank);
+                }
+                FrameEffect::StaggerRecovery(v) => {
+                    stagger_recovery_bonus += at_rank(*v, rank, a.max_rank);
+                }
+                FrameEffect::BitingFrost { .. } => {}
                 FrameEffect::Unmodelled(t) => admissions.push(Admission {
                     from: a.id.clone(),
                     text: t.clone(),
@@ -557,6 +602,12 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                     FrameEffect::Flat(st, v) => add(*st, &from, *v, true),
                     FrameEffect::ShieldMultiplier(r) => shield_times.push((from.clone(), by_rank(r, 99))),
                     FrameEffect::ShieldGateSeconds(r) => gate_fixed = Some((from.clone(), by_rank(r, 99))),
+                    FrameEffect::KnockdownResistance(v) => {
+                        knockdown_resistance = (knockdown_resistance + *v).clamp(0.0, 1.0);
+                    }
+                    FrameEffect::KnockdownRecovery(v) => knockdown_recovery_bonus += *v,
+                    FrameEffect::StaggerRecovery(v) => stagger_recovery_bonus += *v,
+                    FrameEffect::BitingFrost { .. } => {}
                     FrameEffect::Unmodelled(_) | FrameEffect::OutOfScope(_) => {}
                     FrameEffect::Arcane(_) => unreachable!("refused on a node at load"),
                 }
@@ -813,7 +864,23 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
         .map(|(m, _)| m.id.as_str())
         .collect();
     let mod_sets = seated.iter().filter_map(|(m, _)| m.set.clone()).collect();
-    Ok(Resolved { frame, stats, abilities, tags, shield_gate, admissions, refused, augments, cast_arcanes, weapon_buffs, mod_sets })
+    Ok(Resolved {
+        frame,
+        stats,
+        abilities,
+        tags,
+        shield_gate,
+        admissions,
+        refused,
+        augments,
+        cast_arcanes,
+        weapon_buffs,
+        mod_sets,
+        knockdown_resistance,
+        knockdown_recovery_bonus,
+        stagger_recovery_bonus,
+        biting_frost,
+    })
 }
 
 /// The capacity an aura adds, from W`Aura`: "matching polarity … double of the

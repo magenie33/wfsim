@@ -103,14 +103,12 @@ pub(super) fn live_offset(body: &Body, at: f64) -> Vec3 {
 
 #[wfsim_gas_macro::metered]
 pub(super) fn active_pose(body: &Body, at: f64) -> u8 {
-    if body.debuffs.frozen_until.is_some_and(|end| end > at) {
-        body.debuffs.frozen_pose
-    } else if body.debuffs.lifted.is_some_and(|end| end > at) {
-        1
-    } else if body.debuffs.knockdown.is_some_and(|end| end > at) {
-        2
-    } else {
+    if body.state.overguard > 0. {
         0
+    } else if body.debuffs.frozen_until.is_some_and(|end| end > at) {
+        body.debuffs.frozen_pose
+    } else {
+        body.debuffs.live_unfrozen_pose(at)
     }
 }
 
@@ -726,7 +724,50 @@ pub(super) fn apply_stormpath_pull(
     body.debuffs.stagger_until = body.debuffs.stagger_until.max(at + 0.6);
 }
 
-/// Short backward flinch (`0.35 m` over `0.35 s`) on heavy impact (`BIG_STAGGER` / radial blast stagger).
+/// Short backward flinch (`0.12..0.35 m`) on stagger or radial blast detonation.
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn flinch_debuffs_from(
+    debuffs: &mut DebuffState,
+    overguard: f64,
+    scene: &crate::scene::Scene,
+    index: usize,
+    origin: Vec3,
+    distance_m: f64,
+    duration_seconds: f64,
+    at: f64,
+) {
+    if overguard > 0.
+        || debuffs.frozen_until.is_some_and(|e| e > at)
+        || debuffs.knockdown.is_some_and(|e| e > at)
+        || !scene.can_apply_knockdown(index)
+    {
+        return;
+    }
+    let clock = effective_clock(debuffs, at);
+    let from = debuffs.displacement.map_or(Vec3([0.; 3]), |m| m.offset(clock));
+    if debuffs.displacement.is_some_and(|m| m.end > at && m.to.minus(from).length() > distance_m) {
+        return;
+    }
+    let root = scene.root(index);
+    let live = root.along(from, 1.);
+    let away = Vec3([live.0[0] - origin.0[0], 0., live.0[2] - origin.0[2]])
+        .normalized()
+        .unwrap_or(Vec3([0., 0., 1.]));
+    let wall = scene.projectile_surface(live, away).0;
+    let actual = distance_m.min(wall);
+    if actual > 1e-6 {
+        debuffs.displacement = Some(Motion {
+            from,
+            to: from.along(away, actual),
+            start: at,
+            end: at + duration_seconds.max(0.05),
+            arc_height: 0.,
+            curve: MotionCurve::TetherSpring,
+        });
+    }
+}
+
 #[wfsim_gas_macro::metered]
 pub(super) fn flinch_from(
     body: &mut Body,
@@ -737,33 +778,186 @@ pub(super) fn flinch_from(
     duration_seconds: f64,
     at: f64,
 ) {
+    flinch_debuffs_from(
+        &mut body.debuffs,
+        body.state.overguard,
+        scene,
+        index,
+        origin,
+        distance_m,
+        duration_seconds,
+        at,
+    );
+}
+
+/// Applies outward radial explosion impulse & forced crowd-control to a surviving enemy.
+///
+/// Explosions exceeding the ragdoll impulse threshold (`60`) push or knock down unshielded-by-Overguard
+/// targets away from the blast epicenter, scaled by radial falloff (`1 - d / R`) and resist-push-pull.
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn apply_radial_explosion_impulse(
+    body: &mut Body,
+    scene: &crate::scene::Scene,
+    index: usize,
+    center: Vec3,
+    radial_distance: f64,
+    radius_m: f64,
+    impulse: &crate::data::unified_3d::RadialImpulse3d,
+    status_duration_multiplier: f64,
+    at: f64,
+) -> bool {
     if body.state.overguard > 0.
         || body.debuffs.frozen_until.is_some_and(|e| e > at)
-        || body.debuffs.knockdown.is_some_and(|e| e > at)
         || !scene.can_apply_knockdown(index)
+    {
+        return false;
+    }
+    let closeness = if radius_m > 1e-6 {
+        (1.0 - radial_distance / radius_m).clamp(0.15, 1.0)
+    } else {
+        1.0
+    };
+    let h_eff = f64::from(impulse.horiz_impulse) * closeness;
+    let v_eff = f64::from(impulse.vert_impulse) * closeness;
+    let ragdoll_impulse = h_eff >= 60.0 || v_eff >= 60.0;
+    let resist_scale = if scene.resists_push_pull(index) { 0.5 } else { 1.0 };
+
+    if impulse.enemy_reaction >= 3 || (ragdoll_impulse && h_eff >= 140.0) {
+        let push_m = ((h_eff / 220.0).clamp(0.45, 2.6)) * resist_scale;
+        let arc_h = ((v_eff / 500.0).clamp(0.0, 0.9)) * resist_scale;
+        let travel_seconds = (0.35 + push_m * 0.20).clamp(0.35, 0.95);
+        let root = scene.root(index);
+        let from = live_offset(body, at);
+        let live = root.along(from, 1.);
+        let away = Vec3([live.0[0] - center.0[0], 0., live.0[2] - center.0[2]])
+            .normalized()
+            .unwrap_or(Vec3([0., 0., 1.]));
+        let wall = scene.projectile_surface(live, away).0;
+        let actual = push_m.min(wall);
+        if actual > 1e-6 {
+            body.debuffs.displacement = Some(Motion {
+                from,
+                to: from.along(away, actual),
+                start: at,
+                end: at + travel_seconds,
+                arc_height: arc_h,
+                curve: MotionCurve::TetherSpring,
+            });
+        }
+        let kd_until = at + super::debuffs::proc_duration(super::debuffs::KNOCKDOWN_SECONDS, status_duration_multiplier);
+        body.debuffs.knockdown = Some(body.debuffs.knockdown.map_or(kd_until, |e| e.max(kd_until)));
+        body.debuffs.lifted = None;
+        body.debuffs.last_interrupt = Some(at);
+        true
+    } else if impulse.enemy_reaction == 2 || ragdoll_impulse {
+        body.debuffs.last_interrupt = Some(at);
+        body.debuffs.big_stagger_until = body.debuffs.big_stagger_until.max(at + 1.2);
+        body.debuffs.stagger_until = body.debuffs.stagger_until.max(at + 1.2);
+        flinch_from(body, scene, index, center, 0.40 * resist_scale, 0.35, at);
+        false
+    } else if impulse.enemy_reaction == 1 {
+        body.debuffs.last_interrupt = Some(at);
+        body.debuffs.stagger_until = body.debuffs.stagger_until.max(at + 0.8);
+        flinch_from(body, scene, index, center, 0.20 * resist_scale, 0.25, at);
+        false
+    } else {
+        false
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn eval_player_self_stagger_parts(
+    arc: &mut ArcRuntime,
+    bespoke: &mut BespokeState,
+    d: &mut crate::rules::rng::Draws,
+    active: &FightParams,
+    player_pos: Vec3,
+    det_point: Vec3,
+    radius_m: f64,
+    tiers: &[u8],
+    det_at: f64,
+) {
+    if tiers.is_empty() || radius_m <= 0.0 {
+        return;
+    }
+    let distance = det_point.minus(player_pos).length();
+    if distance >= radius_m {
+        return;
+    }
+    if arc.wielder_at(&active.tenno, det_at).overguard() > 0.0 {
+        return;
+    }
+    if matches!(active.tenno.id.as_str(), "atlas" | "atlas_prime")
+        && !active.tenno.state.airborne
+        && !active.tenno.state.aim_gliding
     {
         return;
     }
-    // Do not overwrite an active larger grouping pull or launch with a tiny flinch.
-    if body.debuffs.displacement.is_some_and(|m| m.end > at && m.to.minus(m.offset(at)).length() > distance_m) {
+    if bespoke.poise_until > det_at {
         return;
     }
-    let root = scene.root(index);
-    let from = live_offset(body, at);
-    let live = root.along(from, 1.);
-    let away = Vec3([live.0[0] - origin.0[0], 0., live.0[2] - origin.0[2]])
-        .normalized()
-        .unwrap_or(Vec3([0., 0., 1.]));
-    let wall = scene.projectile_surface(live, away).0;
-    let actual = distance_m.min(wall);
-    if actual > 1e-6 {
-        body.debuffs.displacement = Some(Motion {
-            from,
-            to: from.along(away, actual),
-            start: at,
-            end: at + duration_seconds.max(0.05),
-            arc_height: 0.,
-            curve: MotionCurve::TetherSpring,
-        });
+    let res = active.tenno.knockdown_resistance.clamp(0.0, 1.0);
+    if res >= 0.9999 || (res > 0.0 && d.extra.chance(res)) {
+        return;
     }
+    let k = tiers.len();
+    let closeness = (1.0 - distance / radius_m).clamp(0.0, 0.999_999);
+    let idx = ((closeness * k as f64) as usize).min(k - 1);
+    let mut severity = tiers[idx];
+    let red = active.self_stagger_reduction.clamp(0.0, 1.0);
+    if red >= 0.999 || (red > 0.0 && d.extra.chance(red)) {
+        severity = match severity {
+            3 | 2 => 1,
+            _ => 0,
+        };
+    }
+    let delay = match severity {
+        3 => 2.3 / (1.0 + active.tenno.knockdown_recovery_bonus).max(0.1),
+        2 => 1.1 / (1.0 + active.tenno.stagger_recovery_bonus).max(0.1),
+        1 => 0.65 / (1.0 + active.tenno.stagger_recovery_bonus).max(0.1),
+        _ => 0.0,
+    };
+    if delay > 0.0 {
+        bespoke.stagger_events.push((det_at, delay));
+    }
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn eval_player_self_stagger_with_tiers(
+    me: &mut Combatant,
+    active: &FightParams,
+    player_pos: Vec3,
+    det_point: Vec3,
+    radius_m: f64,
+    tiers: &[u8],
+    det_at: f64,
+) {
+    eval_player_self_stagger_parts(
+        &mut me.arc,
+        &mut me.bespoke,
+        &mut me.d,
+        active,
+        player_pos,
+        det_point,
+        radius_m,
+        tiers,
+        det_at,
+    );
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn eval_player_self_stagger(
+    me: &mut Combatant,
+    active: &FightParams,
+    player_pos: Vec3,
+    det_point: Vec3,
+    radius_m: f64,
+    det_at: f64,
+) {
+    let Some(tiers) = active.radial_impulse.map(|c| c.self_tiers.as_ref()).filter(|t| !t.is_empty()) else {
+        return;
+    };
+    eval_player_self_stagger_with_tiers(me, active, player_pos, det_point, radius_m, tiers, det_at);
 }

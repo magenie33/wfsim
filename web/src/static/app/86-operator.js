@@ -355,7 +355,7 @@ async function showWarframe(id) {
     // `?build=` NAMES THE BUILD TO OPEN — a weapon's wielder link.
     const p = presetToOpen(list, requested || (last === DEFAULT_PRESET_ID ? DEFAULT_PRESET_ID : null), last);
     wfActive = p ? presetId(p) : DEFAULT_PRESET_ID;
-    wf = wfNormalize(p ? p.state : null, id);
+    wf = wfNormalize(p ? p.state : wfDefaultState(id), id);
   }
   renderWarframe();
   scheduleEquipmentPublish("warframe", wfPayload());
