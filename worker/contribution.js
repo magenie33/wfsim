@@ -31,7 +31,8 @@
 //        a person is found by the exact name the ranking shows, never an anonymous one.
 //        — `name` (the display name, else the username) is null for an account
 //        that did not agree, and `mark` is the paid half's, for a named one only.
-//   GET  /api/badges                 → { ok, badges: [{ id, name, kind, ranks, stages?, shape, glyph, tone }] } — the catalog `worker/badges.js` grants from
+//   GET  /api/badges                 → { ok, badges: [{ id, name, kind, ranks?: [first, last], stages?: [days…], shape, glyph, tone }] }
+//        — the catalog `worker/badges.js` publishes: a ranking badge covers a rank range, the long-term one its stage days
 //
 // `recent` is this calendar month and `week` this calendar week (`periodStarts`),
 // so a newcomer can lead somewhere; `ranks` is the account's place on each of the
@@ -1015,7 +1016,7 @@ export async function contributionRoute(request, env, path) {
   }
   if (path === "/api/badges") {
     if (request.method !== "GET") return no("method", 405);
-    return json({ ok: true, badges: BADGES });
+    return json({ ok: true, badges: BADGES }, 200, { "cache-control": "public, max-age=300" });
   }
   if (path === "/api/board/computing") {
     if (request.method !== "GET") return no("method", 405);

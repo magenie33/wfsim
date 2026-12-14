@@ -7,7 +7,7 @@
 // further whole year a star; a refused device counts for nobody.
 //   node scripts/check_badges.mjs
 import { readFileSync } from "node:fs";
-import { BADGES, BADGE_GRACE_MS, badgesArchiveOn, closedDay, closedWindow, periodStanding, settleBadges,
+import { BADGES, BADGE_GRACE_MS, badgesArchiveOn, closedDay, closedWindow, periodStanding, rankBadge, settleBadges,
   settleContribution, settleDays, settlePeriod } from "../worker/badges.js";
 import { contributionRoute } from "../worker/contribution.js";
 import { testDb } from "./pg/test_db.mjs";
@@ -62,18 +62,31 @@ for (const id of ["tie_b", "tie_a"]) {
 check("the archive is off unless the worker sets BADGES_ARCHIVE=1",
   !badgesArchiveOn({}) && badgesArchiveOn({ BADGES_ARCHIVE: "1" }));
 const ids = BADGES.map((b) => b.id);
+const SHAPES = new Set(["circle", "shield"]);
+const FROZEN_IDS = ["weekly_champion", "weekly_top3", "weekly_top10", "weekly_top20",
+  "monthly_champion", "monthly_top3", "monthly_top10", "monthly_top20", "contribution"];
+check("the badge ids are the frozen wire names the page and the archive share",
+  ids.slice().sort().join() === FROZEN_IDS.slice().sort().join());
 check("every badge has a unique id, an English name and a drawing",
-  new Set(ids).size === BADGES.length && BADGES.every((b) => b.name && b.shape && b.glyph), ids.join());
+  new Set(ids).size === BADGES.length
+  && BADGES.every((b) => /^[A-Z][A-Za-z0-9 -]+$/.test(b.name) && SHAPES.has(b.shape) && b.glyph.length === 1 && Number.isInteger(b.tone)),
+  ids.join());
 const ranks = (kind) => BADGES.filter((b) => b.kind === kind && b.ranks)
   .flatMap((b) => Array.from({ length: b.ranks[1] - b.ranks[0] + 1 }, (_, i) => b.ranks[0] + i));
 const FIRST_TWENTY = Array.from({ length: 20 }, (_, i) => i + 1).join();
 check("the ranking badges cover ranks 1 to 20 of the week and the month once",
   ["week", "month"].every((kind) => ranks(kind).sort((x, y) => x - y).join() === FIRST_TWENTY));
+const contribution = BADGES.find((b) => b.id === "contribution");
 check("the long-term badge marks 7, 30, 90, 180 and 365 days",
-  BADGES.find((b) => b.id === "contribution").stages.join() === "7,30,90,180,365");
+  (contribution?.stages || []).join() === "7,30,90,180,365");
+const catalogId = (kind, rank) => BADGES.find((b) => b.kind === kind && b.ranks && rank >= b.ranks[0] && rank <= b.ranks[1])?.id;
+check("every one of the first twenty ranks of both periods earns the badge the catalog names for it",
+  ["week", "month"].every((kind) => Array.from({ length: 20 }, (_, i) => i + 1)
+    .every((rank) => rankBadge(kind, rank) === catalogId(kind, rank)))
+  && rankBadge("week", 21) === null && rankBadge("month", 21) === null);
 const catalog = await contributionRoute(new Request("https://wfsim.app/api/badges"), {}, "/api/badges").then((r) => r.json());
 check("GET /api/badges returns the catalog as it stands",
-  catalog.ok === true && catalog.badges.length === BADGES.length && catalog.badges[0].id === "weekly_champion");
+  JSON.stringify(catalog.badges) === JSON.stringify(BADGES));
 check("the catalog answers GET only",
   (await contributionRoute(new Request("https://wfsim.app/api/badges", { method: "POST" }), {}, "/api/badges")).status === 405);
 check("the closed week is the previous Monday to Monday, UTC",
