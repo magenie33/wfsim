@@ -34,6 +34,19 @@ const USER_TASK_EXECUTORS = new Map([["local", {
   run: (task, type, execution) => type.execute(task, execution),
 }]]);
 const USER_TASK_TERMINAL = new Set(["succeeded", "failed", "cancelled"]);
+// Client IDs use UUID v4 when Web Crypto is available.
+function randomId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+  return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) + "-" + Math.random().toString(36).slice(2);
+}
 const taskClone = (value) => JSON.parse(JSON.stringify(value));
 const taskInstant = () => new Date().toISOString();
 const taskSources = task => task.sources?.length ? task.sources : [{ id: task.id, origin: task.origin, created_at: task.created_at }];

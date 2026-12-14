@@ -48,10 +48,12 @@ const after = (boot[1] || "").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
 check("app shell parses every control before starting the app",
   boot.length === 2 && after === "", "place the app script after all page markup");
 
-const bareUuid = parts
-  .filter((n) => n !== "00-boot.js")
-  .filter((n) => /\brandomUUID\b/.test(readFileSync(resolve(APP_PARTS_DIR, n), "utf8")));
-check("app parts use randomId() from 00-boot.js instead of bare crypto.randomUUID",
+const bareUuid = parts.filter((name) => {
+  const code = readFileSync(resolve(APP_PARTS_DIR, name), "utf8");
+  const rest = name === "53-task-store.js" ? code.replace(/^function randomId\(\) \{.*?^\}/ms, "") : code;
+  return /\brandomUUID\b/.test(rest);
+});
+check("app parts use randomId() instead of bare crypto.randomUUID",
   bareUuid.length === 0, bareUuid.join(", "));
 
 console.log(failures ? `\n${failures} failed` : "\napp.js is its parts");
