@@ -625,8 +625,8 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
         get_bool(v, "infinite_ammo", true),
     );
     // THE PICKUPS. On by default because that is what the game does; the reach
-    // is infinite by default because this arena's Tenno does not walk, so a
-    // finite one is a wall rather than a walk (`FightParams::pickup_range_m`).
+    // is infinite by default. Melee actions can move the player, but the
+    // simulator never walks to a pickup (`FightParams::pickup_range_m`).
     let ammo_drops = get_bool(v, "ammo_drops", true);
     let pickup_range_m = get_f64(v, "pickup_range_m", f64::INFINITY).max(0.0);
     let landscape = get_bool(v, "landscape", false);

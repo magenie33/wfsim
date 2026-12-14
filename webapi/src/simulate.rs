@@ -16,6 +16,24 @@ use crate::rivens::{named_pool_with_rivens, riven_stat_ids_ok};
 
 #[cfg(test)]
 mod prepared_tests;
+#[cfg(test)]
+mod melee_motion_tests;
+
+// The replay follows a single run. Displacement is the straight line from
+// the starting point, independent of the number of frames on the wire.
+fn melee_motion(rep: &wfsim_engine::fight::Replay) -> Value {
+    use wfsim_engine::rules::math::Portable;
+    let poses = &rep.melee_poses;
+    let (Some(start), Some(end)) = (poses.first(), poses.last()) else { return Value::Null; };
+    let distance = |p: &[f64; 6]| (p[0] - p[4]).hypot_portable(p[1] - p[5]);
+    json!({
+        "initial_distance_m": r3(distance(start)),
+        "final_distance_m": r3(distance(end)),
+        "displacement_m": r3((end[0]-start[0]).hypot_portable(end[1]-start[1])),
+        "first_hit_s": rep.first_primary_hit.map(r3),
+        "poses": poses.iter().map(|pose| pose.map(r3)).collect::<Vec<_>>(),
+    })
+}
 
 /// A rostered buff whose ceiling is a NUMBER, as the chart reads it: what one
 /// stack is worth, where it stops, and the unit both are in. `null` for the
@@ -1081,6 +1099,7 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
             .collect();
         json!({
             "frame_seconds": rep.frame_seconds,
+            "melee_motion": melee_motion(&rep),
             // ONE ROSTER PER SEAT, in `combatants`' order — a buff is a seat's
             // and two seats are two builds, so the second one's rows are its
             // own rather than the wielder's names over its numbers.

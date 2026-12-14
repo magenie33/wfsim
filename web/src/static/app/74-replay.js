@@ -64,6 +64,72 @@ function bodyHeat(r) {
   return { idAt, n, heat: Array.from({ length: n }, (_, i) => byId[idAt(i)] || 0) };
 }
 
+function meleeMetres(distance) {
+  return (Math.round(distance * 1000) / 1000).toFixed(3) + " m";
+}
+function meleeMotionHtml(motion) {
+  if (!motion?.poses?.length) return "";
+  const values = [
+    ["Initial distance", meleeMetres(motion.initial_distance_m)],
+    ["First hit on primary target", motion.first_hit_s == null ? tr("No hit") : motion.first_hit_s.toFixed(3) + " s"],
+    ["Net displacement", meleeMetres(motion.displacement_m)],
+    ["Final distance", meleeMetres(motion.final_distance_m)],
+  ];
+  return `<div class="rp-motion">${values.map(([label,value]) =>
+    `<div><span>${escHtml(tr(label))}</span><b>${escHtml(value)}</b></div>`).join("")}</div>
+    <p class="fine">${escHtml(tr("Floor distances are measured between centres. Each new melee attack faces the primary target when available. The animation controls movement during the attack."))}</p>`;
+}
+
+// Move the replay markers in the original map coordinates. The scenario and
+// the camera stay fixed even when the player passes the target.
+function mountMeleeMotion(host, motion) {
+  const svg = host.querySelector(".ar-svg"), px = host.__arena?.vb;
+  if (!svg || !px || !motion?.poses?.length) return;
+  const points = motion.poses.map(p => px(p));
+  const player = svg.querySelector(".ar-you"), label = svg.querySelector(".ar-tag-you");
+  const target = svg.querySelector('[data-foe="0"]'), name = svg.querySelector(".ar-tag-foe");
+  const face = svg.querySelector(".ar-face"), link = svg.querySelector(".ar-link");
+  const gap = svg.querySelector(".ar-dist");
+  svg.querySelectorAll(".ar-aim,.ar-past,.ar-muzzle").forEach(el => el.remove());
+  const arrow = document.createElementNS(svg.namespaceURI,"path");
+  arrow.setAttribute("d","M 0 0 L -5 -3 L -5 3 Z");
+  arrow.setAttribute("class","rp-motion-arrow");
+  svg.appendChild(arrow);
+  const path = document.createElementNS(svg.namespaceURI,"polyline");
+  path.setAttribute("class","rp-motion-path");
+  svg.insertBefore(path,link);
+  const at = (el,x,y) => { el.setAttribute("cx",x); el.setAttribute("cy",y); };
+  const line = (el,x,y,ex,ey) => {
+    el.setAttribute("x1",x); el.setAttribute("y1",y); el.setAttribute("x2",ex); el.setAttribute("y2",ey);
+  };
+  const text = (el,x,y) => { el.setAttribute("x",x); el.setAttribute("y",y); };
+  const trail = [];
+  points.forEach(([x,y], frame) => {
+    const point = x.toFixed(2) + "," + y.toFixed(2);
+    if (trail.at(-1)?.point !== point) trail.push({frame,point});
+  });
+  let previous = -1;
+  host.__arena.motionAt = i => {
+    if (previous === i || !points[i]) return;
+    previous = i;
+    const [x,y,fx,fz,tx,tz] = motion.poses[i], [u,v] = points[i], [a,b] = px([tx,tz]);
+    at(player,u,v); at(target,a,b);
+    text(label,u,v+Number(player.getAttribute("r"))+13);
+    text(name,a,b-Number(target.getAttribute("r"))-6);
+    const reach = Number(player.getAttribute("r")) + 9;
+    const tipX = u+fx*reach, tipY = v-fz*reach;
+    line(face,u,v,tipX,tipY); line(link,u,v,a,b);
+    arrow.setAttribute("transform", `translate(${tipX} ${tipY}) rotate(${Math.atan2(-fz,fx)*180/Math.PI})`);
+    path.setAttribute("points",trail.filter(p=>p.frame<=i).map(p=>p.point).join(" "));
+    text(gap,6,16);
+    gap.setAttribute("style","text-anchor:start");
+    const distance = i === 0 ? motion.initial_distance_m
+      : i === points.length-1 ? motion.final_distance_m : Math.hypot(tx-x,tz-y);
+    gap.textContent = tr("Current distance") + " " + meleeMetres(distance);
+    host.__arena.primaryAt = [tx,tz];
+  };
+}
+
 function replayMarkup(r) {
   const rp = r && r.replay;
   if (!rp || !rp.t || rp.t.length < 2) return { bar: "", where: "", curves: "" };
@@ -269,6 +335,8 @@ function replayMarkup(r) {
   // belongs at the top, next to the numbers it drives; the CURVES are charts
   // and belong with the other chart, under the DPS curve. Moving both up put
   // a wall of graphs above the result they explain.
+  const scene = '<div class="rp-scene" id="rp-scene"></div>';
+  const motion = meleeMotionHtml(rp.melee_motion);
   const bar = `
       <h3>${escHtml(tr("Replay"))}</h3>
       <div class="rp-bar">
@@ -295,6 +363,7 @@ function replayMarkup(r) {
         <span id="rp-clock" class="rp-clock">${rp.t[rp.t.length - 1].toFixed(0)}s / ${rp.t[rp.t.length - 1].toFixed(0)}s</span>
       </div>
       ${scrubLegend(rp)}
+      ${motion ? motion + scene : ""}
       <!-- THE FIGHT'S OWN NUMBERS, and only those. Damage and kills are the
            whole engagement's however many bodies are in it; a POOL belongs to
            one body, and a body's number sitting here reads as the crowd's.
@@ -340,7 +409,7 @@ function replayMarkup(r) {
     ? `<div class="rp-pools-head">${escHtml(tr("the body the weapon was on"))}${
         aimedId ? ` · ${escHtml(aimedId)}` : ""}</div>`
       + `<div class="rp-pools" id="rp-foe-pools"></div>`
-      + `<div class="rp-scene" id="rp-scene"></div>`
+      + (motion ? "" : scene)
       + `<table class="rp-roll"><tbody>${bodyRows.map((b) => {
           const top = Math.max(...bodyRows.map((x) => x.damage)) || 1;
           const share = b.damage / top;
@@ -606,6 +675,7 @@ function wireReplay(r) {
     const was = st.i;
     st.i = Math.max(0, Math.min(rp.t.length - 1, Math.round(st.pos)));
     replayApply(rp, st.i);
+    $("rp-scene")?.__arena?.motionAt?.(st.i);
     // THE NUMBERS, and only when the frame actually changed. `tick` runs at the
     // browser's refresh rate and the clock at 1x advances a frame every 300 ms,
     // so spawning per paint would draw the same twelve numbers twenty times.
@@ -750,7 +820,7 @@ function wireReplay(r) {
     const fight = resultFight();
     mountArena(sceneEl, fight, (allEnemies().find((e) => e.id === fight.enemy) || allEnemies()[0]), {
       readonly: true,
-      heat,
+      heat, motion: rp.melee_motion,
       selected: selIdx,
       onPick: (i) => {
         const k = (rp.tracked || []).indexOf(idAt(i));
@@ -763,6 +833,7 @@ function wireReplay(r) {
     // `mountArena` takes the host over and rewrites its contents, so a layer
     // created first is wiped by the scene it was meant to sit on. It survives
     // the arena's own repaints because those redraw the CANVAS, not the host.
+    mountMeleeMotion(sceneEl,rp.melee_motion);
     const layer = document.createElement("div");
     layer.className = "rp-pops";
     sceneEl.appendChild(layer);

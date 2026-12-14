@@ -1,5 +1,9 @@
 # The agent door
 
+In arena observations, `initial_distance_m` is the resolved horizontal
+centre distance at setup. The existing `gap_m` is the configured surface gap.
+A 3D melee replay reports the changing positions in `replay.melee_motion`.
+
 The Library and board presets expose `builder.recommendations.read` for
 popularity and exact build identities, and `builder.recommendation.set` for
 the signed-in account's current-day recommendation. Its optional `surface`

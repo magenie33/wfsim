@@ -391,6 +391,7 @@ const agentArenaState = () => ({
   player_at: sim.player_at, target: { id: "e1", at: sim.target_at, enemy: sim.enemy },
   formation: (sim.formation || []).map((f) => ({ id: f.id, at: f.at, enemy: f.enemy || sim.enemy })),
   aim_at: sim.aim_at || null,
+  initial_distance_m: Math.round(arenaSpan(arenaDisplayPlacement(sim)) * 1000) / 1000,
   gap_m: Math.round(arenaDistance(sim) * 100) / 100, max_bodies: ARENA_MAX_BODIES(),
 });
 

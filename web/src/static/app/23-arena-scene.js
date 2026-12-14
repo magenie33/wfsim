@@ -221,11 +221,11 @@ function arenaFirstHit(s) {
 /// panel's copy is read-only, coloured by the answer, and clicking a body picks
 /// it. Neither can be mistaken for the other, and neither is the other's
 /// control.
-function arenaSvg(s, en, heat, sel) {
+function arenaSvg(s, en, heat, sel, geometry) {
   const w = ARENA_VW, h = ARENA_VH;
   const bodies = arenaBodies(s);
   const aim = arenaAim(s);
-  const g = arenaGeom(w, h, s.player_at, ...bodies, aim);
+  const g = geometry || arenaGeom(w, h, s.player_at, ...bodies, aim);
   const [px, py] = g.px(s.player_at);
   const [tx, ty] = g.px(aim);
   const r = arenaControllerRadius(s) * g.s;
@@ -301,7 +301,7 @@ function arenaSvg(s, en, heat, sel) {
     ${nose}
     <text class="ar-tag ar-tag-you" x="${px.toFixed(1)}" y="${(py + r + 13).toFixed(1)}">${escHtml(tr("You"))}</text>
     <text class="ar-tag ar-tag-foe" x="${g.px(bodies[Math.max(struck, 0)])[0].toFixed(1)}" y="${(g.px(bodies[Math.max(struck, 0)])[1] - r - 6).toFixed(1)}">${escHtml((en && en.name) || tr("Enemy"))}</text>
-    <text class="ar-dist" x="${((px + tx) / 2).toFixed(1)}" y="${((py + ty) / 2 - 8).toFixed(1)}">${d.toFixed(2)} m</text>
+    <text class="ar-dist" x="${((px + tx) / 2).toFixed(1)}" y="${((py + ty) / 2 - 8).toFixed(1)}">${s.scene_3d ? escHtml(tr("Initial distance")) + " " : ""}${d.toFixed(2)} m</text>
     <text class="ar-scale" x="6" y="${h - 6}">${step} m ${escHtml(tr("grid"))}</text>
   </svg>`;
 }

@@ -444,4 +444,29 @@ check("returning to the end restores the panel exactly",
   JSON.stringify(r.atEnd) + " vs " + JSON.stringify(r.restored));
 check("play advances the clock at the chosen multiplier",
   r.movedTo > 40 && r.movedTo < 120, "frame " + r.movedTo + " after 1.5s at 5x (expect ~75)");
+const motion = await evaluate(`(async () => {
+  history.pushState({}, '', '/weapons/Magistar/simulator'); await route();
+  const request = {weapon:'magistar',mode:'heavy',enemy:'angst',level:1000,steel_path:true,duration:30,
+    runs:1,player_at:[0,0],target_at:[20,0],formation:[],mods:['quickening'],replay:true,
+    scene_3d:{preset:'source_standard',placement:{kind:'supplied'}}};
+  const result=await api('/api/simulate',request), rp=result.replay;
+  show('sim-results-block',true);
+  const fight={...sim,...request}, original=JSON.stringify(fight);
+  renderResults(result,Date.now(),null,{...resultContext(),fight});
+  const scene=$('rp-scene'), scrub=$('rp-scrub');
+  const read=i=>{
+    scrub.value=i; scrub.dispatchEvent(new Event('input'));
+    return {x:Number(scene.querySelector('.ar-you').getAttribute('cx')),
+      range:scene.querySelector('.ar-dist').textContent,
+      trail:scene.querySelector('.rp-motion-path').getAttribute('points'),
+      heading:scene.querySelector('.rp-motion-arrow').getAttribute('transform')};
+  };
+  const end=read(rp.t.length-1),start=read(0),middle=read(Math.floor(rp.t.length/3));
+  return {moving:start.x<middle.x && middle.x<end.x && start.trail!==end.trail,
+    range:start.range.includes('20.000 m') && end.range.includes(meleeMetres(rp.melee_motion.final_distance_m)),
+    heading:middle.heading.includes('rotate(') && !middle.heading.includes('NaN'),
+    stable:JSON.stringify(fight)===original && JSON.stringify(read(rp.t.length-1))===JSON.stringify(end),
+    first:document.querySelector('.rp-motion').textContent.includes(rp.melee_motion.first_hit_s.toFixed(3))};
+})()`);
+for (const key of ['moving','range','heading','stable','first']) check('3D melee replay: '+key, motion[key]);
 await app.finish("the whole panel replays");

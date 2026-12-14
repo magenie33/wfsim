@@ -776,6 +776,28 @@ impl NativeStep {
     }
 }
 
+/// A melee landing publishes the actual post-sweep pose, including a miss.
+/// Keep at most one pose per replay frame. The last frame includes the tail
+/// of the engagement, even when it is shorter than a frame interval.
+#[derive(Debug, Clone)]
+pub(crate) struct MeleeMotion {
+    pub(crate) first_hit: Option<f64>,
+    pub(crate) poses: Vec<[f64; 6]>,
+    pub(crate) current: [f64; 6],
+    pub(crate) step: f64,
+    pub(crate) limit: usize,
+}
+
+#[wfsim_gas_macro::metered]
+impl MeleeMotion {
+    pub(crate) fn landed(&mut self, t: f64, loc: &crate::scene::Melee3dLocomotion, target: crate::rules::space::Vec2) {
+        while self.poses.len() + 1 < self.limit && self.poses.len() as f64 * self.step < t {
+            self.poses.push(self.current);
+        }
+        self.current = [loc.pos.0[0], loc.pos.0[2], loc.heading_xz.0, loc.heading_xz.1, target.x, target.y];
+    }
+}
+
 /// THE STREAM, and the window it is being taken over.
 ///
 /// A window rather than the whole fight because the whole fight is usually
@@ -785,6 +807,8 @@ impl NativeStep {
 /// case be answered entire and the extreme case be answered at all.
 #[derive(Debug, Clone, Default)]
 pub struct Record {
+    // Independent of event logging. Replays need poses even when the log is off.
+    pub(crate) melee_motion: Option<Box<MeleeMotion>>,
     on: bool,
     from: f64,
     to: f64,
