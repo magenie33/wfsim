@@ -494,6 +494,7 @@ pub fn run_once_traced(
         frame_seconds,
     } = fight;
     let mut area_procs = AreaProcs::new(area_near);
+    let pending_events = PendingEvents::bind(&mut bodies);
     // NOT FLATTENED. The loop named this seat's thirty-eight pieces as locals,
     // which is the one shape that cannot hold a SECOND seat: you cannot flatten
     // two magazines into one `ammo`. They are read off the combatant now, and
@@ -1425,7 +1426,7 @@ pub fn run_once_traced(
             }
             process_ticks(&mut me.windows, &mut bodies[0], &mut me.gal, &mut me.arc, t + 1e-9,
                 me.params, active, &mut r, rec, &mut d.status, &me.params.foe, 0);
-            if bodies.len() > 1 && bodies.iter().any(|b| b.debuffs.has_area_pending(t)) {
+            if bodies.len() > 1 && pending_events.area_due(&bodies, t) {
                 drain_area_procs(
                     &mut me.windows, &mut bodies, me.params, active, &mut area_procs,
                     &mut me.gal, &mut me.arc, &mut r, rec, t,
@@ -1651,7 +1652,7 @@ pub fn run_once_traced(
             &me.params.foe,
             0,
         );
-        if bodies.len() > 1 && bodies.iter().any(|b| b.debuffs.has_area_pending(t)) {
+        if bodies.len() > 1 && pending_events.area_due(&bodies, t) {
             drain_area_procs(
                 &mut me.windows,
                 &mut bodies,
@@ -2459,7 +2460,7 @@ pub fn run_once_traced(
             &mut me.windows, &mut bodies, &mut me.gal, &mut me.arc, end,
             params, me.fixed.field_active, &mut r, rec, &mut me.d.status,
         );
-        if bodies.len() < 2 || !bodies.iter().any(|b| b.debuffs.has_area_pending(end)) {
+        if bodies.len() < 2 || !pending_events.area_due(&bodies, end) {
             break;
         }
         drain_area_procs(

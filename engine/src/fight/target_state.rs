@@ -330,18 +330,13 @@ impl TargetState {
         led: Option<&mut Breakdown>,
     ) -> Settled {
         let rules = rules.into();
-        let result = self.apply_inner(
-            raw,
-            shares,
-            head_direct,
-            now,
-            p,
-            ignores_armor,
-            mit,
-            rules,
-            led,
-            None,
-        );
+        // Let the scorer omit the breakdown and per-type accounting. Both
+        // entry points still use the same damage and target transitions.
+        let result = if led.is_some() {
+            self.apply_inner::<true>(raw, shares, head_direct, now, p, ignores_armor, mit, rules, led, None)
+        } else {
+            self.apply_inner::<false>(raw, shares, head_direct, now, p, ignores_armor, mit, rules, None, None)
+        };
         if rules.strip_armor > 0. && result.effective > 0. && !result.killed {
             self.strip_base_armor(p, rules.strip_armor);
         }
@@ -364,7 +359,7 @@ impl TargetState {
         by_type: &mut DamageVector,
     ) -> Settled {
         let rules = rules.into();
-        let result = self.apply_inner(
+        let result = self.apply_inner::<true>(
             raw,
             shares,
             head_direct,
@@ -383,7 +378,7 @@ impl TargetState {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn apply_inner(
+    fn apply_inner<const DETAILS: bool>(
         &mut self,
         raw: f64,
         shares: TypeShares,
@@ -403,6 +398,8 @@ impl TargetState {
         led: Option<&mut Breakdown>,
         mut by_type: Option<&mut DamageVector>,
     ) -> Settled {
+        let led = if DETAILS { led } else { None };
+        if !DETAILS { by_type = None; }
         let overguard_multiplier = rules.overguard;
         self.advance_shield(p, now);
         if let Some(out) = by_type.as_deref_mut() { *out = DamageVector::new(); }

@@ -1,9 +1,70 @@
 use super::*;
 
+/// Shared by the targets of one fight. A false bit proves every queue in
+/// that group empty. A true bit asks the normal drain to inspect the queues.
+#[derive(Default)]
+pub(super) struct PendingEvents {
+    area: std::cell::Cell<bool>,
+    toxin: std::cell::Cell<bool>,
+}
+
+#[wfsim_gas_macro::metered]
+impl PendingEvents {
+    pub(super) fn bind(bodies: &mut [Body]) -> std::rc::Rc<Self> {
+        let pending = std::rc::Rc::new(Self::default());
+        // Initial conditions may already have queued work.
+        pending.area.set(true);
+        pending.toxin.set(true);
+        for body in bodies {
+            body.debuffs.pending_events = Some(pending.clone());
+        }
+        pending
+    }
+
+    #[inline]
+    pub(super) fn area_due(&self, bodies: &[Body], at: f64) -> bool {
+        if !self.area.get() {
+            Self::check_area(false, bodies);
+            return false;
+        }
+        bodies.iter().any(|body| body.debuffs.has_area_pending(at))
+    }
+
+    #[inline]
+    fn check_area(pending: bool, bodies: &[Body]) {
+        // Debug checks read storage directly so they never charge a metered query.
+        debug_assert!(pending || bodies.iter().all(|body| {
+            let db = &body.debuffs;
+            db.radial_ticks.is_empty() && db.area_hit.is_empty()
+                && db.pending_proliferations.is_empty() && db.pending_cold_spreads.is_empty()
+                && db.pending_pulls.is_empty() && db.magnetic_wielder_kill_offset.is_none()
+                && db.corpse_clouds.is_empty()
+        }));
+    }
+
+    /// Clear before draining. Work produced by the drain itself sets the bit again.
+    #[inline]
+    pub(super) fn take_area(bodies: &[Body]) -> bool {
+        let Some(flags) = bodies.first().and_then(|b| b.debuffs.pending_events.as_ref()) else { return true };
+        let pending = flags.area.replace(false);
+        Self::check_area(pending, bodies);
+        pending
+    }
+
+    #[inline]
+    pub(super) fn take_toxin(bodies: &[Body]) -> bool {
+        let Some(flags) = bodies.first().and_then(|b| b.debuffs.pending_events.as_ref()) else { return true };
+        let pending = flags.toxin.replace(false);
+        debug_assert!(pending || bodies.iter().all(|b| b.debuffs.pending_toxin_bursts.is_empty()));
+        pending
+    }
+}
+
 /// Target-side debuff state — the payloads of all proc types a combined
 /// vector can produce (data/debuffs/*.yaml; simplifications noted inline).
 #[derive(Default)]
 pub(super) struct DebuffState {
+    pub(super) pending_events: Option<std::rc::Rc<PendingEvents>>,
     pub(super) external: Vec<super::starting_conditions::ExternalProc>,
     pub(super) fixed_types: Option<u8>,
     pub(super) extra_types: u8,
@@ -857,6 +918,40 @@ pub(super) fn retain_gt(list: &mut Vec<f64>, now: f64) {
 #[wfsim_gas_macro::metered]
 impl DebuffState {
     #[inline]
+    pub(super) fn mark_area_pending(&self) {
+        if let Some(events) = &self.pending_events { events.area.set(true); }
+    }
+
+    #[inline]
+    pub(super) fn mark_toxin_pending(&self) {
+        if let Some(events) = &self.pending_events { events.toxin.set(true); }
+    }
+
+    #[inline]
+    pub(super) fn queue_area_hit(&mut self, hit: AreaHit) {
+        self.mark_area_pending();
+        self.area_hit.push(hit);
+    }
+
+    #[inline]
+    pub(super) fn queue_radial_tick(&mut self, tick: RadialTick) {
+        self.mark_area_pending();
+        self.radial_ticks.push(tick);
+    }
+
+    #[inline]
+    pub(super) fn queue_cold_spread(&mut self, spread: (f64, f64, f64, usize)) {
+        self.mark_area_pending();
+        self.pending_cold_spreads.push(spread);
+    }
+
+    #[inline]
+    pub(super) fn queue_toxin_burst(&mut self, burst: (Seat, f64, u32)) {
+        self.mark_toxin_pending();
+        self.pending_toxin_bursts.push(burst);
+    }
+
+    #[inline]
     fn proc_piles_live(&self, now: f64) -> bool {
         matches!(self.proc_piles_due, Some(due) if now < due)
     }
@@ -1191,6 +1286,7 @@ impl DebuffState {
         let affinity_award = self.affinity_award;
         let cb_seats = self.contagious_bond_seats;
         *self = DebuffState {
+            pending_events: self.pending_events.take(),
             contagious_bond_seats: cb_seats,
             fixed_types: self.fixed_types,
             extra_types: self.extra_types,
@@ -1210,6 +1306,8 @@ impl DebuffState {
         self.pending_pulls = pulls;
         self.magnetic_wielder_kill_offset = mag_kill_off;
         self.corpse_clouds = clouds;
+        self.mark_area_pending();
+        if !self.pending_toxin_bursts.is_empty() { self.mark_toxin_pending(); }
     }
 
     #[inline]

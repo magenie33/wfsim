@@ -46,15 +46,23 @@ impl<'a> SceneProcDraw<'a> {
     ) -> HitProcs {
         let mut procs = HitProcs::from_slice(forced);
         let chance = status_chance as f32;
-        if !(chance > 0.0 && rng.unit() <= chance) {
+        if chance.is_nan() || chance <= 0.0 {
             return procs;
         }
-        // Every accepted draw on this hit uses the same handler selection.
-        self.ensure_cdf(handlers);
         if cannot_saturate(forced, chance) {
+            // The acceptance draw is always in [0, 1). A guaranteed proc
+            // still consumes that draw before the damage type sample.
+            let mut sample = if chance >= 1.0 {
+                rng.unit_pair()
+            } else if rng.unit() <= chance {
+                rng.unit()
+            } else {
+                return procs;
+            };
+            self.ensure_cdf(handlers);
             let mut remaining = chance;
             loop {
-                let threshold = rng.unit() * self.total;
+                let threshold = sample * self.total;
                 for &(dtype, cumulative) in &self.entries[..self.len] {
                     if cumulative >= threshold {
                         procs.push(dtype);
@@ -62,11 +70,16 @@ impl<'a> SceneProcDraw<'a> {
                     }
                 }
                 remaining -= 1.0_f32;
-                if remaining <= 0.0 || rng.unit() > remaining {
+                sample = if remaining >= 1.0 {
+                    rng.unit_pair()
+                } else if remaining > 0.0 && rng.unit() <= remaining {
+                    rng.unit()
+                } else {
                     break;
-                }
+                };
             }
-        } else {
+        } else if rng.unit() <= chance {
+            self.ensure_cdf(handlers);
             self.sample_saturated_into(&mut procs, forced, chance, rng);
         }
         procs

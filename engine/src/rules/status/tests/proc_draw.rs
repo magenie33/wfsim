@@ -195,3 +195,99 @@ fn overflowed_total_preserves_multiply_and_first_infinite_prefix() {
     assert_eq!(choices, [None, Some(3)]);
     assert_eq!(draws.next(), None);
 }
+
+#[test]
+fn paired_rng_matches_two_scalar_draws_bitwise() {
+    for seed in [
+        0u64,
+        1,
+        7,
+        u64::MAX,
+        1u64 << 63,
+        0x5555_5555_5555_5555,
+        0xaaaa_aaaa_aaaa_aaaa,
+        0xdead_beef_cafe_babe,
+    ] {
+        let mut scalar = Rng::new(seed);
+        let mut paired = scalar;
+
+        for i in 0..4096 {
+            scalar.unit();
+            let expected = scalar.unit();
+            let actual = paired.unit_pair();
+
+            assert_eq!(
+                actual.to_bits(),
+                expected.to_bits(),
+                "seed={seed:#x} i={i}"
+            );
+            assert_eq!(paired.state(), scalar.state());
+
+            if i % 7 == 0 {
+                assert_eq!(
+                    paired.unit().to_bits(),
+                    scalar.unit().to_bits()
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn paired_proc_boundaries_match_scalar_stream() {
+    let mixed = DamageVector::new()
+        .with(DamageType::Impact, 1.0)
+        .with(DamageType::Heat, 1e-12)
+        .with(DamageType::Toxin, 1.0)
+        .with(DamageType::Void, 2.0);
+
+    let infinite = DamageVector::new()
+        .with(DamageType::Heat, f64::from(f32::MAX))
+        .with(DamageType::Cold, f64::from(f32::MAX));
+
+    for vector in [mixed, infinite, DamageVector::new()] {
+        let mut group = SceneProcDraw::new(&vector);
+        let all = SceneProcHandlers::all();
+        let mut reference = Rng::new(0x1234_5678);
+        let mut actual = reference;
+
+        for n in [0usize, 1, 253, 254, 255, 256] {
+            let forced = vec![DamageType::Heat; n];
+
+            for chance in [
+                f32::NAN,
+                -1.0,
+                -0.0,
+                0.0,
+                f32::from_bits(1),
+                0.5,
+                1.0_f32.next_down(),
+                1.0,
+                1.0_f32.next_up(),
+                2.0_f32.next_down(),
+                2.0,
+                2.0_f32.next_up(),
+                3.75,
+                254.0,
+                255.0,
+                255.25,
+                256.0,
+            ] {
+                let expected = super::super::procs_for_hit(
+                    &forced, chance.into(), &vector,
+                    all, &mut reference,
+                );
+                let got = group.hit_procs(
+                    &forced, chance.into(), all, &mut actual,
+                );
+
+                assert_eq!(got, expected, "n={n} chance={chance}");
+                assert_eq!(
+                    actual.state(),
+                    reference.state(),
+                    "n={n} chance={chance}"
+                );
+            }
+        }
+    }
+}

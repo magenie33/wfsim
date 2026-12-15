@@ -570,6 +570,7 @@ pub(super) fn drain_area_procs(
     at_now: f64,
     status_rng: &mut Rng,
 ) {
+    if !PendingEvents::take_area(bodies) { return; }
     if bodies.len() < 2 {
         for f in bodies.iter_mut() {
             f.debuffs.corpse_clouds.clear();
@@ -600,6 +601,7 @@ pub(super) fn drain_area_procs(
             }
             pulse.at < *expiry
         });
+        if !debuffs.corpse_clouds.is_empty() { debuffs.mark_area_pending(); }
         tick_count += f.debuffs.radial_ticks.len();
         hit_count += f.debuffs.area_hit.len();
         prolif_count += f.debuffs.pending_proliferations.len();
@@ -1774,7 +1776,7 @@ pub(super) fn settle_procs(
                     if active.status_spread_chance > 0.0
                         && (active.status_spread_chance >= 1.0 || rng.chance(active.status_spread_chance))
                     {
-                        debuffs.pending_cold_spreads.push((at, status_damage, extra_proc_seconds, debuffs.freeze.len()));
+                        debuffs.queue_cold_spread((at, status_damage, extra_proc_seconds, debuffs.freeze.len()));
                     }
                 }
             }
@@ -1905,7 +1907,7 @@ pub(super) fn settle_procs(
                     // the page's own words — "the initial target of the blast
                     // procs is not dealt this AoE damage" — and by the drain,
                     // which never hands a body its own.
-                    debuffs.area_hit.push(AreaHit {
+                    debuffs.queue_area_hit(AreaHit {
                         owner,
                         damage: total / BLAST_COEFFICIENT * BLAST_AOE_COEFFICIENT,
                         radius_m: BLAST_AOE_RADIUS_M,

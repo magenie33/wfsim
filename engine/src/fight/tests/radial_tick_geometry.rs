@@ -286,3 +286,64 @@ fn radial_tick_geometry_reuse_preserves_order_damage_and_live_recipient_state() 
     );
     assert_eq!(warm.3, rows.len() as u32);
 }
+
+// An empty poll must leave delayed ticks and marks from other seats observable.
+#[test]
+fn pending_events_survive_death_and_drain_only_the_selected_seat() {
+    let p = FightParams::default();
+    let mut bodies = vec![starting_conditions::spawn(&p.foe, p.target_at)];
+    let events = PendingEvents::bind(&mut bodies);
+    assert!(PendingEvents::take_area(&bodies));
+    assert!(PendingEvents::take_toxin(&bodies));
+    assert!(!events.area_due(&bodies, 0.));
+    assert!(!PendingEvents::take_area(&bodies));
+    let db = &mut bodies[0].debuffs;
+    db.queue_toxin_burst((Seat(1), 0., 1));
+    db.queue_toxin_burst((Seat::WIELDER, 0., 3));
+    db.corpse_clouds.push((pulse(DamageType::Gas, 2., 3., 0, 1., 42), 4.));
+    db.on_death(0., Seat::WIELDER, None, &p.foe);
+    assert!(!events.area_due(&bodies, 1.));
+    assert!(events.area_due(&bodies, 2.));
+    let mut draws = crate::rules::rng::Draws::new(257);
+    let mut live = Vec::new();
+    make_toxin_bursts(Seat::WIELDER, &p, &p, 0., &mut draws, &mut bodies, &mut live);
+    assert_eq!(bodies[0].debuffs.pending_toxin_bursts, [(Seat(1), 0., 1)]);
+    make_toxin_bursts(Seat(1), &p, &p, 0., &mut draws, &mut bodies, &mut live);
+    assert!(bodies[0].debuffs.pending_toxin_bursts.is_empty());
+    assert!(!PendingEvents::take_toxin(&bodies));
+}
+
+#[test]
+fn delayed_clouds_rearm_the_next_area_drain() {
+    let p = FightParams {
+        others: vec![FoeSpec {
+            id: "other".into(),
+            params: Foe::training_dummy(),
+            body_parts: mono_body(1.),
+            at: Vec2::new(1., 0.),
+        }],
+        target_at: Vec2::new(0., 0.),
+        ..FightParams::default()
+    };
+    let mut bodies = (0..p.body_count()).map(|i| {
+        let spec = p.body(i).unwrap();
+        starting_conditions::spawn(spec.params, spec.at)
+    }).collect::<Vec<_>>();
+    let events = PendingEvents::bind(&mut bodies);
+    let mut area = AreaProcs::new(crate::rules::space::Neighbours::build_within(&p.body_positions(), 10.));
+    let mut w = windows_for(&p);
+    let mut gal = GalStacks::default();
+    let mut arc = ArcRuntime::init(&p);
+    let mut r = RunResult::default();
+    let mut rec = Record::off();
+    let mut rng = Rng::new(7);
+    bodies[0].debuffs.corpse_clouds.push((pulse(DamageType::Gas, 2., 3., 0, 1., 42), 4.));
+    for (at, expected) in [(0., 0), (1., 0), (2., 1), (2., 1), (3., 2), (4., 2)] {
+        drain_area_procs(&mut w, &mut bodies, &p, &p, &mut area, &mut gal, &mut arc, &mut r, &mut rec, at, &mut rng);
+        assert_eq!(r.dot_ticks, expected);
+    }
+    assert!(!events.area_due(&bodies, 5.));
+    assert!(!PendingEvents::take_area(&bodies));
+    bodies[1].debuffs.queue_radial_tick(pulse(DamageType::Electricity, 6., 3., 0, 1., 52));
+    assert!(events.area_due(&bodies, 6.));
+}

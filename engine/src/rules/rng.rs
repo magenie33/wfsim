@@ -13,14 +13,26 @@ pub struct NativeRng {
 
 #[wfsim_gas_macro::metered]
 impl NativeRng {
+    const MULTIPLIER: u64 = 0x5851f42d4c957f2d;
+    const INCREMENT: u64 = 0x14057b7ef767814f;
+
     pub fn new(state: u64) -> Self { Self { state } }
     pub fn state(&self) -> u64 { self.state }
     fn advance(&mut self) -> u64 {
-        self.state = self.state.wrapping_mul(0x5851f42d4c957f2d).wrapping_add(0x14057b7ef767814f);
+        self.state = self.state.wrapping_mul(Self::MULTIPLIER).wrapping_add(Self::INCREMENT);
         self.state
     }
     pub fn unit(&mut self) -> f32 {
         ((self.advance() >> 38) & 0xffffff) as f32 * (1.0_f32 / 16777216.0_f32)
+    }
+    /// Consume two consecutive draws and return the second one.
+    #[inline]
+    pub(crate) fn unit_pair(&mut self) -> f32 {
+        // Apply x -> a*x + b twice modulo 2^64, skipping the unused first conversion.
+        const MUL: u64 = NativeRng::MULTIPLIER.wrapping_mul(NativeRng::MULTIPLIER);
+        const ADD: u64 = NativeRng::INCREMENT.wrapping_mul(NativeRng::MULTIPLIER.wrapping_add(1));
+        self.state = self.state.wrapping_mul(MUL).wrapping_add(ADD);
+        ((self.state >> 38) & 0xffffff) as f32 * (1.0_f32 / 16777216.0_f32)
     }
     pub fn index(&mut self, length: usize) -> usize {
         assert!(length > 0);
