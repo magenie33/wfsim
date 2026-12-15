@@ -281,7 +281,34 @@ impl Entrant {
                 .find(|f| f.kind.id() == form && f.weapon_id != fight.single_form)
                 .map(|f| base_for_denied(v, f.weapon_id, &evo_refs, denied))
         });
-        let mut paired = None;
+        let paired = Self::paired_melee(v, &fight)?;
+        // EVERYTHING ELSE ACTING IN THIS FIGHT. Each entry is a request of its
+        // own and resolves through the same path; the ARENA is this fight's, so
+        // no seat can quietly be fighting a different enemy.
+        let (roster, seat_weapons) =
+            if seat { (Vec::new(), vec![info.id.to_string()]) } else { seats_beside(v, &fight.arena, info)? };
+        let mut pool = named_pool_with_rivens(v, info, &evo_refs);
+        filter_mod_pool_denied(&mut pool, &fight.denied_buff_triggers);
+        Ok(Self {
+            terms: fight.entrant_terms(),
+            pool,
+            fight,
+            arcane_fx,
+            fire,
+            from,
+            unarmed,
+            toggle,
+            paired,
+            roster,
+            seat_weapons,
+        })
+    }
+
+    // Keep the blade's entrant, panel and fight parameters off the WASM stack
+    // while the main entrant prepares other members of the roster.
+    #[inline(never)]
+    fn paired_melee(v: &Value, fight: &Fight) -> Result<Option<Box<FightParams>>, Value> {
+        let info = fight.info;
         if let Some(id) = wfsim_engine::data::weapons::spec(&info.id).and_then(|s| s.paired_melee.as_deref()) {
             let forms = wfsim_engine::data::weapons::forms_of(id);
             let selected = fight.arena.apl.0.iter().find_map(|r| match &r.action {
@@ -310,29 +337,10 @@ impl Entrant {
                 let (_, mut blade_params) = blade.bare(&seated, &fight.arena)?;
                 blade_params.deny_weapon_passives(&blade.fight.info.id, &blade.fight.denied_buff_triggers);
                 blade_params.apl_inserted = fight.arena.apl.clone();
-                paired = Some(Box::new(blade_params));
+                return Ok(Some(Box::new(blade_params)));
             }
         }
-        // EVERYTHING ELSE ACTING IN THIS FIGHT. Each entry is a request of its
-        // own and resolves through the same path; the ARENA is this fight's, so
-        // no seat can quietly be fighting a different enemy.
-        let (roster, seat_weapons) =
-            if seat { (Vec::new(), vec![info.id.to_string()]) } else { seats_beside(v, &fight.arena, info)? };
-        let mut pool = named_pool_with_rivens(v, info, &evo_refs);
-        filter_mod_pool_denied(&mut pool, &fight.denied_buff_triggers);
-        Ok(Self {
-            terms: fight.entrant_terms(),
-            pool,
-            fight,
-            arcane_fx,
-            fire,
-            from,
-            unarmed,
-            toggle,
-            paired,
-            roster,
-            seat_weapons,
-        })
+        Ok(None)
     }
 
     /// The mods, by id, from this weapon's pool — refused when one is not on
