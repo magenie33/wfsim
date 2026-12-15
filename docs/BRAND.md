@@ -94,12 +94,28 @@ values and labels, presents its state and reports the user's choice.
 | Loading status | [`loadingHtml`](../web/src/static/app/03-i18n.js) | Localized status, reduced motion and a stable layout. |
 | Overflow in a section | [`hscrollAll`](../web/src/static/app/05-hscroll.js) | Reach the last item on a narrow screen. |
 
-For live filters, see [the library's press handling](../web/src/static/app/95-build-library.js)
-and [its browser checks](../scripts/check_build_library.mjs). This example
-belongs to that page. When a second screen needs the same behavior, share
-the smallest part that manages the interaction. Keep data fetching and ranking
-rules in the feature. Test a tap during refresh, a cancelled gesture and
-keyboard activation on both screens.
+### Component map for live pages
+
+| Need | Reuse | Example |
+| --- | --- | --- |
+| Filter buttons and mutually exclusive choices | [`filterChip` and `segmentButton`](../web/src/static/app/12-views.js) | [Board axes](../web/src/static/app/14-board-page.js), [library filters](../web/src/static/app/42-build-finder.js) and [ranking periods](../web/src/static/app/17-account.js) |
+| A refresh during a gesture | [`filterPress` and `filterFocus`](../web/src/static/app/12-views.js) | [Benchmark](../web/src/static/app/14-board-page.js) and [Build Library](../web/src/static/app/95-build-library.js) |
+| An identity on a leaderboard | [`contributorRowInner`](../web/src/static/app/17-account.js) and [`publicIdentityName`](../web/src/static/app/93-community-calculations.js) | [Contributor cards](../web/src/static/app/45-card-page.js) pass `false` for links and personal labels. |
+| Build contents, including mod and arcane chips | [`buildCardHtml`](../web/src/static/app/64-sim.js) and [`headlessBuildCardHtml`](../web/src/static/app/83-headless-card.js) | [Saved presets](../web/src/static/app/39-preset-bar.js) and the library |
+| A number with a label and optional detail | [`metricCell`](../web/src/static/app/70-result-panel.js) | [Replay](../web/src/static/app/76-damage-pops.js) passes a series key only for values that follow the playhead. |
+
+Keep the control mounted when only its value changes. If an entire row needs
+replacement, create one `filterPress` per stable region. Attach its `start`
+to pointerdown on that region and return early when `defer()` holds a redraw.
+The callback reads current state after the gesture ends. Call `filterFocus`
+before replacing buttons, then invoke its returned function after rendering.
+Keep each choice's data attributes stable and unique in that region.
+
+Pass plain labels to the renderers. The attribute fragment on a filter button
+is markup supplied by the caller. Use fixed attribute names and escape dynamic
+values with `escHtml`. Test a tap during refresh, cancellation, keyboard
+activation and Escape. See the [benchmark](../scripts/check_board_selection.mjs)
+and [library](../scripts/check_build_library.mjs) checks.
 
 ## Color and contrast
 

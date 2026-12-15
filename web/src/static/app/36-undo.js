@@ -427,9 +427,9 @@ function restoreState(st, weapon) {
   $("weapon").value = w;
   // A weapon page names the exact entry, including its Kitgun slot.
   const here = routeWeaponId();
-  // Restoring the editor must leave the same weapon's Library query intact.
-  const libraryAddress = here === w && modSuffix() === "build-library";
-  if (!libraryAddress && (!document.querySelector(".config-page").hidden || (here && here !== w))) {
+  // Library filters and share-card parameters belong to the route.
+  const keepQuery = here === w && ["build-library", "card"].includes(modSuffix());
+  if (!keepQuery && (!document.querySelector(".config-page").hidden || (here && here !== w))) {
     history.replaceState(null, "", weaponModPath(w));
   }
   applyWeapon(w, null, false); // reset axes without drawing an intermediate blank build

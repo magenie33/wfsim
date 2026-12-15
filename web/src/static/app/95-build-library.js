@@ -106,30 +106,7 @@ function libraryWriteQuery() {
   libraryKey = path; libraryLastUrls.set(finder.weapon, path);
   return changed;
 }
-// A board response or a number input losing focus can replace the pressed
-// button before the browser dispatches click. Keep it until the gesture ends.
-let libraryPress = null;
-function libraryStartPress(e) {
-  const button = e.target.closest("#library-filters button");
-  if (!button || !e.isPrimary || e.button !== 0) return;
-  const press = libraryPress = { button, pending: false };
-  const end = (event) => {
-    if (event.pointerId !== e.pointerId) return;
-    window.removeEventListener("pointerup", end, true);
-    window.removeEventListener("pointercancel", end, true);
-    // A scroll or long press may finish without a click.
-    setTimeout(() => libraryEndPress(press), event.type === "pointercancel" ? 0 : 400);
-  };
-  window.addEventListener("pointerup", end, true);
-  window.addEventListener("pointercancel", end, true);
-}
-function libraryEndPress(press) {
-  if (!press || libraryPress !== press) return;
-  libraryPress = null;
-  if (press.pending) queueMicrotask(() => {
-    if (press.button.isConnected) refreshLibraryRows();
-  });
-}
+const libraryPress = filterPress("#library-filters button", refreshLibraryRows);
 // Keep draft filter text and its caret when a background page replaces the list.
 function refreshLibraryRows() {
   if (!libraryActive || modSuffix() !== "build-library") return;
@@ -295,10 +272,9 @@ function libraryAfterRender(w, all, list, groups, drawList) {
     } else return;
     finder.shown = FINDER_FIRST; finder.open = null; finder.ties.clear(); renderBuildFinder();
   };
-  box.onpointerdown = libraryStartPress;
+  box.onpointerdown = libraryPress.start;
   const previous = box.onclick;
   box.onclick = (e) => {
-    libraryEndPress(libraryPress);
     if (libraryQueryAction(e.target)) return;
     if (e.target.closest("[data-library-sort-advanced]")) {
       finder.advancedSort = !finder.advancedSort; return renderBuildFinder();

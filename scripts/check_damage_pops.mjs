@@ -62,15 +62,19 @@ const r = await evaluate(`(async () => {
   // as happily against the wrong one.
   out.noPopBuffer = rp.pops === undefined;
 
-  // ---- 1. REACHING FOR THE REPLAY ASKS FOR THE RECORD ---------------------
-  // The numbers ARE the record, so a scrub is what fetches it — deliberately
-  // not the result, whose stream would be megabytes on a dense build.
+  // The inline preview is bounded. Request the full stream through the
+  // blocked-window fallback so the body picker and the scene share a document.
   const scrub = document.getElementById('rp-scrub');
-  out.beforeScrub = !(recordState && recordState.events);
-  scrub.value = '0';
-  scrub.dispatchEvent(new Event('input'));
-  for (let i = 0; i < 60 && !(recordState && recordState.events); i++) await sleep(500);
-  out.recordArrived = !!(recordState && recordState.events);
+  for (let i = 0; i < 60 && !recordState?.events; i++) await sleep(500);
+  const previewRows = document.querySelectorAll('#rec-host .rec-peek tr.rec-dmg').length;
+  out.preview = recordState?.limit === RECORD_PEEK && previewRows > 0 && previewRows <= RECORD_PEEK_ROWS;
+  const open = window.open;
+  try {
+    window.open = () => null;
+    document.getElementById('rec-load').click();
+  } finally { window.open = open; }
+  for (let i = 0; i < 80 && (!recordState?.events || recordState.loading); i++) await sleep(500);
+  out.recordArrived = recordState?.limit > RECORD_PEEK && !!recordState.events?.length;
   if (!out.recordArrived) return out;
 
   const fs = rp.frame_seconds;
@@ -205,8 +209,8 @@ const r = await evaluate(`(async () => {
 check("the run produced a replay", r.hasReplay === true);
 check("the replay carries NO second account of the numbers", r.noPopBuffer === true,
   "rp.pops must be gone — one stream, not two");
-check("the record is not fetched with the result", r.beforeScrub === true);
-check("...and reaching for the replay asks for it", r.recordArrived === true);
+check("the result fetches only a bounded record preview", r.preview === true);
+check("...and opening the record requests the full stream", r.recordArrived === true);
 check("...and the fight wrote rows", r.rows > 20, `${r.rows} rows`);
 check("...every one positive", r.allPositive === true);
 check("...every one inside the clock", r.allInClock === true);
@@ -268,10 +272,12 @@ const one = await evaluate(`(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   history.pushState({}, '', '/weapons/Braton_Prime/simulator'); route();
   await sleep(6000);
+  const previous = shownResult;
   sim.formation = [];
   sim.runs = 20;
+  markScenarioDirty();
   document.getElementById('run-sim').click();
-  for (let i = 0; i < 90 && !document.getElementById('rp-scene'); i++) await sleep(700);
+  for (let i = 0; i < 90 && (shownResult === previous || !document.getElementById('rp-scene')); i++) await sleep(700);
   const sc = document.getElementById('rp-scene');
   const rp = (shownResult && shownResult.r && shownResult.r.replay) || {};
   const out = {

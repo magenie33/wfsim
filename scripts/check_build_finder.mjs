@@ -44,7 +44,7 @@ const r = await evaluate(`(async () => {
   await open('Ballistica_Prime');
   out.rows = ((typeof BOARD !== 'undefined' && BOARD) ? (BOARD['ballistica_prime'] || []) : []).length;
   out.drawn = !box().hidden && getComputedStyle(box()).display !== 'none';
-  // LANDING ON A WEAPON OPENS AN UNSAVED BUILD, which no chip stands for.
+  // The library can open before the editor has a selected build.
   out.landingActive = activePreset;
   out.landingSel = !!selChip();
 
@@ -162,16 +162,21 @@ const r = await evaluate(`(async () => {
   out.renumbered = !!moved && presetId(moved) !== target;
   out.followed = openedPublished(buildBarCfg()).some((x) => presetId(x) === presetId(moved));
   // …AND THE PAGE REOPENS ON IT, not on whatever holds its old rank now.
-  const published=JSON.stringify(BOARD.ballistica_prime), originalFetch=window.fetch;
-  window.fetch=(url,options)=>new URL(typeof url==='string'?url:url.url,location.href).pathname==='/board/ballistica_prime.json'
-    ?Promise.resolve(new Response(published,{headers:{'Content-Type':'application/json'}})):originalFetch(url,options);
-  try {await open('Braton');await open('Ballistica_Prime');}
-  finally {window.fetch=originalFetch;}
+  const published = BOARD.ballistica_prime;
+  await open('Braton');
+  const source = boardFileState('ballistica_prime');
+  const reader = source.reader;
+  source.reader = { ...reader, rows: async partitions => {
+    const wanted = new Set(partitions.map(x => x.ruler));
+    return published.filter(row => wanted.has(row.benchmark));
+  }};
+  try {
+    history.pushState({}, '', '/weapons/Ballistica_Prime/builder');
+    await route(); await sleep(1500);
+  } finally { source.reader = reader; }
   out.activeFollowed = activePreset === presetId(moved);
   out.chipsAfter = roChips();
   out.oneChip = out.chipsAfter.filter((id) => boardRowIdentity(byId(id).board) === ident).length === 1;
-
-  history.pushState({}, '', '/weapons/Ballistica_Prime/builder'); await route();
 
   // × TAKES IT OUT OF THE BAR, and the page lands on an unsaved build.
   const x = bar().querySelector('.pchip.ro .pop.unpin');
@@ -252,19 +257,15 @@ const r = await evaluate(`(async () => {
       && mem.every((p) => p.board.score === mem[0].board.score);
   }
 
-  // A TIE IS SHOWN BY ITS COSTLIEST BUILD, the search's own order: Acceltra's
-  // ties hold the same cards at different ranks.
-  await open('Acceltra');
-  Object.assign(finder, { b: 'standard_single_target', mo: 'base', rv: 'plain', shown: 500 });
-  renderBuildFinder(); await sleep(200);
+  // Two ranks of the same mod force a tie with unequal drain in every snapshot.
   const cards = Object.values(META.mod_pools || {}).flat();
   const drain = (b) => (b.mods || []).concat(b.exilus ? [b.exilus] : []).reduce((s, id) => {
     const [c, at] = String(id).split('@');
     const m = cards.find((x) => x.id === c);
     return s + (!m ? 0 : at == null ? m.drain : m.drain - m.max_rank + Number(at));
   }, 0);
-  const plain = builtinBuilds().filter((p) => p.benchmark === finder.b && p.mode === finder.mo && !p.riven)
-    .sort((a, b) => b.board.score - a.board.score);
+  const mod = cards.find(m => m.max_rank > 0 && m.drain > 0);
+  const plain = [0, 1].map(rank => ({board:{score:10,mods:[mod.id+'@'+rank]}}));
   const groups = tieGroups(plain, (p) => p.board.score, (p) => p.board, META).filter((g) => g.members.length > 1);
   const apart = groups.filter((g) => new Set(g.members.map((p) => drain(p.board))).size > 1);
   out.tieApart = apart.length;
@@ -347,8 +348,8 @@ check("× takes it out of the bar", r.unpinGone);
 check("...and leaves an unsaved build open, which no chip stands for",
   r.unpinActive === "" && r.unpinSel === false, JSON.stringify(r.unpinActive));
 
-check("landing on a weapon opens an UNSAVED build, and selects no chip",
-  r.landingActive === "" && r.landingSel === false, JSON.stringify(r.landingActive));
+check("a cold library opens without a selected build or chip",
+  r.landingActive === null && r.landingSel === false, JSON.stringify(r.landingActive));
 check("a board row says it is one WHERE IT IS OPEN: a locked chip, and inert blocks",
   r.officialChipLocked && r.officialLocked, `chip ${r.officialChipLocked}, locked ${r.officialLocked}`);
 check("...and a copy of it is an ordinary build you can edit",
