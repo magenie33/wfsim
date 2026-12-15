@@ -229,6 +229,24 @@ impl Entrant {
     /// `seat`: one seat of someone else's roster — no roster of its own, and
     /// its arcanes are not the report's to refuse.
     pub(crate) fn new(v: &Value, seat: bool) -> Result<Self, Value> {
+        let mut actor = Self::actor(v, seat)?;
+        if !seat {
+            (actor.roster, actor.seat_weapons) = seats_beside(v, &actor.fight.arena, actor.fight.info)?;
+        }
+        Ok(*actor)
+    }
+
+    // Only the owner prepares a roster. A seat can carry a paired blade,
+    // whose preparation needs neither the owner's nor the seat's scratch space.
+    #[inline(never)]
+    fn actor(v: &Value, seat: bool) -> Result<Box<Self>, Value> {
+        let mut actor = Self::single(v, seat)?;
+        actor.paired = Self::paired_melee(v, &actor.fight)?;
+        Ok(actor)
+    }
+
+    #[inline(never)]
+    fn single(v: &Value, seat: bool) -> Result<Box<Self>, Value> {
         // THE FIGHT, parsed by the ONE function that parses it.
         let fight = parse_fight(v)?;
         let info = fight.info;
@@ -281,15 +299,9 @@ impl Entrant {
                 .find(|f| f.kind.id() == form && f.weapon_id != fight.single_form)
                 .map(|f| base_for_denied(v, f.weapon_id, &evo_refs, denied))
         });
-        let paired = Self::paired_melee(v, &fight)?;
-        // EVERYTHING ELSE ACTING IN THIS FIGHT. Each entry is a request of its
-        // own and resolves through the same path; the ARENA is this fight's, so
-        // no seat can quietly be fighting a different enemy.
-        let (roster, seat_weapons) =
-            if seat { (Vec::new(), vec![info.id.to_string()]) } else { seats_beside(v, &fight.arena, info)? };
         let mut pool = named_pool_with_rivens(v, info, &evo_refs);
         filter_mod_pool_denied(&mut pool, &fight.denied_buff_triggers);
-        Ok(Self {
+        Ok(Box::new(Self {
             terms: fight.entrant_terms(),
             pool,
             fight,
@@ -298,10 +310,10 @@ impl Entrant {
             from,
             unarmed,
             toggle,
-            paired,
-            roster,
-            seat_weapons,
-        })
+            paired: None,
+            roster: Vec::new(),
+            seat_weapons: if seat { vec![info.id.to_string()] } else { Vec::new() },
+        }))
     }
 
     // Keep the blade's entrant, panel and fight parameters off the WASM stack
@@ -328,7 +340,7 @@ impl Entrant {
                         blade[key] = value.clone();
                     }
                 }
-                let blade = Self::new(&blade, true)?;
+                let blade = Self::single(&blade, true)?;
                 let ids = v
                     .get("carried_melee")
                     .filter(|b| b.get("weapon").and_then(Value::as_str) == Some(id))
@@ -501,7 +513,7 @@ pub(crate) fn seats_beside(
 /// second resolution path would be a second answer, and the point of the fight
 /// holding n builds is that they are the same kind of thing.
 pub(crate) fn seat_from(v: &Value, arena: &wfsim_engine::arena::Arena) -> Result<FightParams, Value> {
-    let e = Entrant::new(v, true)?;
+    let e = Entrant::actor(v, true)?;
     let refs = e.seat(&mod_ids(v))?;
     let mut seat_arena = arena.clone();
     seat_arena.tenno = e.fight.tenno.clone();
