@@ -19,9 +19,6 @@ export const badgesArchiveOn = (env) => env.BADGES_ARCHIVE === "1";
 const DAY_MS = 86_400_000, WEEK_MS = 7 * DAY_MS;
 /// Work is counted in billionths of a point (engine/src/fight/gas.rs prices it).
 const WORK_PER_POINT = 1e9;
-/// A rank is settled on the point's first decimal: two accounts a tenth apart are
-/// not tied even when the page shows them the same whole point.
-const WORK_PER_TENTH = 1e8;
 /// THE CATALOG: the badges the site publishes, and the only place their ids,
 /// English names and thresholds are written. A ranking badge names the ranks of
 /// its period it covers and is granted as it stands; the long-term one names the
@@ -110,14 +107,15 @@ function contributionBadge(days) {
   return days === 365 ? "contribution_365" : `contribution_365_star${days / 365 - 1}`;
 }
 
-/// THE PERIOD'S FINAL TABLE — `[{ account, rank, points, tenths }]` — from the
-/// hourly ledger through the ownership span that held each device inside the
-/// window: the join `worker/contribution.js` `spanWork` makes for the live
-/// ranking. A device the library refuses counts for nobody, and a span whose
-/// account is gone is not read. Ranks are settled on `tenths`, a point's first
-/// decimal, and equal tenths share the earlier rank (1, 1, 3): an account is never
-/// dropped from a tier by the order of the accounts it ties with. A tie breaks by
-/// account id so the same window always yields the same table.
+/// THE PERIOD'S FINAL TABLE — `[{ account, rank, points }]` — from the hourly
+/// ledger through the ownership span that held each device inside the window: the
+/// join `worker/contribution.js` `spanWork` makes for the live ranking. A device
+/// the library refuses counts for nobody, and a span whose account is gone is not
+/// read. `points` is the whole point the page shows; the rank is settled on the
+/// exact work behind it, and only equal work shares the earlier rank (1, 1, 3), so
+/// an account a fraction ahead is never dropped by the order of the accounts it
+/// ties with on the page. A tie breaks by account id so the same window always
+/// yields the same table.
 export async function periodStanding(env, from, until) {
   if (!env.ACCOUNTS || !env.LIBRARY) return [];
   const fromHour = from.slice(0, 13), untilHour = until.slice(0, 13);
@@ -148,18 +146,18 @@ export async function periodStanding(env, from, until) {
   ).bind(JSON.stringify(rows)).all();
   const table = [];
   for (const r of results) {
-    const work = r.work || 0;
+    const work = Number(r.work || 0);
     const points = Math.floor(work / WORK_PER_POINT);
-    const tenths = Math.floor(work / WORK_PER_TENTH);
-    if (tenths > 0) table.push({ account: r.account, rank: 0, points, tenths });
+    if (points > 0) table.push({ account: r.account, rank: 0, points, work });
   }
-  table.sort((x, y) => y.tenths - x.tenths || (x.account < y.account ? -1 : 1));
+  table.sort((x, y) => y.work - x.work || (x.account < y.account ? -1 : 1));
   let rank = 0, previous = null;
   table.forEach((r, i) => {
-    if (previous === null || r.tenths < previous) rank = i + 1;
+    if (previous === null || r.work < previous) rank = i + 1;
     r.rank = rank;
-    previous = r.tenths;
+    previous = r.work;
   });
+  for (const r of table) delete r.work;
   return table;
 }
 

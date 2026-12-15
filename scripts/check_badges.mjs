@@ -1,7 +1,8 @@
 // BADGE SETTLEMENT (worker/badges.js, worker/pg/badge_archive.sql): the closed
 // week and month are archived from the hourly ledger only after the credit
-// pipeline's own ingest progress has passed their end, ranked on the point's
-// first decimal with equal ranks tied (1, 1, 3), and every account whose rank
+// pipeline's own ingest progress has passed their end, ranked on the exact work
+// with only equal work tied (1, 1, 3) while the table shows whole points, and
+// every account whose rank
 // reaches the last badge granted one tier once per period; a repeated settlement
 // grants nothing and a settlement that stopped part way resumes from its frozen
 // table; each UTC day settles its accounts' positive points once; crossing 7, 30,
@@ -57,8 +58,8 @@ await A.run("INSERT INTO record_compute_device_ownership_intervals (verifier, ac
 await newWork("vrefused", "2026-06-09T00", 100_000);
 await L.run("INSERT INTO entity_compute_devices (id, seen) VALUES ('vfree', '2026-01-01')");
 await newWork("vfree", "2026-06-09T00", 100_000);
-// A TIE ON A POINT'S FIRST DECIMAL: tie_c is a tenth ahead, so it ranks first and
-// the two whole-point accounts share the rank after it.
+// A TIE ON THE EXACT WORK: tie_c is a fraction of a point ahead, so it ranks first
+// and the two accounts with equal work share the rank after it.
 for (const [id, points] of [["tie_b", 500], ["tie_a", 500], ["tie_c", 500.9]]) {
   await newAccount(id); await newDevice(`v${id}`, id);
   await newWork(`v${id}`, "2026-03-02T00", points);
@@ -106,9 +107,9 @@ check("the closed month is the previous 1st to 1st, UTC",
   JSON.stringify(closedWindow("month", NOW)) === JSON.stringify({ starts_at: "2026-05-01T00:00:00.000Z", ends_at: "2026-06-01T00:00:00.000Z" }));
 check("a kind that is not week or month has no closed period", closedWindow("year", NOW) === null);
 check("a day is the UTC day before the run", closedDay(NOW).day === "2026-06-14", JSON.stringify(closedDay(NOW)));
-check("a tie in points breaks by account id, so a window always yields the same table",
+check("equal work shares a rank and a fraction ahead takes the one before it",
   (await periodStanding(env, "2026-03-02T00:00:00.000Z", "2026-03-03T00:00:00.000Z"))
-    .map((r) => `${r.account}:${r.rank}:${r.tenths}`).join() === "tie_c:1:5009,tie_a:2:5000,tie_b:2:5000");
+    .map((r) => `${r.account}:${r.rank}`).join() === "tie_c:1,tie_a:2,tie_b:2");
 check("two tied at the top share rank 1 and the account a point behind takes rank 3",
   (await periodStanding(env, "2026-01-05T00:00:00.000Z", "2026-01-06T00:00:00.000Z"))
     .map((r) => `${r.account}:${r.rank}`).join() === "tie_x:1,tie_y:1,tie_z:3");
