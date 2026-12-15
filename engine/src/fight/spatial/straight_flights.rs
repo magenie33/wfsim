@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::FightParams;
 use crate::scene::{FireOrigin, Flight, Scene};
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) struct Key {
@@ -60,7 +60,7 @@ struct Row {
 /// One unmodified trace per aim choice for this seat's current form and pose.
 pub(in crate::fight) struct StraightFlights<'p> {
     active: &'p FightParams,
-    scene: Arc<Scene>,
+    scene: Weak<Scene>,
     rows: [Option<Row>; 2],
 }
 
@@ -70,7 +70,7 @@ impl<'p> StraightFlights<'p> {
         held: &Option<Box<Self>>, active: &FightParams, scene: &Arc<Scene>, key: Key,
     ) -> Option<Flight> {
         let held = held.as_ref()?;
-        if !std::ptr::eq(held.active, active) || !Arc::ptr_eq(&held.scene, scene) {
+        if !std::ptr::eq(held.active, active) || held.scene.as_ptr() != Arc::as_ptr(scene) {
             return None;
         }
         let row = held.rows[usize::from(key.head)].as_ref()?;
@@ -81,8 +81,8 @@ impl<'p> StraightFlights<'p> {
         held: &mut Option<Box<Self>>, active: &'p FightParams, scene: &Arc<Scene>, key: Key,
         path: &Flight,
     ) {
-        if held.as_ref().is_none_or(|h| !std::ptr::eq(h.active, active) || !Arc::ptr_eq(&h.scene, scene)) {
-            *held = Some(Box::new(Self { active, scene: Arc::clone(scene), rows: Default::default() }));
+        if held.as_ref().is_none_or(|h| !std::ptr::eq(h.active, active) || h.scene.as_ptr() != Arc::as_ptr(scene)) {
+            *held = Some(Box::new(Self { active, scene: Arc::downgrade(scene), rows: Default::default() }));
         }
         held.as_mut().unwrap().rows[usize::from(key.head)] = Some(Row { key, pristine: path.clone() });
     }

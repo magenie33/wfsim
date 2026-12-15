@@ -667,6 +667,35 @@ fn transient_pose_matches_full_rebuild_for_unchanged_and_moved_targets() {
 }
 
 #[test]
+fn translated_proxy_frames_match_full_composition_bit_for_bit() {
+    let mut input = scene(1, 3, false).input;
+    input.placement = Placement::Supplied;
+    let b = &mut input.enemies[0];
+    b.controller.scale = 1.25;
+    b.world = Affine([0.75, 0., -1., 0.1, 0., 1.25, 0., 0.125, 1., 0., 0.75, 12.]);
+    b.proxies[0].shape = Shape::Box { half_extents: [0.13, 0.46, 0.3] };
+    let base = Scene::new(input, 9).unwrap();
+    let mut prior = base.clone();
+    let mut previous = [Vec3([0.; 3])];
+    let mut states = [0];
+    for (dx, pose) in [(1e7, 0), (0.125, 0), (0.1, 3), (0.75, 3), (-2.3, 3), (0.7, 1), (-1e-9, 0)] {
+        let offsets = [Vec3([dx, -0.25, 0.2])];
+        let next = base.update_pose(&offsets, &[pose], Some((&prior, &previous, &states))).unwrap();
+        let full = base.rebuild_pose(next.input.clone()).unwrap();
+        for (a, b) in next.bodies[0].proxies.iter().zip(full.bodies[0].proxies.iter()) {
+            assert_eq!(a.proxy.world.0.map(f64::to_bits), b.proxy.world.0.map(f64::to_bits));
+            assert_eq!(a.collider.inverse.0.map(f64::to_bits), b.collider.inverse.0.map(f64::to_bits));
+            assert_eq!(a.collider.low.0.map(f64::to_bits), b.collider.low.0.map(f64::to_bits));
+            assert_eq!(a.collider.high.0.map(f64::to_bits), b.collider.high.0.map(f64::to_bits));
+        }
+        prior = next;
+        previous = offsets;
+        states = [pose];
+    }
+    assert!(base.with_offsets_and_poses(&[Vec3([f64::INFINITY, 0., 0.])], &[]).is_none());
+}
+
+#[test]
 fn consecutive_poses_keep_only_matching_transforms() {
     let base = scene(1, 5, false);
     let mut offsets = [Vec3([0.; 3]); 25];
@@ -763,6 +792,52 @@ fn transient_pose_preserves_tagged_contacts_across_traversal_limits() {
                     assert_eq!(contacts(&posed), expected, "n={n} max={max} w={width}");
                 }
             }
+        }
+    }
+}
+
+#[test]
+fn recycled_scene_matches_every_fresh_pose() {
+    for rows in [1, 3, 5, 9] {
+        let base = scene(1, rows, false).with_shooting_policy(Some(0.5), 0.);
+        let n = base.body_count();
+        let mut shifts = vec![Vec3([0.; 3]); n];
+        let mut poses = vec![0; n];
+        let mut prior = base.with_offsets_and_poses(&shifts, &poses).unwrap();
+        for step in 0..24 {
+            let mut next = shifts.clone();
+            let mut states = poses.clone();
+            for i in 0..n {
+                if (i + step) % 3 == 2 { continue; }
+                if i % 3 != 1 {
+                    states[i] = [3, 3, 4, 1, 2, 0, 5, 7][(step + i) % 8];
+                }
+                next[i] = if (step + i) % 5 == 0 {
+                    Vec3([0.; 3])
+                } else {
+                    Vec3([0.1 * step as f64, -0.375, i as f64 * 0.125])
+                };
+            }
+            let fresh = base.with_offsets_and_poses(&next, &states).unwrap();
+            let moved = base.recycle_pose(&next, &states, &mut prior, &shifts, &poses).unwrap();
+            assert_eq!(moved.soa, fresh.soa);
+            assert_eq!(moved.slam_distance, fresh.slam_distance);
+            assert_eq!(moved.melee_gap, fresh.melee_gap);
+            for (i, (a, b)) in moved.bodies.iter().zip(&fresh.bodies).enumerate() {
+                assert_eq!(a.world.0.map(f64::to_bits), b.world.0.map(f64::to_bits));
+                for (p, q) in moved.input.enemies[i].proxies.iter().zip(&fresh.input.enemies[i].proxies) {
+                    assert_eq!(p.world.0.map(f64::to_bits), q.world.0.map(f64::to_bits));
+                }
+                for (p, q) in a.proxies.iter().zip(b.proxies.iter()) {
+                    assert_eq!(p.proxy.world.0.map(f64::to_bits), q.proxy.world.0.map(f64::to_bits));
+                    assert_eq!(p.collider.inverse.0.map(f64::to_bits), q.collider.inverse.0.map(f64::to_bits));
+                    assert_eq!(p.collider.low.0.map(f64::to_bits), q.collider.low.0.map(f64::to_bits));
+                    assert_eq!(p.collider.high.0.map(f64::to_bits), q.collider.high.0.map(f64::to_bits));
+                }
+            }
+            prior = moved;
+            shifts = next;
+            poses = states;
         }
     }
 }
