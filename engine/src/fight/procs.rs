@@ -713,25 +713,20 @@ pub(super) fn drain_area_procs(
                     SceneRadialGeometry::origin(&mut area.radial_geometry, scene, from, pulse.origin_part)
                 })
             }).flatten();
-            let candidates: Vec<(Option<usize>, usize)> = if !dynamic {
-                let mut v = Vec::new();
-                for (slot, &(centre_gap, j_u32)) in area.near.list_from(from).iter().enumerate() {
+            let point = scene_3d.filter(|_| dynamic)
+                .map(|scene| scene.body_part_origin(from, pulse.origin_part).along(host_off, 1.));
+            let neighbours = (!dynamic).then(|| area.near.list_from(from));
+            for index in 0..neighbours.map_or(bodies.len(), |row| row.len()) {
+                let (slot_opt, j) = if let Some(row) = neighbours {
+                    let (centre_gap, j) = row[index];
                     if centre_gap > reach_max {
                         break;
                     }
-                    let j = j_u32 as usize;
-                    if j != from {
-                        v.push((Some(slot), j));
-                    }
-                }
-                v
-            } else {
-                (0..bodies.len())
-                    .filter(|&j| j != from)
-                    .map(|j| (None, j))
-                    .collect()
-            };
-            for (slot_opt, j) in candidates {
+                    (Some(index), j as usize)
+                } else {
+                    (None, index)
+                };
+                if j == from { continue; }
                 let (Some(spec), Some(here)) = (params.body(j), bodies.get_mut(j)) else { continue };
                 if here.state.phase != crate::fight::target_state::Phase::Physical {
                     continue;
@@ -762,15 +757,15 @@ pub(super) fn drain_area_procs(
                     } else {
                         ProcLanding::default()
                     }
-                } else if let Some(scene) = scene_3d {
-                    let point = scene.body_part_origin(from, pulse.origin_part).along(host_off, 1.);
+                } else if let (Some(scene), Some(point)) = (scene_3d, point) {
                     let j_off = dbf
                         .displacement
                         .map_or(crate::rules::geometry::Vec3([0.; 3]), |m| {
                             m.offset(super::displacement::effective_clock(dbf, pulse.at))
                         });
                     let local_pt = point.minus(j_off);
-                    if scene.distance_to_body(local_pt, j) > pulse.radius_m + 1e-9 {
+                    let reach = pulse.radius_m + 1e-9;
+                    if scene.distance_if_near(local_pt, j, reach) > reach {
                         continue;
                     }
                     let head_part = parts.iter().find(|part| part.is_head);
@@ -896,8 +891,10 @@ pub(super) fn drain_area_procs(
                     if j == from {
                         continue;
                     }
-                    let surf_d = super::displacement::distance(foe, scene, j, origin, at_now);
-                    if surf_d <= hit.radius_m + 1e-9 {
+                    let local = origin.minus(super::displacement::live_offset(foe, at_now));
+                    let reach = hit.radius_m + 1e-9;
+                    let surf_d = scene.distance_if_near(local, j, reach);
+                    if surf_d <= reach {
                         v.push((j, surf_d + crate::rules::space::BODY_RADIUS_M));
                     }
                 }
@@ -1174,7 +1171,10 @@ pub(super) fn drain_area_procs(
                 } else if let Some(scene) = scene_3d {
                     let origin = super::displacement::live_aabb_center(&bodies[from], scene, from, at);
                     (0..bodies.len())
-                        .filter(|&nb| nb != from && super::displacement::distance(&bodies[nb], scene, nb, origin, at) <= 6.0 + 1e-9)
+                        .filter(|&nb| nb != from && {
+                            let local = origin.minus(super::displacement::live_offset(&bodies[nb], at));
+                            scene.distance_if_near(local, nb, 6.0 + 1e-9) <= 6.0 + 1e-9
+                        })
                         .collect()
                 } else if let Some(from_spec) = params.body(from) {
                     let origin = super::displacement::live_floor_at(&bodies[from], from_spec.at, at);

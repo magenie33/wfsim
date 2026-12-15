@@ -57,6 +57,13 @@ fn blast_broad_phase_keeps_every_exact_distance_inside_the_radius() {
             let actual: Vec<_> = s.radial_distances(pt, radius, &eligible).filter(|(_, v)| *v < radius)
                 .map(|(i, v)| (i, v.to_bits())).collect();
             assert_eq!(actual, expected, "{pt:?} with radius {radius}");
+            for &(body, exact) in &distances {
+                let screened = s.distance_if_near(pt, body, radius);
+                assert_eq!(screened <= radius, exact <= radius);
+                if exact <= radius {
+                    assert_eq!(screened.to_bits(), exact.to_bits());
+                }
+            }
         }
     }
 }
@@ -679,5 +686,83 @@ fn consecutive_poses_keep_only_matching_transforms() {
         assert_eq!(second.input.enemies[i].world.0, fresh.input.enemies[i].world.0);
         assert_eq!(second.bodies[i].low.0, fresh.bodies[i].low.0);
         assert_eq!(second.bodies[i].high.0, fresh.bodies[i].high.0);
+    }
+}
+
+#[test]
+fn pose_updates_match_fresh_bounds_aim_and_contact_order() {
+    for rows in [1, 3, 5, 9] {
+        let base = scene(1, rows, false).with_shooting_policy(Some(0.5), 0.);
+        let n = base.body_count();
+        let mut offsets = vec![Vec3([0.; 3]); n];
+        let mut poses = vec![0; n];
+        let mut previous = base.clone();
+        for step in 1..=5 {
+            let mut next = offsets.clone();
+            let mut states = poses.clone();
+            next[step % n] = Vec3([step as f64 * 0.35, 0., -0.1]);
+            next[(step + 2) % n] = Vec3([0.; 3]);
+            states[step % n] = step as u8;
+            let moved = base.update_pose(&next, &states, Some((&previous, &offsets, &poses))).unwrap();
+            let full = Scene::new(moved.input.clone(), n).unwrap().with_shooting_policy(Some(0.5), 0.);
+            assert_eq!(moved.melee_gap, full.melee_gap);
+            assert_eq!(moved.slam_distance, full.slam_distance);
+            assert_eq!(moved.soa, full.soa);
+            for head in [false, true] {
+                let fire = |s: &Scene| serde_json::to_value(s.launch_flight(head, 0., 0., &vec![true; n], None)).unwrap();
+                assert_eq!(fire(&moved), fire(&full));
+            }
+            for maximum in [10., 1.0e6, 1.0e6 + 1., f64::INFINITY] {
+                let ray = Ray::plain(moved.camera(), moved.reticles[1].direction, maximum, 0.15);
+                let contacts = |s: &Scene| {
+                    let mut hits = Vec::new();
+                    Scene::visit_hits(&s.bodies, &s.bounds, Some(&s.soa), ray, |_| true, |h| {
+                        hits.push((h.body, h.proxy, h.part, h.enter.to_bits(), h.exit.to_bits()));
+                    });
+                    hits
+                };
+                assert_eq!(contacts(&moved), contacts(&full));
+            }
+            (previous, offsets, poses) = (moved, next, states);
+        }
+        assert!(base.with_offsets(&[Vec3([f64::INFINITY, 0., 0.])]).is_none());
+    }
+}
+
+#[test]
+fn transient_pose_preserves_tagged_contacts_across_traversal_limits() {
+    for n in [1usize, 7, 8, 64, 65] {
+        let mut input = scene(1, 9, false).input;
+        input.enemies.truncate(n);
+        input.ballistic_target_velocities_mps.truncate(n);
+        input.inkblot_hits.retain(|h| h.body < n);
+        input.placement = crate::model::Placement::Supplied;
+        let base = Scene::new(input, n).unwrap().with_shooting_policy(Some(1.), 0.);
+        let posed = base.with_offsets(&[Vec3([0.25, 0., -0.25])]).unwrap();
+        let full = Scene::new(posed.input.clone(), n).unwrap().with_shooting_policy(Some(1.), 0.);
+        drop(base);
+        let head = full.body_part_origin(0, 1);
+        let dir = head.minus(full.camera()).normalized().unwrap();
+        for width in [-0.01, -0.0, 0.15] {
+            for max in [1e6, 1e6 + 1., f64::INFINITY] {
+                let ray = Ray::plain(full.camera(), dir, max, width);
+                for retained in [[0, 0], [u64::MAX, 0], [0, u64::MAX]] {
+                    let contacts = |s: &Scene| {
+                        let mut out = Vec::new();
+                        Scene::visit_ray::<true>(
+                            &s.bodies, &s.bounds, Some(&s.soa), ray, None, retained,
+                            |i| i == 0 || i % 2 == 1,
+                            |i, h| out.push((i, h.map(|v| {
+                                (v.proxy, v.part, v.enter.to_bits(), v.exit.to_bits())
+                            }))),
+                        );
+                        out
+                    };
+                    let expected = contacts(&full);
+                    if width > 0. && retained == [0, 0] { assert!(!expected.is_empty()); }
+                    assert_eq!(contacts(&posed), expected, "n={n} max={max} w={width}");
+                }
+            }
+        }
     }
 }

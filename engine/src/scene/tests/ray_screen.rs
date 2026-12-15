@@ -68,7 +68,7 @@ fn angular_masks_keep_tangencies_near_axial_and_fallback_slots() {
     let mut holder = None;
     let table = RayScreen::bind(&mut holder, &s).unwrap();
     for b in &s.bodies[..3] {
-        for p in &b.proxies {
+        for p in b.proxies.iter() {
             let (radius, half) = p.proxy.shape.radius_and_half_height();
             for x in [radius.next_down(), radius, radius.next_up(), radius + 0.019, radius + 0.021] {
                 let origin = p.proxy.world.point(Vec3([x, half, -20.]));

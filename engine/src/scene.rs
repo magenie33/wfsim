@@ -15,6 +15,7 @@ pub(crate) use attachment::FireState;
 pub use attachment::FireOrigin;
 
 #[derive(Debug, Clone)]
+#[cfg_attr(test, derive(PartialEq))]
 struct SceneSoA {
     scene_low: [f32; 3],
     scene_high: [f32; 3],
@@ -69,7 +70,7 @@ fn pad_up_4ulp(v: f64) -> f32 {
 
 #[wfsim_gas_macro::metered]
 impl SceneSoA {
-    fn build(bodies: &[Body]) -> Self {
+    fn build(bodies: &[Body], reuse: Option<&[Option<&Scene>]>) -> Self {
         let n = bodies.len();
         let padded = (n + 7) & !7;
         let mut actor_min_x = vec![f32::INFINITY; padded];
@@ -92,6 +93,26 @@ impl SceneSoA {
         let mut s_hi = [f32::NEG_INFINITY; 3];
 
         for (i, b) in bodies.iter().enumerate() {
+            body_proxy_base.push(proxy_min_x.len() as u32);
+            if let Some(source) = reuse.and_then(|rows| rows[i]) {
+                // A retained body keeps the same proxy slots and padded bounds.
+                let s = &source.soa;
+                actor_min_x[i] = s.actor_min_x[i];
+                actor_min_y[i] = s.actor_min_y[i];
+                actor_min_z[i] = s.actor_min_z[i];
+                actor_max_x[i] = s.actor_max_x[i];
+                actor_max_y[i] = s.actor_max_y[i];
+                actor_max_z[i] = s.actor_max_z[i];
+                let start = s.body_proxy_base[i] as usize;
+                let end = start + b.proxies.len();
+                proxy_min_x.extend_from_slice(&s.proxy_min_x[start..end]);
+                proxy_min_y.extend_from_slice(&s.proxy_min_y[start..end]);
+                proxy_min_z.extend_from_slice(&s.proxy_min_z[start..end]);
+                proxy_max_x.extend_from_slice(&s.proxy_max_x[start..end]);
+                proxy_max_y.extend_from_slice(&s.proxy_max_y[start..end]);
+                proxy_max_z.extend_from_slice(&s.proxy_max_z[start..end]);
+                continue;
+            }
             let (mut blo, mut bhi) = (b.low, b.high);
             if let Some(rp) = &b.radial_proxy {
                 for ax in 0..3 {
@@ -111,15 +132,7 @@ impl SceneSoA {
             actor_max_x[i] = hx;
             actor_max_y[i] = hy;
             actor_max_z[i] = hz;
-            s_lo[0] = s_lo[0].min(lx);
-            s_lo[1] = s_lo[1].min(ly);
-            s_lo[2] = s_lo[2].min(lz);
-            s_hi[0] = s_hi[0].max(hx);
-            s_hi[1] = s_hi[1].max(hy);
-            s_hi[2] = s_hi[2].max(hz);
-
-            body_proxy_base.push(proxy_min_x.len() as u32);
-            for p in &b.proxies {
+            for p in b.proxies.iter() {
                 proxy_min_x.push(pad_down_4ulp(p.collider.low.0[0]));
                 proxy_min_y.push(pad_down_4ulp(p.collider.low.0[1]));
                 proxy_min_z.push(pad_down_4ulp(p.collider.low.0[2]));
@@ -129,6 +142,14 @@ impl SceneSoA {
             }
         }
 
+        for i in 0..n {
+            s_lo[0] = s_lo[0].min(actor_min_x[i]);
+            s_lo[1] = s_lo[1].min(actor_min_y[i]);
+            s_lo[2] = s_lo[2].min(actor_min_z[i]);
+            s_hi[0] = s_hi[0].max(actor_max_x[i]);
+            s_hi[1] = s_hi[1].max(actor_max_y[i]);
+            s_hi[2] = s_hi[2].max(actor_max_z[i]);
+        }
         Self {
             scene_low: s_lo,
             scene_high: s_hi,
@@ -222,10 +243,10 @@ struct CcPoseGeometry {
 #[derive(Debug, Clone)]
 struct Body {
     world: Affine,
-    proxies: Vec<Prepared>,
+    proxies: std::sync::Arc<[Prepared]>,
     head_ray_mask: u32,
     radial_bounds: Option<radial_bounds::RadialBounds>,
-    melee_proxies: Vec<crate::rules::geometry::EnemyProxyShape>,
+    melee_proxies: std::sync::Arc<[crate::rules::geometry::EnemyProxyShape]>,
     melee_contact_r: f64,
     radial_proxy: Option<Collider>,
     can_lift_og0: bool,
@@ -244,7 +265,7 @@ struct Body {
 impl Body {
     fn distance(&self, point: Vec3) -> f64 {
         let mut best = f64::INFINITY;
-        for p in &self.proxies {
+        for p in self.proxies.iter() {
             if p.proxy.ray_enabled {
                 best = best.min(p.collider.distance(point));
                 if best == 0.0 { break; }
@@ -776,10 +797,45 @@ impl Scene {
     }
 
     fn prepare(input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>) -> Result<Self, String> {
-        Self::prepare_internal(input, count, head_center, aim, 128, None)
+        Self::prepare_internal(input, count, head_center, aim, 128, None, false)
     }
 
-    fn prepare_internal(mut input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>, proxy_limit: usize, reuse: Option<&[Option<&Body>]>) -> Result<Self, String> {
+    fn validate_frames(input: &Scene3d) -> Result<(), String> {
+        for m in std::iter::once(&input.player.world)
+            .chain(input.player.bones.iter())
+            .chain([&input.player.muzzle.local, &input.camera.local])
+        {
+            uniform_scale(*m)?;
+        }
+        for (world, c) in std::iter::once((input.player.world, input.player.controller))
+            .chain(input.enemies.iter().map(|e| (e.world, e.controller)))
+        {
+            let scale = uniform_scale(world)?;
+            if (scale / f64::from(c.scale) - 1.).abs() > 0.0001 {
+                return Err("controller and avatar world scale must agree".into());
+            }
+        }
+        for c in std::iter::once(input.player.controller)
+            .chain(input.enemies.iter().map(|b| b.controller))
+        {
+            if ![c.height, c.radius, c.skin, c.scale]
+                .iter()
+                .all(|v| v.is_finite())
+                || c.height <= 0.
+                || c.radius <= 0.
+                || c.skin < 0.
+                || c.scale <= 0.
+            {
+                return Err("invalid scene_3d controller dimensions".into());
+            }
+        }
+        Ok(())
+    }
+
+    fn prepare_internal(
+        mut input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>,
+        proxy_limit: usize, reuse: Option<&[Option<&Scene>]>, seek_exposed_weakpoint: bool,
+    ) -> Result<Self, String> {
         if input.health_orbs.iter().any(|orb| orb.position.0.iter().any(|n| !n.is_finite()) ||
             !orb.at.is_finite() || orb.at<0. || !orb.health.is_finite() || orb.health<=0.) {
             return Err("health_orbs requires finite positions, nonnegative times and positive healing".into());
@@ -847,33 +903,12 @@ impl Scene {
         {
             return Err("scene_3d needs finite reference state and 1..4096 player bones".into());
         }
-        for m in std::iter::once(&input.player.world)
-            .chain(input.player.bones.iter())
-            .chain([&input.player.muzzle.local, &input.camera.local])
-        {
-            uniform_scale(*m)?;
-        }
-        for (world, c) in std::iter::once((input.player.world, input.player.controller))
-            .chain(input.enemies.iter().map(|e| (e.world, e.controller)))
-        {
-            let scale = uniform_scale(world)?;
-            if (scale / f64::from(c.scale) - 1.).abs() > 0.0001 {
-                return Err("controller and avatar world scale must agree".into());
-            }
-        }
-        for c in std::iter::once(input.player.controller)
-            .chain(input.enemies.iter().map(|b| b.controller))
-        {
-            if ![c.height, c.radius, c.skin, c.scale]
-                .iter()
-                .all(|v| v.is_finite())
-                || c.height <= 0.
-                || c.radius <= 0.
-                || c.skin < 0.
-                || c.scale <= 0.
-            {
-                return Err("invalid scene_3d controller dimensions".into());
-            }
+        // A pose update only translates enemies and replaces their local proxies.
+        // The player and controller frames have already passed validation.
+        if reuse.is_none() {
+            Self::validate_frames(&input)?;
+        } else if input.enemies.iter().any(|e| !e.world.0.iter().all(|v| v.is_finite())) {
+            return Err("nonfinite scene transform".into());
         }
         let root = input.player.world.point(Vec3([0.; 3]));
         if !matches!(input.placement, Placement::Supplied) {
@@ -938,10 +973,10 @@ impl Scene {
             .transpose()?;
         let player_radius_m = f64::from(controller_radius(input.player.controller));
         let player_skin_m = f64::from(input.player.controller.skin);
-        let mut bodies = Vec::new();
+        let mut bodies = Vec::with_capacity(count);
         for (index, body) in input.enemies.iter().enumerate() {
             if let Some(prepared) = reuse.and_then(|sources| sources[index]) {
-                bodies.push(prepared.clone());
+                bodies.push(prepared.bodies[index].clone());
                 continue;
             }
             if !body
@@ -957,7 +992,7 @@ impl Scene {
                 return Err("scene body needs 1..128 posed proxies".into());
             }
             let (mut low, mut high) = (Vec3([f64::INFINITY; 3]), Vec3([f64::NEG_INFINITY; 3]));
-            let mut proxies = Vec::new();
+            let mut proxies = Vec::with_capacity(body.proxies.len());
             let mut melee_proxies = Vec::with_capacity(body.proxies.len());
             for source in &body.proxies {
                 let mut proxy = source.clone();
@@ -1022,8 +1057,8 @@ impl Scene {
                     proxies.iter().enumerate().filter(|(_, p)| p.proxy.ray_enabled && p.proxy.part == 1)
                         .fold(0, |mask, (slot, _)| mask | (1 << slot))
                 },
-                proxies,
-                melee_proxies,
+                proxies: proxies.into(),
+                melee_proxies: melee_proxies.into(),
                 melee_contact_r,
                 radial_proxy,
                 can_lift_og0,
@@ -1057,17 +1092,22 @@ impl Scene {
                 return Err("invalid floor aim or missing aim proxy".into());
             }
         }
-        let bounds = BoundsNode::build(&bodies);
-        let soa = SceneSoA::build(&bodies);
+        let bounds = if reuse.is_some() && count <= 64 { Vec::new() } else { BoundsNode::build(&bodies) };
+        let soa = SceneSoA::build(&bodies, reuse);
         let fire_pos = equipped_fire
             .as_ref()
             .and_then(attachment::PreparedFire::primary_position)
             .unwrap_or(muzzle);
         let (reticles, avatar_up) = Self::prepare_reticles(
-            &input, camera, fire_pos, &bodies, &bounds, Some(&soa), head_center, aim, false,
+            &input, camera, fire_pos, &bodies, &bounds, Some(&soa), head_center, aim, seek_exposed_weakpoint,
         );
         let melee_gap = Self::melee_reach(&input, root, &bodies, aim);
-        let slam_distance = bodies.iter().map(|body| body.radial_distance(root)).collect();
+        let slam_distance = bodies.iter().enumerate().map(|(i, body)| {
+            match reuse.and_then(|sources| sources[i]) {
+                Some(scene) => scene.slam_distance[i],
+                None => body.radial_distance(root),
+            }
+        }).collect();
         let aim_pt = aim.map_or(bodies[0].root, |a| {
             a.at.map_or(bodies[a.actor].root, |at| Vec3([at.x, root.0[1], at.y]))
         });
@@ -1237,13 +1277,13 @@ impl Scene {
         for (bi, body) in input.enemies.iter_mut().enumerate() {
             let st = poses.get(bi).copied().unwrap_or(0);
             if st == 0 && offsets.get(bi).is_none_or(|v| v.0 == [0.; 3]) {
-                unchanged.push(Some(&self.bodies[bi]));
+                unchanged.push(Some(self));
                 continue;
             }
             if let Some((prior, shifts, states)) = previous {
                 if shifts.get(bi) == offsets.get(bi) && states.get(bi) == poses.get(bi) {
                     body.clone_from(&prior.input.enemies[bi]);
-                    unchanged.push(Some(&prior.bodies[bi]));
+                    unchanged.push(Some(prior));
                     continue;
                 }
             }
@@ -1276,18 +1316,15 @@ impl Scene {
         self.rebuild_reusing(input, None)
     }
 
-    fn rebuild_reusing(&self, input: Scene3d, unchanged: Option<&[Option<&Body>]>) -> Option<Self> {
+    fn rebuild_reusing(&self, input: Scene3d, unchanged: Option<&[Option<&Scene>]>) -> Option<Self> {
         let mut scene = Self::prepare_internal(input, self.bodies.len(), self.head_center, self.floor_aim,
-            128 + crate::formation::MAX_COMBATANTS, unchanged).ok()?;
+            128 + crate::formation::MAX_COMBATANTS, unchanged, self.weakpoint_aim.is_some_and(|w| w > 0.)).ok()?;
         scene.room_origin = self.room_origin;
         scene.reference_fallback = self.reference_fallback;
         scene.weakpoint_aim = self.weakpoint_aim;
         scene.miss_chance = self.miss_chance;
         scene.aim_regime_default = self.aim_regime_default;
         scene.aim_regime_by_form.clone_from(&self.aim_regime_by_form);
-        if scene.weakpoint_aim.is_some_and(|w| w > 0.0) {
-            scene.refresh_weakpoint_reticle();
-        }
         Some(scene)
     }
 
@@ -1624,6 +1661,17 @@ impl Scene {
             return;
         }
 
+        // Small transient poses take the contiguous path above. An unbounded
+        // query still needs the same tree traversal and ordering.
+        let deferred;
+        let bounds = if bounds.is_empty() && (8..=64).contains(&bodies.len()) && soa.is_some()
+            && !bounded_seg && (ray.width >= 0. || ray.width.is_nan())
+        {
+            deferred = BoundsNode::build(bodies);
+            &deferred[..]
+        } else {
+            bounds
+        };
         if bounds.is_empty() || ray.width < 0. {
             for index in 0..bodies.len() {
                 body(index, None);
@@ -1838,6 +1886,17 @@ impl Scene {
 
     pub fn distance_to_body(&self, point: Vec3, index: usize) -> f64 {
         self.bodies[index].distance(point)
+    }
+
+    /// A disjoint certified box can reject a moving target in its local frame.
+    /// Otherwise keep the exact surface distance, including at the radius.
+    pub(crate) fn distance_if_near(&self, point: Vec3, index: usize, radius: f64) -> f64 {
+        let body = &self.bodies[index];
+        let query = radial_bounds::RadialBounds::query(point, radius);
+        if query.zip(body.radial_bounds).is_some_and(|(q, b)| !q.overlaps(b)) {
+            return f64::INFINITY;
+        }
+        body.distance(point)
     }
 
     /// Exact distances on eligible bodies which may intersect the blast.
