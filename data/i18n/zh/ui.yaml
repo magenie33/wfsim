@@ -3665,6 +3665,7 @@ effect_phrases:
   - ['Body pierce ∞', '无限躯体穿透']
   - ['Pierce ([0-9.]+) m', '穿透 $1 m']
   - ['Sweep ([0-9.]+) m', '挥砍 $1 m']
+  - ['Width ([0-9.]+(?:→[0-9.]+)?) m', '宽 $1 m']
   - ['\bSingle-target\b', '单点直射']
   - ['^slot ([0-9]+) is fixed to different mods in the start and final requirements$', '起点与最终要求在第 $1 槽固定了不同的 MOD']
   - ['^arcane seat ([0-9]+) conflicts with the final requirements$', '第 $1 个赋能槽位的 pin 与最终要求冲突']

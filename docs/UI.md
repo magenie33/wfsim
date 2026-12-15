@@ -65,12 +65,14 @@ Immediately below the base weak-point row, the panel states the build-determined
 attribution) paired with a live top-down SVG tactical coverage diagram
 (`diagram: { base, final }`): simultaneous target limits and cone/arc geometry
 for auto-targeting tendrils, beam chains, auto-acquired extra beams, and melee
-hit caps; radial blast, cluster bomblet, homing spore, and lingering field
-radii (with dashed unmodded reference overlays when modified); linear
-punch-through depth; and clean `Single-target` classification on pure
-direct-fire guns (suppressing arbitrary 300 m / 1000 m ray ceilings). The
-Simulator KPI tile renders the same coverage summary string and compact SVG
-diagram from `/api/simulate.attack_range`.
+hit caps; swept beam, plasma/energy wave, and melee ranged-wave horizontal
+corridor width (`ray_width: { start_m, end_m, grow_m, reach_m, focus_initial_m }`,
+including in-flight capsule expansion and initial-to-focused beam convergence);
+radial blast, cluster bomblet, homing spore, and lingering field radii (with
+dashed unmodded reference overlays when modified); linear punch-through depth;
+and clean `Single-target` classification on pure direct-fire guns (suppressing
+arbitrary 300 m / 1000 m ray ceilings). The Simulator KPI tile renders the same
+coverage summary string and compact SVG diagram from `/api/simulate.attack_range`.
 
 Continuous weapons additionally display their beam mechanics on the weapon
 panel: ramp floor and rise time (noting per-target vs shared clocks), live
@@ -501,8 +503,9 @@ replace these display labels.
 
 ## My explorations
 
-The simulator submission notice offers separate opt-ins for private history
-and linked-device preference. The account owner's Personal center opens
+The simulator submission notice includes two separate checkboxes — saving
+submissions in private history and preferring them on linked devices — both
+enabled by default on the browser. The account owner's Personal center opens
 My explorations. Copying a record uses the captured build, excludes account
 and receipt identifiers and includes the selected historical facts. Each
 entry has a separate inline deletion confirmation. Score verification labels

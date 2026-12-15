@@ -306,18 +306,18 @@ try {
   await app.load("/weapons/Laetum/simulator",1500);
   await until("!!accountState.account && !!META && !!$('board-consent')");
   await app.evaluate("activePreset='exploration-test';renderBoardConsent()");
-  check("the browser opts into private history and device preference separately",await app.evaluate(`(() => {
+  check("private history and linked-device preference default on and toggle separately",await app.evaluate(`(() => {
     const save=()=>document.querySelector('[data-explore-save]'), prefer=()=>document.querySelector('[data-explore-prefer]');
-    if(!save() || save().checked || !prefer().disabled || explorationChoice())return false;
+    if(!save() || !save().checked || !prefer() || !prefer().checked || prefer().disabled || !explorationChoice()?.prefer)return false;
     const computing=boardVerifyOn();
-    save().click();
-    if(!save().checked || prefer().checked || prefer().disabled || explorationChoice().prefer)return false;
     prefer().click();
-    return explorationChoice().prefer && computing===boardVerifyOn() && !document.querySelector('.explore-options').innerText.includes('undefined');
+    if(!save().checked || prefer().checked || prefer().disabled || explorationChoice()?.prefer !== false)return false;
+    prefer().click();
+    return explorationChoice()?.prefer === true && computing===boardVerifyOn() && !document.querySelector('.explore-options').innerText.includes('undefined');
   })()`));
   await app.evaluate("document.querySelector('.explore-options').scrollIntoView({block:'center'})");
   await review("exploration-options");
-  check("history off clears the self-compute preference",await app.evaluate("document.querySelector('[data-explore-save]').click();!explorationChoice()"));
+  check("history off clears the self-compute preference",await app.evaluate("document.querySelector('[data-explore-save]').click();!explorationChoice() && document.querySelector('[data-explore-prefer]').disabled"));
   console.log(`\n${passed} computation profile page checks passed`);
 } finally {
   for (const view of [...blocked]) await release(view);

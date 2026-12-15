@@ -557,6 +557,17 @@ function renderResults(r, testedAt, build, context) {
     else if (ar.falloff) parts.push(`${Number(ar.falloff.start_m)}–${Number(ar.falloff.end_m)} m`);
     else if (!ar.is_melee) parts.push("∞");
     if (ar.melee_radius_m > 0) parts.push(`R ${fmtM(ar.melee_radius_m)}`);
+    if (ar.ray_width) {
+      const fM = Number(ar.ray_width.focus_initial_m || 0);
+      const sM = Number(ar.ray_width.start_m || 0);
+      const eM = Number(ar.ray_width.end_m || sM);
+      const wStr = fM > eM + 0.05
+        ? `Width ${Number(fM.toFixed(2))}→${Number(eM.toFixed(2))} m`
+        : Math.abs(eM - sM) >= 0.05
+          ? `Width ${Number(sM.toFixed(2))}→${Number(eM.toFixed(2))} m`
+          : `Width ${Number(eM.toFixed(2))} m`;
+      parts.push(tf(wStr));
+    }
     if (ar.blast_radius_m > 0) parts.push(`R ${fmtM(ar.blast_radius_m)}`);
     if (ar.chain) parts.push(`${ar.chain.hops}×${Number(ar.chain.range_m)} m`);
     if (ar.tendrils) parts.push(`+${ar.tendrils.max}×${Number(ar.tendrils.range_m)} m (${Number(ar.tendrils.acquire_deg)}°)`);

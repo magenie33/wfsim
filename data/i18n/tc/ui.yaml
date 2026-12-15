@@ -3393,6 +3393,7 @@ effect_phrases:
   - ["Body pierce ∞", "無限軀體穿透"]
   - ["Pierce ([0-9.]+) m", "穿透 $1 m"]
   - ["Sweep ([0-9.]+) m", "揮砍 $1 m"]
+  - ["Width ([0-9.]+(?:→[0-9.]+)?) m", "寬 $1 m"]
   - ["\\bSingle-target\\b", "單點直射"]
   - ["^slot ([0-9]+) is fixed to different mods in the start and final requirements$", "起點與最終要求在第 $1 槽固定了不同的 MOD"]
   - ["^arcane seat ([0-9]+) conflicts with the final requirements$", "第 $1 個賦能槽位的 pin 與最終要求衝突"]
