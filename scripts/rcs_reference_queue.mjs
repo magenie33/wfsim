@@ -5,6 +5,11 @@ import { query, close } from "./db.mjs";
 
 const [action, engine, model, file] = process.argv.slice(2);
 if (!/^[a-f0-9]{12}$/.test(engine) || !/^[a-f0-9]{64}$/.test(model)) throw Error("Invalid reference version");
+async function refresh() {
+  const [result] = await query("SELECT rcs_reference_refresh(?, ?) AS active", [engine,model]);
+  console.log("Validated reference families:", result.active);
+}
+
 try {
   if (action === "store") {
     const receipt = JSON.parse(await readFile(file, "utf8"));
@@ -15,6 +20,7 @@ try {
     const rows = receipt.prices.map(({task,rcs_ms}) => ({task,rcs_ms}));
     const [result] = await query("SELECT rcs_reference_store(?, ?, (?::text)::jsonb) AS added", [engine,model,JSON.stringify(rows)]);
     console.log("New reference prices:", result.added);
+    if (Number(result.added)>0) await refresh();
   } else {
     let rows;
     if (action === "sample") {
@@ -23,6 +29,7 @@ try {
         rows.push({id: await computationId("simulate",request),request});
       }
     } else if (action === "queue") {
+      await refresh();
       rows = await query("SELECT * FROM rcs_reference_inputs(?, ?)", [engine,model]);
     } else throw Error("Expected sample, queue or store");
     const tasks = {};

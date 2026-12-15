@@ -1289,6 +1289,9 @@ force. `CLIENTS_PER_FACT` is not a dial.
 Both dispatch paths exercise cold starts, measured delivery, a slower client
 with live leases, returned capacity and an oversized priced spare. The
 full upload fixture supplies receipt history before requesting a large pack.
+Automatic RCS scenarios verify resizing and expiry on both paths.
+`check_factory_signal_pg.mjs` runs `check_rcs_feedback.mjs` in an isolated
+schema to test the reference pipeline, held-out drift and evidence loss.
 
 Plain node on PGlite: protocol 8's one door (`worker/sync.js`). An id the site
 does not make, a malformed body or another protocol is refused whole; no yes, no
