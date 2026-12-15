@@ -6,7 +6,7 @@ const offered = await evaluate(`(async () => {
   history.pushState({}, '', '/weapons/Coda_Motovore/builder'); await route();
   const w = weaponInfo('coda_motovore');
   return { spec: w?.valence, shown: !document.getElementById('element-block').hidden,
-    lines: w?.passives, state: snapshotState(), capacity: capOf('coda_motovore') };
+    state: snapshotState(), capacity: capOf('coda_motovore') };
 })()`);
 check('Motovore offers the shared mandatory progenitor control', offered.shown && offered.spec?.elements.length === 7, JSON.stringify(offered));
 if (!offered.spec) await app.finish('Motovore has no valence spec');

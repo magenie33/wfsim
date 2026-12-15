@@ -9,6 +9,14 @@ use std::borrow::Cow;
 pub struct PerkSpec {
     pub id: String,
     #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub trigger: Option<String>,
+    #[serde(default)]
+    pub duration_seconds: Option<f64>,
+    #[serde(default)]
+    pub refreshable: bool,
+    #[serde(default)]
     pub grants: Option<GrantsSpec>,
 }
 
@@ -43,6 +51,12 @@ impl PerkRef {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct GrantsSpec {
+    #[serde(default)]
+    pub fire_rate_multiplier: Option<f64>,
+    #[serde(default)]
+    pub infinite_ammo: bool,
+    #[serde(default)]
+    pub recoil: Option<f64>,
     #[serde(default)]
     pub injected_element: Option<InjectedElementSpec>,
 }

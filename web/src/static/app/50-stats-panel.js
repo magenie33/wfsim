@@ -404,17 +404,37 @@ function renderPanel(r) {
       )}">?</span></div>`;
   };
 
+  const fmtTraitParam = (v) => {
+    if (v == null || typeof v !== "object") return String(v ?? "");
+    if (v.dt) return DT(v.dt);
+    if (v.tr) return tr(v.tr);
+    if (Array.isArray(v.wf)) {
+      const wfs = (META && META.warframes) || [];
+      return v.wf.map((id) => {
+        const hit = wfs.find((w) => w.id === id);
+        return hit ? hit.name : LN("warframes", id, id);
+      }).join(" / ");
+    }
+    if (Array.isArray(v.list)) return v.list.map(fmtTraitParam).join(v.sep || " · ");
+    if (v.tpl) return fmtTraitTpl(v.tpl, v.params);
+    return String(v);
+  };
+  const fmtTraitTpl = (tpl, params) => trF(tpl, Object.fromEntries(
+    Object.entries(params || {}).map(([k, v]) => [k, fmtTraitParam(v)])));
   const panelVal = (row, v) => row.key === "attack_coverage" ? escHtml(tf(v)) : tr(v);
+  const rowLabel = (row) => row.label_tpl ? escHtml(fmtTraitTpl(row.label_tpl, row.label_params)) : tr(row.label);
+  const rowSide = (row, v, tpl, params) => tpl ? escHtml(fmtTraitTpl(tpl, params)) : panelVal(row, v);
+  const rowNote = (row) => row.note_tpl ? escHtml(fmtTraitTpl(row.note_tpl, row.note_params)) : tr(row.note);
   const valHtml = (row) => Array.isArray(row.shares) && row.shares.length
     ? row.shares.map((x) => `${escHtml(x.share)} ${DT(x.type)}`).join(" / ")
-    : panelVal(row, row.final);
+    : rowSide(row, row.final, row.tpl, row.params);
   const rowHtml = (row) => `
     <div class="srow">
-      <div class="shead"><span class="sk">${tr(row.label)}</span>
-        <span class="sv">${row.base !== "—" && row.base !== row.final ? `<span class="sbase">${panelVal(row, row.base)}</span> → ` : ""}<b>${valHtml(row)}</b></span></div>
+      <div class="shead"><span class="sk">${rowLabel(row)}</span>
+        <span class="sv">${row.base !== "—" && row.base !== row.final ? `<span class="sbase">${rowSide(row, row.base, row.base_tpl, row.base_params)}</span> → ` : ""}<b>${valHtml(row)}</b></span></div>
       ${row.diagram ? renderCoverageDiagram(row.diagram.final, row.diagram.base, false) : ""}
       ${row.rule ? `<div class="srowrule" title="${escHtml(tr("the rule this weapon is computed under: how the bonus combines, what base it reads, and which attack parts take it"))}">▸ ${escHtml(row.rule)}</div>` : ""}
-      ${row.note ? `<div class="srownote">⚙ ${tr(row.note)}</div>` : ""}
+      ${row.note ? `<div class="srownote">⚙ ${rowNote(row)}</div>` : ""}
       ${row.locked_by ? `<div class="srownote">🔒 ${escHtml(tr("locked at the weapon's default by"))} ${escHtml(row.locked_by)}</div>` : ""}
       ${bucketLine(row)}
       ${(row.sources || []).map(srcLine).join("")}
@@ -433,6 +453,9 @@ function renderPanel(r) {
       ${(p.stats || []).map(rowHtml).join("")}
       ${dmgHtml(p)}
     </div>`;
+  const traitsHtml = (list) => (list && list.length)
+    ? `<div class="ftraits"><div class="ftraitsh">◆ ${escHtml(tr("Weapon Traits"))}</div>${list.map(rowHtml).join("")}</div>`
+    : "";
   // EVERY available form renders as its own section (base + Incarnon side
   // by side — no switching), headed by the form name + trigger mechanics.
   // Indirect stats (recoil, accuracy, ammo…) render like any bucket — they
@@ -440,6 +463,7 @@ function renderPanel(r) {
   const section = (f) => `
     <div class="fsec">
       <div class="fhead">${tr(f.label)}<span class="fmeta">${f.meta}</span></div>
+      ${traitsHtml(f.traits)}
       ${[...(f.stats || []), ...(f.elements || []), ...(f.indirect || [])].map(rowHtml).join("")}
       ${(f.parts || []).map(partHtml).join("")}
     </div>`;
