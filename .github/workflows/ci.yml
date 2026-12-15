@@ -1507,6 +1507,8 @@ jobs:
         run: node scripts/check_dials.mjs
       - name: A machine's compute counts under the account that claimed it, its name on the ranking only by consent
         run: node scripts/check_contribution.mjs
+      - name: A closed period's badges settle once from a frozen ranking, at most one tier an account
+        run: node scripts/check_badges.mjs
       - name: Developer honors coexist and community projects link only named profiles
         run: node scripts/check_developer_honors.mjs
       - name: Computation witnesses retain credit independently of fourteen day details

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // THE CONTRIBUTOR BADGES — worker/pg/badge_archive.sql. A closed
-// calendar period is archived with its final ranking, the top twenty accounts are
-// granted one ranking badge each, and each UTC day an account settled points in
-// counts toward the long-term contribution badges.
+// calendar period is archived with its final ranking, the accounts whose rank
+// reaches the last badge are granted one each, and each UTC day an account settled
+// points in counts toward the long-term contribution badges.
 //
 // THIS PASS ONLY WRITES BADGES: it never reads or reorders the compute queue, and
 // it does nothing unless the worker sets `BADGES_ARCHIVE=1`. Idempotency is the
-// database's own keys: a period with `settled_at`, an award already recorded and a
-// day with its row are written once, so a repeated settlement — or one that
-// stopped part way — grants nothing twice.
+// database's own keys: a period with `settled_at`, one award per account and
+// period, and a day with its row are written once, so a repeated settlement — or
+// one that stopped part way — grants nothing twice.
 import { periodStarts } from "./contribution.js";
 import { iso } from "./instant.js";
 
@@ -16,14 +16,12 @@ import { iso } from "./instant.js";
 /// deployment without it records no badge and touches no table.
 export const badgesArchiveOn = (env) => env.BADGES_ARCHIVE === "1";
 
-/// A CLOSED PERIOD IS SETTLED ONLY AFTER ITS LAST HOUR IS CREDITED, which happens
-/// at that hour's rollover: a week whose last hour has not landed yet would
-/// otherwise lose every point in it.
-export const BADGE_GRACE_MS = 3_600_000;
-
 const DAY_MS = 86_400_000, WEEK_MS = 7 * DAY_MS;
 /// Work is counted in billionths of a point (engine/src/fight/gas.rs prices it).
 const WORK_PER_POINT = 1e9;
+/// A rank is settled on the point's first decimal: two accounts a tenth apart are
+/// not tied even when the page shows them the same whole point.
+const WORK_PER_TENTH = 1e8;
 /// THE CATALOG: the badges the site publishes, and the only place their ids,
 /// English names and thresholds are written. A ranking badge names the ranks of
 /// its period it covers and is granted as it stands; the long-term one names the
@@ -55,6 +53,17 @@ const RANK_LIMIT = Math.max(...RANKING.map((b) => b.ranks[1]));
 /// named for their day, and each further whole 365 days adds a star.
 const LONG_TERM = BADGES.find((b) => b.kind === "day").stages;
 
+/// THE INGEST PROGRESS THE ARCHIVE TRUSTS: the instant the credit pipeline's
+/// repay pass has swept (`worker/task_credit.js` `repay`), so every answer with a
+/// fact before it has been credited. A period or a day that ends after this
+/// instant can still gain points, and settling it then would archive a table the
+/// ledger can still change.
+export async function ledgerThrough(env) {
+  if (!env.LIBRARY) return null;
+  const row = await env.LIBRARY.prepare("SELECT through FROM state_factory_progress WHERE name = 'repay'").first();
+  return row ? row.through : null;
+}
+
 /// THE PERIOD THAT CLOSED BEFORE `now`: the Monday-to-Monday week, or the
 /// 1st-to-1st month, both UTC — `worker/contribution.js` `periodStarts` owns that
 /// calendar, so the page and the archive never disagree about where a week ends.
@@ -62,20 +71,30 @@ export function closedWindow(kind, now = Date.now()) {
   const { week, month } = periodStarts(now);
   if (kind === "week") {
     const end = Date.parse(week + "T00:00:00Z");
-    return { starts_at: iso(end - WEEK_MS), ends_at: iso(end) };
+    return windowAt("week", iso(end - WEEK_MS));
   }
   if (kind !== "month") return null;
   const end = new Date(month + "T00:00:00Z");
-  return { starts_at: iso(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 1, 1)), ends_at: iso(end.getTime()) };
+  return windowAt("month", iso(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 1, 1)));
 }
+
+/// THE PERIOD THAT OPENS AT `starts_at`: its end is the next week or the next
+/// 1st, so a run that catches up walks them a whole period at a time.
+export function windowAt(kind, starts_at) {
+  const start = Date.parse(starts_at);
+  if (kind === "week") return { starts_at, ends_at: iso(start + WEEK_MS) };
+  if (kind !== "month") return null;
+  const at = new Date(start);
+  return { starts_at, ends_at: iso(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 1)) };
+}
+
+/// THE PERIOD AFTER ONE THAT OPENS AT `starts_at`.
+const nextWindow = (kind, starts_at) => windowAt(kind, starts_at).ends_at;
 
 /// THE DAY THAT CLOSED BEFORE `now`, and whether its last hour is credited yet.
 export function closedDay(now = Date.now()) {
   const start = Math.floor((now - DAY_MS) / DAY_MS) * DAY_MS;
-  return {
-    day: iso(start).slice(0, 10), starts_at: iso(start), ends_at: iso(start + DAY_MS),
-    ready: now >= start + DAY_MS + BADGE_GRACE_MS,
-  };
+  return { day: iso(start).slice(0, 10), starts_at: iso(start), ends_at: iso(start + DAY_MS) };
 }
 
 /// THE RANKING BADGE `rank` EARNS in `kind`'s period, or null past the last one.
@@ -91,12 +110,14 @@ function contributionBadge(days) {
   return days === 365 ? "contribution_365" : `contribution_365_star${days / 365 - 1}`;
 }
 
-/// THE PERIOD'S FINAL TABLE — `[{ account, rank, points }]` — from the hourly
-/// ledger through the ownership span that held each device inside the window:
-/// the join `worker/contribution.js` `spanWork` makes for the live ranking. A
-/// device the library refuses counts for nobody, and a span whose account is gone
-/// is not read. Points are floored once per account, as the page floors them, and
-/// a tie breaks by account id so the same window always yields the same table.
+/// THE PERIOD'S FINAL TABLE — `[{ account, rank, points, tenths }]` — from the
+/// hourly ledger through the ownership span that held each device inside the
+/// window: the join `worker/contribution.js` `spanWork` makes for the live
+/// ranking. A device the library refuses counts for nobody, and a span whose
+/// account is gone is not read. Ranks are settled on `tenths`, a point's first
+/// decimal, and equal tenths share the earlier rank (1, 1, 3): an account is never
+/// dropped from a tier by the order of the accounts it ties with. A tie breaks by
+/// account id so the same window always yields the same table.
 export async function periodStanding(env, from, until) {
   if (!env.ACCOUNTS || !env.LIBRARY) return [];
   const fromHour = from.slice(0, 13), untilHour = until.slice(0, 13);
@@ -127,41 +148,50 @@ export async function periodStanding(env, from, until) {
   ).bind(JSON.stringify(rows)).all();
   const table = [];
   for (const r of results) {
-    const points = Math.floor((r.work || 0) / WORK_PER_POINT);
-    if (points > 0) table.push({ account: r.account, rank: 0, points });
+    const work = r.work || 0;
+    const points = Math.floor(work / WORK_PER_POINT);
+    const tenths = Math.floor(work / WORK_PER_TENTH);
+    if (tenths > 0) table.push({ account: r.account, rank: 0, points, tenths });
   }
-  table.sort((x, y) => y.points - x.points || (x.account < y.account ? -1 : 1));
-  table.forEach((r, i) => { r.rank = i + 1; });
+  table.sort((x, y) => y.tenths - x.tenths || (x.account < y.account ? -1 : 1));
+  let rank = 0, previous = null;
+  table.forEach((r, i) => {
+    if (previous === null || r.tenths < previous) rank = i + 1;
+    r.rank = rank;
+    previous = r.tenths;
+  });
   return table;
 }
 
-/// ONE CLOSED PERIOD SETTLED: the ranking archived, each of its top twenty
-/// granted its badge once, and its counts raised by that grant. A period already
-/// settled returns at once; one whose last hour has not been credited is left for
-/// a later pass. `awards` counts the grants this call wrote.
-export async function settlePeriod(env, kind, now = Date.now()) {
-  const window = closedWindow(kind, now);
-  if (!window || !env.ACCOUNTS || !env.LIBRARY) return null;
+/// ONE PERIOD SETTLED: the ranking archived, each account whose rank reaches the
+/// last badge granted its tier once, and its counts raised by that grant. A period
+/// already settled returns at once; one whose window the ledger's ingest has not
+/// reached yet waits. A settlement that stopped part way resumes from the ranking
+/// it already froze, so a later retry can never move an account between tiers.
+/// `awards` counts the grants this call wrote.
+async function settleWindow(env, kind, window, now) {
   const A = env.ACCOUNTS;
-  const done = await A.prepare(
-    "SELECT id, settled_at FROM record_badge_periods WHERE kind = ?1 AND starts_at = ?2",
+  const frozen = await A.prepare(
+    "SELECT id, rankings::text AS rankings, settled_at FROM record_badge_periods WHERE kind = ?1 AND starts_at = ?2",
   ).bind(kind, window.starts_at).first();
-  if (done && done.settled_at) return { kind, ...window, settled: true, already: true, awards: 0 };
-  if (now < Date.parse(window.ends_at) + BADGE_GRACE_MS) return { kind, ...window, settled: false, awards: 0 };
-  const rankings = await periodStanding(env, window.starts_at, window.ends_at);
+  if (frozen && frozen.settled_at) return { kind, ...window, settled: true, already: true, awards: 0 };
+  const through = await ledgerThrough(env);
+  if (!through || through < window.ends_at) return { kind, ...window, settled: false, waiting: "ledger", awards: 0 };
+  const rankings = frozen ? JSON.parse(frozen.rankings) : await periodStanding(env, window.starts_at, window.ends_at);
   const grants = rankings.filter((r) => r.rank <= RANK_LIMIT)
     .map((r) => ({ a: r.account, b: rankBadge(kind, r.rank), r: r.rank, p: r.points }));
   const at = iso(now);
   // THE PERIOD, ITS GRANTS AND THEIR COUNTS IN ONE STATEMENT: the counts rise
   // only for awards this statement actually inserted, so a repeated settlement
-  // adds nothing. `settled_at` is written next, so a crash between the two leaves
-  // a period that settles again without granting twice.
-  const { meta } = await A.prepare(
+  // adds nothing, and the period is marked settled in the same statement — a
+  // failure rolls the whole settlement back instead of leaving a half-written one.
+  const { results } = await A.prepare(
     `WITH p AS (
-       INSERT INTO record_badge_periods (kind, starts_at, ends_at, rankings)
-       VALUES (?1::text, ?2::text, ?3::text, (?4::text)::jsonb)
+       INSERT INTO record_badge_periods (kind, starts_at, ends_at, rankings, ledger_through, settled_at)
+       VALUES (?1::text, ?2::text, ?3::text, (?4::text)::jsonb, ?7::text, ?6::text)
        ON CONFLICT (kind, starts_at) DO UPDATE
-         SET ends_at = excluded.ends_at, rankings = excluded.rankings
+         SET ends_at = excluded.ends_at, rankings = excluded.rankings,
+             ledger_through = excluded.ledger_through, settled_at = excluded.settled_at
          WHERE record_badge_periods.settled_at IS NULL
        RETURNING id
      ), g AS (
@@ -171,29 +201,52 @@ export async function settlePeriod(env, kind, now = Date.now()) {
        SELECT g.a, g.b, p.id, g.r, g.p, ?6::text FROM p, g
        ON CONFLICT DO NOTHING
        RETURNING account, badge_id
+     ), c AS (
+       INSERT INTO state_account_badge_counts (account, badge_id, count, first_at, last_at)
+       SELECT a.account, a.badge_id, 1, ?6::text, ?6::text FROM a
+       ON CONFLICT (account, badge_id) DO UPDATE
+         SET count = state_account_badge_counts.count + 1, last_at = excluded.last_at
+       RETURNING 1
      )
-     INSERT INTO state_account_badge_counts (account, badge_id, count, first_at, last_at)
-     SELECT a.account, a.badge_id, 1, ?6::text, ?6::text FROM a
-     ON CONFLICT (account, badge_id) DO UPDATE
-       SET count = state_account_badge_counts.count + 1, last_at = excluded.last_at`,
-  ).bind(kind, window.starts_at, window.ends_at, JSON.stringify(rankings), JSON.stringify(grants), at).run();
-  await A.prepare(
-    "UPDATE record_badge_periods SET settled_at = ?1 WHERE kind = ?2 AND starts_at = ?3 AND settled_at IS NULL",
-  ).bind(at, kind, window.starts_at).run();
-  return { kind, ...window, settled: true, already: false, rows: rankings.length, awards: meta.changes };
+     SELECT account, badge_id FROM a`,
+  ).bind(kind, window.starts_at, window.ends_at, JSON.stringify(rankings), JSON.stringify(grants), at, through).all();
+  return { kind, ...window, settled: true, already: false, rows: rankings.length, awards: results.length };
+}
+
+/// ONE CLOSED PERIOD SETTLED, as `settleWindow` describes.
+export async function settlePeriod(env, kind, now = Date.now()) {
+  const window = closedWindow(kind, now);
+  if (!window || !env.ACCOUNTS || !env.LIBRARY) return null;
+  return settleWindow(env, kind, window, now);
 }
 
 /// THE DAYS AN ACCOUNT SETTLED POINTS IN are what the long-term badges count, so
-/// one run writes the previous UTC day once its last hour is credited. A day
-/// nobody contributed in has no row and is read again on the next pass; the read
-/// is one indexed scan of a window smaller than a day.
+/// one run writes every UTC day after the last one it recorded up to the previous
+/// day, once the ledger's ingest has reached it. A day nobody contributed in has
+/// no row and is read again on the next pass; the read is one indexed scan of a
+/// window smaller than a day.
 export async function settleDays(env, now = Date.now()) {
   if (!env.ACCOUNTS || !env.LIBRARY) return 0;
-  const { day, starts_at, ends_at, ready } = closedDay(now);
-  if (!ready) return 0;
+  const yesterday = closedDay(now);
+  const through = await ledgerThrough(env);
+  if (!through || through < yesterday.ends_at) return 0;
   const A = env.ACCOUNTS;
+  const last = await A.prepare("SELECT MAX(day) AS day FROM record_contribution_days").first();
+  let start = last && last.day ? Date.parse(last.day + "T00:00:00.000Z") + DAY_MS : Date.parse(yesterday.starts_at);
+  if (start > Date.parse(yesterday.starts_at)) start = Date.parse(yesterday.starts_at);
+  let written = 0;
+  for (let at = start; at <= Date.parse(yesterday.starts_at); at += DAY_MS) written += await settleDayAt(env, at, now);
+  return written;
+}
+
+/// ONE UTC DAY SETTLED: its accounts and points written once, by a single
+/// statement that skips a day that already has rows.
+async function settleDayAt(env, start, now) {
+  const A = env.ACCOUNTS;
+  const day = iso(start).slice(0, 10);
   if (await A.prepare("SELECT 1 AS any FROM record_contribution_days WHERE day = ?1 LIMIT 1").bind(day).first()) return 0;
-  const rows = (await periodStanding(env, starts_at, ends_at)).map((r) => ({ a: r.account, p: r.points }));
+  const rows = (await periodStanding(env, iso(start), iso(start + DAY_MS)))
+    .map((r) => ({ a: r.account, p: r.points }));
   if (!rows.length) return 0;
   const { meta } = await A.prepare(
     `INSERT INTO record_contribution_days (account, day, points, settled_at)
@@ -237,14 +290,33 @@ export async function settleContribution(env, now = Date.now()) {
   return meta.changes;
 }
 
-/// THE CRON'S WHOLE PASS, in the order the data allows: the closed day, the
-/// long-term badges its days reach, then the closed week and month. It returns
-/// what it wrote so a run can be read in the log.
+/// EVERY CLOSED PERIOD OF `kind` SINCE THE LAST ARCHIVED ONE, so a worker that
+/// missed cron passes settles each period once instead of losing all but the
+/// latest. Returns the run of the closed period it stopped at.
+async function settlePeriods(env, kind, now) {
+  const closed = closedWindow(kind, now);
+  if (!closed) return null;
+  const A = env.ACCOUNTS;
+  const last = await A.prepare(
+    "SELECT starts_at FROM record_badge_periods WHERE kind = ?1 ORDER BY starts_at DESC LIMIT 1",
+  ).bind(kind).first();
+  let cursor = last ? nextWindow(kind, last.starts_at) : closed.starts_at;
+  let run = null;
+  while (cursor && cursor <= closed.starts_at) {
+    run = await settleWindow(env, kind, windowAt(kind, cursor), now);
+    cursor = nextWindow(kind, cursor);
+  }
+  return run || settleWindow(env, kind, closed, now);
+}
+
+/// THE CRON'S WHOLE PASS, in the order the data allows: the closed days, the
+/// long-term badges their days reach, then every closed week and month since the
+/// last archived one. It returns what it wrote so a run can be read in the log.
 export async function settleBadges(env, now = Date.now()) {
   if (!env.ACCOUNTS || !env.LIBRARY) return null;
   const days = await settleDays(env, now);
   const contribution = await settleContribution(env, now);
-  const week = await settlePeriod(env, "week", now);
-  const month = await settlePeriod(env, "month", now);
+  const week = await settlePeriods(env, "week", now);
+  const month = await settlePeriods(env, "month", now);
   return { days, contribution, week, month };
 }

@@ -1,14 +1,16 @@
 // BADGE SETTLEMENT (worker/badges.js, worker/pg/badge_archive.sql): the closed
-// week and month are archived from the hourly ledger, ranked by points then
-// account, and their top twenty granted champion/top3/top10/top20 once; a
-// repeated settlement grants nothing; a period whose last hour is not credited
-// waits; each UTC day settles its accounts' positive points once; crossing 7, 30,
+// week and month are archived from the hourly ledger only after the credit
+// pipeline's own ingest progress has passed their end, ranked on the point's
+// first decimal with equal ranks tied (1, 1, 3), and every account whose rank
+// reaches the last badge granted one tier once per period; a repeated settlement
+// grants nothing and a settlement that stopped part way resumes from its frozen
+// table; each UTC day settles its accounts' positive points once; crossing 7, 30,
 // 90, 180 or 365 contributed days grants the matching long-term badge and each
 // further whole year a star; a refused device counts for nobody.
 //   node scripts/check_badges.mjs
 import { readFileSync } from "node:fs";
-import { BADGES, BADGE_GRACE_MS, badgesArchiveOn, closedDay, closedWindow, periodStanding, rankBadge, settleBadges,
-  settleContribution, settleDays, settlePeriod } from "../worker/badges.js";
+import { BADGES, badgesArchiveOn, closedDay, closedWindow, ledgerThrough, periodStanding, rankBadge,
+  settleBadges, settleContribution, settleDays, settlePeriod } from "../worker/badges.js";
 import { contributionRoute } from "../worker/contribution.js";
 import { testDb } from "./pg/test_db.mjs";
 
@@ -30,6 +32,8 @@ const newDevice = async (v, id) => {
   await A.run("INSERT INTO record_compute_device_ownership_intervals (verifier, account, from_hour, until_hour) VALUES (?, ?, '', NULL)", v, id);
 };
 const newWork = (v, hour, points) => L.run("INSERT INTO record_hourly_compute_totals (verifier, hour, work) VALUES (?, ?, ?)", v, hour, points * POINT);
+const setThrough = (t) => L.run(
+  "INSERT INTO state_factory_progress (name, through) VALUES ('repay', ?1) ON CONFLICT (name) DO UPDATE SET through = excluded.through", t);
 
 const week = [];
 for (let i = 1; i <= 21; i++) {
@@ -53,10 +57,16 @@ await A.run("INSERT INTO record_compute_device_ownership_intervals (verifier, ac
 await newWork("vrefused", "2026-06-09T00", 100_000);
 await L.run("INSERT INTO entity_compute_devices (id, seen) VALUES ('vfree', '2026-01-01')");
 await newWork("vfree", "2026-06-09T00", 100_000);
-// A TIE IN POINTS, in a window nothing else reads.
-for (const id of ["tie_b", "tie_a"]) {
+// A TIE ON A POINT'S FIRST DECIMAL: tie_c is a tenth ahead, so it ranks first and
+// the two whole-point accounts share the rank after it.
+for (const [id, points] of [["tie_b", 500], ["tie_a", 500], ["tie_c", 500.9]]) {
   await newAccount(id); await newDevice(`v${id}`, id);
-  await newWork(`v${id}`, "2026-03-02T00", 500);
+  await newWork(`v${id}`, "2026-03-02T00", points);
+}
+// TWO ACCOUNTS TIED AT THE TOP, one a whole point behind: the ranks are 1, 1, 3.
+for (const [id, points] of [["tie_x", 700], ["tie_y", 700], ["tie_z", 600]]) {
+  await newAccount(id); await newDevice(`v${id}`, id);
+  await newWork(`v${id}`, "2026-01-05T00", points);
 }
 
 check("the archive is off unless the worker sets BADGES_ARCHIVE=1",
@@ -93,25 +103,33 @@ check("the closed week is the previous Monday to Monday, UTC",
   JSON.stringify(closedWindow("week", NOW)) === JSON.stringify({ starts_at: WEEK_FROM, ends_at: WEEK_UNTIL }),
   JSON.stringify(closedWindow("week", NOW)));
 check("the closed month is the previous 1st to 1st, UTC",
-  JSON.stringify(closedWindow("month", NOW)) === JSON.stringify({ starts_at: "2026-05-01T00:00:00.000Z", ends_at: "2026-06-01T00:00:00.000Z" }),
-  JSON.stringify(closedWindow("month", NOW)));
+  JSON.stringify(closedWindow("month", NOW)) === JSON.stringify({ starts_at: "2026-05-01T00:00:00.000Z", ends_at: "2026-06-01T00:00:00.000Z" }));
 check("a kind that is not week or month has no closed period", closedWindow("year", NOW) === null);
-check("a day waits for its last hour to be credited",
-  closedDay(NOW).day === "2026-06-14" && closedDay(NOW).ready
-  && !closedDay(Date.parse("2026-06-15T00:30:00.000Z")).ready, JSON.stringify(closedDay(NOW)));
+check("a day is the UTC day before the run", closedDay(NOW).day === "2026-06-14", JSON.stringify(closedDay(NOW)));
 check("a tie in points breaks by account id, so a window always yields the same table",
-  (await periodStanding(env, "2026-03-02T00:00:00.000Z", "2026-03-03T00:00:00.000Z")).map((r) => `${r.account}:${r.rank}:${r.points}`).join() === "tie_a:1:500,tie_b:2:500");
+  (await periodStanding(env, "2026-03-02T00:00:00.000Z", "2026-03-03T00:00:00.000Z"))
+    .map((r) => `${r.account}:${r.rank}:${r.tenths}`).join() === "tie_c:1:5009,tie_a:2:5000,tie_b:2:5000");
+check("two tied at the top share rank 1 and the account a point behind takes rank 3",
+  (await periodStanding(env, "2026-01-05T00:00:00.000Z", "2026-01-06T00:00:00.000Z"))
+    .map((r) => `${r.account}:${r.rank}`).join() === "tie_x:1,tie_y:1,tie_z:3");
 
-const early = await settlePeriod(env, "week", Date.parse("2026-06-15T00:10:00.000Z"));
-check("a period whose last hour is not credited yet waits",
-  early.settled === false && early.awards === 0 && !(await A.get("SELECT id FROM record_badge_periods WHERE kind = 'week'")));
+// NO INGEST PROGRESS, NO SETTLEMENT: the ledger's sweep has not passed the window.
+await setThrough("2026-06-14T12:00:00.000Z");
+check("the archive reads the credit pipeline's ingest progress", (await ledgerThrough(env)) === "2026-06-14T12:00:00.000Z");
+const early = await settlePeriod(env, "week", NOW);
+check("a period whose window the ledger has not fully credited waits",
+  early.settled === false && early.waiting === "ledger" && early.awards === 0
+  && !(await A.get("SELECT id FROM record_badge_periods WHERE kind = 'week'")));
 check("a kind that is not week or month settles nothing", (await settlePeriod(env, "year", NOW)) === null);
 
+await setThrough("2026-06-15T01:00:00.000Z");
 const settled = await settlePeriod(env, "week", NOW);
-const stored = JSON.parse((await A.get("SELECT rankings::text AS r FROM record_badge_periods WHERE kind = 'week'")).r);
+const storedRow = await A.get("SELECT rankings::text AS r, ledger_through FROM record_badge_periods WHERE kind = 'week'");
+const stored = JSON.parse(storedRow.r);
 check("the closed week is archived with its final table",
   settled.settled === true && settled.already !== true && settled.rows === 21 && stored.length === 21,
   JSON.stringify(settled));
+check("…frozen at the ingest instant that settled it", storedRow.ledger_through === "2026-06-15T01:00:00.000Z");
 check("…with each rank and the points inside its window only",
   stored.map((r) => r.account).join() === week.join() && stored[0].points === 2_100 && stored[20].points === 100
   && stored.every((r, i) => r.rank === i + 1), JSON.stringify([stored[0], stored[20]]));
@@ -131,6 +149,14 @@ check("…and each is counted once, with when it was won",
   (await A.get("SELECT COUNT(*) AS n FROM state_account_badge_counts")).n === 20
   && champion.count === 1 && champion.first_at === "2026-06-15T02:00:00.000Z" && champion.last_at === champion.first_at);
 
+// THE DATABASE REFUSES A SECOND TIER FOR THE SAME ACCOUNT AND PERIOD.
+const weekPeriod = await A.get("SELECT id FROM record_badge_periods WHERE kind = 'week'");
+let secondTier = "accepted";
+try {
+  await A.run("INSERT INTO record_badge_awards (account, badge_id, period_id, rank, points, awarded_at) VALUES ('w01', 'weekly_top3', ?, 2, 1, '2026-06-15T02:00:00.000Z')", weekPeriod.id);
+} catch (_) { secondTier = "refused"; }
+check("the database refuses a second tier for one account and period", secondTier === "refused");
+
 // A CREDIT INSIDE THE CLOSED WEEK AFTER THE ARCHIVE IS MADE CHANGES NOTHING.
 await newWork("vw21", "2026-06-12T00", 100_000);
 const again = await settlePeriod(env, "week", NOW + H);
@@ -139,6 +165,18 @@ check("a period already settled returns at once and keeps its table",
   again.already === true && again.awards === 0 && JSON.stringify(kept) === JSON.stringify(stored)
   && (await A.get("SELECT COUNT(*) AS n FROM record_badge_awards")).n === 20
   && (await A.get("SELECT COUNT(*) AS n FROM state_account_badge_counts")).n === 20);
+
+// A SETTLEMENT THAT STOPPED PART WAY RESUMES FROM ITS FROZEN TABLE AND GRANTS
+// ONLY WHAT IS MISSING.
+await A.run("UPDATE record_badge_periods SET settled_at = NULL WHERE id = ?", weekPeriod.id);
+await A.run("DELETE FROM record_badge_awards WHERE account = 'w01' AND period_id = ?", weekPeriod.id);
+await A.run("DELETE FROM state_account_badge_counts WHERE account = 'w01' AND badge_id = 'weekly_champion'");
+const resumed = await settlePeriod(env, "week", NOW + 2 * H);
+check("an interrupted settlement resumes from the frozen table and grants the missing one",
+  resumed.awards === 1
+  && (await A.get("SELECT COUNT(*) AS n FROM record_badge_awards WHERE period_id = ?", weekPeriod.id)).n === 20
+  && (await A.get("SELECT badge_id FROM record_badge_awards WHERE account = 'w01' AND period_id = ?", weekPeriod.id)).badge_id === "weekly_champion",
+  JSON.stringify(resumed));
 
 const month = await settlePeriod(env, "month", NOW);
 const monthStored = JSON.parse((await A.get("SELECT rankings::text AS r FROM record_badge_periods WHERE kind = 'month'")).r);
@@ -150,14 +188,18 @@ check("…and its grants are the monthly badges",
   (await A.all("SELECT account, badge_id FROM record_badge_awards WHERE badge_id LIKE 'monthly_%' ORDER BY account"))
     .map((r) => `${r.account}:${r.badge_id}`).join() === "m1:monthly_champion,m2:monthly_top3,m3:monthly_top3");
 
-check("a day is not settled until its last hour is credited",
-  (await settleDays(env, Date.parse("2026-06-15T00:30:00.000Z"))) === 0 && (await A.get("SELECT COUNT(*) AS n FROM record_contribution_days")).n === 0);
+await setThrough("2026-06-09T23:00:00.000Z");
+check("a day is not settled before the ledger's ingest passes its end",
+  (await settleDays(env, Date.parse("2026-06-10T02:00:00.000Z"))) === 0
+  && (await A.get("SELECT COUNT(*) AS n FROM record_contribution_days")).n === 0);
+await setThrough("2026-06-15T01:00:00.000Z");
 check("the previous UTC day settles each account's positive points once",
   (await settleDays(env, Date.parse("2026-06-10T02:00:00.000Z"))) === 21
   && (await A.get("SELECT points FROM record_contribution_days WHERE account = 'w01' AND day = '2026-06-09'")).points === 2_100
   && (await A.get("SELECT COUNT(*) AS n FROM record_contribution_days")).n === 21);
 check("…and a second pass writes it no more",
-  (await settleDays(env, Date.parse("2026-06-10T02:00:00.000Z"))) === 0 && (await A.get("SELECT COUNT(*) AS n FROM record_contribution_days")).n === 21);
+  (await settleDays(env, Date.parse("2026-06-10T02:00:00.000Z"))) === 0
+  && (await A.get("SELECT COUNT(*) AS n FROM record_contribution_days")).n === 21);
 check("no long-term badge before seven contributed days", (await settleContribution(env, NOW)) === 0);
 
 const setDays = async (id, n) => {
@@ -187,12 +229,22 @@ check("each further whole year adds a star, and only the new one is granted",
   (await settleContribution(env, NOW)) === 1
   && !!(await A.get("SELECT 1 AS one FROM record_badge_awards WHERE account = 'long' AND badge_id = 'contribution_365_star1'")));
 
+// A RUN THAT MISSED A PERIOD SETTLES EVERY CLOSED ONE, NOT ONLY THE LATEST.
+await newWork("vw01", "2026-06-16T00", 4_000);
+await setThrough("2026-06-22T01:00:00.000Z");
+const catchUp = await settleBadges(env, NOW + 7 * 24 * H);
+check("a run that missed a week settle both closed weeks",
+  (await A.get("SELECT COUNT(*) AS n FROM record_badge_periods WHERE kind = 'week'")).n === 2
+  && catchUp.week.settled === true && catchUp.week.starts_at === "2026-06-15T00:00:00.000Z",
+  JSON.stringify(catchUp.week));
+check("…and the missed week's champion is the account that only worked in it",
+  (await A.get("SELECT account FROM record_badge_awards a JOIN record_badge_periods p ON p.id = a.period_id WHERE p.starts_at = '2026-06-15T00:00:00.000Z' AND a.badge_id = 'weekly_champion'")).account === "w01");
+
 const pass = await settleBadges(env, NOW + 2 * H);
-check("the cron's whole pass settles the day, the long-term badges and both periods",
+check("the cron's whole pass settles the days, the long-term badges and each period once",
   pass && pass.week && pass.week.already === true && pass.month && pass.month.already === true
   && typeof pass.days === "number" && typeof pass.contribution === "number", JSON.stringify(pass));
 check("settlement never writes the compute queue", (await L.get("SELECT COUNT(*) AS n FROM state_compute_work")).n === 0);
-check("the grace the periods were settled with is an hour", BADGE_GRACE_MS === H);
 
 if (failures) { console.log(`\ncheck_badges: ${failures} failure(s)`); process.exit(1); }
 console.log("\ncheck_badges: ok");
