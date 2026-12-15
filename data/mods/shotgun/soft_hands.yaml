@@ -9,22 +9,23 @@ internal_name: /Lotus/Upgrades/Mods/PvPMods/Shotgun/HolsterSpeedBonusMod
 description: "On Equip: \n-X% Weapon Recoil and +X% Accuracy for Xs"
 
 effects:
-  # CONDITIONAL, ON EQUIP — two indirect stats off one trigger with one timer,
-  # and the recoil half is NEGATIVE (a reduction), which is the sign convention
-  # every recoil mod in `data/` already uses. 8s at every rank (the wiki page).
-  - kind: buff
+  # Timed on-equip handling window: two live stacking grants sharing one 8 s
+  # clock, earned only when swapping to this weapon during the fight.
+  - kind: stacking_buff
     trigger: equip
     grants: recoil
     rank0: -0.1
     rankMax: -0.4
     max_stacks: 1
+    decay: all_at_once
     duration: 8
-  - kind: buff
+  - kind: stacking_buff
     trigger: equip
     grants: accuracy
     rank0: 0.1
     rankMax: 0.4
     max_stacks: 1
+    decay: all_at_once
     duration: 8
 
 source:

@@ -171,9 +171,19 @@ pub(super) fn charge_magazine_cycle(
             let per_second = (cap * active.holstered_reload_fraction).round().max(1.0);
             let seconds = (available / per_second).ceil();
             let elapsed = seconds.min((params.duration_seconds - *t).max(0.0));
+            for (buff, stack) in params.stacking_buffs.iter().zip(buff_stacks.iter_mut()) {
+                if buff.trigger == crate::model::BuffTrigger::Equip {
+                    stack.stacks = 0;
+                    stack.each.clear();
+                    stack.expiry = *t;
+                }
+            }
             *loaded += draw_from(&mut ammo.reserve, params.infinite_reserve, available.min(elapsed.floor() * per_second));
             r.downtime_seconds += elapsed;
             *t += elapsed;
+            if *t < params.duration_seconds {
+                bump_on_trigger(params, buff_stacks, crate::model::BuffTrigger::Equip, *t, rng);
+            }
             record_weapon(params, rec, ammo, incarnon);
             return if *t >= params.duration_seconds || !can_fire(ammo.available(params, incarnon), next_cost) {
                 Flow::Break

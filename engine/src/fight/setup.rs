@@ -255,10 +255,13 @@ impl FightParams {
             push!(crate::model::KillStreakSummonSpec::STREAK_BUFF_ID, s.kills.saturating_sub(1));
             push!(crate::model::KillStreakSummonSpec::BUFF_ID, 1);
         }
-        // EVERY stacking buff, by construction. A new one appears on the
-        // replay the moment the data declares it — there is no arm to add.
+        // EVERY stacking buff, by construction, deduplicated by id when one
+        // card grants two brackets off the same stack count (Clip Delegation,
+        // Reflex Draw, Twitch, Soft Hands).
         for b in &self.stacking_buffs {
-            push!(b.id, b.max_stacks);
+            if !out.iter().any(|x| x.id == b.id) {
+                push!(b.id, b.max_stacks);
+            }
         }
         if self.crit_chance_on_headshot.is_some() {
             push!("on_headshot_cc", 1);
