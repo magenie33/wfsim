@@ -874,8 +874,9 @@ pub(crate) struct TriggeredEffectEntry {
 }
 
 /// YAML fallback for `kind: buff` mod clauses whose grant is an [`IndirectStat`]
-/// (`reflex_draw`, `twitch`, `soft_hands`, `targeting_subsystem`), which parse
-/// into [`ModEffect::Indirect`] alongside unconditional handling mods.
+/// without a live [`wfsim_engine::model::BuffGrant`] (such as
+/// `galvanized_acceleration`), which parse into [`ModEffect::Indirect`]
+/// alongside unconditional handling mods.
 fn yaml_indirect_mod_clauses(
 ) -> &'static std::collections::HashMap<(String, usize), wfsim_engine::data::buff_events::TriggerClause>
 {
@@ -2516,6 +2517,226 @@ mod part_trigger_tests {
         assert!(
             open > with_allow && with_allow > all_timed_off,
             "expected open ({open}) > allow exception ({with_allow}) > all kill:timed off ({all_timed_off})"
+        );
+    }
+
+    #[test]
+    fn on_equip_handling_mods_only_fire_for_eight_seconds_after_weapon_swap() {
+        use serde_json::json;
+
+        for (weapon, mod_id) in [
+            ("akstiletto_prime", "reflex_draw"),
+            ("prisma_grakata", "twitch"),
+            ("boar_prime", "soft_hands"),
+        ] {
+            // 1. Static `/api/panel`: On Equip cards must NOT apply permanent
+            // all-fight recoil or accuracy bonuses on the un-swapped panel,
+            // and must draw one timed 8 s buff card referencing both clauses.
+            let unmodded_panel = crate::panel::panel_json(&json!({ "weapon": weapon, "mods": [] }));
+            let modded_panel = crate::panel::panel_json(&json!({ "weapon": weapon, "mods": [mod_id] }));
+            let stat_final = |p: &serde_json::Value, key: &str| {
+                p["forms"][0]["stats"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|r| r["key"] == key)
+                    .map(|r| r["final"].clone())
+            };
+            assert_eq!(
+                stat_final(&modded_panel, "recoil_kick"),
+                stat_final(&unmodded_panel, "recoil_kick"),
+                "{weapon}+{mod_id} must not permanently reduce static Camera Recoil"
+            );
+            assert_eq!(
+                stat_final(&modded_panel, "accuracy"),
+                stat_final(&unmodded_panel, "accuracy"),
+                "{weapon}+{mod_id} must not permanently raise static Accuracy"
+            );
+            assert!(
+                stat_final(&modded_panel, "recoil").is_none(),
+                "{weapon}+{mod_id} must not add a permanent Recoil indirect stat row"
+            );
+            let cards: Vec<_> = modded_panel["buffs"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|b| b["id"] == mod_id)
+                .collect();
+            assert_eq!(cards.len(), 1, "{weapon}+{mod_id} should draw exactly one buff card");
+            assert_eq!(cards[0]["default_stacks"], 0);
+            assert_eq!(cards[0]["trigger"], "equip");
+            assert_eq!(cards[0]["lifetime"], "timed");
+            assert_eq!(cards[0]["duration_seconds"], 8.0);
+            assert_eq!(
+                cards[0]["effect_ids"],
+                json!([format!("ef:mod:{mod_id}#0"), format!("ef:mod:{mod_id}#1")])
+            );
+
+            // 2. `/api/simulate` WITHOUT weapon swaps: 0 stacks all fight and
+            // identical recoil to the unmodded run.
+            let run_sim = |mods: serde_json::Value,
+                           holsters: serde_json::Value,
+                           holster_refill: bool,
+                           buffs: serde_json::Value,
+                           off: serde_json::Value| {
+                let r = crate::simulate::simulate_json(&json!({
+                    "weapon": weapon,
+                    "mode": "base",
+                    "mods": mods,
+                    "enemy": "corrupted_heavy_gunner",
+                    "level": 9999,
+                    "steel_path": true,
+                    "duration": 20.0,
+                    "runs": 1,
+                    "seed": 11,
+                    "replay": true,
+                    "infinite_ammo": true,
+                    "holster_to_refill": holster_refill,
+                    "melee_holsters": holsters,
+                    "buffs": buffs,
+                    "buff_triggers_off": off,
+                    "scene_3d": { "preset": "source_standard" }
+                }));
+                assert!(r.get("error").is_none(), "{r}");
+                r
+            };
+            let base_no_swap = run_sim(json!([]), json!([]), false, json!({}), json!([]));
+            let mod_no_swap = run_sim(json!([mod_id]), json!([]), false, json!({}), json!([]));
+            assert!(
+                base_no_swap["recoil"]["deg_per_s"].as_f64().unwrap() > 0.0,
+                "fixture weapon `{weapon}` must have positive camera recoil"
+            );
+            assert_eq!(
+                mod_no_swap["recoil"]["deg_per_s"],
+                base_no_swap["recoil"]["deg_per_s"],
+                "{weapon}+{mod_id} without weapon swaps must not reduce recoil"
+            );
+            let roster = mod_no_swap["replay"]["buffs"][0].as_array().unwrap();
+            let matching_series: Vec<usize> = roster
+                .iter()
+                .enumerate()
+                .filter(|(_, b)| b["id"] == mod_id)
+                .map(|(i, _)| i)
+                .collect();
+            assert_eq!(
+                matching_series.len(),
+                1,
+                "replay buff_roster must deduplicate multi-clause stacking buff `{mod_id}`"
+            );
+            let series_no_swap = mod_no_swap["replay"]["stacks"][0][matching_series[0]]
+                .as_array()
+                .unwrap();
+            assert!(
+                series_no_swap.iter().all(|v| v.as_u64() == Some(0)),
+                "{weapon}+{mod_id} without weapon swaps must stay at 0 stacks all fight"
+            );
+        }
+
+        // 3. `/api/simulate` WITH a weapon swap (`melee_holsters: [[2.0, 2.5]]`):
+        // Reflex Draw activates at t = 2.5 s and expires at t = 10.5 s (8 s window).
+        let run_pistol = |mods: serde_json::Value,
+                          holsters: serde_json::Value,
+                          holster_refill: bool,
+                          buffs: serde_json::Value,
+                          off: serde_json::Value| {
+            let r = crate::simulate::simulate_json(&json!({
+                "weapon": "akstiletto_prime",
+                "mode": "base",
+                "mods": mods,
+                "enemy": "corrupted_heavy_gunner",
+                "level": 9999,
+                "steel_path": true,
+                "duration": 20.0,
+                "runs": 1,
+                "seed": 11,
+                "replay": true,
+                "infinite_ammo": true,
+                "holster_to_refill": holster_refill,
+                "melee_holsters": holsters,
+                "buffs": buffs,
+                "buff_triggers_off": off,
+                "scene_3d": { "preset": "source_standard" }
+            }));
+            assert!(r.get("error").is_none(), "{r}");
+            r
+        };
+        let base_swap = run_pistol(json!([]), json!([[2.0, 2.5]]), false, json!({}), json!([]));
+        let reflex_swap = run_pistol(json!(["reflex_draw"]), json!([[2.0, 2.5]]), false, json!({}), json!([]));
+        let reflex_locked = run_pistol(
+            json!(["reflex_draw"]),
+            json!([[2.0, 2.5]]),
+            false,
+            json!({ "reflex_draw": { "stacks": 1, "locked": true } }),
+            json!([]),
+        );
+        let rec_base = base_swap["recoil"]["deg_per_s"].as_f64().unwrap();
+        let rec_swap = reflex_swap["recoil"]["deg_per_s"].as_f64().unwrap();
+        let rec_locked = reflex_locked["recoil"]["deg_per_s"].as_f64().unwrap();
+        assert!(
+            rec_base > rec_swap && rec_swap > rec_locked,
+            "8 s on-equip window must reduce recoil after swap without acting all fight: base={rec_base}, 8s_swap={rec_swap}, all_fight={rec_locked}"
+        );
+        let buff_idx = reflex_swap["replay"]["buffs"][0]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|b| b["id"] == "reflex_draw")
+            .unwrap();
+        let times = reflex_swap["replay"]["t"].as_array().unwrap();
+        let stacks = reflex_swap["replay"]["stacks"][0][buff_idx].as_array().unwrap();
+        let mut saw_active_in_window = false;
+        for (tv, sv) in times.iter().zip(stacks.iter()) {
+            let t = tv.as_f64().unwrap();
+            let s = sv.as_u64().unwrap();
+            if t < 1.9 {
+                assert_eq!(s, 0, "reflex_draw must be 0 before the weapon swap at t={t}");
+            } else if (2.6..10.4).contains(&t) {
+                if s == 1 {
+                    saw_active_in_window = true;
+                }
+            } else if t > 10.7 {
+                assert_eq!(s, 0, "reflex_draw must expire 8 s after the 2.5 s draw (t={t})");
+            }
+        }
+        assert!(saw_active_in_window, "reflex_draw must reach 1 stack inside the 2.5..10.5 s window");
+
+        // 4. Holster-to-refill (`eject_magazine` + `reflex_draw`) also fires On Equip on redraw.
+        let base_holster_refill = run_pistol(json!(["eject_magazine"]), json!([]), true, json!({}), json!([]));
+        let reflex_holster_refill = run_pistol(
+            json!(["eject_magazine", "reflex_draw"]),
+            json!([]),
+            true,
+            json!({}),
+            json!([]),
+        );
+        assert!(
+            reflex_holster_refill["recoil"]["deg_per_s"].as_f64().unwrap()
+                < base_holster_refill["recoil"]["deg_per_s"].as_f64().unwrap(),
+            "holster_to_refill redraw must arm Reflex Draw's 8 s recoil reduction"
+        );
+
+        // 5. Atomic denial of `ef:mod:reflex_draw#0` blocks only `-40% Recoil`
+        // while keeping `ef:mod:reflex_draw#1` (`+40% Accuracy`) armed on swap.
+        let recoil_clause_denied = run_pistol(
+            json!(["reflex_draw"]),
+            json!([[2.0, 2.5]]),
+            false,
+            json!({}),
+            json!(["ef:mod:reflex_draw#0"]),
+        );
+        assert_eq!(
+            recoil_clause_denied["recoil"]["deg_per_s"],
+            base_swap["recoil"]["deg_per_s"],
+            "denying ef:mod:reflex_draw#0 must disable the recoil grant on swap"
+        );
+        let acc_still_rostered = recoil_clause_denied["replay"]["buffs"][0]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|b| b["id"] == "reflex_draw");
+        assert!(
+            acc_still_rostered,
+            "ef:mod:reflex_draw#1 (+40% Accuracy) must remain armed when only #0 is denied"
         );
     }
 
