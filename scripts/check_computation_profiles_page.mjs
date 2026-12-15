@@ -241,6 +241,15 @@ try {
   blocked.add("records");
   const privateReads = requested.get("private") || 0;
   await app.evaluate("(() => { const row=document.createElement('div'); row.id='profile-ranking-entry-check'; row.className='rank-row'; row.innerHTML=contributorRowInner({key:'profile-fixture',name:'bbb',profile:" + JSON.stringify(fixture.profileIds.bbb) + ",contributor_rank:computationProfile.value.profile.contributor_rank},1,1); document.querySelector('#auth-page').append(row); })()");
+  check("Shared ranking cards suppress links, owner labels and anonymous marks", await app.evaluate(`(() => {
+    const row = document.createElement("div");
+    const person = {name:"Example",profile:"a".repeat(32),you:true};
+    row.innerHTML = contributorRowInner(person, 1, 123, false);
+    const named = row.querySelector(".rank-name").textContent==="Example" && !row.querySelector("a,.rank-you")
+      && row.querySelector(".rank-n").textContent==="2" && row.querySelector(".rank-pts").textContent==="123";
+    row.innerHTML = contributorRowInner({...person,name:null,mark:{tier:"patron"}}, 1, 123, false);
+    return named && !!row.querySelector(".rank-name.muted") && !row.querySelector("a,.rank-you,.contrib-mark");
+  })()`));
   check("The ranking renderer uses the shared canonical user link", await app.evaluate("(() => { const a=document.querySelector('#profile-ranking-entry-check a'); return a.getAttribute('href') === '/user/" + fixture.profileIds.bbb + "' && a.classList.contains('user-link') && getComputedStyle(a).textDecorationLine === 'none'; })()"));
   await app.evaluate("document.querySelector('.profile-build .computation-credits a[href=\"/user/" + fixture.profileIds.bbb + "\"]').click()");
   await until("document.querySelector('.profile-heading h2')?.innerText.includes('bbb')");

@@ -1,4 +1,10 @@
 // ---- popovers ----
+function dismissPopovers() {
+  const anchor = document.activeElement?.closest(".popover")?._anchor;
+  closePopovers(anchor);
+  if (anchor?.isConnected) anchor.focus({ preventScroll: true });
+}
+
 // EVERY popover, found by class rather than by a list that a new one has to
 // remember to join — the enemy picker opened and would not close, because it
 // was not on the list.
@@ -198,7 +204,6 @@ function ddOpen(id, anchor) {
   if (!cfg) return;
   closePopovers(anchor);
   const pop = $("dd-popover");
-  pop._anchor = anchor;
   place(pop, anchor);
   // Match the trigger's width where it is wider than the panel's default, so
   // the panel reads as belonging to the control rather than floating near it.
@@ -264,6 +269,7 @@ document.addEventListener("click", (e) => {
 /// `check_mobile` asserts it with each of them OPEN, a page at rest being its
 /// blind spot.
 function place(pop, anchor) {
+  pop._anchor = anchor;
   const r = anchor.getBoundingClientRect();
   pop.hidden = false;
   const margin = 6;

@@ -189,10 +189,8 @@ function renderBuildFinder() {
   if (!box || !libraryActive) return;
   if (modSuffix() !== "build-library") return;
   const w = weaponInfo(presetWeapon()) || {};
-  if (libraryPress?.button.isConnected && finder.weapon === w.id && !libraryRestoring) {
-    libraryPress.pending = true;
-    return;
-  }
+  if (finder.weapon === w.id && !libraryRestoring && libraryPress.defer()) return;
+  const restoreFocus = filterFocus(box, "[data-fseg], [data-ftrg], [data-ftrgg], [data-library-advanced]");
   if (finder.weapon !== w.id) libraryReset(w);
   librarySyncQuery();
   box.hidden = false;
@@ -467,7 +465,8 @@ function renderBuildFinder() {
       }).join("")}</span>`;
     }).join("") + `</div>`;
   };
-  const segBtn = (key, v, text, n, hint) => `<button type="button" aria-pressed="${finder[key] === v}" data-fseg="${key}" data-v="${escHtml(v)}" class="${finder[key] === v ? "on" : ""}"${ready && !n && finder[key] !== v ? " disabled" : ""}${hint ? ` title="${escHtml(hint)}"` : ""}>${escHtml(text)}<em>${ready ? n : "…"}</em></button>`;
+  const segBtn = (key, v, text, n, hint) => segmentButton(text, finder[key] === v,
+    `data-fseg="${key}" data-v="${escHtml(v)}"`, { count: ready ? n : "…", disabled: ready && !n && finder[key] !== v, hint });
   const modes = ready ? [...new Set(scope.map((p) => p.mode))] : w.modes;
   const inMode = scope.filter(inMo);
 
@@ -619,6 +618,7 @@ function renderBuildFinder() {
     if ((el = g("tr.fr[data-frow]"))) { finder.open = finder.open === el.dataset.frow ? null : el.dataset.frow; return rerender(); }
   };
   libraryAfterRender(w, all, list, ties, listHtml);
+  restoreFocus();
 }
 
 function renderBuildSaveStatus() {

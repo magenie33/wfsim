@@ -260,7 +260,7 @@ bindCopyButton("clan-copy", CLAN_NAME);
   document.addEventListener("click", (e) => {
     if (!e.target.closest("#topmenu, #menu-toggle, #dd-popover")) set(false);
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !imeComposing(e)) set(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !imeComposing(e) && $("dd-popover").hidden) set(false); });
   // A DESTINATION closes it — the page moves and the menu would be left open
   // over the new one. A CONTROL does not: after switching the theme you can
   // still want the language, and neither moves the page.
@@ -317,7 +317,7 @@ applyCommunityOrder();
   document.addEventListener("click", (e) => {
     for (const box of boxes) if (!box.contains(e.target) && !e.target.closest("#dd-popover")) set(box, false);
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !imeComposing(e)) boxes.forEach((b) => set(b, false)); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !imeComposing(e) && $("dd-popover").hidden) boxes.forEach((b) => set(b, false)); });
   addEventListener("resize", () => boxes.forEach((b) => set(b, false)));
 })();
 
@@ -453,7 +453,7 @@ async function init() {
     // must not be the click that closes it again.
     if (!e.target.closest(".popover") && !e.target.closest(".slot") && !e.target.closest(".rv-pick")) closePopovers();
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !imeComposing(e)) closePopovers(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !imeComposing(e)) dismissPopovers(); });
   window.addEventListener("popstate", route);
   // Reloading or closing the tab KILLS a run in progress: the worker dies with
   // the page. That is not a limitation we can engineer around — measured

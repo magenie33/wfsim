@@ -343,6 +343,11 @@ try {
   await tapFilter('[data-fseg="rv"][data-v="all"]',true);
   check("a board refresh between press and release preserves the tap",
     await evaluate("finder.minScore===1 && finder.rv==='all'"));
+  check("a refreshed library keeps keyboard focus on its selected segment", await evaluate(`(() => {
+    const selected = () => document.querySelector('[data-fseg="rv"][data-v="all"]');
+    selected().focus(); refreshLibraryRows();
+    return document.activeElement===selected() && selected().getAttribute("aria-pressed")==="true";
+  })()`));
   await evaluate("document.querySelector('[data-library-clear]')?.click()");
   await app.send("Emulation.setTouchEmulationEnabled",{enabled:false});
   const phone=await evaluate(interactions);
