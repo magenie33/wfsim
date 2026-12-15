@@ -287,7 +287,7 @@ pub fn mod_effect_clause(e: &crate::model::ModEffect) -> Option<TriggerClause> {
         StripOnKillInRange(..) => c("kill", BuffLifetime::Instant, None, None),
         AcidShells(_) => c("kill", BuffLifetime::Instant, None, None),
         HealEveryStatusHits(..) => c("status_applied", BuffLifetime::Instant, None, None),
-        PetrifyHits(..) => c("hit", BuffLifetime::Instant, None, None),
+        KnockdownOnContact | SlamPullRadius(_) | PetrifyHits(..) => c("hit", BuffLifetime::Instant, None, None),
         DischargeRandomStatus => c("hit", BuffLifetime::Instant, None, None),
         ReloadCriticalPerStep(_) => c("reload_complete", BuffLifetime::Magazine, None, None),
         BurstHeadCritical(_) => c("headshot", BuffLifetime::Magazine, None, None),
@@ -439,6 +439,13 @@ pub fn arc_effect_clause(
                 card_id: card(),
             })
         }
+        // Pull duration controls target movement. The trigger retains no buff.
+        MeleeVortex { .. } | SlamPull { .. } => Some(TriggerClause {
+            trigger: if matches!(e, MeleeVortex { .. }) { "melee_kill" } else { "hit" },
+            lifetime: BuffLifetime::Instant,
+            duration_seconds: None,
+            card_id: None,
+        }),
         Elsewhere(tag) if tag == "on_hit" => Some(TriggerClause {
             trigger: "hit",
             lifetime: BuffLifetime::Magazine,
@@ -608,7 +615,7 @@ pub fn evo_effect_clause(e: &crate::model::EvoEffect) -> Option<TriggerClause> {
             None,
             None,
         ),
-        RoundRestoreOnStatusHit { .. } => c("hit_enemy_with_status", BuffLifetime::Instant, None, None),
+        FinisherKnockdownRadius(_) | RoundRestoreOnStatusHit { .. } => c("hit_enemy_with_status", BuffLifetime::Instant, None, None),
         ComboCountOnStatusHit { .. } => c("hit_enemy_with_status", BuffLifetime::Instant, None, None),
         PowerShotCritPerHit { .. } => c("hit", BuffLifetime::Magazine, None, None),
         HeavyKillPuncture(..) => c("melee_kill", BuffLifetime::Persistent, None, None),
@@ -716,6 +723,26 @@ pub fn evo_effect_clause(e: &crate::model::EvoEffect) -> Option<TriggerClause> {
 mod tests {
     use super::*;
     use crate::model::{ArcTrigger, BuffTrigger};
+
+    #[test]
+    fn crowd_control_fires_once_without_a_retained_buff() {
+        use crate::model::{ArcEffect, EvoEffect, ModEffect, Scale};
+        let scale = || Scale { rank0: None, rank_max: 1.0, ranks: None };
+        let vortex = ArcEffect::MeleeVortex { chance: scale(), radius_m: 5.0, duration_seconds: 1.0 };
+        let slam = ArcEffect::SlamPull { chance: 1.0, radius: scale(), duration_seconds: 1.0 };
+        for (clause, trigger) in [
+            (mod_effect_clause(&ModEffect::KnockdownOnContact), "hit"),
+            (mod_effect_clause(&ModEffect::SlamPullRadius(5.0)), "hit"),
+            (arc_effect_clause("vortex", 5, &vortex), "melee_kill"),
+            (arc_effect_clause("slam", 5, &slam), "hit"),
+            (evo_effect_clause(&EvoEffect::FinisherKnockdownRadius(5.0)), "hit"),
+        ] {
+            let clause = clause.unwrap();
+            assert_eq!(clause.trigger, trigger);
+            assert_eq!(clause.lifetime, BuffLifetime::Instant);
+            assert_eq!(clause.duration_seconds, None);
+        }
+    }
 
     /// EVERY TRIGGER THE ENUMS SPELL HAS A SWITCH, AND EVERY SWITCH IS SPELLED.
     /// A trigger with no entry in [`ALL`] is a buff no scenario can reach; an

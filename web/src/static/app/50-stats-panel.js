@@ -515,10 +515,9 @@ function renderPanel(r) {
     if (v.dt) return DT(v.dt);
     if (v.tr) return tr(v.tr);
     if (Array.isArray(v.wf)) {
-      const wfs = (META && META.warframes) || [];
+      const wfs = META?.warframes || [];
       return v.wf.map((id) => {
-        const hit = wfs.find((w) => w.id === id);
-        return hit ? hit.name : LN("warframes", id, id);
+        return wfs.find((w) => w.id === id)?.name ?? LN("warframes", id, id);
       }).join(" / ");
     }
     if (Array.isArray(v.list)) return v.list.map(fmtTraitParam).join(v.sep || " · ");
