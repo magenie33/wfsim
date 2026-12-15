@@ -124,9 +124,13 @@ const pointsSaid = (x) => ({ points: pointsOf(x.work), recent: pointsOf(x.recent
 /// runs in the worker instead (worker/pg/sync.sql `board_sync`).
 const NEEDS_JS = "WS001";
 
-async function rcsPackPilot(env, b, owner, engine, now, d) {
-  if (!env.WFSIM_RCS_PACK_PILOT || !Array.isArray(b.capabilities)
+async function rcsPackPolicy(env, b, owner, engine, now, d) {
+  if (!Array.isArray(b.capabilities)
       || !b.capabilities.includes("queued-pack-v1") || b.engine !== engine) return null;
+  if (!env.WFSIM_RCS_PACK_PILOT) {
+    return env.WFSIM_RCS_ADAPTIVE === "1"
+      ? { adaptive: true, target_rcs_ms: d.pack_target_rcs_ms, max_rcs_ms: d.pack_target_rcs_ms } : null;
+  }
   const policy = readRcsPilot(env);
   if (!policy || policy.engine !== engine || !/^[a-f0-9]{64}$/.test(policy.model)
       || !ISO.test(policy.expires_at || "") || !(Date.parse(policy.expires_at) > now)
@@ -180,7 +184,7 @@ async function sync(request, env, onReply) {
 
   const room = HELD_MAX - p.held.length;
   const want = room > 0 ? requested : 0;
-  const rcs = want > 0 && consented && !grace ? await rcsPackPilot(env, b, who.owner, served.engine, now, d) : null;
+  const rcs = want > 0 && consented && !grace ? await rcsPackPolicy(env, b, who.owner, served.engine, now, d) : null;
   const rowMax = Math.min(room, d.pack8_max);
   const packMax = rcs ? room : rowMax;
   const rows = packRows(pace, { ...d, pack_ms: Math.max(1, want), pack_max: rowMax });

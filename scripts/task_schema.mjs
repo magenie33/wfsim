@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { dispatchPhaseSchema } from "./dispatch_phases.mjs";
+import { dispatchPhaseSchema, rcsPriceSchema } from "./dispatch_phases.mjs";
 import { computationSchemaSql } from "./computation_schema.mjs";
 
 export function orderCutSchemaSql() {
@@ -72,7 +72,7 @@ export function taskSchemaSql() {
     schema.match(/CREATE OR REPLACE FUNCTION compute_register_tasks[^]*?END \$\$;/)?.[0],
     ...[...sync.matchAll(/CREATE OR REPLACE FUNCTION factory_head\([^]*?\$\$;/g)].map(m => m[0]),
     sync.match(/CREATE OR REPLACE FUNCTION factory_take\([^]*?\$\$;/)?.[0],
-    schema.match(/CREATE TABLE IF NOT EXISTS state_compute_rcs_prices[^]*?compute_rcs_prices_computation[^;]+;/)?.[0],
+    rcsPriceSchema(),
     ...['factory_take_pack_zoned','factory_take_pack_rcs','factory_take_pack','factory_lease_pack_zoned','factory_lease_pack_rcs','factory_lease_pack'].map(name =>
       sync.match(new RegExp('CREATE OR REPLACE FUNCTION '+name+'\\([^]*?\\$\\$;'))?.[0]),
     sync.match(/CREATE OR REPLACE FUNCTION factory_eligible\([^]*?\$\$;/)?.[0],

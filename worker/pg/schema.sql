@@ -254,6 +254,50 @@ CREATE TABLE IF NOT EXISTS state_compute_rcs_prices (
   PRIMARY KEY (engine, model, computation)
 );
 CREATE INDEX IF NOT EXISTS compute_rcs_prices_computation ON state_compute_rcs_prices(computation);
+-- A prediction is scoped to one reference model and expires independently of direct measurements.
+CREATE TABLE IF NOT EXISTS state_compute_rcs_estimates (
+  engine text COLLATE "C" NOT NULL,
+  model text COLLATE "C" NOT NULL,
+  family text COLLATE "C" NOT NULL,
+  rcs_ms bigint CHECK (rcs_ms BETWEEN 1 AND 86400000),
+  training integer NOT NULL,
+  validation integer NOT NULL,
+  reference_training integer NOT NULL,
+  reference_validation integer NOT NULL,
+  median_error double precision,
+  tail_error double precision,
+  bias double precision,
+  refreshed_at timestamptz NOT NULL,
+  expires_at timestamptz NOT NULL,
+  PRIMARY KEY (engine,model,family)
+);
+
+CREATE OR REPLACE FUNCTION factory_rcs_family(text) RETURNS text LANGUAGE sql IMMUTABLE STRICT AS $$
+  SELECT CASE WHEN length(j#>>'{record,weapon}') BETWEEN 1 AND 128
+    AND length(j->>'ruler') BETWEEN 1 AND 256 AND length(j->>'mode') BETWEEN 1 AND 64
+    THEN jsonb_build_array(j#>>'{record,weapon}',j->>'ruler',j->>'mode')::text END
+  FROM (SELECT CASE WHEN $1 IS JSON OBJECT THEN $1::jsonb END j OFFSET 0) input
+$$;
+
+-- The same price sizes receipts, unexpired leases and FIFO candidates.
+CREATE OR REPLACE FUNCTION factory_rcs_costs(text,text,text[],text)
+RETURNS TABLE(computation text,rcs_ms bigint) LANGUAGE sql STABLE STRICT ROWS 500 AS $$
+  WITH requested AS MATERIALIZED (SELECT DISTINCT unnest($3) AS id),
+  prices AS MATERIALIZED (
+    SELECT i.id,p.rcs_ms FROM requested i
+    LEFT JOIN LATERAL (SELECT p.rcs_ms FROM state_compute_rcs_prices p
+      WHERE p.engine=$1 AND p.model=$2 AND p.computation=i.id OFFSET 0) p ON true
+  ), estimates AS MATERIALIZED (
+    SELECT e.family,e.rcs_ms FROM state_compute_rcs_estimates e WHERE e.engine=$1 AND e.model=$2
+      AND e.rcs_ms IS NOT NULL AND e.refreshed_at<=$4::timestamptz AND e.expires_at>$4::timestamptz
+  )
+  SELECT id,rcs_ms FROM prices WHERE rcs_ms IS NOT NULL
+  UNION ALL
+  SELECT p.id,e.rcs_ms FROM prices p
+    JOIN LATERAL (SELECT s.request FROM entity_compute_specs s WHERE s.id=p.id AND s.verb='simulate' OFFSET 0) s ON true
+    JOIN estimates e ON e.family=factory_rcs_family(s.request)
+    WHERE p.rcs_ms IS NULL
+$$;
 
 ALTER TABLE state_compute_scheduling ADD COLUMN IF NOT EXISTS zone BIGINT;
 ALTER TABLE state_compute_scheduling ADD COLUMN IF NOT EXISTS zone_position BIGINT;

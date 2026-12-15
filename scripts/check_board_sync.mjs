@@ -903,6 +903,37 @@ const pilotSync = (extra = {}) => pricedPost(syncRoute, "/api/board/sync", {
   want_ms: 600_000, pace_ms: 20_000, capabilities: ["fixed-board-input-v1", "queued-pack-v1"], ...extra,
 });
 const grantIds = (reply) => reply.pack?.tasks.map(task => task.identity);
+// A current estimate applies to unmeasured tasks sharing one family on both dispatch paths.
+{
+  delete pricedEnv.WFSIM_RCS_PACK_PILOT;
+  pricedEnv.WFSIM_RCS_ADAPTIVE = "1";
+  const key = "c".repeat(64);
+  const reset = async () => {
+    await pricedDb.run("UPDATE state_compute_work SET lease=NULL,lease_until=NULL,leased_to=NULL");
+    await pricedDb.run("UPDATE entity_compute_devices SET next_at=NULL");
+  };
+  for (const proc of [0, 1]) {
+    await setDial(pricedEnv, "sync_proc", proc, "fixture");
+    const verifier = (proc ? "94" : "95").repeat(12);
+    await pricedDb.run(`INSERT INTO state_compute_rcs_estimates
+      (engine,model,family,rcs_ms,training,validation,reference_training,reference_validation,refreshed_at,expires_at)
+      SELECT 'e1',?,factory_rcs_family(request),700000,50,10,50,10,now()-interval '1 minute',now()+interval '1 hour'
+      FROM entity_compute_specs WHERE verb='simulate' LIMIT 1`, key);
+    const one = await pilotSync({verifier});
+    check("automatic RCS uses a validated estimate on path " + proc, grantIds(one)?.length === 1,JSON.stringify(grantIds(one)));
+    await reset();
+    await pricedDb.run("UPDATE state_compute_rcs_estimates SET rcs_ms=500000");
+    check("a smaller estimate fits two rows on path " + proc, grantIds(await pilotSync({verifier}))?.length === 2);
+    await reset();
+    await pricedDb.run("UPDATE state_compute_rcs_estimates SET expires_at=now()-interval '1 second'");
+    check("expiry returns to row sizing on path " + proc, grantIds(await pilotSync({verifier}))?.length === 3);
+    await reset();
+    await pricedDb.run("DELETE FROM state_compute_rcs_estimates");
+  }
+  delete pricedEnv.WFSIM_RCS_ADAPTIVE;
+  pricedEnv.WFSIM_RCS_PACK_PILOT = JSON.stringify(policy);
+  forgetDials();
+}
 // A personal preference affects only a linked volunteer's own eligible pack.
 {
   const player="exploration-owner", linked="a1".repeat(12), stranger="b1".repeat(12);

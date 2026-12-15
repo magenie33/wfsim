@@ -9,7 +9,7 @@ time is an observation for ETA and renewals.
 
 The offline evaluator in `scripts/compute_rcs.py` takes a JSON file and
 writes a JSON receipt to stdout. It has no production database or client
-dependencies. Live dispatch uses RCS only through the opt-in pilot below.
+dependencies. Live dispatch uses the controlled pilot or the adaptive policy below.
 
 ## Measurement and pricing
 
@@ -57,7 +57,49 @@ The reference warms the engine, then measures process CPU time for preparation, 
 
 If a regional COS download fails, the reference runner tries the same bucket through global acceleration. Both routes use the same signed manifest and asset hashes.
 
-On a branch push that changes the reference implementation, only public fixtures are timed. After integration, the hourly and manual jobs on main sample up to 32 unpriced simulations from the first 1,024 open tasks. The sample rotates hourly so persistently unsupported inputs do not block the prefix. Install `scripts/pg/install_rcs_reference.sql` once as the library owner to expose the bounded reader and append-only price writer to the pipeline role. The job records prices only under the same live engine. A retry keeps the first price for that computation and model. The `rcs-reference` artifact carries the model ID, validation results and sample timings. Selecting that model for dispatch remains the separate pilot control below.
+Branch runs measure public fixtures. The hourly and manual jobs on main
+sample up to 32 simulations without a direct price from the first 1,024
+open tasks. Eight slots rotate across the pool by an hourly hash. The rest
+cycle through families, preferring missing estimates and larger tail errors.
+Only direct measurements for the live engine enter `state_compute_rcs_prices`.
+Repeated imports preserve the original value. The `rcs-reference` artifact
+contains the model identifier, validation results and timings.
+
+## Adaptive task costs
+
+The reference job refreshes the projection before sampling and after adding
+direct prices. The RCS unit stays fixed. Each device's rate updates during
+sync independently of the task projection. The projection uses the working
+set of one engine and one measurement model.
+
+- Up to 4,096 direct references in computation key order calibrate the median
+  reference milliseconds per unit of engine work for each weapon.
+- At most 2,048 recent simulation facts from the preceding hour supply the
+  median work for each weapon, ruler and mode. Directly priced tasks stay
+  out of this sample. Missing features leave a task unpriced.
+- Each fact must match the selected result and its current round. At least
+  two distinct credited volunteer devices must agree on positive work and
+  the selected canonical result. Imported and void answers are excluded.
+  Device clocks, grant sizes and predicted prices never supply work.
+- A stable quarter of computation keys forms the holdout (first MD5 digit
+  0 through 3). Both fits require at least 24 training and eight holdout
+  observations. Each fit must keep median absolute relative error at or below
+  25%, P90 at or below 50% and aggregate absolute bias at or below 20%.
+  These checks measure the two fits separately. End-to-end error requires
+  independent measurements of the predicted tasks.
+
+The product of the two medians gives an integer reference millisecond estimate.
+`state_compute_rcs_estimates` retains sample counts and the larger error for
+each metric. A null price indicates inadequate evidence. One transaction
+replaces the engine's snapshot. Failed refreshes leave the previous snapshot
+until expiry three hours after its computation. A successful refresh removes
+unsupported estimates immediately.
+
+`factory_rcs_costs` reads a batch of immutable computation keys. A direct
+measurement takes precedence over a current family estimate. Neither is
+required for an unpriced head. The same lookup applies to delivered work,
+live leases and eligible candidates. The projection affects dispatch only.
+It cannot award credit, attach witnesses, change a score or reorder the queue.
 
 To examine buffer depth, run `psql -v engine=<engine> -v refill_p95_s=<seconds> -f scripts/pg/dispatch_buffer_sample.sql` on the library. It groups recent devices by live lease count and estimates how long their first spare covers at their own highest five-minute completion rate in the previous six complete windows. At least three observed windows are required. Results can arrive in batches, and lease order approximates client execution order.
 
@@ -106,7 +148,7 @@ change. The offline receipt is evidence for that operation.
 
 Run `python3 scripts/check_compute_rcs.py` for the scoped checks.
 
-## Production pilot
+## Deployment and controls
 
 The opt-in Worker path uses the same zone ordering, eligibility and leases
 as ordinary protocol 8. The RCS target bounds the adaptive budget in
@@ -119,22 +161,25 @@ uses row sizing during scarcity and engine grace. A missing price at the
 head uses the row budget. A missing price later in a priced pack
 ends that pack before the missing task.
 
-Install the additive database contract emitted by
-`node scripts/compute_rcs_schema.mjs` before setting the Worker pilot variable.
-The database owner applies the generated transaction after comparing the
-installed sync procedure with the expected source. Install prices for the
-current engine and the approved model in `state_compute_rcs_prices`.
-Pack size comes from the dispatch policy in `docs/BOARD.md`. Each price row references the immutable computation identity. Verify an import
-against the approved price evidence before activating its model.
+The database owner checks the installed sync procedure against the expected
+source and applies the SQL from `node scripts/compute_rcs_schema.mjs`, then
+`scripts/pg/install_rcs_reference.sql` before the Worker and pipeline roll out.
+The pipeline role can refresh aggregate estimates, read a bounded sample and
+append qualified direct prices. With both Worker controls unset, estimates
+can be inspected without affecting grants. Pack limits follow `docs/BOARD.md`.
+
+For ongoing use after pilot validation, remove the pilot variable and set
+`WFSIM_RCS_ADAPTIVE=1`. The current engine's unexpired, qualified snapshot
+selects the reference model. Without a qualified family, grants use row
+sizing. A configured pilot has precedence, including its expiry and cohort
+checks. Unset both controls for immediate rollback on subsequent grants.
 
 Set `WFSIM_RCS_PACK_PILOT` to a JSON object with `engine`, `model`
 (the pricing model's SHA-256), `percent` (1–100) and `expires_at` (UTC, at most 24 hours ahead). Cohort assignment uses a stable account hash, with a
-device hash for an unclaimed device. Expiry or removing the variable
-returns new grants to row sizing. Existing grants retain their task list and leases.
+device hash for an unclaimed device. An expired pilot returns new grants to row sizing. Existing grants retain their task list and leases.
 The initial production trial requires qualified prices on the intended
 cohort's queue prefix, representative reference samples, a measured
-claim budget, comparable account windows and a rollback owner. Deployment
-with the variable unset adds no pilot reads to ordinary dispatch.
+claim budget, comparable account windows and a rollback owner. Disabling both controls skips reference reads during dispatch.
 
 The observation cohort uses the first 1% of the pilot hash range. The
 five-minute UTC query in `scripts/pg/rcs_baseline.sql` reads existing
