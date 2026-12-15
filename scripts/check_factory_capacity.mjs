@@ -444,11 +444,27 @@ const countSort = node => {
 };
 countSort(cellPlan["QUERY PLAN"][0].Plan);
 assert.ok(sortRows <= 4000, `cell counts must deduplicate batches before sorting the entire queue (${sortRows})`);
+const cutIndexes = readFileSync(new URL("../worker/pg/order_cut_indexes.sql", import.meta.url), "utf8");
+await C.exec(cutIndexes.replaceAll("INDEX CONCURRENTLY", "INDEX"));
+await C.exec(`INSERT INTO entity_compute_batches(id,at,total) VALUES ('before-cut','2026-11-15',2000),('after-cut','2026-11-17',1);
+  INSERT INTO state_board_pending_work(batch,build_id,ruler,mode) VALUES ('after-cut','post-cut-cell','test__cell','base');
+  INSERT INTO entity_compute_specs(id,verb,request) VALUES ('live-cell-q','simulate','{}');
+  INSERT INTO entity_compute_tasks(id,computation,generation,created_at,reason) VALUES (1,'live-cell-q',1,'2026-11-15','fixture');
+  INSERT INTO state_compute_scheduling(id,verb,task_id,state,due_at,opened_at,zone,zone_position,producer)
+    VALUES ('live-cell-q','simulate',1,'open','2026-11-15','2026-11-15',3,1,'sweep');
+  INSERT INTO relation_task_consumers(producer,ref,question,state,asked_at,due_at)
+    VALUES ('sweep','queued-0|test__cell|base','live-cell-q','live','2026-11-15','2026-11-15');
+  SELECT compute_order_cut_stage('{"id":"cells","cut_at":"2026-11-16","task_cutoff":10,"keep_boundary":[3,5,"z"],"source":{}}');
+  SELECT compute_order_cut_capture('cells');
+  SELECT compute_order_cut_activate('cells',0,encode(sha256(''::bytea),'hex'));`);
+const cutCells = await cellsFilling({ LIBRARY: C }, now);
+const expectedCutCells = await C.get("SELECT count(*) AS owed FROM state_board_effective_pending_work WHERE ruler = 'test__cell'");
+assert.equal(cutCells.find(x => x.ruler === "test__cell")?.owed, Number(expectedCutCells.owed));
+assert.equal(cutCells.find(x => x.ruler === "test__cell")?.owed, 2);
 await C.close();
 console.log("ok: cell counts preserve build and mode identity without sorting every queued copy");
 
 const O = await testDb("library");
-const cutIndexes = readFileSync(new URL("../worker/pg/order_cut_indexes.sql", import.meta.url), "utf8");
 await O.exec(cutIndexes.replaceAll("INDEX CONCURRENTLY", "INDEX"));
 await O.exec(`CREATE TABLE overdue_fixture(id text,task bigint,zone bigint,position bigint,waits bigint,live boolean);
   INSERT INTO overdue_fixture VALUES

@@ -120,18 +120,60 @@ export const BOARD_KINDS_SQL = `(${BOARD_KINDS.map((k) => `'${k}'`).join(", ")})
 /// read only when it is to be said.
 export async function cellsFilling(env, now = Date.now(), since_ms = 6 * 3_600_000) {
   const db = env.LIBRARY;
-  const read = async statement => {
-    const [, rows] = await db.batch([db.prepare("SET LOCAL statement_timeout = 2000"), statement]);
+  const read = async (statement, timeoutMs = 10_000) => {
+    const [, rows] = await db.batch([db.prepare(`SET LOCAL statement_timeout = ${timeoutMs}`), statement]);
     return rows.results;
   };
-  const owed = await read(db.prepare(
-    `SELECT ruler, count(*) AS owed FROM state_board_effective_pending_work WHERE ruler LIKE '%!_!_%' ESCAPE '!' GROUP BY ruler`));
+  const hasCut = await db.prepare("SELECT 1 AS cut FROM compute_order_cut() LIMIT 1").first();
+  const owed = await read(db.prepare(hasCut
+    ? `WITH cut AS MATERIALIZED (SELECT * FROM compute_order_cut()),
+       pending AS MATERIALIZED (
+         SELECT batch, build_id, ruler, mode FROM state_board_pending_work WHERE ruler LIKE '%!_!_%' ESCAPE '!'
+       ),
+       distinct_keys AS MATERIALIZED (
+         SELECT DISTINCT build_id, ruler, mode FROM pending
+       ),
+       live_keys AS MATERIALIZED (
+         SELECT k.build_id, k.ruler, k.mode FROM distinct_keys k WHERE EXISTS (
+           SELECT 1 FROM LATERAL (
+             SELECT d.question, d.ref, d.state FROM relation_task_consumers d
+               WHERE d.producer IN ('new_build', 'survey_build', 'refresh', 'sweep') AND d.ref = k.build_id || '|' || k.ruler || '|' || k.mode
+             UNION ALL SELECT d.question, d.ref, d.state FROM relation_task_consumers d
+               WHERE d.producer IN ('new_build', 'survey_build', 'refresh', 'sweep')
+                 AND d.ref >= k.build_id || '|' || k.ruler || '|' || k.mode || '|' AND d.ref < k.build_id || '|' || k.ruler || '|' || k.mode || '}'
+             UNION ALL SELECT d.question, d.ref, d.state FROM relation_task_consumers d
+               WHERE d.producer IN ('new_build', 'survey_build', 'refresh', 'sweep') AND k.mode = '' AND d.ref = k.build_id || '|' || k.ruler
+             OFFSET 0
+           ) d CROSS JOIN LATERAL (SELECT 1 FROM state_compute_effective_work w WHERE w.id = d.question OFFSET 0) current
+           WHERE d.state = 'live' AND (split_part(d.ref, '|', 1), split_part(d.ref, '|', 2), split_part(d.ref, '|', 3)) = (k.build_id, k.ruler, k.mode))
+       )
+       SELECT ruler, count(*) AS owed FROM (
+         SELECT p.ruler FROM pending p JOIN live_keys k USING (build_id, ruler, mode)
+         UNION ALL
+         SELECT p.ruler FROM pending p JOIN cut c ON true JOIN entity_compute_batches b ON b.id = p.batch AND b.at > c.cut_at
+         WHERE NOT EXISTS (
+           SELECT 1 FROM LATERAL (
+             SELECT d.question, d.state FROM relation_task_consumers d
+               WHERE d.producer IN ('new_build', 'survey_build', 'refresh', 'sweep') AND d.ref = p.build_id || '|' || p.ruler || '|' || p.mode
+             OFFSET 0
+           ) d CROSS JOIN LATERAL (SELECT 1 FROM state_compute_work w WHERE w.id = d.question OFFSET 0) current
+           WHERE d.state = 'live')
+       ) effective_pending GROUP BY ruler`
+    : `SELECT ruler, count(*) AS owed FROM state_board_effective_pending_work WHERE ruler LIKE '%!_!_%' ESCAPE '!' GROUP BY ruler`));
   if (!owed.length) return [];
+  const rulers = owed.map((r) => r.ruler);
+  const inList = rulers.map((_, i) => `?${i + 3}::text`).join(", ");
   const measured = await read(db.prepare(
-    `SELECT ruler, count(*) AS measured, sum(CASE WHEN finished_at > ?1::text THEN 1 ELSE 0 END) AS recent,
-       sum(CASE WHEN finished_at > ?2::text THEN 1 ELSE 0 END) AS paced FROM state_board_measurement_selection
-       WHERE ruler LIKE '%!_!_%' ESCAPE '!' GROUP BY ruler`)
-    .bind(iso(now - since_ms), iso(now - PACE_HOURS * 3_600_000)));
+    `WITH totals AS (
+       SELECT ruler, count(*) AS measured FROM state_board_measurement_selection WHERE ruler IN (${inList}) GROUP BY ruler
+     ),
+     windowed AS (
+       SELECT ruler, sum(CASE WHEN finished_at > ?1::text THEN 1 ELSE 0 END) AS recent, count(*) AS paced
+       FROM state_board_measurement_selection WHERE finished_at > ?2::text AND ruler IN (${inList}) GROUP BY ruler
+     )
+     SELECT t.ruler, t.measured, coalesce(w.recent, 0) AS recent, coalesce(w.paced, 0) AS paced
+     FROM totals t LEFT JOIN windowed w USING (ruler)`)
+    .bind(iso(now - since_ms), iso(now - PACE_HOURS * 3_600_000), ...rulers));
   const m = new Map(measured.map((r) => [r.ruler, r]));
   return owed.map((r) => ({ ruler: r.ruler, measured: m.get(r.ruler)?.measured || 0, recent: m.get(r.ruler)?.recent || 0,
     recent_hours: since_ms / 3_600_000, paced: m.get(r.ruler)?.paced || 0, pace_hours: PACE_HOURS, owed: r.owed }));

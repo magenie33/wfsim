@@ -70,9 +70,12 @@ export async function purgeUserCalculations(env, now = Date.now()) {
   await db.prepare("DELETE FROM entity_user_calculation_requests WHERE expires_at < ? AND state <> 'waiting'").bind(iso(now)).run();
   await db.prepare("DELETE FROM state_request_cancellation_tombstones WHERE expires_at < ?").bind(iso(now)).run();
   await db.prepare("UPDATE entity_user_calculation_requests SET state = 'expired' WHERE expires_at < ?").bind(iso(now)).run();
-  const { results: orphaned } = await db.prepare(`SELECT q.id FROM state_compute_work q WHERE q.verb IN ('simulate_report', 'optimize_report')
-      AND NOT EXISTS (SELECT 1 FROM entity_user_calculation_requests t WHERE t.question = q.id)
-      AND NOT EXISTS (SELECT 1 FROM relation_task_consumers d WHERE d.question = q.id AND d.producer IN ('family_build','build_workflow'))`).all();
+  const { results: orphaned } = await db.prepare(`WITH candidates AS MATERIALIZED (
+      SELECT s.id FROM state_compute_scheduling s WHERE s.verb IN ('simulate_report', 'optimize_report')
+        AND NOT EXISTS (SELECT 1 FROM entity_user_calculation_requests t WHERE t.question = s.id)
+        AND NOT EXISTS (SELECT 1 FROM relation_task_consumers d WHERE d.question = s.id AND d.producer IN ('family_build','build_workflow'))
+    )
+    SELECT c.id FROM candidates c JOIN state_compute_work q ON q.id = c.id`).all();
   for (const row of orphaned) {
     const unowned = `NOT EXISTS (SELECT 1 FROM entity_user_calculation_requests t WHERE t.question = ?2::text)
       AND NOT EXISTS (SELECT 1 FROM relation_task_consumers d WHERE d.question = ?2::text AND d.producer IN ('family_build','build_workflow'))`;

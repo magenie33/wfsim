@@ -38,6 +38,7 @@ def backend(token):
             'proxy_ssl_server_name on;\n'
             'proxy_ssl_name wfsim.mgnmz1999.workers.dev;\n'
             'proxy_ssl_verify on;\n'
+            'proxy_ssl_verify_depth 5;\n'
             'proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;\n'
             'proxy_hide_header Alt-Svc;\n'
             'proxy_hide_header NEL;\n'
