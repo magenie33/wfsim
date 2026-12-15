@@ -1,4 +1,7 @@
-# wfsim — UI Vision
+# WFSim — UI Vision
+
+Start with the [brand and interface guide](BRAND.md) for visual conventions,
+shared components and a [local theme preview](brand-preview.html).
 
 Besides the build and configuration forms, the page draws a **live 2D top-down
 view of the fight**.
