@@ -17,11 +17,33 @@ async function idleUsageFloor(db) {
   const active = (q) => `NOT EXISTS(SELECT 1 FROM record_compute_order_cancellations c
     WHERE (c.question,c.task_id,c.cut_id)=(${q}.id,${q}.task_id,(SELECT id FROM cut)))`;
   return `WITH RECURSIVE cut AS MATERIALIZED(SELECT id,keep_zone,keep_position,keep_id FROM compute_order_cut()),
-    ledger AS MATERIALIZED (SELECT producer,used FROM state_producer_compute_usage),
+    ledger AS MATERIALIZED (
+      SELECT u.producer,u.used FROM state_producer_compute_usage u
+      WHERE EXISTS (SELECT 1 FROM state_compute_scheduling s WHERE s.state='open' AND s.producer=u.producer)
+    ),
     lower_bound AS (SELECT min(used) AS v FROM ledger),
+    cursor(z,pos,id,v) AS (
+      SELECT '-Infinity'::numeric,0::bigint,''::text COLLATE "C",NULL::double precision
+      UNION ALL
+      SELECT tail.z,tail.pos,tail.id,
+        CASE WHEN c.v IS NULL THEN tail.v WHEN tail.v IS NULL THEN c.v ELSE least(c.v,tail.v) END
+      FROM cursor c CROSS JOIN lower_bound m CROSS JOIN LATERAL (
+        WITH page AS MATERIALIZED (
+          SELECT s.id,s.task_id,s.producer,${zone}::numeric z,${position} pos FROM state_compute_scheduling s
+          WHERE s.state='open' AND s.task_id>${cutoff} AND (${zone}::numeric,${position},s.id)>(c.z,c.pos,c.id)
+          ORDER BY ${zone}::numeric,${position},s.id LIMIT 512
+        )
+        SELECT z,pos,id,(SELECT min(l.used) FROM page r JOIN ledger l USING(producer) WHERE ${active("r")}) v
+        FROM page ORDER BY z DESC,pos DESC,id DESC LIMIT 1
+      ) tail WHERE m.v IS NOT NULL AND (c.v IS NULL OR c.v>m.v)
+    ),
+    post_floor AS MATERIALIZED (SELECT min(v) AS v FROM cursor),
+    remaining_ledger AS MATERIALIZED (
+      SELECT l.producer,l.used FROM ledger l CROSS JOIN post_floor pf WHERE pf.v IS NULL OR l.used<pf.v
+    ),
     prefix_page AS MATERIALIZED (
       SELECT s.id,s.task_id,s.producer,${zone} AS z,${position} AS pos FROM state_compute_scheduling s
-      WHERE s.state='open' AND s.task_id<=${cutoff}
+      WHERE EXISTS (SELECT 1 FROM remaining_ledger) AND s.state='open' AND s.task_id<=${cutoff}
         AND (${zone},${position},s.id)<=(SELECT keep_zone,keep_position,keep_id FROM cut)
       ORDER BY ${zone},${position},s.id LIMIT 1025
     ),
@@ -41,24 +63,15 @@ async function idleUsageFloor(db) {
       UNION ALL
       SELECT s.id,s.task_id,s.producer FROM compute_order_cut_protections() p CROSS JOIN LATERAL (
         SELECT * FROM state_compute_scheduling s WHERE s.id=p.question OFFSET 0
-      ) s WHERE p.cut_id=(SELECT id FROM cut) AND s.state='open' AND s.task_id<=${cutoff}
+      ) s WHERE EXISTS (SELECT 1 FROM remaining_ledger)
+        AND p.cut_id=(SELECT id FROM cut) AND s.state='open' AND s.task_id<=${cutoff}
         AND (${zone},${position},s.id)>(SELECT keep_zone,keep_position,keep_id FROM cut)
     ),
-    retained_floor AS (SELECT min(l.used) AS v FROM retained r JOIN ledger l USING(producer) WHERE ${active("r")}),
-    cursor(z,pos,id,v) AS (
-      SELECT '-Infinity'::numeric,0::bigint,''::text COLLATE "C",(SELECT v FROM retained_floor)
-      UNION ALL
-      SELECT tail.z,tail.pos,tail.id,least(c.v,tail.v) FROM cursor c CROSS JOIN lower_bound m CROSS JOIN LATERAL (
-        WITH page AS MATERIALIZED (
-          SELECT s.id,s.task_id,s.producer,${zone}::numeric z,${position} pos FROM state_compute_scheduling s
-          WHERE s.state='open' AND s.task_id>${cutoff} AND (${zone}::numeric,${position},s.id)>(c.z,c.pos,c.id)
-          ORDER BY ${zone}::numeric,${position},s.id LIMIT 4096
-        )
-        SELECT z,pos,id,(SELECT min(l.used) FROM page r JOIN ledger l USING(producer) WHERE ${active("r")}) v
-        FROM page ORDER BY z DESC,pos DESC,id DESC LIMIT 1
-      ) tail WHERE m.v IS NOT NULL AND (c.v IS NULL OR c.v>m.v)
-    ),
-    floor AS (SELECT min(v) AS v FROM cursor)`;
+    retained_floor AS (SELECT min(l.used) AS v FROM retained r JOIN remaining_ledger l USING(producer) WHERE ${active("r")}),
+    floor AS (
+      SELECT CASE WHEN pf.v IS NULL THEN rf.v WHEN rf.v IS NULL THEN pf.v ELSE least(pf.v,rf.v) END AS v
+      FROM post_floor pf CROSS JOIN retained_floor rf
+    )`;
 }
 
 function answerCosts(items) {

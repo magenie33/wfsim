@@ -98,6 +98,11 @@ def check():
     assert 'board\\.meta\\.json' in config['wfsim-website-locations.conf']
     assert 'Cookie ""' in config['wfsim-website-public.conf']
     assert 'Host cdn.wfsim.app;' in config['wfsim-website-public.conf']
+    assert 'proxy_ssl_verify_depth 5;' in config['wfsim-website-public.conf']
+    assert 'resolver 127.0.0.53 valid=60s ipv6=off;' in config['wfsim-hk-website.conf']
+    assert 'server wfsim.mgnmz1999.workers.dev:443 resolve;' in config['wfsim-hk-website.conf']
+    assert 'server cdn.wfsim.app:443 resolve;' in config['wfsim-hk-website.conf']
+    assert 'proxy_ssl_verify_depth 5;' in config['wfsim-hk-website.conf']
     activation()
     courier()
     print('HK configuration: existing relay and bot preserved; syntax/health failures restore files; foreign drift refuses rollback')
