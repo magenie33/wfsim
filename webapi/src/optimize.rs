@@ -2912,32 +2912,38 @@ mod equip_rule_tests {
         assert_eq!(forms.iter().filter(|f| f["gauge_switched"] == json!(true)).count(), 1);
     }
 
-    /// A PASSIVE THAT BELONGS TO A FORM still reaches the roster row.
+    /// A TRAIT THAT BELONGS TO A FORM renders on that form's panel section.
     ///
-    /// The Phenmor's Incarnon fire rate spools down to 60% and the sentence is
-    /// declared on `phenmor_incarnon`, which is not a roster row — so reading
-    /// the base entry's passives alone published nothing about the one thing
-    /// that makes the printed 13.33 rounds/s wrong.
+    /// Phenmor's Incarnon fire rate spools down to 60% and is declared on
+    /// `phenmor_incarnon`; `/api/panel` surfaces it in `Incarnon Form.traits`
+    /// while leaving `Base Form.traits` clear of it.
     #[test]
-    fn a_forms_passive_reaches_the_weapon_it_belongs_to() {
-        let meta = meta_json();
-        let w = meta["weapons"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|w| w["id"] == json!("phenmor"))
-            .expect("phenmor");
-        let lines: Vec<&str> =
-            w["passives"].as_array().unwrap().iter().filter_map(|x| x.as_str()).collect();
+    fn a_forms_trait_reaches_its_panel_section() {
+        let panel = crate::panel::panel_json(&json!({
+            "weapon": "phenmor",
+            "mods": [],
+            "evolutions": ["phenmor_evo1_incarnon_form"],
+            "evolutions_as_given": true,
+        }));
+        let forms = panel["forms"].as_array().expect("forms");
+        let base_form = forms.iter().find(|f| f["label"] == json!("Base Form")).expect("base");
         assert!(
-            lines.iter().any(|l| l.contains("FALLS while the trigger is held")),
-            "{lines:?}"
+            !base_form["traits"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|t| t["key"] == json!("fire_rate_decay")),
+            "{base_form:?}"
         );
-        // …and each line ONCE: the union walks every form of the group.
-        let mut sorted = lines.clone();
-        sorted.sort_unstable();
-        sorted.dedup();
-        assert_eq!(sorted.len(), lines.len(), "{lines:?}");
+        let inc_form = forms.iter().find(|f| f["label"] == json!("Incarnon Form")).expect("incarnon");
+        assert!(
+            inc_form["traits"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|t| t["key"] == json!("fire_rate_decay") && t["final"].as_str().unwrap_or("").contains("100% → 60%")),
+            "{inc_form:?}"
+        );
     }
 }
 

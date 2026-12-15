@@ -57,7 +57,16 @@ drift DPS shows over the same pair (18,653 vs 20,551).
 
 ## Base weapon weak-point bonus
 
-The weapon stats panel leads with the base weak-point bonus and the factor
+When a weapon form declares innate passives, triggered buffs, or bespoke firing
+rules (e.g. Dual Toxocyst's Frenzy, Gotva Prime's super-crit on status, Pyrana
+Prime's ethereal second pistol, sniper scope/combo scaling, or fire-rate
+spools), the form section opens with a **Weapon Traits** block directly below
+its form heading. Attack-part-specific detonation and proc rules (such as
+terminal radial detonation on `BlastKind::Terminal` or forced random elemental
+blasts) appear as structured rows inside the owning attack part (`Radial
+explosion`, etc.) rather than in a page-top prose banner.
+
+The weapon stats panel leads its regular rows with the base weak-point bonus and the factor
 `1 + max(bonus,0)` at target weak-point multiplier 1. It reads the same resolved
 weapon value as Magnetic source normalization, including alternate and Incarnon
 forms. Equipped headshot bonuses remain separate. When unavailable for a weapon,

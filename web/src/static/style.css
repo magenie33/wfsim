@@ -888,6 +888,10 @@ img.pol{filter:var(--pol-filter,none)}
 .fsec{border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:10px 13px}
 .fhead{font-size:13px;font-weight:700;color:var(--gold);border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:4px}
 .fhead .fmeta{color:var(--text-2);font-weight:400;font-size:11.5px;margin-left:9px;display:block}
+.ftraits{border:1px solid color-mix(in srgb,var(--gold) 28%,var(--line));border-radius:8px;background:color-mix(in srgb,var(--gold) 5%,var(--surface));padding:7px 11px;margin:8px 0 6px}
+.ftraitsh{font-size:11.5px;font-weight:700;letter-spacing:.03em;color:var(--gold);padding-bottom:4px;border-bottom:1px solid color-mix(in srgb,var(--gold) 22%,var(--line));margin-bottom:2px}
+.ftraits .shead{flex-wrap:wrap;gap:4px 10px}
+.ftraits .shead .sv{text-align:right;margin-left:auto}
 /* Per-weapon mechanic caveat on a stat row (e.g. GunCO computes on the
    original base only, excluding evolution flat damage). */
 .srownote{font-size:11px;color:var(--gold);line-height:1.4;margin:2px 0 1px}

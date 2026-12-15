@@ -145,7 +145,7 @@ pub fn panel_json(v: &Value) -> Value {
     // twice.
     let arcane_fx = arcane_fx_for(v, info, &forms_list[0].2, policy);
     let inputs = SectionInputs {
-        v, info, refs: &refs, policy, src, evo_src, evo_flat,
+        v, info, refs: &refs, evo_refs: &evo_refs, tenno_id: &panel_tenno.id, policy, src, evo_src, evo_flat,
         aiming: panel_tenno.state.aiming,
         arcane_fx: &arcane_fx,
     };
@@ -165,8 +165,9 @@ pub fn panel_json(v: &Value) -> Value {
     let forms: Vec<Value> = forms_list
         .iter()
         .map(|(label, meta, b)| {
-            let unmodded = resolve_for(&base_for(v, b.weapon_id, &[]), &[], policy, &panel_tenno);
-            form_section(label, meta, b, &unmodded, &resolve_for(b, &refs, policy, &panel_tenno), &inputs)
+            let unmodded_base = base_for(v, b.weapon_id, &[]);
+            let unmodded = resolve_for(&unmodded_base, &[], policy, &panel_tenno);
+            form_section(label, meta, b, &unmodded_base, &unmodded, &resolve_for(b, &refs, policy, &panel_tenno), &inputs)
         })
         .collect();
 
@@ -297,6 +298,8 @@ struct SectionInputs<'a> {
     v: &'a Value,
     info: &'a WeaponInfo,
     refs: &'a [&'a ModDef],
+    evo_refs: &'a [&'a str],
+    tenno_id: &'a str,
     policy: StackPolicy,
     aiming: bool,
     src: Vec<ModSource>,
@@ -1660,6 +1663,7 @@ fn form_section(
     label: &'static str,
     meta: &str,
     base: &WeaponBase,
+    unmodded_base: &WeaponBase,
     unmodded_panel: &ResolvedPanel,
     panel: &ResolvedPanel,
     inputs: &SectionInputs,
@@ -2801,6 +2805,7 @@ fn form_section(
                 "linear from the epicentre; a directly-hit enemy takes 100%".to_string()
             },
             "sources": json!([]) }));
+        rows.extend(crate::panel_traits::radial_part_mechanic_rows(wspec(base.weapon_id)));
         // CONDITION OVERLOAD, stated on the explosion ITSELF — because the
         // answer is normally "no" and this reader is looking at one of the
         // entries where it is "yes". The direct hit's row cannot carry it:
@@ -3167,9 +3172,18 @@ parts.push(json!({
         }));
     }
 
+    let trait_rows = crate::panel_traits::form_trait_rows(
+        wspec(base.weapon_id),
+        base,
+        unmodded_base,
+        inputs.evo_refs,
+        inputs.tenno_id,
+    );
+
     json!({
         "label": label,
         "meta": meta,
+        "traits": trait_rows,
         "stats": weapon_rows,
         "elements": elem_rows,
         "indirect": indirect_rows,
@@ -3650,25 +3664,18 @@ mod display_number_tests {
 
 #[cfg(test)]
 mod a_passive_names_itself {
-    
     use serde_json::json;
 
-    /// **A WEAPON THAT OFFERS A BUFF CARD STATES THE PASSIVE BEHIND IT.**
+    /// **A WEAPON THAT OFFERS A BUFF CARD STATES THE TRAIT BEHIND IT ON THE PANEL.**
     ///
     /// With no mods, no arcanes and no evolutions on the build, a card can
     /// come from the weapon, the wielder or the shared scenario combo state.
     /// The frame names its passive, and scenario state is not a passive. Every remaining
-    /// card belongs to a weapon mechanic, and one with no `passive_lines`
-    /// entry is a mechanic the page never names — a reader has to know the
-    /// weapon has it before the knob means anything.
-    ///
-    /// A RATCHET RATHER THAN ONE MORE ENTRY IN A LIST NOBODY REREADS: the next
-    /// weapon passive wired into the engine fails here until it says what it
-    /// is.
+    /// card belongs to a weapon mechanic, and one with no `traits` entry on the
+    /// weapon stats panel is a mechanic the panel never names.
     #[test]
-    fn a_weapon_with_a_buff_card_has_a_passive_line() {
+    fn a_weapon_with_a_buff_card_has_a_panel_trait_row() {
         for s in wfsim_engine::data::weapons::roster() {
-            // The weapon alone: an evolution's card is named by the evolution.
             let panel = super::panel_json(&json!({
                 "weapon": s.id, "mods": [], "evolutions": [], "evolutions_as_given": true,
             }));
@@ -3685,11 +3692,81 @@ mod a_passive_names_itself {
             if cards.is_empty() {
                 continue;
             }
+            let has_trait = panel["forms"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|f| f["traits"].as_array().is_some_and(|t| !t.is_empty()));
             assert!(
-                !wfsim_engine::data::weapons::passive_lines(&s.id).is_empty(),
-                "{} offers {cards:?} and states no passive",
+                has_trait,
+                "{} offers {cards:?} and states no trait row on /api/panel",
                 s.id
             );
         }
+    }
+
+    #[test]
+    fn burston_prime_scopes_terminal_detonation_to_incarnon_radial_part() {
+        let panel = super::panel_json(&json!({
+            "weapon": "burston_prime",
+            "mods": [],
+            "evolutions": ["burston_prime_evo1_incarnon_form"],
+            "evolutions_as_given": true,
+        }));
+        let forms = panel["forms"].as_array().expect("forms");
+        let base_form = forms.iter().find(|f| f["label"] == "Base Form").expect("base form");
+        assert!(
+            base_form["traits"].as_array().unwrap().is_empty(),
+            "base form must not carry incarnon terminal detonation"
+        );
+        let inc_form = forms.iter().find(|f| f["label"] == "Incarnon Form").expect("incarnon form");
+        let radial = inc_form["parts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["id"] == "radial")
+            .expect("radial part");
+        let det = radial["stats"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["key"] == "detonation")
+            .expect("detonation row on radial part");
+        assert_eq!(det["label"], "Detonation");
+        assert_eq!(det["final"], "Terminal (detonates where projectile stops)");
+    }
+
+    #[test]
+    fn dual_toxocyst_surfaces_frenzy_grants_and_neurotoxin_scaling_on_panel() {
+        let base_panel = super::panel_json(&json!({
+            "weapon": "dual_toxocyst",
+            "mods": [],
+            "evolutions": ["dual_toxocyst_evo1_incarnon_form"],
+            "evolutions_as_given": true,
+        }));
+        let frenzy = &base_panel["forms"][0]["traits"][0];
+        assert_eq!(frenzy["label"], "Frenzy");
+        assert_eq!(
+            frenzy["final"],
+            "2.5× Fire Rate · +100% Toxin · Infinite Ammo · -75% Recoil (3 s)"
+        );
+
+        let neuro_panel = super::panel_json(&json!({
+            "weapon": "dual_toxocyst",
+            "mods": [],
+            "evolutions": ["dual_toxocyst_evo1_incarnon_form", "dual_toxocyst_neurotoxin"],
+            "evolutions_as_given": true,
+        }));
+        let frenzy_neuro = &neuro_panel["forms"][0]["traits"][0];
+        assert_eq!(
+            frenzy_neuro["base"],
+            "2.5× Fire Rate · +100% Toxin · Infinite Ammo · -75% Recoil (3 s)"
+        );
+        assert_eq!(
+            frenzy_neuro["final"],
+            "2.5× Fire Rate · +170% Toxin · Infinite Ammo · -75% Recoil (3 s)"
+        );
+        assert_eq!(frenzy_neuro["sources"][0]["mod"], "Neurotoxin");
+        assert_eq!(frenzy_neuro["sources"][0]["value"], "+70%");
     }
 }
