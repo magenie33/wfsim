@@ -317,6 +317,7 @@ effect_phrases:
   - ["Body pierce ∞", "무한 신체 관통"]
   - ["Pierce ([0-9.]+) m", "관통 $1 m"]
   - ["Sweep ([0-9.]+) m", "베기 $1 m"]
+  - ["Width ([0-9.]+(?:→[0-9.]+)?) m", "폭 $1 m"]
   - ["\\bSingle-target\\b", "단일 직사"]
   - ["\\bCritical Chance\\b", "치명타 확률"]
   - ["\\bCritical Damage\\b", "치명타 피해"]

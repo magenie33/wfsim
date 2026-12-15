@@ -80,15 +80,65 @@ function renderCoverageDiagram(finalGeom, baseGeom, compact) {
     const y2 = oy + radPx * Math.sin(a);
     return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${radPx.toFixed(1)} ${radPx.toFixed(1)} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
   };
+  const maxHalf = cy - (compact ? 5 : 6);
+  const halfPx = (wM) => { const w = Number(wM || 0); return w <= 0 ? 0 : Math.min(maxHalf, Math.max(2.6, 1.8 + Math.pow(w, 0.72) * 5.2)); };
+  const corridorPath = (xs, xg, xe, h0, h1) => {
+    const bow = Math.min(7, h1 * 0.36);
+    return `M ${xs.toFixed(1)} ${(cy - h0).toFixed(1)} L ${xg.toFixed(1)} ${(cy - h1).toFixed(1)} L ${xe.toFixed(1)} ${(cy - h1).toFixed(1)} Q ${(xe + bow).toFixed(1)} ${cy.toFixed(1)} ${xe.toFixed(1)} ${(cy + h1).toFixed(1)} L ${xg.toFixed(1)} ${(cy + h1).toFixed(1)} L ${xs.toFixed(1)} ${(cy + h0).toFixed(1)} Z`;
+  };
+  const rayHalfAt = (xs, xg, h0, h1, x) => (x <= xg && xg > xs + 0.5 ? h0 + (h1 - h0) * ((x - xs) / (xg - xs)) : h1);
+  const widthTag = (rw) => {
+    if (!rw) return "";
+    const fM = Number(rw.focus_initial_m || 0), sM = Number(rw.start_m || 0), eM = Number(rw.end_m || sM);
+    if (fM > eM + 0.05) return `W ${n1(fM)}→${n1(eM)} m`;
+    return Math.abs(eM - sM) >= 0.05 ? `W ${n1(sM)}→${n1(eM)} m` : (eM > 0 ? `W ${n1(eM)} m` : "");
+  };
+  const drawRay = (xs, xe, spanM, rw, baseRw, baseXe, baseSpanM, lineCls) => {
+    const sM = rw ? Number(rw.start_m || 0) : 0, eM = rw ? Number(rw.end_m || sM) : 0, fM = rw ? Number(rw.focus_initial_m || 0) : 0;
+    if (!rw || Math.max(sM, eM, fM) <= 0) {
+      if (lineCls) push(`<line class="${lineCls}" x1="${xs.toFixed(1)}" y1="${cy}" x2="${xe.toFixed(1)}" y2="${cy}"/>`);
+      return null;
+    }
+    if (fM > eM + 0.05) { const hf = halfPx(fM); push(`<path class="cov-wave-focus" d="${corridorPath(xs, xs, xe, hf, hf)}"/>`); }
+    const h0 = halfPx(sM), h1 = halfPx(eM), gM = Number(rw.grow_m || 0);
+    const gFrac = Math.abs(eM - sM) >= 0.05 ? (spanM > 0 && gM > 0 ? Math.min(1, Math.max(0.14, gM / spanM)) : 0.6) : 0;
+    const xg = xs + (xe - xs) * gFrac;
+    if (baseRw && baseXe != null) {
+      const bsM = Number(baseRw.start_m || 0), beM = Number(baseRw.end_m || bsM), bgM = Number(baseRw.grow_m || 0), bSpan = baseSpanM || spanM;
+      const bgFrac = Math.abs(beM - bsM) >= 0.05 ? (bSpan > 0 && bgM > 0 ? Math.min(1, Math.max(0.14, bgM / bSpan)) : 0.6) : 0;
+      const bxg = xs + (baseXe - xs) * bgFrac;
+      if (Math.abs(xe - baseXe) > 1.5 || Math.abs(xg - bxg) > 1.5 || Math.abs(eM - beM) > 0.05) {
+        push(`<path class="cov-wave-base" d="${corridorPath(xs, bxg, baseXe, halfPx(bsM), halfPx(beM))}"/>`);
+      }
+    }
+    push(`<path class="cov-wave" d="${corridorPath(xs, xg, xe, h0, h1)}"/>`);
+    if (h1 >= 4.2 && xe - xs >= 34) {
+      const xc = Math.min(xe - 7, Math.max(xg + 4, xs + (xe - xs) * 0.72)), hc = rayHalfAt(xs, xg, h0, h1, xc);
+      push(`<line class="cov-caliper" x1="${xc.toFixed(1)}" y1="${(cy - hc).toFixed(1)}" x2="${xc.toFixed(1)}" y2="${(cy + hc).toFixed(1)}"/>`);
+      push(`<line class="cov-caliper" x1="${(xc - 2.2).toFixed(1)}" y1="${(cy - hc).toFixed(1)}" x2="${(xc + 2.2).toFixed(1)}" y2="${(cy - hc).toFixed(1)}"/>`);
+      push(`<line class="cov-caliper" x1="${(xc - 2.2).toFixed(1)}" y1="${(cy + hc).toFixed(1)}" x2="${(xc + 2.2).toFixed(1)}" y2="${(cy + hc).toFixed(1)}"/>`);
+    }
+    if (lineCls) push(`<line class="${lineCls}" x1="${xs.toFixed(1)}" y1="${cy}" x2="${xe.toFixed(1)}" y2="${cy}"/>`);
+    return { h0, h1, xg };
+  };
 
   let scaleText = "";
-  if (g.is_melee && (g.melee_sweep_m > 0 || !g.blast_radius_m)) {
+  const wLabel = widthTag(g.ray_width);
+  if (g.is_melee && (g.melee_sweep_m > 0 || (!g.blast_radius_m && !g.ray_width))) {
     const finM = Math.max(0.5, Number(g.melee_sweep_m || g.range_m || 2.5));
     const baseM = b ? Number(b.melee_sweep_m || b.range_m || finM) : finM;
+    const waveReachM = g.ray_width ? Number(g.ray_width.reach_m || 20) : 0;
     const maxM = Math.max(6, finM * 1.18, baseM * 1.18);
-    const maxPx = Math.min(W - px - 24, (H * 0.44) / Math.sin((52 * Math.PI) / 180) * 1.35);
-    const s = maxPx / maxM;
-    const rFin = Math.max(16, finM * s);
+    const maxPx = Math.min(g.ray_width ? 82 : W - px - 24, (H * 0.44) / Math.sin((52 * Math.PI) / 180) * (g.ray_width ? 1.2 : 1.35));
+    const s = maxPx / maxM, rFin = Math.max(16, finM * s);
+    if (g.ray_width) {
+      const wxEnd = W - 20, band = drawRay(px + 4, wxEnd, waveReachM, g.ray_width, b?.ray_width, wxEnd, waveReachM, "cov-pierce");
+      if (band) {
+        const off1 = Math.min(band.h1 * 0.5, maxHalf - 4);
+        push(foeNode(px + 4 + (wxEnd - px - 4) * 0.56, cy - off1, false));
+        push(foeNode(px + 4 + (wxEnd - px - 4) * 0.84, cy + off1 * 0.85, false));
+      }
+    }
     if (b && Math.abs(finM - baseM) > 0.05) {
       const rBase = Math.max(12, baseM * s);
       push(`<path class="cov-base" d="${arcOnly(px, cy, rBase, 50)}"/>`);
@@ -105,7 +155,7 @@ function renderCoverageDiagram(finalGeom, baseGeom, compact) {
       const br = Math.min(cy - 5, Math.max(8, g.blast_radius_m * s * 0.75));
       push(`<circle class="cov-aoe" cx="${(px + rFin * 0.72).toFixed(1)}" cy="${cy}" r="${br.toFixed(1)}"/>`);
     }
-    scaleText = `${n1(finM)} m`;
+    scaleText = wLabel ? `${n1(finM)} m · ${wLabel}` : `${n1(finM)} m`;
   } else if (g.tendrils || g.extra_beams) {
     const isTendril = !!g.tendrils;
     const count = isTendril ? Number(g.tendrils.max) : Math.max(1, Number(g.extra_beams.count) - 1);
@@ -125,6 +175,7 @@ function renderCoverageDiagram(finalGeom, baseGeom, compact) {
       push(`<path class="cov-base" d="${arcOnly(px, cy, Math.max(22, baseSubM * s), halfVis)}"/>`);
     }
     const tx = px + rMain;
+    const btx = px + Math.max(24, baseMainM * s);
     const slots = [];
     const shown = Math.min(6, count);
     for (let i = 0; i < shown; i++) {
@@ -144,9 +195,9 @@ function renderCoverageDiagram(finalGeom, baseGeom, compact) {
       push(`<path class="cov-tendril" d="M ${px + 4} ${cy} Q ${cpx.toFixed(1)} ${cpy.toFixed(1)} ${fx.toFixed(1)} ${fy.toFixed(1)}"/>`);
       push(foeNode(fx, fy, false));
     }
-    push(`<line class="cov-beam" x1="${px + 4}" y1="${cy}" x2="${tx.toFixed(1)}" y2="${cy}"/>`);
+    drawRay(px + 4, tx, mainM, g.ray_width, b?.ray_width, btx, baseMainM, "cov-beam");
     push(foeNode(tx, cy, true));
-    scaleText = `${n1(Math.max(mainM, subM))} m`;
+    scaleText = wLabel ? `${n1(Math.max(mainM, subM))} m · ${wLabel}` : `${n1(Math.max(mainM, subM))} m`;
   } else if (g.chain) {
     const mainM = Math.min(60, Number(g.range_m || 28));
     const hopM = Number(g.chain.range_m || 8);
@@ -155,8 +206,8 @@ function renderCoverageDiagram(finalGeom, baseGeom, compact) {
     const maxM = Math.max(36, mainM + hopM * Math.min(2.2, hops * 0.75) + 4);
     const s = (W - px - 22) / maxM;
     const tx = px + Math.max(40, mainM * s);
+    const btx = px + Math.max(28, baseMainM * s);
     if (b && Math.abs(mainM - baseMainM) > 0.1) {
-      const btx = px + Math.max(28, baseMainM * s);
       push(`<line class="cov-base" x1="${btx.toFixed(1)}" y1="${cy - 10}" x2="${btx.toFixed(1)}" y2="${cy + 10}"/>`);
     }
     if (g.blast_radius_m > 0) {
@@ -167,7 +218,7 @@ function renderCoverageDiagram(finalGeom, baseGeom, compact) {
       }
       push(`<circle class="cov-aoe" cx="${tx.toFixed(1)}" cy="${cy}" r="${br.toFixed(1)}"/>`);
     }
-    push(`<line class="cov-beam" x1="${px + 4}" y1="${cy}" x2="${tx.toFixed(1)}" y2="${cy}"/>`);
+    drawRay(px + 4, tx, mainM, g.ray_width, b?.ray_width, btx, baseMainM, "cov-beam");
     const hopPx = Math.max(20, Math.min(42, hopM * s * 1.25));
     if (g.chain.fanout) {
       for (let i = 0; i < hops; i++) {
@@ -193,7 +244,9 @@ function renderCoverageDiagram(finalGeom, baseGeom, compact) {
       }
     }
     push(foeNode(tx, cy, true));
-    scaleText = `${n1(mainM)} m + ${g.chain.hops}×${n1(hopM)} m`;
+    scaleText = wLabel
+      ? `${n1(mainM)} m + ${g.chain.hops}×${n1(hopM)} m · ${wLabel}`
+      : `${n1(mainM)} m + ${g.chain.hops}×${n1(hopM)} m`;
   } else if (g.blast_radius_m > 0 || g.submunitions) {
     const radM = Number(g.blast_radius_m || 0);
     const baseRadM = b ? Number(b.blast_radius_m || 0) : radM;
@@ -204,6 +257,9 @@ function renderCoverageDiagram(finalGeom, baseGeom, compact) {
     const rScale = maxRpx / refMaxR;
     const tx = sub ? 156 : 172;
     const isFieldOnly = !g.radial_radius_m && g.field_radius_m > 0;
+    const raySpanM = Number(g.ray_width?.reach_m || g.range_m || g.falloff?.end_m || 25);
+    const baseRaySpanM = Number(b?.ray_width?.reach_m || b?.range_m || b?.falloff?.end_m || raySpanM);
+    drawRay(px + 4, tx, raySpanM, g.ray_width, b?.ray_width, tx, baseRaySpanM, g.continuous ? "cov-beam" : "cov-ray");
     if (b && baseRadM > 0 && Math.abs(radM - baseRadM) > 0.05) {
       push(`<circle class="cov-base" cx="${tx}" cy="${cy}" r="${Math.max(4, baseRadM * rScale).toFixed(1)}"/>`);
     }
@@ -222,9 +278,30 @@ function renderCoverageDiagram(finalGeom, baseGeom, compact) {
         push(`<circle class="cov-sub" cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${sr.toFixed(1)}"/>`);
       }
     }
-    push(`<line class="cov-ray" x1="${px + 4}" y1="${cy}" x2="${tx}" y2="${cy}"/>`);
     push(foeNode(tx, cy, true));
-    scaleText = radM > 0 ? `R ${n1(radM)} m` : `×${sub.count} R ${n1(subM)} m`;
+    const radTag = radM > 0 ? `R ${n1(radM)} m` : `×${sub.count} R ${n1(subM)} m`;
+    scaleText = wLabel ? `${wLabel} · ${radTag}` : radTag;
+  } else if (g.ray_width && (g.infinite_body_punch_through || g.punch_through_m > 0)) {
+    const inf = !!g.infinite_body_punch_through;
+    const reachM = Number(g.ray_width.reach_m || (g.range_m != null && g.range_m <= 150 ? g.range_m : 0) || g.falloff?.end_m || 30);
+    const baseReachM = Number(b?.ray_width?.reach_m || (b?.range_m != null && b.range_m <= 150 ? b.range_m : 0) || b?.falloff?.end_m || reachM);
+    const maxM = Math.max(24, reachM * 1.12, baseReachM * 1.12);
+    const xs = px + 4;
+    const xe = px + Math.max(72, (W - px - 20) * (reachM / maxM));
+    const bxe = px + Math.max(54, (W - px - 20) * (baseReachM / maxM));
+    const band = drawRay(xs, xe, reachM, g.ray_width, b?.ray_width, bxe, baseReachM, "cov-pierce");
+    const wide = Number(g.ray_width.end_m || 0) >= 1.0 && band;
+    const tMain = xs + (xe - xs) * 0.38;
+    push(foeNode(tMain, cy, true));
+    const extra = inf ? 3 : Number(g.punch_through_m || 0) >= 1.8 ? 2 : 1;
+    for (let i = 1; i <= extra; i++) {
+      const fx = tMain + ((xe - tMain - 8) * i) / (extra + 0.25);
+      const hHere = band ? rayHalfAt(xs, band.xg, band.h0, band.h1, fx) : 0;
+      const lateral = wide ? (i % 2 === 1 ? -1 : 1) * Math.min(hHere * 0.54, maxHalf - 4) : 0;
+      push(foeNode(fx, cy + lateral, false));
+    }
+    const ptTag = inf ? "∞" : `+${n1(g.punch_through_m)} m`;
+    scaleText = wLabel ? `${wLabel} · ${ptTag}` : ptTag;
   } else if (g.infinite_body_punch_through || g.punch_through_m > 0) {
     const inf = !!g.infinite_body_punch_through;
     const ptM = inf ? 5 : Number(g.punch_through_m || 0);
@@ -248,18 +325,28 @@ function renderCoverageDiagram(finalGeom, baseGeom, compact) {
     scaleText = inf ? "∞" : `+${n1(ptM)} m`;
   } else {
     const hasHardCap = g.range_m != null && (g.continuous || g.range_m <= 150);
-    const reachM = hasHardCap ? Number(g.range_m) : g.falloff ? Number(g.falloff.end_m) : null;
-    const baseReachM = b && b.range_m != null && (b.continuous || b.range_m <= 150) ? Number(b.range_m) : reachM;
+    const reachM = hasHardCap ? Number(g.range_m) : g.falloff ? Number(g.falloff.end_m) : g.ray_width?.reach_m ? Number(g.ray_width.reach_m) : null;
+    const baseReachM = b && b.range_m != null && (b.continuous || b.range_m <= 150)
+      ? Number(b.range_m)
+      : b?.ray_width?.reach_m
+        ? Number(b.ray_width.reach_m)
+        : reachM;
     const maxM = reachM ? Math.max(32, reachM * 1.15, (baseReachM || 0) * 1.15) : 1;
     const tx = reachM ? px + Math.max(44, (W - px - 24) * (reachM / maxM)) : 168;
+    const btx = reachM && baseReachM ? px + Math.max(30, (W - px - 24) * (baseReachM / maxM)) : tx;
     if (b && reachM && baseReachM && Math.abs(reachM - baseReachM) > 0.1) {
-      const btx = px + Math.max(30, (W - px - 24) * (baseReachM / maxM));
       push(`<line class="cov-base" x1="${btx.toFixed(1)}" y1="${cy - 9}" x2="${btx.toFixed(1)}" y2="${cy + 9}"/>`);
     }
-    push(`<line class="${g.continuous ? "cov-beam" : "cov-ray"}" x1="${px + 4}" y1="${cy}" x2="${tx.toFixed(1)}" y2="${cy}"/>`);
+    const band = drawRay(px + 4, tx, reachM || 25, g.ray_width, b?.ray_width, btx, baseReachM || 25, g.continuous ? "cov-beam" : "cov-ray");
     push(`<line class="cov-stop" x1="${(tx + 4).toFixed(1)}" y1="${cy - 6}" x2="${(tx + 4).toFixed(1)}" y2="${cy + 6}"/>`);
     push(foeNode(tx, cy, true));
-    scaleText = g.falloff ? `${n1(g.falloff.start_m)}–${n1(g.falloff.end_m)} m` : reachM ? `${n1(reachM)} m` : "1×";
+    if (band && Number(g.ray_width?.end_m || 0) >= 1.2) {
+      const fx = px + 4 + (tx - px - 4) * 0.65;
+      const hc = rayHalfAt(px + 4, band.xg, band.h0, band.h1, fx);
+      push(foeNode(fx, cy - Math.min(hc * 0.52, maxHalf - 4), false));
+    }
+    const reachTag = g.falloff ? `${n1(g.falloff.start_m)}–${n1(g.falloff.end_m)} m` : reachM ? `${n1(reachM)} m` : "1×";
+    scaleText = wLabel ? `${reachTag} · ${wLabel}` : reachTag;
   }
 
   push(playerNode());
@@ -363,8 +450,27 @@ function renderPanel(r) {
   // out loud: "Fire Rate cannot be modified" means this mod's bonus is not in
   // the number above, and a line that looks like every other line claims the
   // opposite.
+  const panelSourceLabel = (raw) => {
+    const s = String(raw || ""), synth = (n) => !n || (n.includes(" · ") && n.includes(" / "));
+    const locTitle = (t) => {
+      const fam = (wInfo.riven_family && wInfo.riven_family.toLowerCase() !== wInfo.id) ? wInfo.riven_family : (wInfo.name_en || wInfo.name || "");
+      if (!t || !fam || !t.startsWith(fam + " ")) return t || "";
+      const fw = (META?.weapons || []).find((x) => (x.name_en || x.name) === fam) || wInfo;
+      return `${weaponEntryName(fw)} ${t.slice(fam.length + 1)}`;
+    };
+    if (s.startsWith(RIVEN_PREFIX)) {
+      const ro = typeof isReadOnlyRivenId === "function" && isReadOnlyRivenId(s) ? readOnlyRiven(s) : null;
+      if (ro) return locTitle(rivenNames?.[ro.id]?.name) || (!synth(ro.name) ? ro.name : tr("Riven"));
+      const owned = typeof loadPresetList === "function" ? loadPresetList(RIVENS, presetWeapon()).find((p) => RIVEN_PREFIX + p.id === s) : null;
+      if (owned) return !synth(owned.name) ? owned.name : (locTitle(rivenNames?.[owned.id]?.name) || tr("Riven"));
+      const rest = s.slice(RIVEN_PREFIX.length);
+      return rest.startsWith("readonly:") || synth(rest) ? tr("Riven") : rest;
+    }
+    const loc = locTitle(s);
+    return loc !== s ? loc : tr(s);
+  };
   const srcLine = (s) =>
-    `<div class="ssrc${s.ignored ? " sdead" : ""}"${s.ignored ? ` title="${escHtml(tr("ignored — this stat is locked at the weapon's default"))}"` : ""}>${s.value} — ${escHtml(tr(s.mod))}${s.note ? ` <span class="snote">(${s.note})</span>` : ""}${s.ignored ? ` <span class="snote">(${escHtml(tr("ignored"))})</span>` : ""}</div>`;
+    `<div class="ssrc${s.ignored ? " sdead" : ""}"${s.ignored ? ` title="${escHtml(tr("ignored — this stat is locked at the weapon's default"))}"` : ""}>${s.value} — ${escHtml(panelSourceLabel(s.mod))}${s.note ? ` <span class="snote">(${s.note})</span>` : ""}${s.ignored ? ` <span class="snote">(${escHtml(tr("ignored"))})</span>` : ""}</div>`;
 
   // THE MULTIPLICATIVE BUCKET, DRAWN (community request, 2026-08-05: the app
   // does the hard arithmetic and then shows only its answer, so the mechanics
@@ -396,7 +502,7 @@ function renderPanel(r) {
     const base = String(row.base || "").replace(/[^0-9.\-]/g, "");
     if (!base || row.base === "—") return "";
     const terms = src
-      .map((x) => `<span class="bterm" title="${escHtml(x.mod)}">${x.fraction.toFixed(2)}</span>`)
+      .map((x) => `<span class="bterm" title="${escHtml(panelSourceLabel(x.mod))}">${x.fraction.toFixed(2)}</span>`)
       .join(" + ");
     return `<div class="sbucket">${escHtml(base)} × ( 1 + ${terms} ) = <b>${escHtml(row.final)}</b>` +
       ` <span class="bhint" title="${escHtml(
@@ -415,7 +521,7 @@ function renderPanel(r) {
       ${row.diagram ? renderCoverageDiagram(row.diagram.final, row.diagram.base, false) : ""}
       ${row.rule ? `<div class="srowrule" title="${escHtml(tr("the rule this weapon is computed under: how the bonus combines, what base it reads, and which attack parts take it"))}">▸ ${escHtml(row.rule)}</div>` : ""}
       ${row.note ? `<div class="srownote">⚙ ${tr(row.note)}</div>` : ""}
-      ${row.locked_by ? `<div class="srownote">🔒 ${escHtml(tr("locked at the weapon's default by"))} ${escHtml(row.locked_by)}</div>` : ""}
+      ${row.locked_by ? `<div class="srownote">🔒 ${escHtml(tr("locked at the weapon's default by"))} ${escHtml(panelSourceLabel(row.locked_by))}</div>` : ""}
       ${bucketLine(row)}
       ${(row.sources || []).map(srcLine).join("")}
     </div>`;
@@ -474,7 +580,7 @@ function renderPanel(r) {
       + `</div>`
     : "") + ((r.conditionals && r.conditionals.length)
     ? `<div class="sdmg-title">Conditional / not merged</div>` +
-      r.conditionals.map((c) => `<div class="scond ${c.active ? "" : "off"}"><b>${c.mod}</b>: ${c.desc} <span class="snote">${escHtml(tr(c.why))}</span></div>`).join("")
+      r.conditionals.map((c) => `<div class="scond ${c.active ? "" : "off"}"><b>${escHtml(panelSourceLabel(c.mod))}</b>: ${c.desc} <span class="snote">${escHtml(tr(c.why))}</span></div>`).join("")
     : "");
   // The build's configurable buffs (weapon-scoped) drive the Sim section 2.
   buffList = r.buffs || [];

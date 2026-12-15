@@ -317,6 +317,7 @@ effect_phrases:
   - ["Body pierce ∞", "Perforación corporal ∞"]
   - ["Pierce ([0-9.]+) m", "Perforación $1 m"]
   - ["Sweep ([0-9.]+) m", "Barrido $1 m"]
+  - ["Width ([0-9.]+(?:→[0-9.]+)?) m", "Ancho $1 m"]
   - ["\\bSingle-target\\b", "Objetivo único"]
   - ["\\bCritical Chance\\b", "Probabilidad crítica"]
   - ["\\bCritical Damage\\b", "Daño crítico"]

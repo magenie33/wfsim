@@ -1081,6 +1081,10 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .cov-foe{fill:#e2564d;fill-opacity:.32;stroke:#e2564d;stroke-width:1.4}
 .cov-foe-main{fill-opacity:.65;stroke-width:1.8}
 .cov-cone{fill:var(--accent);fill-opacity:.08;stroke:var(--accent);stroke-opacity:.32;stroke-width:1;stroke-dasharray:3 2}
+.cov-wave{fill:var(--accent);fill-opacity:.16;stroke:var(--accent);stroke-opacity:.72;stroke-width:1.25;stroke-linejoin:round}
+.cov-wave-focus{fill:var(--gold);fill-opacity:.08;stroke:var(--gold);stroke-opacity:.46;stroke-width:1.1;stroke-dasharray:3 2}
+.cov-wave-base{fill:none;stroke:var(--muted);stroke-width:1.1;stroke-dasharray:2.5 2.5;opacity:.75}
+.cov-caliper{stroke:var(--accent);stroke-width:1.1;stroke-opacity:.78}
 .cov-sweep{fill:var(--gold);fill-opacity:.14;stroke:var(--gold);stroke-width:1.5}
 .cov-beam{stroke:var(--accent);stroke-width:2.2;stroke-linecap:round}
 .cov-tendril{fill:none;stroke:var(--accent);stroke-width:1.35;stroke-opacity:.85}
