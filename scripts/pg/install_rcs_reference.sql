@@ -24,7 +24,7 @@ SET search_path=pg_catalog,public,pg_temp AS $$
       row_number() OVER (ORDER BY p.shuffle) AS audit,
       x.rcs_ms IS NULL AS uncertain, x.tail_error
     FROM pool p LEFT JOIN state_compute_rcs_estimates x
-      ON x.engine=e AND x.model=m AND x.family=p.family AND x.expires_at>now()
+      ON x.engine=e AND x.model=m AND x.family=p.family AND x.expires_at>to_char((now()) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
   )
   SELECT r.id,r.request FROM ranked r
   ORDER BY (r.audit<=8) DESC,r.turn,r.uncertain DESC,r.tail_error DESC NULLS FIRST,r.shuffle LIMIT 32
@@ -113,7 +113,9 @@ BEGIN
     SELECT e,m,f.family,CASE WHEN f.training>=24 AND s.training>=24 AND v.ok AND ref.ok
       AND round(f.typical*s.scale) BETWEEN 1 AND 86400000 THEN round(f.typical*s.scale)::bigint END,
       f.training,coalesce(v.n,0),coalesce(s.training,0),coalesce(ref.n,0),
-      greatest(v.med,ref.med),greatest(v.tail,ref.tail),greatest(v.bias,ref.bias),now(),now()+interval '3 hours'
+      greatest(v.med,ref.med),greatest(v.tail,ref.tail),greatest(v.bias,ref.bias),
+      to_char((now()) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+      to_char((now()+interval '3 hours') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
     FROM fits f LEFT JOIN scales s USING(weapon)
     LEFT JOIN qualified v ON NOT v.reference AND v.key=f.family
     LEFT JOIN qualified ref ON ref.reference AND ref.key=f.weapon

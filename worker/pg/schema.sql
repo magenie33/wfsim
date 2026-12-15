@@ -267,8 +267,8 @@ CREATE TABLE IF NOT EXISTS state_compute_rcs_estimates (
   median_error double precision,
   tail_error double precision,
   bias double precision,
-  refreshed_at timestamptz NOT NULL,
-  expires_at timestamptz NOT NULL,
+  refreshed_at text COLLATE "C" NOT NULL,
+  expires_at text COLLATE "C" NOT NULL,
   PRIMARY KEY (engine,model,family)
 );
 
@@ -289,7 +289,7 @@ RETURNS TABLE(computation text,rcs_ms bigint) LANGUAGE sql STABLE STRICT ROWS 50
       WHERE p.engine=$1 AND p.model=$2 AND p.computation=i.id OFFSET 0) p ON true
   ), estimates AS MATERIALIZED (
     SELECT e.family,e.rcs_ms FROM state_compute_rcs_estimates e WHERE e.engine=$1 AND e.model=$2
-      AND e.rcs_ms IS NOT NULL AND e.refreshed_at<=$4::timestamptz AND e.expires_at>$4::timestamptz
+      AND e.rcs_ms IS NOT NULL AND e.refreshed_at<=$4 AND e.expires_at>$4
   )
   SELECT id,rcs_ms FROM prices WHERE rcs_ms IS NOT NULL
   UNION ALL

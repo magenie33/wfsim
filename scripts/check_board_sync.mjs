@@ -917,7 +917,9 @@ const grantIds = (reply) => reply.pack?.tasks.map(task => task.identity);
     const verifier = (proc ? "94" : "95").repeat(12);
     await pricedDb.run(`INSERT INTO state_compute_rcs_estimates
       (engine,model,family,rcs_ms,training,validation,reference_training,reference_validation,refreshed_at,expires_at)
-      SELECT 'e1',?,factory_rcs_family(request),700000,50,10,50,10,now()-interval '1 minute',now()+interval '1 hour'
+      SELECT 'e1',?,factory_rcs_family(request),700000,50,10,50,10,
+        to_char((now()-interval '1 minute') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+        to_char((now()+interval '1 hour') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
       FROM entity_compute_specs WHERE verb='simulate' LIMIT 1`, key);
     const one = await pilotSync({verifier});
     check("automatic RCS uses a validated estimate on path " + proc, grantIds(one)?.length === 1,JSON.stringify(grantIds(one)));
@@ -925,7 +927,7 @@ const grantIds = (reply) => reply.pack?.tasks.map(task => task.identity);
     await pricedDb.run("UPDATE state_compute_rcs_estimates SET rcs_ms=500000");
     check("a smaller estimate fits two rows on path " + proc, grantIds(await pilotSync({verifier}))?.length === 2);
     await reset();
-    await pricedDb.run("UPDATE state_compute_rcs_estimates SET expires_at=now()-interval '1 second'");
+    await pricedDb.run(`UPDATE state_compute_rcs_estimates SET expires_at=to_char((now()-interval '1 second') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`);
     check("expiry returns to row sizing on path " + proc, grantIds(await pilotSync({verifier}))?.length === 3);
     await reset();
     await pricedDb.run("DELETE FROM state_compute_rcs_estimates");

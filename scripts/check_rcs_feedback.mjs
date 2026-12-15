@@ -34,7 +34,7 @@ export async function checkRcsFeedback(sql, schema) {
     `);
     const refresh = async () => (await tx`SELECT rcs_reference_refresh(repeat('a',12),repeat('b',64)) AS active`)[0].active;
     const cost = async (id, hours=0) => (await tx`SELECT (SELECT rcs_ms FROM factory_rcs_costs(repeat('a',12),repeat('b',64),
-      ARRAY[${id}::text], (now()+make_interval(hours=>${hours}::integer))::text)) AS price`)[0].price;
+      ARRAY[${id}::text], to_char((now()+make_interval(hours=>${hours}::integer)) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))) AS price`)[0].price;
     assert.equal(await refresh(),1);
     assert.equal(await cost("feedback-241"),2000);
     assert.equal(await cost("feedback-241",4),null);

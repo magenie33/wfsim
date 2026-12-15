@@ -744,7 +744,7 @@ BEGIN
 
   IF price->>'adaptive'='true' THEN
     SELECT price || jsonb_build_object('model',e.model) INTO price FROM state_compute_rcs_estimates e
-      WHERE e.engine=eng AND e.rcs_ms IS NOT NULL AND e.refreshed_at<=stamp::timestamptz AND e.expires_at>stamp::timestamptz
+      WHERE e.engine=eng AND e.rcs_ms IS NOT NULL AND e.refreshed_at<=stamp AND e.expires_at>stamp
       LIMIT 1;
   END IF;
 
