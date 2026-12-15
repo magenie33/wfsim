@@ -255,6 +255,56 @@ fn seeds_and_forked_seeds_share_endpoint_geometry_but_apply_current_exclusions()
 }
 
 #[test]
+fn beam_caches_release_the_scene_and_miss_after_rewrapping_it() {
+    use super::super::{fork_contacts, straight_flights};
+    use crate::model::{BeamSpreadMode, Spread, SpreadRuntime, SpreadScaling};
+
+    let scene = Arc::new(scene());
+    let live = [true; 9];
+    let clear = [false; 9];
+    let active = FightParams {
+        spread_scaling: Some(SpreadScaling {
+            base: Spread { min_deg: 0., max_deg: 0., sampling: None },
+            accuracy_bonus: 0., added_spread: 0.,
+            runtime: SpreadRuntime {
+                beam_mode: Some(BeamSpreadMode::ChildQuat {
+                    horizontal_ratio: 0.5, quats: &[[0., 0., 0., 1.]; 4],
+                }),
+                ..Default::default()
+            },
+        }),
+        ..FightParams::default()
+    };
+    let mut flights = None;
+    let ray = straight_flights::Key::new(&scene, false, &live, &clear, None, 0., 20., 0., true).unwrap();
+    let path = scene.launch_flight(false, 0., 0., &live, None);
+    StraightFlights::store(&mut flights, &active, &scene, ray, &path);
+    assert!(StraightFlights::get(&flights, &active, &scene, ray).is_some());
+
+    let mut forks = None;
+    let fork = fork_contacts::Key::for_tick(
+        Some(0.), &active, 0, false, &live, &clear, None, false, 6, 0.6, 0.,
+    ).unwrap();
+    ForkContacts::store(&mut forks, &active, &scene, fork, &[]);
+    assert!(ForkContacts::get(&forks, &active, &scene, fork).is_some());
+
+    let mut cache = RadiusCache::default();
+    cache.bind_scene(&scene);
+    let query = radius::Query { center: scene.beam_center(0), radius: 1., node: None };
+    assert!(cache.members(&scene, query, 9).is_none());
+    assert!(cache.members(&scene, query, 9).is_some());
+
+    // Recycle the same value. A replacement allocation must not inherit any row.
+    let Ok(owned) = Arc::try_unwrap(scene) else { panic!("a beam cache kept the scene alive") };
+    let next = Arc::new(owned);
+    assert!(StraightFlights::get(&flights, &active, &next, ray).is_none());
+    assert!(ForkContacts::get(&forks, &active, &next, fork).is_none());
+    cache.bind_scene(&next);
+    assert!(cache.members(&next, query, 9).is_none());
+    assert!(cache.members(&next, query, 9).is_some());
+}
+
+#[test]
 fn switching_scene_arcs_discards_radius_rows_for_the_old_proxies() {
     let first = Arc::new(scene());
     let mut input = first.input().clone();
