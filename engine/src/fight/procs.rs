@@ -403,7 +403,11 @@ pub(super) fn fire_extra_hits(
                 // what the trigger's own procs took once.
                 crit_multiplier: 1.0,
                 part_factor: 1.0,
-                landing: ProcLanding::default(),
+                landing: if ty == DamageType::Void {
+                    ProcLanding { factor: 1.0, head: head_direct, weak_point: head_direct }
+                } else {
+                    ProcLanding::default()
+                },
                 // **AND DEVOURING ATTRITION IS NOT ROLLED AGAIN** — measured. An extra hit is a percentage of a hit
                 // that has ALREADY taken its x21, so it inherits that and
                 // stops there: Xata's Whisper cannot re-trigger the roll and
@@ -1809,16 +1813,21 @@ pub(super) fn settle_procs(
                 ten_cap,
                 at,
             ),
-            // The Bullet Attractor, which only ever arrives from an EXTRA HIT
-            // here: no weapon in the roster deals Void, and Xata's Whisper's
-            // second instance is entirely Void. Worth one line in the CO
-            // counter and nothing else — see `DebuffState::attractor`.
-            DamageType::Void => debuffs.push_proc_stack(
-                super::debuffs::ProcStackKind::Attractor,
-                at + duration(ATTRACTOR_DURATION),
-                1,
-                at,
-            ),
+            DamageType::Void => {
+                let expiry = at + duration(ATTRACTOR_DURATION);
+                debuffs.push_proc_stack(
+                    super::debuffs::ProcStackKind::Attractor,
+                    expiry,
+                    1,
+                    at,
+                );
+                let part = if landing.head {
+                    crate::scene::AttractorPart::Head
+                } else {
+                    crate::scene::AttractorPart::Torso
+                };
+                debuffs.apply_radiant_attractor(at, expiry, part);
+            }
             DamageType::Tau => debuffs.push_proc_stack(
                 super::debuffs::ProcStackKind::Tau,
                 at + duration(TAU_DURATION),

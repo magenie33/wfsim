@@ -80,6 +80,10 @@ struct RawProfile {
     restitution_tangent: Option<f32>,
     wave_resize: Option<RawWaveResize>,
     bounce_seek: Option<RawBounceSeek>,
+    attractor_immune: bool,
+    instant_turn: bool,
+    is_wave_projectile: bool,
+    clear_hit_entities_on_contact: bool,
 }
 
 impl RawProfile {
@@ -119,6 +123,10 @@ impl RawProfile {
                 cone_deg: s.cone_deg,
                 range_m: s.range_m,
             }),
+            attractor_immune: self.attractor_immune,
+            instant_turn: self.instant_turn,
+            is_wave_projectile: self.is_wave_projectile,
+            clear_hit_entities_on_contact: self.clear_hit_entities_on_contact,
         }
     }
 }

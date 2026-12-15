@@ -3854,6 +3854,13 @@ pub(super) fn settle_pellet(
             && !params.foe.status_immunities.contains(&DamageType::Void)
         {
             let target_exp = t + active.weakpoint_void_proc_seconds;
+            // Point Attraction builds a fresh HitInfo with contact token 0; proxy lookup
+            // yields empty so first spawn retains `AutoTargetPart::AnyPart`.
+            bodies[body_index].debuffs.apply_radiant_attractor(
+                t,
+                target_exp,
+                crate::scene::AttractorPart::AnyPart,
+            );
             super::debuffs::retain_gt(&mut bodies[body_index].debuffs.attractor, t);
             if bodies[body_index].debuffs.attractor.first().is_none_or(|&e| e <= target_exp) {
                 bodies[body_index].debuffs.attractor.clear();

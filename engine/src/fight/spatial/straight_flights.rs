@@ -21,23 +21,18 @@ impl Key {
         scene: &Scene,
         head: bool,
         eligible: &[bool],
-        head_attractors: &[bool],
+        has_attractors: bool,
         fire_origin: Option<FireOrigin>,
         width: f64,
         range: f64,
         pierce: f64,
         every_body: bool,
     ) -> Option<Self> {
-        if !(2..=64).contains(&eligible.len()) || eligible.len() != scene.body_count()
-            || head_attractors.len() != eligible.len()
-        {
+        if has_attractors || !(2..=64).contains(&eligible.len()) || eligible.len() != scene.body_count() {
             return None;
         }
         let mut mask = 0;
-        for (i, (&live, &attractor)) in eligible.iter().zip(head_attractors).enumerate() {
-            if attractor {
-                return None;
-            }
+        for (i, &live) in eligible.iter().enumerate() {
             mask |= u64::from(live) << i;
         }
         Some(Self {
@@ -98,10 +93,10 @@ mod tests {
         let scene = Arc::new(Scene::new(input, 4).unwrap());
         let active = FightParams::default();
         let live = [true; 4];
-        let key = |live: &[bool], attracted: &[bool], width: f64| {
+        let key = |live: &[bool], attracted: bool, width: f64| {
             Key::new(&scene, false, live, attracted, None, width, 20., 0., true)
         };
-        let ordinary = key(&live, &[false; 4], 0.).unwrap();
+        let ordinary = key(&live, false, 0.).unwrap();
         let mut saved = scene.launch_flight(false, 0., 0., &live, None);
         let expected = serde_json::to_value(&saved).unwrap();
         let mut held = None;
@@ -113,9 +108,9 @@ mod tests {
             point: scene.muzzle(), seconds: 0., travel: 0., body: None, expired: true,
         }]);
         assert!(StraightFlights::get(&held, &active, &scene, ordinary).unwrap().detonations.is_empty());
-        assert!(key(&live, &[false, true, false, false], 0.).is_none());
-        for changed in [key(&[false, true, true, true], &[false; 4], 0.).unwrap(),
-                        key(&live, &[false; 4], -0.).unwrap()] {
+        assert!(key(&live, true, 0.).is_none());
+        for changed in [key(&[false, true, true, true], false, 0.).unwrap(),
+                        key(&live, false, -0.).unwrap()] {
             assert!(StraightFlights::get(&held, &active, &scene, changed).is_none());
         }
         assert!(StraightFlights::get(&held, &FightParams::default(), &scene, ordinary).is_none());

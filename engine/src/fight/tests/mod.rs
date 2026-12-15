@@ -82,6 +82,7 @@ mod stormburst;
 mod stream_independence;
 mod m125_reflex_floor_hold;
 mod tau_vulnerability;
+mod void_attractor;
 mod warframe_ability;
 mod phase2_guns_orbs;
 

@@ -647,10 +647,32 @@ pub(super) fn launch<'p>(
         }).collect::<Vec<_>>())
     });
     let conductors = corpse_mask.as_deref().unwrap_or(&eligible);
-    let head_attractors: Vec<_> = bodies
-        .iter()
-        .map(|b| b.state.phase == Phase::Physical && b.debuffs.head_attractor_until.is_some_and(|u| u > l.t))
-        .collect();
+    let mut active_attractors: Vec<crate::scene::ActiveAttractor> = Vec::new();
+    for (body_idx, b) in bodies.iter().enumerate() {
+        if b.state.phase != Phase::Physical {
+            continue;
+        }
+        if let Some(until) = b.debuffs.head_attractor_until.filter(|&u| u > l.t) {
+            active_attractors.push(crate::scene::ActiveAttractor {
+                body: body_idx,
+                radius_m: 1.0,
+                strength: 1.0,
+                part: crate::scene::AttractorPart::Head,
+                enforce_min_speed: true,
+                lifespan_remaining: (until - l.t).max(0.0),
+            });
+        }
+        if b.debuffs.radiant_attractor_until.is_some_and(|u| u > l.t) {
+            active_attractors.push(crate::scene::ActiveAttractor {
+                body: body_idx,
+                radius_m: 2.0,
+                strength: 1.0,
+                part: b.debuffs.radiant_attractor_part,
+                enforce_min_speed: false,
+                lifespan_remaining: 0.0,
+            });
+        }
+    }
     let mut miss_stopped_at: Option<crate::rules::geometry::Vec3> = None;
     let mut events = Vec::new();
     let accuracy = active.spread_scaling.map_or_else(crate::model::SpreadRuntime::default, |s| s.runtime);
@@ -661,7 +683,7 @@ pub(super) fn launch<'p>(
     };
     if enter_forked_beam {
         launch_forked_beam(
-            &l, active, me, &scene, range, &eligible, conductors, &head_attractors, &origins, misses.as_deref(),
+            &l, active, me, &scene, range, &eligible, conductors, &active_attractors, &origins, misses.as_deref(),
             head_weight, all, accuracy, &mut events, rec, entities,
         );
     } else {
@@ -716,6 +738,7 @@ pub(super) fn launch<'p>(
                     None,
                     false,
                     &eligible,
+                    &active_attractors,
                 );
                 if let Some(det) = path.detonations.first().filter(|d| !d.expired) {
                     let start = l.t + det.seconds;
@@ -766,7 +789,7 @@ pub(super) fn launch<'p>(
                     restitution: 0.,
                     start_life_on_impact: false,
                 };
-                scene.trace_ballistic_bursts(&mut path, model, &profile, speed, 0., airburst, None, true, &targets);
+                scene.trace_ballistic_bursts(&mut path, model, &profile, speed, 0., airburst, None, true, &targets, &active_attractors);
                 if let Some(det) = path.detonations.first() {
                     let sticky =
                         !tether && active.sticky_grenade_chance > 0. && me.d.extra.chance(active.sticky_grenade_chance);
@@ -882,7 +905,7 @@ pub(super) fn launch<'p>(
                 profile.gravity_multiplier=0.2; profile
             });
             let reflected = if let Some(profile) = spear_ballistics.as_ref().or(active.ballistics).filter(|b| b.gravity_multiplier > 0.0 || guidance.is_some()) {
-                scene.trace_ballistic_bursts(&mut path, model, profile, speed, active.projectile_width_m * 0.5, airburst, guidance.filter(|_| active.tenno.state.aiming), guidance.is_some(), &eligible)
+                scene.trace_ballistic_bursts(&mut path, model, profile, speed, active.projectile_width_m * 0.5, airburst, guidance.filter(|_| active.tenno.state.aiming), guidance.is_some(), &eligible, &active_attractors)
             } else {
                 scene.trace_rebound_blast(&mut path, regime, model, speed, active.projectile_width_m * 0.5, &eligible)
             };
@@ -921,7 +944,7 @@ pub(super) fn launch<'p>(
                 && !rec.is_on() && !rec.native_trace_is_on()
             {
                 straight_flights::Key::new(
-                    &scene, head, &eligible, &head_attractors, fire_origin,
+                    &scene, head, &eligible, !active_attractors.is_empty(), fire_origin,
                     trace_width, max_range, pierce, every_body,
                 )
             } else { None };
@@ -946,17 +969,22 @@ pub(super) fn launch<'p>(
                 path
             };
             let phys_origin = path.physical_origin(regime);
-            scene.apply_head_attractor(
+            let projectile_attracted = scene.apply_attractors(
                 &mut path, phys_origin, projectile_speed_mps, trace_width,
-                max_range, pierce, every_body, &head_attractors,
+                max_range, pierce, every_body, &eligible,
+                active.ballistics, active.ricochet, &active_attractors,
             );
             if let Some(lock) = active.lock_on {
                 lock_shot(&scene, active, lock, &eligible, head, l.t, bodies, me, &mut path);
             }
-            let reflected = active.ricochet.filter(|r| r.reflects_from_surfaces)
-                .map_or(usize::MAX, |r| scene.reflect_path(&mut path, phys_origin, r, every_body,
-                    projectile_speed_mps, active.projectile_width_m * 0.5, wave,
-                    max_range, pierce, &eligible));
+            let reflected = if projectile_attracted {
+                usize::MAX
+            } else {
+                active.ricochet.filter(|r| r.reflects_from_surfaces)
+                    .map_or(usize::MAX, |r| scene.reflect_path(&mut path, phys_origin, r, every_body,
+                        projectile_speed_mps, active.projectile_width_m * 0.5, wave,
+                        max_range, pierce, &eligible))
+            };
             (path, reflected)
         };
         acquire_extending_beam(&scene, active, &mut path, range, &eligible);
@@ -1541,7 +1569,7 @@ fn launch_forked_beam<'p>(
     range: f64,
     eligible: &[bool],
     conductors: &[bool],
-    head_attractors: &[bool],
+    active_attractors: &[crate::scene::ActiveAttractor],
     origins: &Option<Vec<Option<crate::scene::FireOrigin>>>,
     misses: Option<&[bool]>,
     head_weight: f64,
@@ -1589,9 +1617,10 @@ fn launch_forked_beam<'p>(
         )
     });
     let trace_width = active_trace_width_m(active, l.beam_ramp);
+    let has_attractors = !active_attractors.is_empty();
     let key = fork_contacts::Key::for_tick(
         mode_cone_deg, active, me.tendril.count, rec.is_on(),
-        eligible, head_attractors, fire_origin,
+        eligible, has_attractors, fire_origin,
         head, ray_count, trace_width, pierce,
     );
     let extending = range != active.range_m || active.bespoke.as_ref()
@@ -1618,7 +1647,7 @@ fn launch_forked_beam<'p>(
     } else { None };
     let mut direct = (!extending && !shoot_orbs && direct_fork::supports(
         active, accuracy.beam_mode, mode_cone_deg, spread.is_pinpoint(), me.tendril.count,
-        rec.is_on() || rec.native_trace_is_on(), head_attractors,
+        rec.is_on() || rec.native_trace_is_on(), has_attractors,
     )).then(|| direct_fork::DirectFork::new(
         crate::scene::DirectBeam::new(scene, eligible, active.form.id(), head, fire_origin,
             active.projectile_speed_mps, range, trace_width, pierce),
@@ -1662,9 +1691,10 @@ fn launch_forked_beam<'p>(
         } else {
             path.muzzle
         };
-        scene.apply_head_attractor(
+        scene.apply_attractors(
             &mut path, phys_origin, active.projectile_speed_mps, trace_width,
-            range, pierce, active.infinite_body_punch_through, head_attractors,
+            range, pierce, active.infinite_body_punch_through, eligible,
+            active.ballistics, active.ricochet, active_attractors,
         );
         acquire_extending_beam(scene, active, &mut path, range, eligible);
         paths.push(path);

@@ -178,15 +178,11 @@ pub(super) struct DebuffState {
     /// Confusion (Radiation): no single-target combat payload; tracked for
     /// CO type counting.
     pub(super) confusion: Vec<f64>,
-    /// The Bullet Attractor (Void), same treatment as Confusion and for the
-    /// same reason: no single-target combat payload — it redirects fire in a
-    /// 2.5 m field and nobody shoots back here — but Void IS on Condition
-    /// Overload's list of counting procs, so an extra hit that lands one is
-    /// worth a CO stack and that is the whole of what it is worth.
-    ///
-    /// ONE ENTRY. The wiki describes a field on the target, not a stack count,
-    /// and a re-proc moves it to where the new hit landed rather than adding a
-    /// second one.
+    /// Void status (`RadiantBulletAttractor`) CO-stack expiry (one active instance,
+    /// `max(old, incoming)` duration). The live 3D bubble's lifetime and initial
+    /// `AutoTargetPart` (`HEAD`, `TORSO`, or `ANY_PART`) live alongside this on
+    /// `radiant_attractor_until` / `radiant_attractor_part` so Scourge's separate
+    /// 1 m head bubble (`head_attractor_until`) never aliases a 2 m Void bubble.
     pub(super) attractor: Vec<f64>,
     /// Status Chance Vulnerability (Tau), one expiry a stack — see
     /// [`DebuffState::received_proc_chance`].
@@ -252,6 +248,8 @@ pub(super) struct DebuffState {
     pub(super) spore_until: Option<f64>,
     pub(super) spore_damage_multiplier: f64,
     pub(super) head_attractor_until: Option<f64>,
+    pub(super) radiant_attractor_until: Option<f64>,
+    pub(super) radiant_attractor_part: crate::scene::AttractorPart,
 }
 
 pub(super) const STAGGER_DURATION: f64 = 6.0;
@@ -2054,6 +2052,13 @@ impl DebuffState {
         }
         retain_gt(&mut self.disrupt, now);
         retain_gt(&mut self.attractor, now);
+        if self.radiant_attractor_until.is_some_and(|e| e <= now) {
+            self.radiant_attractor_until = None;
+            self.radiant_attractor_part = crate::scene::AttractorPart::AnyPart;
+        }
+        if self.head_attractor_until.is_some_and(|e| e <= now) {
+            self.head_attractor_until = None;
+        }
         if self.disrupt.is_empty() {
             self.last_disrupt_source = None;
         }
@@ -2467,5 +2472,28 @@ impl DebuffState {
         n += usize::from(self.heat.is_none() && self.subtick_heat_until.is_none() && self.external_stacks(DamageType::Heat) > 0);
         n += usize::from(self.blast.is_empty() && self.external_stacks(DamageType::Blast) > 0);
         self.fixed_types.map_or(n + dot_types.count_ones() as usize + usize::from(self.extra_types), usize::from)
+    }
+
+    /// Spawn or refresh the single active `RadiantBulletAttractor` on this body.
+    /// First spawn sets `AutoTargetPart`; reapplication retains the existing
+    /// part and extends the expiry to `max(old, expiry)` (`0x6e8830`, `0x96e3e0`).
+    pub(super) fn apply_radiant_attractor(
+        &mut self,
+        now: f64,
+        expiry: f64,
+        part: crate::scene::AttractorPart,
+    ) {
+        if expiry <= now {
+            return;
+        }
+        match self.radiant_attractor_until {
+            Some(old) if old > now => {
+                self.radiant_attractor_until = Some(old.max(expiry));
+            }
+            _ => {
+                self.radiant_attractor_until = Some(expiry);
+                self.radiant_attractor_part = part;
+            }
+        }
     }
 }

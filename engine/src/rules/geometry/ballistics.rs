@@ -42,6 +42,10 @@ pub struct BallisticsRuntime {
     pub restitution_tangent: f32,
     pub wave_resize: Option<WaveResize>,
     pub bounce_seek: Option<BounceSeek>,
+    pub attractor_immune: bool,
+    pub instant_turn: bool,
+    pub is_wave_projectile: bool,
+    pub clear_hit_entities_on_contact: bool,
 }
 
 /// Initial projectile speed with `0.1x` floor.

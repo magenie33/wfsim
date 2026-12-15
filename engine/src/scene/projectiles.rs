@@ -124,7 +124,8 @@ impl Scene {
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn trace_ballistic_bursts(&self, path: &mut Flight, model: crate::model::ReboundBlast,
         profile: &crate::rules::geometry::ballistics::BallisticsRuntime, speed: f64, width: f64,
-        manual_after: Option<f64>, guidance: Option<crate::model::ReticleGuidance>, timed_expiry: bool, eligible: &[bool]) -> usize {
+        manual_after: Option<f64>, guidance: Option<crate::model::ReticleGuidance>, timed_expiry: bool,
+        eligible: &[bool], attractors: &[super::ActiveAttractor]) -> usize {
         use crate::rules::geometry::ballistics::{restitution_reflect, step_kinematic_flight};
         let mut pos = path.muzzle;
         let mut vel = path.direction.0.map(|v| (v * speed) as f32);
@@ -135,12 +136,48 @@ impl Scene {
         let mut first = None;
         let mut available = eligible.to_vec();
         let mut last_body = None;
+        let mut captured_by: Option<usize> = None;
         let radius = profile.wave_resize.map_or(width, |wave| f64::from(wave.initial_radius_m).max(width));
         let lifetime = if model.lifetime_seconds > 0.0 { model.lifetime_seconds } else { self.input.maximum_flight_seconds };
         let manual = manual_after.filter(|t| *t <= lifetime);
         let lifetime = manual.unwrap_or(lifetime);
         while time < lifetime {
             let dt = self.input.frame_seconds.min(lifetime - time);
+            if !attractors.is_empty() && !profile.attractor_immune {
+                let vel_f64 = Vec3(vel.map(f64::from));
+                let cur_speed = vel_f64.length();
+                if let Some(dir_now) = vel_f64.normalized() {
+                    if let Some(idx) = captured_by {
+                        let a = attractors[idx];
+                        if !self.attractor_center(a.body, a.part).is_some_and(|c| pos.minus(c).length() <= a.radius_m) {
+                            captured_by = None;
+                        }
+                    }
+                    if captured_by.is_none() {
+                        let step_est = cur_speed * dt;
+                        for (idx, a) in attractors.iter().enumerate() {
+                            if let Some(c) = self.attractor_center(a.body, a.part) {
+                                if super::attractor::moving_sphere_entry(pos.minus(c), dir_now, step_est, a.radius_m).is_some() {
+                                    captured_by = Some(idx);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if let Some(idx) = captured_by {
+                        let a = attractors[idx];
+                        if let Some(target) = self.attractor_center(a.body, a.part) {
+                            let rem = (a.lifespan_remaining - time).max(0.0);
+                            let scale = if a.lifespan_remaining > 0.0 { (0.75 * rem).clamp(0.0, 1.0) } else { 1.0 };
+                            let weight = (2.0 * dt * scale * a.strength * cur_speed).min(1.0);
+                            let steered = super::attractor::steer_projectile_velocity(
+                                pos, vel_f64, target, weight, profile.instant_turn, a.enforce_min_speed, speed,
+                            );
+                            vel = steered.0.map(|v| v as f32);
+                        }
+                    }
+                }
+            }
             let (_, next_velocity) = step_kinematic_flight([0.; 3], vel, dt as f32,
                 profile.accel_mps2, 0.0, profile.min_speed_mps, profile.max_speed_mps,
                 true, profile.gravity_multiplier, &mut delay);
@@ -360,7 +397,7 @@ impl Scene {
         first
     }
 
-    fn surface_normal(&self, hit: Impact) -> Option<Vec3> {
+    pub(super) fn surface_normal(&self, hit: Impact) -> Option<Vec3> {
         let shape = self.bodies[hit.body].proxies.iter().find(|p| p.proxy.cache_index == hit.proxy)?;
         let local = shape.collider.inverse.point(hit.point);
         let local_normal = match shape.collider.shape {
@@ -1105,7 +1142,7 @@ impl Scene {
 }
 
 #[wfsim_gas_macro::metered]
-fn floor_distance(from: Vec3, direction: Vec3, floor: f64) -> f64 {
+pub(super) fn floor_distance(from: Vec3, direction: Vec3, floor: f64) -> f64 {
     if direction.0[1] >= 0. || from.0[1] < floor {
         f64::INFINITY
     } else {

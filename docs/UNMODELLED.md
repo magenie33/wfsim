@@ -572,13 +572,17 @@ Structured reason ids scope the remaining primary modelling limits:
 - `battery_defaults`: absent defaults or script-driven recharge retain
   the declared recharge convention.
 
-### Scourge and Scourge Prime — open items
+### Scourge and Void Bullet Attractor — open items
 
-The thrown entry keeps one throw per magazine and the wind-up/reload sequence
-(M42/M43). Gravity, speed decay and throw projectile selection remain
-unmodelled (`scourge_throw`). In 3D, Bullet Attractor applies its 14 m
-pulse every 5 s; bullet redirection and floor attachment remain unmodelled
-(`scourge_field`).
+The thrown Scourge entry keeps one throw per magazine and the wind-up/reload
+sequence (M42/M43). Gravity, speed decay and throw projectile selection remain
+unmodelled (`scourge_throw`). In 3D, Scourge applies its 14 m pulse every 5 s
+and spawns its 1.0 m `HEAD` attractor (`EnforceMinSpeed = true`), and Void
+status spawns its 2.0 m `RadiantBulletAttractor` (`AutoTargetPart` locked on
+first spawn) for player traces, beams, and physical projectiles. Floor
+attachment (`scourge_field`), enemy outgoing fire redirection into attractors,
+live ragdoll/bone-driven attractor sphere transforms, and Mag's
+`BulletAttractorAbsorbHitProxy` damage buffer remain unmodelled.
 
 ### Dual Mode Chamber — OPEN (Felarx)
 

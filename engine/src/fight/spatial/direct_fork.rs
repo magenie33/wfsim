@@ -13,7 +13,7 @@ pub(super) fn supports(
     pinpoint: bool,
     tendrils: u32,
     recording: bool,
-    head_attractors: &[bool],
+    has_attractors: bool,
 ) -> bool {
     let stochastic = match mode {
         None => !pinpoint,
@@ -28,7 +28,7 @@ pub(super) fn supports(
         && active.homing.is_none()
         && !active.projectile_reverse_query
         && active.ballistics.is_none_or(|b| b.wave_resize.is_none())
-        && !head_attractors.iter().any(|&active| active)
+        && !has_attractors
         && !active
             .beam
             .is_some_and(|b| b.chain_hops > 0 || b.damage_radius_m > 0. || b.beams_count > 1)
@@ -325,74 +325,18 @@ mod tests {
             smooth_time: 0.1,
             horizontal_ratio: 0.5,
         };
-        assert!(supports(
-            &active,
-            Some(mode),
-            Some(1.),
-            false,
-            0,
-            false,
-            &[false]
-        ));
-        assert!(supports(&active, None, None, false, 0, false, &[false]));
-        assert!(!supports(
-            &active,
-            Some(mode),
-            Some(0.),
-            false,
-            0,
-            false,
-            &[false]
-        ));
-        assert!(!supports(&active, None, None, true, 0, false, &[false]));
-        assert!(!supports(
-            &active,
-            Some(mode),
-            Some(1.),
-            false,
-            0,
-            true,
-            &[false]
-        ));
-        assert!(!supports(
-            &active,
-            Some(mode),
-            Some(1.),
-            false,
-            0,
-            false,
-            &[true]
-        ));
+        assert!(supports(&active, Some(mode), Some(1.), false, 0, false, false));
+        assert!(supports(&active, None, None, false, 0, false, false));
+        assert!(!supports(&active, Some(mode), Some(0.), false, 0, false, false));
+        assert!(!supports(&active, None, None, true, 0, false, false));
+        assert!(!supports(&active, Some(mode), Some(1.), false, 0, true, false));
+        assert!(!supports(&active, Some(mode), Some(1.), false, 0, false, true));
         active.tendril_max = 1;
-        assert!(!supports(
-            &active,
-            Some(mode),
-            Some(1.),
-            false,
-            1,
-            false,
-            &[false]
-        ));
+        assert!(!supports(&active, Some(mode), Some(1.), false, 1, false, false));
         active.projectile_reverse_query = true;
-        assert!(!supports(
-            &active,
-            Some(mode),
-            Some(1.),
-            false,
-            0,
-            false,
-            &[false]
-        ));
+        assert!(!supports(&active, Some(mode), Some(1.), false, 0, false, false));
         active.projectile_reverse_query = false;
         active.infinite_body_punch_through = false;
-        assert!(!supports(
-            &active,
-            Some(mode),
-            Some(1.),
-            false,
-            0,
-            false,
-            &[false]
-        ));
+        assert!(!supports(&active, Some(mode), Some(1.), false, 0, false, false));
     }
 }

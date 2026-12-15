@@ -4,6 +4,8 @@ use crate::model::{GuidedUpdate, Homing, Placement, Scene3d};
 use crate::rules::geometry::{eye::{EyeAim, eye_aim}, glaive, guided::Guided, rotation, Affine, Proxy, Shape, Vec3};
 
 mod attachment;
+mod attractor;
+pub use attractor::{ActiveAttractor, AttractorPart};
 mod beam_direct;
 pub(crate) use beam_direct::DirectBeam;
 mod ray_screen;
@@ -658,84 +660,6 @@ impl Scene {
 
     pub(crate) fn player_forward_xz(&self) -> (f64, f64) {
         self.player_heading_xz
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    #[wfsim_gas_macro::metered]
-    pub(crate) fn apply_head_attractor(
-        &self,
-        flight: &mut Flight,
-        phys_origin: Vec3,
-        speed: Option<f64>,
-        width: f64,
-        max_distance: f64,
-        pierce: f64,
-        every_body: bool,
-        head_attractor_active: &[bool],
-    ) {
-        if !head_attractor_active.iter().any(|&a| a) {
-            return;
-        }
-        let Some(line) = flight.direction.normalized() else {
-            return;
-        };
-        let sphere = Shape::Sphere { radius: 1.0 + width.max(0.0) * 0.5 };
-        let mut best: Option<(usize, usize, Vec3, f64)> = None;
-        for (b, &active) in head_attractor_active.iter().enumerate() {
-            if !active {
-                continue;
-            }
-            let Some(body) = self.bodies.get(b) else {
-                continue;
-            };
-            let Some(hp) = body.proxies.iter().find(|p| p.proxy.ray_enabled && p.proxy.part == 1) else {
-                continue;
-            };
-            if let Some((enter, _)) = sphere.interval(phys_origin.minus(hp.center), line) {
-                if enter <= max_distance && best.as_ref().is_none_or(|cur| enter < cur.3) {
-                    best = Some((b, hp.proxy.cache_index, hp.center, enter.max(0.0)));
-                }
-            }
-        }
-        let Some((target_b, head_cache_idx, head_center, enter_sphere)) = best else {
-            return;
-        };
-        let blocked_before = !every_body
-            && flight.stopped_at.is_some()
-            && flight.impacts.last().is_some_and(|last| last.body != target_b && last.travel < enter_sphere);
-        if blocked_before {
-            return;
-        }
-        let dist = head_center.minus(phys_origin).length().max(enter_sphere);
-        let secs = speed.map_or(0.0, |v| dist / v.max(1e-9));
-        if let Some(existing) = flight.impacts.iter_mut().find(|imp| imp.body == target_b) {
-            existing.proxy = head_cache_idx;
-            existing.part = 1;
-            existing.point = head_center;
-            existing.exit = head_center;
-        } else {
-            let redirected_impact = Impact {
-                body: target_b,
-                proxy: head_cache_idx,
-                part: 1,
-                point: head_center,
-                exit: head_center,
-                seconds: secs,
-                travel: dist,
-                material: 0.2,
-                remaining: pierce.max(0.0) as f32,
-                radial: false,
-                radial_distance: 0.0,
-            };
-            if !every_body && pierce <= 0.0 {
-                flight.impacts.retain(|imp| imp.travel < enter_sphere);
-                flight.impacts.push(redirected_impact);
-                flight.stopped_at = Some(head_center);
-            } else {
-                let pos = flight.impacts.partition_point(|imp| imp.travel <= dist);
-                flight.impacts.insert(pos, redirected_impact);
-            }
-        }
     }
 
     pub(crate) fn melee_blast_distance(&self, at: crate::rules::space::Detonation, body: usize) -> f64 {
@@ -1975,7 +1899,7 @@ impl Scene {
                 explode_on_expiry: true,
                 ..Default::default()
             };
-            self.trace_ballistic_bursts(&mut flight, model, &profile, speed_mps, 0.0, None, None, true, eligible);
+            self.trace_ballistic_bursts(&mut flight, model, &profile, speed_mps, 0.0, None, None, true, eligible, &[]);
             let det = flight.detonations.first().copied();
             let endpoint = det.map(|d| d.point).or(flight.stopped_at).unwrap_or(flight.aim_target);
             let seconds = det.map_or(0.0, |d| d.seconds);

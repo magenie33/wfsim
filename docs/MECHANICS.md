@@ -2375,10 +2375,23 @@ Two more rules the engine follows from the same page:
   written as `InstanceScale { mb_live: raw, .. }` and `DEPTH_DERIVED_PROC` so
   that the first one that does is right without an edit.
 
-**Void's status is worth exactly one Condition Overload stack.** The Bullet
-Attractor deals no damage and the arena has nobody to redirect fire from — but
-Void is on Condition Overload's own list of counting procs, so it is tracked
-like Radiation's Confusion: a presence with no payload. `DebuffState::attractor`.
+**Void status (`RadiantBulletAttractor`)** counts as one Condition Overload
+status type and, in 3D fights, spawns a single `2.0 m` spherical bullet
+attractor (`Strength = 1.0`, `EnforceMinSpeed = false`) on the struck target
+for `3.0 s × status duration` (`2.0 s` unscaled for `Point Attraction`). First
+spawn locks `AutoTargetPart` (`HEAD` for a head proc, `TORSO` for a body proc,
+`ANY_PART` bounds midpoint for `Point Attraction`); reapplication extends the
+expiry to `max(old, incoming)` while preserving the existing `AutoTargetPart`.
+Incoming hitscan traces and continuous beams capture once (`0 <= t < L` or
+midpoint when starting inside) and reissue a single secondary ray toward the
+resolved part center with punch-through and trace width preserved. Physical
+projectiles (except `CanBeAttracted = 0` opt-outs loaded from
+`data/geometry/ballistics-runtime.yaml`) steer tick-by-tick (`InstantTurn` vs
+gradual angle cap and speed decay), with `WaveProjectile` duplicate-target
+suppression (`ClearHitEntitesOnContact` resets hit history on bounce for Tenet
+Arca Plasmor) and base projectile primary-hit retention across re-capture.
+Scourge's thrown field spawns a separate `1.0 m` `HEAD` attractor
+(`EnforceMinSpeed = true`, `5.0 s` lifespan) on enemies within `14 m`.
 
 **Sources of extra hits, from the wiki's table** (Xata's Whisper, Toxic Lash
 and Resupply are implemented — docs/EXTRA_HIT.md §"The members"): Toxic Lash

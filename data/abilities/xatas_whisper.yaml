@@ -85,14 +85,12 @@ effect:
   # hit will." (wiki `Extra_Hit`, Bugs)
   triggered_by_blast_detonation: true
 
-# WHAT THE VOID PROC IS WORTH HERE, which is a stack of Condition Overload and
-# nothing else. The extra hit rolls the weapon's own status chance ("附加的虚空
-# 伤害具有基于武器本身触发几率的独立触发几率") and a Void status is a Bullet
-# Attractor: a 2.5 m field for 3 s that redirects fire. It deals no damage, so
-# in a one-target arena where nobody shoots back it is worth exactly its line in
-# the CO counter — and Void IS on Condition Overload's list of counting procs.
+# The Void status applies one active 2.0 m `RadiantBulletAttractor` per target
+# (3.0 s base duration, scaled by status duration) that counts for Condition
+# Overload and redirects player traces, beams, and physical projectiles in 3D
+# fights toward the struck body part locked on first spawn.
 unmodelled:
-  - "The Bullet Attractor deals no damage. Its value, redirecting enemy fire and letting a punch-through round hit twice, needs enemies that shoot back and a second target; the number is unaffected."
+  - "Enemy outgoing fire redirection into the Bullet Attractor is not modelled; player fire redirection, continuous beam capture, and physical projectile steering run in 3D fights."
   - "The Void proc's reset of Sentient and Shadow Stalker damage adaptation is not modelled."
   - "The Vast Untime's +50% Void vulnerability, and its pause on this buff's timer, belong to another Xaku ability, which is not modelled."
   - "Whether a lingering field's tick (the Torid's cloud) triggers an extra hit is stated by neither wiki, so it does not here."
