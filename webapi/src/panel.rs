@@ -317,37 +317,11 @@ struct SectionInputs<'a> {
 /// Crit Chance on a heavy form only.
 const CRIT_CHANCE_HEAVY_AGAIN: &str = "crit_chance_heavy_again";
 
-/// Human-facing mod title for `/api/panel` source attribution. Keeps
-/// `ModDef::name` untouched for optimizer tie-breaking while resolving
-/// `riven:*` slot IDs (including `riven:readonly:%5B...`) to the request's
-/// Riven label or generated `{family} {root}` title.
+/// Shared builds omit private card names. Derive the same title from the roll
+/// on both panels without changing the optimizer's mod identity.
 fn panel_mod_display_name(v: &Value, info: &WeaponInfo, m: &ModDef) -> String {
-    let Some(raw_key) = m.id.strip_prefix("riven:") else {
+    if !m.id.starts_with("riven:") {
         return m.name.to_string();
-    };
-    if let Some(arr) = v.get("rivens").and_then(Value::as_array) {
-        for r in arr {
-            let key = r
-                .get("id")
-                .and_then(Value::as_str)
-                .or_else(|| r.get("name").and_then(Value::as_str));
-            if key == Some(raw_key) {
-                if let Some(label) = r
-                    .get("name")
-                    .and_then(Value::as_str)
-                    .map(str::trim)
-                    .filter(|s| {
-                        !s.is_empty()
-                            && !s.starts_with("readonly:")
-                            && !s.starts_with("riven:")
-                            && !(s.contains(" · ") && s.contains(" / "))
-                    })
-                {
-                    return label.to_string();
-                }
-                break;
-            }
-        }
     }
     for (id, spec) in crate::rivens::riven_specs_from(v, info) {
         if id == m.id {
@@ -360,14 +334,10 @@ fn panel_mod_display_name(v: &Value, info: &WeaponInfo, m: &ModDef) -> String {
                 };
                 return format!("{family} {root}");
             }
-            return "Riven".to_string();
+            break;
         }
     }
-    if raw_key.starts_with("readonly:") || raw_key.is_empty() {
-        "Riven".to_string()
-    } else {
-        raw_key.to_string()
-    }
+    "Riven".to_string()
 }
 
 /// Every equipped mod's share of each bucket, and the lines that never merge

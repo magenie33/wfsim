@@ -462,7 +462,7 @@ function renderPanel(r) {
       const ro = typeof isReadOnlyRivenId === "function" && isReadOnlyRivenId(s) ? readOnlyRiven(s) : null;
       if (ro) return locTitle(rivenNames?.[ro.id]?.name) || (!synth(ro.name) ? ro.name : tr("Riven"));
       const owned = typeof loadPresetList === "function" ? loadPresetList(RIVENS, presetWeapon()).find((p) => RIVEN_PREFIX + p.id === s) : null;
-      if (owned) return !synth(owned.name) ? owned.name : (locTitle(rivenNames?.[owned.id]?.name) || tr("Riven"));
+      if (owned) return locTitle(rivenNames?.[owned.id]?.name) || tr("Riven");
       const rest = s.slice(RIVEN_PREFIX.length);
       return rest.startsWith("readonly:") || synth(rest) ? tr("Riven") : rest;
     }

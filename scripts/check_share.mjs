@@ -184,9 +184,12 @@ check("the riven is equipped in its slot", /^riven:/.test(got.mods[6] || ""), go
 check("the scenario does NOT travel — the reader's own fight is untouched",
   got.scenarioLevel !== 155 || got.headshot !== 40,
   `level=${got.scenarioLevel} headshot=${got.headshot}`);
-check("the panel reproduces the sender's exactly", sameRiven(got.panel) === sameRiven(sent.panel),
-  sameRiven(got.panel) === sameRiven(sent.panel) ? ""
-    : `\n    sent: ${sameRiven(sent.panel).slice(0, 140)}\n    got : ${sameRiven(got.panel).slice(0, 140)}`);
+const sender = sameRiven(sent.panel), recipient = sameRiven(got.panel);
+let offset = 0;
+while (offset < sender.length && sender[offset] === recipient[offset]) offset++;
+const context = text => text.slice(Math.max(0, offset - 45), offset + 95);
+check("the panel reproduces the sender's exactly", sender === recipient,
+  sender === recipient ? "" : `at ${offset}\n    sent: ${context(sender)}\n    got : ${context(recipient)}`);
 
 // ---- ACT THREE: a BUILD is not a CLAIM, and it moves nobody's fight -------
 //
