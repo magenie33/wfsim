@@ -674,7 +674,7 @@ pub fn run_once_traced(
     let mut incoming: Vec<_> = seats.iter().enumerate().flat_map(|(seat, s)|
         s.params.tenno.incoming_hits.iter().copied().map(move |hit| incoming::IncomingAttack::new(seat, hit))).collect();
     let mut draws = Vec::new();
-    for (seat, actor) in seats.iter().enumerate().filter(|(_, a)| a.params.form.is_melee()) {
+    for (seat, actor) in seats.iter().enumerate() {
         for &[start, end] in &actor.params.tenno.melee_holsters {
             draws.extend([(start, seat, Some(end)), (end, seat, None)]);
         }
@@ -920,7 +920,7 @@ pub fn run_once_traced(
                     actor.melee.heavy_idx = 0;
                     actor.melee.tennokai_input_landed = false;
                     actor.melee.animosity_input_landed = false;
-                    actor.next_t = end;
+                    actor.next_t = actor.next_t.max(end);
                     for (buff, stack) in actor.params.stacking_buffs.iter().zip(&mut actor.buff_stacks) {
                         if buff.trigger == crate::model::BuffTrigger::Equip {
                             stack.stacks = 0;

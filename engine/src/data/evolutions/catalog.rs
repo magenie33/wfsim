@@ -49,6 +49,27 @@ pub struct EvolutionDef {
 }
 
 impl EvolutionDef {
+    /// Parsed effect clauses in YAML declaration order.
+    pub fn effects(&self) -> &[EvoEffect] {
+        &self.effects
+    }
+
+    /// Clone with only the effect clauses accepted by `keep`.
+    pub fn with_retained_effects(
+        &self,
+        mut keep: impl FnMut(usize, &EvoEffect) -> bool,
+    ) -> Self {
+        let mut cloned = self.clone();
+        cloned.effects = self
+            .effects
+            .iter()
+            .enumerate()
+            .filter(|(idx, e)| keep(*idx, e))
+            .map(|(_, e)| e.clone())
+            .collect();
+        cloned
+    }
+
     /// Σ flat base damage this evolution adds (0 when broken) — the panel
     /// attributes it as a non-mod source on the Base Damage row.
     pub fn flat_base_damage(&self) -> f64 {

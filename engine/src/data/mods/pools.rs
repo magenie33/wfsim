@@ -234,6 +234,53 @@ impl NamedPool {
     pub fn push(&mut self, m: ModDef) {
         self.added.push(m);
     }
+
+    /// Filter every card's effect clauses in place by `(base_mod_id, idx, effect)`.
+    /// Base cards whose clauses all survive stay zero-copy `&'static ModDef`
+    /// references; only cards with a dropped clause are cloned into `changed`.
+    pub fn retain_effects(
+        &mut self,
+        mut keep: impl FnMut(&str, usize, &crate::model::ModEffect) -> bool,
+    ) {
+        for i in 0..self.base.mods.len() {
+            let cur = self
+                .changed
+                .iter()
+                .find(|(j, _)| *j == i)
+                .map_or(self.base.mods[i], |(_, m)| m);
+            let base_id = split_rank(cur.id).0;
+            if cur.effects.iter().enumerate().all(|(idx, e)| keep(base_id, idx, e)) {
+                continue;
+            }
+            let filtered: Vec<_> = cur
+                .effects
+                .iter()
+                .enumerate()
+                .filter(|(idx, e)| keep(base_id, *idx, e))
+                .map(|(_, e)| e.clone())
+                .collect();
+            if let Some((_, m)) = self.changed.iter_mut().find(|(j, _)| *j == i) {
+                m.effects = filtered;
+            } else {
+                let mut cloned = self.base.mods[i].clone();
+                cloned.effects = filtered;
+                self.changed.push((i, cloned));
+            }
+        }
+        for m in &mut self.added {
+            let base_id = split_rank(m.id).0;
+            if m.effects.iter().enumerate().all(|(idx, e)| keep(base_id, idx, e)) {
+                continue;
+            }
+            let old = std::mem::take(&mut m.effects);
+            m.effects = old
+                .into_iter()
+                .enumerate()
+                .filter(|(idx, e)| keep(base_id, *idx, e))
+                .map(|(_, e)| e)
+                .collect();
+        }
+    }
 }
 
 /// A pool built once: one card an id, in id order ([`pool_union`] sorts and

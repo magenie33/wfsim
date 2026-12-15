@@ -94,7 +94,9 @@ Deleting the retained ownership span is a negative control for inheritance.
 Its negative control reverses
 witness positions and must fail the order assertion.
 `check_computation_profiles_page.mjs` drives the real account/profile routes
-and published Laetum data. It checks accepted verification outside the curated
+and published Laetum data. Shared ranking cards omit personal controls and
+profile links, and anonymous contributors carry no identifying marks.
+The check covers accepted verification outside the curated
 Library, exact build links with riven round trips, sharing without preset writes,
 explicit measurement retirement, renamed and anonymous signatures, the optimization
 record link, actual Library names and mobile layout. Its negative control
@@ -482,6 +484,10 @@ Panel source rows attribute amplified physical mods and the active wheel.
 The control assertion fails on a build without Motovore's valence declaration.
 
 ## `check_board_selection`
+
+Phone taps survive board refreshes, cancelled gestures release pending renders,
+keyboard selection keeps focus, search preserves its selection and Escape
+returns to the board picker trigger.
 
 All 48 cells keep their full labels and URL identity. The benchmark page,
 build finder, weapon board, riven analyst and appraisal select the same cell
@@ -1289,6 +1295,9 @@ force. `CLIENTS_PER_FACT` is not a dial.
 Both dispatch paths exercise cold starts, measured delivery, a slower client
 with live leases, returned capacity and an oversized priced spare. The
 full upload fixture supplies receipt history before requesting a large pack.
+Automatic RCS scenarios verify resizing and expiry on both paths.
+`check_factory_signal_pg.mjs` runs `check_rcs_feedback.mjs` in an isolated
+schema to test the reference pipeline, held-out drift and evidence loss.
 
 Plain node on PGlite: protocol 8's one door (`worker/sync.js`). An id the site
 does not make, a malformed body or another protocol is refused whole; no yes, no
@@ -2293,6 +2302,7 @@ Scrolling appends places without changing the existing prefix, result
 navigation remains pinned, and opening a result then going Back restores
 its loaded query and scroll position. Phone
 controls fit, and an empty ruler never borrows a winner from another ruler.
+Library refreshes keep focus on the selected segment.
 On desktop and phone, consecutive board selections keep the scroll position;
 Overview tiles retain their order and viewport geometry through all three
 selection states, and their equipment pictures load from the same origin.

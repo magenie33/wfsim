@@ -67,6 +67,12 @@ const d = { ...c, replay: true, replay_follow: ["not_a_body"] };
 const piece = (body, from = 0, count = 1) => ({ kind: "shard", body, from, count });
 const merge = (body, shards) => ({ kind: "merge", body, shards });
 
+// A roster seat can itself prepare a paired melee form on a cold lane.
+const pairedSeat = { weapon: "vinquibus", mode: "base",
+  apl: [{ action: { do: "switch_mode", form: "neutral" }, when: { if: "precision_at_least", stacks: 2 } }],
+  carried_melee: { weapon: "vinquibus_melee", mods: ["pressure_point"] } };
+assert.equal((await equal(piece({ ...a, also_acting: [pairedSeat] }))).runs, 1);
+
 const reports = [];
 for (const body of [a, b, c, d]) assert.equal((await equal(piece(body))).runs, 1);
 for (const body of [a, b, c, d]) {

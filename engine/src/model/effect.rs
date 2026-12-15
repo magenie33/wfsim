@@ -455,7 +455,12 @@ pub enum ModEffect {
     /// `StackPolicy::AssumedMax` (the panel/optimizer's optimistic view); the
     /// emergent sim leaves it to the timeline. For triggered-buff mods whose
     /// trigger isn't event-modeled (on_ability_cast / on_reload / on_hit / …).
-    CondBuff(CondBucket, f64),
+    CondBuff {
+        bucket: CondBucket,
+        value: f64,
+        trigger: &'static str,
+        duration: f64,
+    },
     /// Galvanized Diffusion's on-kill multishot stacks.
     OnKillMultishot {
         per_stack: f64,
@@ -1406,6 +1411,20 @@ pub struct StackSpec {
     /// Overload and Galvanized Strike share this shape and one is earned on a
     /// kill while the other is earned by nothing.
     pub earned_on: Option<&'static str>,
+}
+
+#[wfsim_gas_macro::metered]
+impl StackSpec {
+    /// Melee Condition Overload (`earned_on: None`) is persistent; Galvanized
+    /// stacks (`earned_on: Some(_)`) are timed decay piles regardless of card
+    /// locking (`duration == NO_TIMEOUT`).
+    pub fn lifetime(&self) -> crate::model::BuffLifetime {
+        if self.earned_on.is_none() {
+            crate::model::BuffLifetime::Persistent
+        } else {
+            crate::model::BuffLifetime::Timed
+        }
+    }
 }
 
 /// WHAT A STANCE PUBLISHES: `(form id, its swings)`.

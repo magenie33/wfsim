@@ -16,19 +16,21 @@ internal_name: /Lotus/Upgrades/Mods/PvPMods/Pistol/HolsterSpeedBonusMod
 description: "On Equip: \n-X% Weapon Recoil and +X% Accuracy for 8s"
 
 effects:
-  - kind: buff
+  - kind: stacking_buff
     trigger: equip
     grants: recoil
     rank0: -0.1
     rankMax: -0.4
     max_stacks: 1
+    decay: all_at_once
     duration: 8
-  - kind: buff
+  - kind: stacking_buff
     trigger: equip
     grants: accuracy
     rank0: 0.1
     rankMax: 0.4
     max_stacks: 1
+    decay: all_at_once
     duration: 8
 
 source:

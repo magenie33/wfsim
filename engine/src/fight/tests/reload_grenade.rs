@@ -34,6 +34,8 @@ fn grenade(count: u32, fan_deg: f64, blast: f64, radius_m: f64) -> crate::build:
         contact_co: None,
         last_round_factor: 1.0,
         crit_per_kill: None,
+        mutation_initial_stacks: 0,
+        mutation_held: false,
     }
 }
 
@@ -507,4 +509,39 @@ fn mutation_check_is_due_at_the_next_frame_after_detonation() {
     assert!((check.at - 7. / 60.).abs() < 1e-12);
     gal.mutation.settle_check(check.loss);
     assert_eq!(gal.mutation.bonus, 0.);
+}
+
+#[test]
+fn critical_mutation_survives_timed_kill_denial_and_obeys_card_seed() {
+    let base = crate::model::WeaponBase::from_data("coda_catabolyst", false, &[]);
+    let pool = crate::data::mods::pool_for_weapon("coda_catabolyst");
+    let cm = pool.iter().find(|m| m.id == "critical_mutation").unwrap();
+    let gd = pool.iter().find(|m| m.id == "galvanized_diffusion").unwrap();
+    let panel = crate::build::loadout::resolve(&base, &[cm, gd], crate::model::StackPolicy::Emergent);
+    let mut p = FightParams::from_panel(&panel, &crate::arena::Arena::training(10.0), &ArcaneFx::none());
+
+    assert!(p.buff_roster().iter().any(|b| b.id == "critical_mutation" && b.max_stacks == 10));
+    assert!(p.buff_roster().iter().any(|b| b.id == "on_kill_multishot"));
+
+    // Denying only timed kill buffs strips Galvanized Diffusion's kill stacks
+    // while leaving Critical Mutation's persistent stacks active.
+    p.deny_buff_triggers(&["kill:timed".to_string(), "headshot_kill:timed".to_string()]);
+    assert!(p.multishot_stack.is_none());
+    assert!(p.buff_roster().iter().any(|b| b.id == "critical_mutation"));
+
+    let mut cfg = BuffConfig::new();
+    cfg.insert("critical_mutation".into(), (10, false));
+    p.apply_buff_config(&cfg);
+    let rep = replay(&p, 7, 2);
+    let idx = rep.buffs_of(0).iter().position(|b| b.id == "critical_mutation").unwrap();
+    assert_eq!(rep.frames[0].stacks_of(0)[idx], 10);
+
+    // Denying bare `kill` or `kill:persistent` strips Critical Mutation too.
+    let mut full_deny = p.clone();
+    full_deny.deny_buff_triggers(&["kill".to_string()]);
+    assert!(!full_deny.buff_roster().iter().any(|b| b.id == "critical_mutation"));
+
+    let mut persistent_deny = p;
+    persistent_deny.deny_buff_triggers(&["kill:persistent".to_string()]);
+    assert!(!persistent_deny.buff_roster().iter().any(|b| b.id == "critical_mutation"));
 }

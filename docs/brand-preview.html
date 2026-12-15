@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interface reference | WFSim</title>
+<link rel="stylesheet" href="../web/src/static/style.css">
+<style>
+  .reference { max-width: 960px; margin: auto; padding: 16px; }
+  .reference h1 { margin: 0; font-size: 20px; }
+  .reference p { margin: 4px 0 14px; color: var(--text-2); }
+  .sample-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .sample-line code { font-size: 12px; color: var(--text-2); }
+  .bb > .sample-line + .sample-line { margin-top: 12px; }
+  .sample-line .pchip { color: var(--text); }
+  .sample-themes { display: flex; flex-direction: row; align-items: center; gap: 8px; order: 2; margin: 0 0 0 auto; }
+  .sample-themes select { margin: 0; width: auto; }
+  .sample-palette { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr)); gap: 12px; }
+  .sample-series code, .sample-palette code { display: block; font-size: 12px; }
+  .sample-series small, .sample-palette small { color: var(--text-2); }
+  .sample-swatch { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 8px; }
+  .sample-palette .sample-line { display: grid; grid-template-columns: 32px minmax(0, 1fr); overflow-wrap: anywhere; }
+  .sample-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(315px, 100%), 1fr)); gap: 12px; }
+  .sample-grid .block { min-width: 0; }
+  .sample-grid .stat-table { grid-template-columns: 1fr; margin-top: 12px; }
+  .sample-grid .kpi-row { grid-template-columns: 1fr 1fr; margin: 12px 0 0; }
+  .reference .bh { flex-wrap: wrap; }
+  .sample-key { margin-left: auto; font-size: 12px; color: var(--text-2); }
+  .sample-series { display: grid; grid-template-columns: repeat(auto-fit, minmax(82px, 1fr)); gap: 12px; }
+  .sample-series .sample-swatch { width: 100%; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <span class="brand">WF<span>Sim</span></span>
+    <label class="sample-themes">Theme
+      <select id="theme"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
+    </label>
+  </div>
+</header>
+<main class="reference">
+  <h1>Interface reference</h1>
+  <p>Inspect the app stylesheet in either theme. The examples use local sample data.</p>
+  <section class="block">
+    <div class="bh"><h2>Interface colors</h2><code class="sample-key">style.css</code></div>
+    <div class="bb sample-palette" id="palette"></div>
+  </section>
+  <div class="sample-grid">
+    <section class="block">
+      <div class="bh"><h2>Contribution</h2><code class="sample-key">.pchip .kpi</code></div>
+      <div class="bb">
+        <div class="sample-line" role="group" aria-label="Period">
+          <button class="pchip sel" aria-pressed="true" data-period="week">This week</button>
+          <button class="pchip" aria-pressed="false" data-period="month">This month</button>
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+          <div class="kpi-row">
+            <div class="kpi"><div class="kv" id="points">1,240</div><div class="kl">Points</div></div>
+            <div class="kpi"><div class="kv" id="rank">18</div><div class="kl">Rank</div></div>
+          </div>
+          <div class="stat-table">
+            <div class="row"><span class="k">Computation</span><span class="v" id="work">840</span></div>
+            <div class="row"><span class="k">Verification</span><span class="v" id="verify">400</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="block">
+      <div class="bh"><h2>Actions</h2><code class="sample-key">.bh + .bb</code></div>
+      <div class="bb">
+        <div class="sample-line"><button class="ghost-btn" id="reset">Reset example</button><code>.ghost-btn</code></div>
+        <div class="sample-line"><button class="ghost-btn small" aria-expanded="false" aria-controls="hint" id="details">Details</button><code>.ghost-btn.small</code></div>
+        <p id="hint" hidden>Choose a period to update the sample values. Reset restores the weekly view.</p>
+        <button class="run-btn" id="run">Run example</button>
+        <div class="sample-line"><code>.run-btn</code><span id="result" role="status"></span></div>
+      </div>
+    </section>
+  </div>
+  <section class="block">
+    <div class="bh"><h2>Chart series</h2><code class="sample-key">--s1 … --s8</code></div>
+    <div class="bb sample-series" id="series"></div>
+  </section>
+  <section class="block">
+    <div class="bh"><h2>Type and spacing</h2><span class="sample-key">Size / weight</span></div>
+    <div class="bb" id="metrics"></div>
+  </section>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  function renderColors() {
+    const root = document.documentElement;
+    const theme = byId("theme").value;
+    if (theme) root.dataset.theme = theme;
+    else root.removeAttribute("data-theme");
+    const style = getComputedStyle(root);
+    function swatch(name, series) {
+      const item = document.createElement("div");
+      if (!series) item.className = "sample-line";
+      item.innerHTML = '<div class="sample-swatch"></div><div><code></code><small></small></div>';
+      item.firstChild.style.background = "var(" + name + ")";
+      item.querySelector("code").textContent = name;
+      item.querySelector("small").textContent = style.getPropertyValue(name).trim().replace(/^rgba\(.+,(.+)\)$/, (_, a) => Math.round(Number(a) * 100) + "% opacity");
+      item.title = style.getPropertyValue(name).trim();
+      return item;
+    }
+    byId("palette").replaceChildren(...["plane", "surface", "panel2", "panel3", "text", "text-2", "muted", "line",
+      "accent", "gold", "good", "good-text", "critical"].map(name => swatch("--" + name, false)));
+    byId("series").replaceChildren(...Array.from({length: 8}, (_, i) => swatch("--s" + (i + 1), true)));
+  }
+  system.addEventListener("change", renderColors);
+  byId("theme").addEventListener("change", renderColors);
+  renderColors();
+
+  function renderMetrics() {
+    const selectors = ["body", ".brand", ".bh h2", ".bb", ".ghost-btn", ".run-btn", ".kpi .kv", ".block"];
+    byId("metrics").replaceChildren(...selectors.map(selector => {
+      const css = getComputedStyle(document.querySelector(selector));
+      const row = document.createElement("div");
+      row.className = "sample-line";
+      const label = document.createElement("code");
+      label.textContent = selector;
+      const details = [css.fontSize + " / " + css.fontWeight];
+      if (css.padding !== "0px") details.push("padding " + css.padding);
+      if (css.borderRadius !== "0px") details.push("radius " + css.borderRadius);
+      row.append(label, details.join(" · "));
+      return row;
+    }));
+  }
+  renderMetrics();
+  window.addEventListener("resize", renderMetrics);
+
+  const periods = document.querySelectorAll("[data-period]");
+  function showPeriod(period) {
+    for (const button of periods) {
+      const selected = button.dataset.period === period;
+      button.classList.toggle("sel", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    }
+    const values = period === "week" ? ["1,240", "18", "840", "400"] : ["5,760", "12", "3,800", "1,960"];
+    ["points", "rank", "work", "verify"].forEach((id, i) => byId(id).textContent = values[i]);
+  }
+  for (const button of periods) button.onclick = () => showPeriod(button.dataset.period);
+  function details(open) {
+    byId("hint").hidden = !open;
+    byId("details").setAttribute("aria-expanded", String(open));
+  }
+  byId("details").onclick = () => details(byId("hint").hidden);
+  const run = byId("run");
+  let timer;
+  run.onclick = () => {
+    run.disabled = true;
+    byId("result").textContent = "Running…";
+    timer = setTimeout(() => {
+      run.disabled = false;
+      byId("result").textContent = "Example complete";
+    }, 900);
+  };
+  byId("reset").onclick = () => {
+    clearTimeout(timer);
+    run.disabled = false;
+    byId("result").textContent = "";
+    showPeriod("week");
+    details(false);
+  };
+</script>
+</body>
+</html>

@@ -10,7 +10,10 @@ function libraryAttributeFilters(all) {
   const values = (field) => field === "equipment" ? [...new Set(all.flatMap(finderTokens))].sort().map((v) => [v, finderTokenName(v)])
     : field === "mode" ? w.modes.map((v) => [v, modeLabel(w, v)])
       : field === "riven" ? [["with", tr("With riven")], ["without", tr("Without riven")]]
-        : (META.buff_triggers || []).map((t) => [t.id, tr(BUFF_TRIGGER_NAME[t.id] || t.id)]);
+        : (META.buff_triggers || []).flatMap((t) => [
+          [t.id, tr(BUFF_TRIGGER_NAME[t.id] || t.id)],
+          ...buffLifetimes().map((l) => [`${t.id}:${l}`, `${tr(BUFF_TRIGGER_NAME[t.id] || t.id)} (${tr(BUFF_LIFETIME_SHORT[l] || l)})`]),
+        ]);
   const control = (path, field, choices, value) => `<select data-query-${field}="${path}" aria-label="${escHtml(tr(field === "field" ? "Attribute or equipment" : "Comparison"))}">${libraryQueryOptions(choices, value)}</select>`;
   const node = (n, path, depth) => {
     if (n.children) return `<div class="library-query-group"><div class="library-query-group-head"><b>(</b>`

@@ -645,10 +645,10 @@ function contributorShown(c) {
 const contributorsOrdered = () => (contributorsState || []).map((c, i) => ({ c, i, v: contributorShown(c) }))
   .sort((x, y) => y.v - x.v || x.i - y.i);
 
-function contributorRowInner(c, at, shown) {
-  const who = publicIdentityName(c);
+function contributorRowInner(c, at, shown, linked = true) {
+  const who = publicIdentityName(c, linked);
   return `<span class="rank-n">${at + 1}</span><span class="rank-who">${contributorRankBadge(c.contributor_rank)}${who}${
-    c.you ? `<span class="rank-you">${aT("(you)")}</span>` : ""}</span><span class="rank-pts">${escHtml(shown.toLocaleString(accountLocale()))}</span>`;
+    linked && c.you ? `<span class="rank-you">${aT("(you)")}</span>` : ""}</span><span class="rank-pts">${escHtml(shown.toLocaleString(accountLocale()))}</span>`;
 }
 /// …AND THE ROW'S OWN LOOK, from the same mark (`contributorRow`): a class the
 /// extension names, which restyles a named row and never moves it.
@@ -786,8 +786,7 @@ function contributorsPage() {
     contributorRowInner(c, at, v)}</li>`).join("");
   const head = `<li class="rank-row rank-head" aria-hidden="true"><span class="rank-n">#</span><span class="rank-who">${
     aT("Contributor")}</span><span class="rank-pts">${aT(col[1])}</span></li>`;
-  const tab = (id, label) => `<button class="seg${contributorsPeriod === id ? " on" : ""}" data-auth="contributors-period"
-      data-period="${id}" aria-pressed="${contributorsPeriod === id}">${aT(label)}</button>`;
+  const tab = (id, label) => segmentButton(tr(label), contributorsPeriod === id, `data-auth="contributors-period" data-period="${id}"`);
   return `<div class="settings solo"><div class="set-main"><h1 class="page">${aT("Contributors")}</h1>
     <p class="set-note">${aT("The volunteers whose devices compute WFSim's free features together. Everything they compute is free for every player, and WFSim never makes money from it.")}</p>
     ${contributorsYouHtml()}

@@ -1136,8 +1136,9 @@ requested time and the remaining capacity after live leases. An empty
 device can take one indivisible row. Returning unnamed leases immediately
 frees room. Spare deferral leaves the first-pack gate open.
 
-An active RCS pilot uses the weighted cost and elapsed time of completely
-priced intervals. A slower local estimate scales throughput down by the
+RCS dispatch uses the weighted cost and elapsed time of completely
+priced intervals. Direct prices and validated estimates share the precedence
+rule in `docs/COMPUTE_RCS.md`. A slower local estimate scales throughput down by the
 ratio of measured to local row time. Subtract the full reference cost of
 live leases. Unpriced leases or missing calibration use row sizing.
 The original demand and measured demand both participate in scarcity

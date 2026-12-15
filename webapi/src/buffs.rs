@@ -40,6 +40,12 @@ pub(crate) struct BuffMeta {
     /// under a fight that switches that trigger off. EMPTY means nothing
     /// grants it and no switch can reach it.
     trigger: Option<&'static str>,
+    lifetime: wfsim_engine::data::buff_events::BuffLifetime,
+    duration_seconds: Option<f64>,
+    /// Atomic effect clause IDs (`"ef:mod:..."`, `"ef:arc:..."`, etc.) that
+    /// feed this card. Empty only for cards no scenario switch can disable
+    /// (`melee_combo`, `melee_incarnon`).
+    effect_ids: Vec<String>,
 }
 
 /// What one CARD asks of the fight, by the same tables the run reads.
@@ -143,7 +149,13 @@ pub(crate) fn enumerate_buffs(
     };
     let mut out: Vec<BuffMeta> = Vec::new();
     let mut push = |b: BuffMeta| {
-        if !out.iter().any(|x| x.id == b.id) {
+        if let Some(existing) = out.iter_mut().find(|x| x.id == b.id) {
+            for eid in b.effect_ids {
+                if !existing.effect_ids.contains(&eid) {
+                    existing.effect_ids.push(eid);
+                }
+            }
+        } else {
             out.push(b);
         }
     };
@@ -152,14 +164,17 @@ pub(crate) fn enumerate_buffs(
     // a headshot, so a fight that has not started has not got it. Cheap to
     // earn — the first headshot turns it on — which is exactly why seeding it
     // bought nothing and cost the truth.
-    if wfsim_engine::data::weapons::spec(&info.id).and_then(|w| w.heavy_status.as_deref())
-        .is_some_and(|s| s.duration_bonus > 0.0) {
+    if let Some(s) = wfsim_engine::data::weapons::spec(&info.id).and_then(|w| w.heavy_status.as_deref())
+        .filter(|s| s.duration_bonus > 0.0) {
         push(BuffMeta {
             id: "heavy_status_duration".into(),
             name: "Heavy Kill Status Duration".into(),
             grants: String::new(),
             max_stacks: 1, kind: "toggle", default_stacks: 0,
             default_locked: false, permanent: false, uncapped: false, trigger: None,
+            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+            duration_seconds: Some(s.duration_seconds),
+            effect_ids: vec!["ef:pas:heavy_status_duration#0".into()],
         });
     }
     if has_frenzy(info) && !locked("fire_rate") {
@@ -174,6 +189,9 @@ pub(crate) fn enumerate_buffs(
             permanent: false,
             uncapped: false,
             trigger: None,
+            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+            duration_seconds: Some(3.0),
+            effect_ids: vec!["ef:pas:frenzy#0".into()],
         });
     }
     // PYRANA PRIME'S SECOND GUN and the streak that buys it: both earned, so
@@ -198,6 +216,9 @@ pub(crate) fn enumerate_buffs(
             permanent: false,
             uncapped: false,
             trigger: None,
+            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+            duration_seconds: Some(s.kill_window_seconds),
+            effect_ids: vec!["ef:pas:kill_streak_summon#0".into()],
         });
         push(BuffMeta {
             id: wfsim_engine::model::KillStreakSummonSpec::BUFF_ID.into(),
@@ -213,6 +234,9 @@ pub(crate) fn enumerate_buffs(
             permanent: false,
             uncapped: false,
             trigger: None,
+            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+            duration_seconds: Some(s.duration_seconds),
+            effect_ids: vec!["ef:pas:kill_streak_summon#0".into()],
         });
     }
     // THE SHOT COMBO COUNTER, the second weapon passive with a card — and the
@@ -227,13 +251,17 @@ pub(crate) fn enumerate_buffs(
     // scenario shows no card AND scores no combo, rather than showing a
     // control that moves nothing.
     if tenno.state.aiming {
-        let combo_min = wfsim_engine::data::weapons::spec(&info.id).and_then(|w| {
+        let combo_spec = wfsim_engine::data::weapons::spec(&info.id).and_then(|w| {
             w.sniper_combo
                 .as_deref()
-                .map(|c| c.min)
-                .or_else(|| w.bespoke.as_deref().and_then(|b| b.scoped_combo.map(|sc| sc.min)))
+                .map(|c| (c.min, c.seconds))
+                .or_else(|| {
+                    w.bespoke
+                        .as_deref()
+                        .and_then(|b| b.scoped_combo.map(|sc| (sc.min, sc.duration_seconds)))
+                })
         });
-        if let Some(min) = combo_min {
+        if let Some((min, dur)) = combo_spec {
             push(BuffMeta {
                 id: "sniper_combo".into(),
                 name: "Shot Combo Counter".into(),
@@ -253,36 +281,53 @@ pub(crate) fn enumerate_buffs(
                 // 11025 hits) and inventing a maximum would be inventing data.
                 uncapped: true,
                 trigger: None,
+                lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                duration_seconds: Some(dur),
+                effect_ids: vec!["ef:pas:sniper_combo#0".into()],
             });
         }
     }
     if let Some(bespoke) = wfsim_engine::data::weapons::spec(&info.id).and_then(|w| w.bespoke.as_deref()) {
+        let mut seen_bespoke_ids: Vec<&'static str> = Vec::new();
         for sb in &bespoke.stacking_buffs {
-            if let Some(b) = sb.to_stacking_buff().filter(|b| !locked(b.grant.locked_stat())) {
-                let grants = if matches!(b.grant, wfsim_engine::model::BuffGrant::MeleeRange | wfsim_engine::model::BuffGrant::PunchThrough) {
-                    format!("{:+.1} m {}, {:.0} s", b.per_stack, b.grant.label(), b.duration)
-                } else {
-                    format!("{:+.0}% {}, {:.0} s", b.per_stack * 100.0, b.grant.label(), b.duration)
-                };
-                push(BuffMeta {
-                    id: b.id.into(),
-                    name: format!("{} ({})", info.name, b.grant.label()),
-                    grants,
-                    max_stacks: b.max_stacks,
-                    kind: if b.max_stacks > 1 { "stacking" } else { "toggle" },
-                    default_stacks: b.initial_stacks,
-                    default_locked: false,
-                    permanent: false,
-                    uncapped: false,
-                    trigger: None,
-                });
+            let Some(b) = sb.to_stacking_buff() else { continue };
+            let dedup_idx = match seen_bespoke_ids.iter().position(|x| *x == b.id) {
+                Some(i) => i,
+                None => {
+                    seen_bespoke_ids.push(b.id);
+                    seen_bespoke_ids.len() - 1
+                }
+            };
+            if locked(b.grant.locked_stat()) {
+                continue;
             }
+            let grants = if matches!(b.grant, wfsim_engine::model::BuffGrant::MeleeRange | wfsim_engine::model::BuffGrant::PunchThrough) {
+                format!("{:+.1} m {}, {:.0} s", b.per_stack, b.grant.label(), b.duration)
+            } else {
+                format!("{:+.0}% {}, {:.0} s", b.per_stack * 100.0, b.grant.label(), b.duration)
+            };
+            push(BuffMeta {
+                id: b.id.into(),
+                name: format!("{} ({})", info.name, b.grant.label()),
+                grants,
+                max_stacks: b.max_stacks,
+                kind: if b.max_stacks > 1 { "stacking" } else { "toggle" },
+                default_stacks: b.initial_stacks,
+                default_locked: false,
+                permanent: false,
+                uncapped: false,
+                trigger: None,
+                lifetime: b.lifetime(),
+                duration_seconds: (b.duration < wfsim_engine::model::NO_TIMEOUT).then_some(b.duration),
+                effect_ids: vec![format!("ef:pas:{}#{dedup_idx}", info.id)],
+            });
         }
     }
     // Mod-granted buffs.
     for m in refs {
         let nm = m.name.to_string();
-        for e in &m.effects {
+        let base_mod_id = wfsim_engine::data::mods::split_rank(m.id).0;
+        for (idx, e) in m.effects.iter().enumerate() {
             use ModEffect::*;
             // UNWRAP the player condition, and DROP the effect when the
             // condition does not hold. Argon Scope's on-headshot crit is
@@ -298,6 +343,7 @@ pub(crate) fn enumerate_buffs(
                 WhileTenno(..) => continue,
                 other => other,
             };
+            let ef_ids = || vec![format!("ef:mod:{base_mod_id}#{idx}")];
             match *e {
                 // A MOD-GRANTED STACKING BUFF, carded by the SAME rule the
                 // weapon's own take: the id is the buff's, which is the key the
@@ -312,21 +358,16 @@ pub(crate) fn enumerate_buffs(
                     grants: String::new(),
                     max_stacks: b.max_stacks,
                     kind: "stacking",
-                    // EARNED, so it opens at zero: nothing in hand when the
-                    // fight starts, like every other triggered buff here.
-                    //
-                    // …UNLESS THE PLAYER EARNS IT BEFORE THE FIGHT, where the
-                    // count is the one the precombat list builds and the engine
-                    // opens on (`StackingBuff::initial_stacks`). It still HAS a
-                    // trigger, so it is not `permanent` — set the card to zero
-                    // and the run earns it back.
                     default_stacks: b.initial_stacks,
                     default_locked: false,
                     permanent: false,
                     uncapped: false,
                     trigger: None,
+                    lifetime: b.lifetime(),
+                    duration_seconds: (b.duration < wfsim_engine::model::NO_TIMEOUT).then_some(b.duration),
+                    effect_ids: ef_ids(),
                 }),
-                OnKillMultishot { max_stacks, .. } if !locked("multishot") => push(BuffMeta {
+                OnKillMultishot { max_stacks, duration, .. } if !locked("multishot") => push(BuffMeta {
                     id: "on_kill_multishot".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -335,10 +376,13 @@ pub(crate) fn enumerate_buffs(
                     default_stacks: 0,
                     default_locked: false,
                     permanent: false,
-                uncapped: false,
-                trigger: None,
+                    uncapped: false,
+                    trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                    duration_seconds: Some(duration),
+                    effect_ids: ef_ids(),
                 }),
-                ConditionOverload { max_stacks, earned_on, .. } => push(BuffMeta {
+                ConditionOverload { max_stacks, earned_on, duration, .. } => push(BuffMeta {
                     id: "condition_overload".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -349,8 +393,15 @@ pub(crate) fn enumerate_buffs(
                     permanent: earned_on.is_none(),
                     uncapped: false,
                     trigger: None,
+                    lifetime: if earned_on.is_none() {
+                        wfsim_engine::data::buff_events::BuffLifetime::Persistent
+                    } else {
+                        wfsim_engine::data::buff_events::BuffLifetime::Timed
+                    },
+                    duration_seconds: earned_on.is_some().then_some(duration),
+                    effect_ids: if earned_on.is_some() { ef_ids() } else { Vec::new() },
                 }),
-                OnWeakpointElementAndStatus { .. } => push(BuffMeta {
+                OnWeakpointElementAndStatus { duration, .. } => push(BuffMeta {
                     id: "on_weakpoint_element".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -361,8 +412,11 @@ pub(crate) fn enumerate_buffs(
                     permanent: false,
                     uncapped: false,
                     trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                    duration_seconds: Some(duration),
+                    effect_ids: ef_ids(),
                 }),
-                OnHeadshotCritChance { .. } => push(BuffMeta {
+                OnHeadshotCritChance { duration, .. } => push(BuffMeta {
                     id: "on_headshot_cc".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -371,10 +425,13 @@ pub(crate) fn enumerate_buffs(
                     default_stacks: 0,
                     default_locked: false,
                     permanent: false,
-                uncapped: false,
-                trigger: None,
+                    uncapped: false,
+                    trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                    duration_seconds: Some(duration),
+                    effect_ids: ef_ids(),
                 }),
-                OnHeadshotKillCritChance { max_stacks, .. } => push(BuffMeta {
+                OnHeadshotKillCritChance { max_stacks, duration, .. } => push(BuffMeta {
                     id: "on_headshot_kill_cc".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -383,10 +440,13 @@ pub(crate) fn enumerate_buffs(
                     default_stacks: 0,
                     default_locked: false,
                     permanent: false,
-                uncapped: false,
-                trigger: None,
+                    uncapped: false,
+                    trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                    duration_seconds: Some(duration),
+                    effect_ids: ef_ids(),
                 }),
-                OnKillCritDamage { .. } => push(BuffMeta {
+                OnKillCritDamage { duration, .. } => push(BuffMeta {
                     id: "on_kill_cd".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -395,15 +455,13 @@ pub(crate) fn enumerate_buffs(
                     default_stacks: 0,
                     default_locked: false,
                     permanent: false,
-                uncapped: false,
-                trigger: None,
+                    uncapped: false,
+                    trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                    duration_seconds: Some(duration),
+                    effect_ids: ef_ids(),
                 }),
-                // EXIMUS ADVANTAGE. A toggle like the other windows, and the
-                // card is worth more here than for most of them: whether it can
-                // arm at all is a property of the TARGET, so a player looking at
-                // a fight against a non-Eximus can see the buff they are not
-                // getting instead of wondering where the damage went.
-                OnEximusWeakpointDamage { .. } => push(BuffMeta {
+                OnEximusWeakpointDamage { duration, .. } => push(BuffMeta {
                     id: "on_eximus_weakpoint_bd".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -414,20 +472,14 @@ pub(crate) fn enumerate_buffs(
                     permanent: false,
                     uncapped: false,
                     trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                    duration_seconds: Some(duration),
+                    effect_ids: ef_ids(),
                 }),
-                // HATA-SATYA's pile. Its cap is the MOD's (500% / the rate),
-                // not the weapon's, so unlike the tendrils it needs no lookup —
-                // and the card is the whole measurement for the same reason the
-                // tendril card is: a stack costs a hit, so how deep the pile
-                // was when the fight started is a thing only the player knows.
                 CritChancePerHit(c) if !locked("crit_chance") => push(BuffMeta {
                     id: "crit_per_hit".into(),
                     name: nm.clone(),
                     grants: "Critical Chance".into(),
-                    // THE STEPPER IS IN HITS and the ceiling is in per cent, so
-                    // the maximum it offers is the first hit that reaches the
-                    // ceiling — 417 at max rank. Nothing above it moves a
-                    // number, and the replay draws the per cent.
                     max_stacks: c.max_stacks(),
                     kind: "stacking",
                     default_stacks: 0,
@@ -435,8 +487,11 @@ pub(crate) fn enumerate_buffs(
                     permanent: false,
                     uncapped: false,
                     trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Magazine,
+                    duration_seconds: None,
+                    effect_ids: ef_ids(),
                 }),
-                OnReloadDamage { .. } => push(BuffMeta {
+                OnReloadDamage { duration, .. } => push(BuffMeta {
                     id: "on_reload_bd".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -445,33 +500,18 @@ pub(crate) fn enumerate_buffs(
                     default_stacks: 0,
                     default_locked: false,
                     permanent: false,
-                uncapped: false,
-                trigger: None,
+                    uncapped: false,
+                    trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                    duration_seconds: Some(duration),
+                    effect_ids: ef_ids(),
                 }),
-                // SENTIENT SURGE reads the Ocucor's TENDRILS, and the count is
-                // a buff like any other: gained on a kill, cleared by a
-                // magazine event, capped by the weapon. Its cap comes from the
-                // WEAPON (`tendrils.max`) — the mod states only the rate, so a
-                // card that carried its own maximum would be free to disagree
-                // with the passive that produces it.
-                //
-                // The card is the whole point of the report: a tendril costs a
-                // kill, so at a level where kills are slow — or against a
-                // target that never dies — the weapon's own augment measures
-                // as nothing and there was no knob to say otherwise (player
-                // report). One count buys two stats by
-                // construction, so it is ONE card that names both, the same
-                // rule Frostbite's follows.
                 PerTendril { .. } => {
                     let cap = wfsim_engine::data::weapons::spec(&info.id)
                         .and_then(|w| w.tendrils.as_deref())
                         .map_or(0, |t| t.max);
                     if cap > 0 {
                         push(BuffMeta {
-                            // Named for the mod (the client localizes it off
-                            // META) with what the stacks ARE in the tail —
-                            // "Sentient Surge" alone would leave the reader
-                            // guessing what a stack of it is.
                             id: "tendrils".into(),
                             name: format!("{nm} (Tendrils)"),
                             grants: "Critical Chance + Status Chance".into(),
@@ -482,10 +522,34 @@ pub(crate) fn enumerate_buffs(
                             permanent: false,
                             uncapped: false,
                             trigger: None,
+                            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Magazine,
+                            duration_seconds: None,
+                            effect_ids: ef_ids(),
                         });
                     }
                 }
-                OnReloadFireRate { .. } if !locked("fire_rate") => push(BuffMeta {
+                CritPerKill(per_kill, cap) if per_kill > 0.0 => {
+                    if wfsim_engine::data::weapons::spec(&info.id)
+                        .is_some_and(|w| w.attack.reload_grenade.is_some())
+                    {
+                        push(BuffMeta {
+                            id: "critical_mutation".into(),
+                            name: nm.clone(),
+                            grants: "Critical Chance + Critical Damage".into(),
+                            max_stacks: (cap / per_kill).round() as u32,
+                            kind: "stacking",
+                            default_stacks: 0,
+                            default_locked: false,
+                            permanent: false,
+                            uncapped: false,
+                            trigger: None,
+                            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Persistent,
+                            duration_seconds: None,
+                            effect_ids: ef_ids(),
+                        });
+                    }
+                }
+                OnReloadFireRate { duration, .. } if !locked("fire_rate") => push(BuffMeta {
                     id: "on_reload_fr".into(),
                     name: nm.clone(),
                     grants: String::new(),
@@ -494,8 +558,11 @@ pub(crate) fn enumerate_buffs(
                     default_stacks: 0,
                     default_locked: false,
                     permanent: false,
-                uncapped: false,
-                trigger: None,
+                    uncapped: false,
+                    trigger: None,
+                    lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+                    duration_seconds: Some(duration),
+                    effect_ids: ef_ids(),
                 }),
                 _ => {}
             }
@@ -519,15 +586,22 @@ pub(crate) fn enumerate_buffs(
             permanent: false,
             uncapped: true,
             trigger: None,
+            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Magazine,
+            duration_seconds: None,
+            effect_ids: vec!["ef:arc:secondary_enervate#0".into()],
         });
     }
-    // MELEE INFLUENCE IS A WINDOW, NOT A GRANT, so the arcane loop below — which
-    // walks `ArcBuffSpec`s — never saw it either. It is the one thing on a
-    // melee build a reader most wants to hold still: an Electricity status
-    // opens an 18 s clock and cannot refresh while it runs, so a fight's
-    // average is not what the card is worth WHILE IT IS OPEN. A toggle says
-    // which of the two is being read.
     if arcane.influence_chance > 0.0 {
+        let inf_ids: Vec<String> = wfsim_engine::data::arcanes::secondary("melee_influence")
+            .map(|d| {
+                d.effects()
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, e)| matches!(e, wfsim_engine::model::ArcEffect::StatusSpread { .. }))
+                    .map(|(i, _)| format!("ef:arc:melee_influence#{i}"))
+                    .collect()
+            })
+            .unwrap_or_else(|| vec!["ef:arc:melee_influence#0".into()]);
         push(BuffMeta {
             id: "arcane:melee_influence".into(),
             name: wfsim_engine::data::arcanes::secondary("melee_influence")
@@ -541,10 +615,14 @@ pub(crate) fn enumerate_buffs(
             permanent: false,
             uncapped: false,
             trigger: None,
+            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+            duration_seconds: Some(arcane.influence_seconds),
+            effect_ids: inf_ids,
         });
     }
-    let melee = wfsim_engine::data::weapons::spec(&info.id).is_some_and(|s| s.rules_slot() == "melee");
-    if melee {
+    let melee_spec = wfsim_engine::data::weapons::spec(&info.id).filter(|s| s.rules_slot() == "melee");
+    let melee = melee_spec.is_some();
+    if let Some(ms) = melee_spec {
         push(BuffMeta {
             id: "melee_combo".into(),
             name: "Melee Combo Counter".into(),
@@ -556,10 +634,11 @@ pub(crate) fn enumerate_buffs(
             permanent: false,
             uncapped: false,
             trigger: None,
+            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+            duration_seconds: Some(ms.combo_duration_seconds),
+            effect_ids: Vec::new(),
         });
     }
-    // RAGE IS THE WIELDER'S, earned by a melee weapon: a card in whole percent
-    // that opens the meter and, locked, holds it (`wfsim_engine::data::rage`).
     if let Some(s) = wfsim_engine::data::warframes::warframe(&tenno.id).and_then(|f| f.rage).filter(|_| melee) {
         push(BuffMeta {
             id: wfsim_engine::data::rage::BUFF_ID.into(),
@@ -572,6 +651,9 @@ pub(crate) fn enumerate_buffs(
             permanent: false,
             uncapped: false,
             trigger: None,
+            lifetime: wfsim_engine::data::buff_events::BuffLifetime::Timed,
+            duration_seconds: None,
+            effect_ids: vec!["ef:pas:valkyr_rage#0".into()],
         });
     }
     // Arcane buffs — ONE CARD PER ARCANE, not per grant.
@@ -627,6 +709,24 @@ pub(crate) fn enumerate_buffs(
                 .map(|x| x.max_stacks)
                 .max()
                 .unwrap_or(1);
+            let combo_swap = b.trigger == wfsim_engine::model::ArcTrigger::ComboSwap;
+            let timed = combo_swap || b.duration < wfsim_engine::model::NO_TIMEOUT;
+            let arc_effect_ids: Vec<String> = wfsim_engine::data::arcanes::secondary(&owner)
+                .map(|d| {
+                    d.effects()
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, e)| {
+                            matches!(
+                                e,
+                                wfsim_engine::model::ArcEffect::Buff { trigger, .. }
+                                    if *trigger != wfsim_engine::model::ArcTrigger::Passive
+                            )
+                        })
+                        .map(|(i, _)| format!("ef:arc:{owner}#{i}"))
+                        .collect()
+                })
+                .unwrap_or_else(|| vec![format!("ef:arc:{owner}#0")]);
             push(BuffMeta {
                 id: format!("arcane:{owner}"),
                 name: named(&owner),
@@ -638,17 +738,19 @@ pub(crate) fn enumerate_buffs(
                 permanent: false,
                 uncapped: false,
                 trigger: None,
+                lifetime: if timed {
+                    wfsim_engine::data::buff_events::BuffLifetime::Timed
+                } else {
+                    wfsim_engine::data::buff_events::BuffLifetime::Persistent
+                },
+                duration_seconds: if combo_swap { Some(30.0) } else { timed.then_some(b.duration) },
+                effect_ids: arc_effect_ids,
             });
         }
     }
-    // WHAT EACH CARD ASKS OF THE FIGHT, in ONE pass — at the push sites it
-    // would be fifteen places to remember, which is how a buff came to be
-    // drawn, set and dropped once already (docs/BUFFS.md, "THREE lists").
     for b in out.iter_mut() {
         b.trigger = card_trigger(&b.id, refs, arcane).unwrap_or_default();
     }
-    // THE WIELDER'S ARCANES THAT ARM A BUFF ON THIS WEAPON (Arcane Fury) —
-    // carded under the arcane's own name, by the id `resolve` hands the fight.
     let slot = wfsim_engine::data::weapons::spec(&info.id).map_or("", |s| s.rules_slot());
     for w in tenno.weapon_buffs.iter().filter(|w| w.slot == slot) {
         if !locked(w.buff.grant.locked_stat()) && !out.iter().any(|x| x.id == w.buff.id) {
@@ -663,6 +765,9 @@ pub(crate) fn enumerate_buffs(
                 permanent: false,
                 uncapped: false,
                 trigger: Some(w.buff.trigger.id()),
+                lifetime: w.buff.lifetime(),
+                duration_seconds: (w.buff.duration < wfsim_engine::model::NO_TIMEOUT).then_some(w.buff.duration),
+                effect_ids: vec![format!("ef:wfarc:{}#0", w.buff.id)],
             });
         }
     }
@@ -674,36 +779,42 @@ pub(crate) fn enumerate_buffs(
 /// in-sim trigger and no decay, so the stack count is a static choice (full
 /// by default) and the lock is display-only.
 pub(crate) fn evo_buffs(evo_ids: &[String]) -> Vec<BuffMeta> {
-    // NO per-effect knowledge here: the engine decides what is a
-    // configurable buff (`EvolutionDef::buff_cards`, an exhaustive match),
-    // so a new evolution mechanic surfaces on the cards the moment it is
-    // modeled — nothing to remember to add on this side.
     evo_ids
         .iter()
         .filter_map(|id| wfsim_engine::data::evolutions::get(id))
         .flat_map(|def| {
-            def.buff_cards().into_iter().map(move |c| BuffMeta {
-                id: c.id.into(),
-                name: def.name.clone(),
-                grants: String::new(),
-                max_stacks: c.max_stacks,
-                kind: "stacking",
-                // WHERE THE CARD OPENS, and the engine says which rule
-                // applies. A permanent buff (no trigger, no decay) survives a
-                // lull so it starts full; an earned one starts at zero. No
-                // card's default depends on the weapon — the ceiling is the
-                // same for every weapon that has the perk.
-                default_stacks: match c.opens_at {
-                    wfsim_engine::data::evolutions::CardOpens::Full => c.max_stacks,
-                    wfsim_engine::data::evolutions::CardOpens::Zero => 0,
-                },
-                default_locked: false,
-                permanent: c.permanent,
-                uncapped: false,
-                // An evolution's card ids are the engine's own, so the table
-                // answers all of them with no pool and no arcane.
-                trigger: card_trigger(c.id, &[], &wfsim_engine::data::arcanes::ArcaneFx::none())
-                    .unwrap_or_default(),
+            def.buff_cards().into_iter().map(move |c| {
+                let effect_ids: Vec<String> = def
+                    .effects()
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, e)| {
+                        wfsim_engine::data::buff_events::evo_effect_clause(e)
+                            .and_then(|tc| tc.card_id)
+                            .as_deref()
+                            == Some(c.id)
+                    })
+                    .map(|(i, _)| format!("ef:evo:{}#{i}", def.id))
+                    .collect();
+                BuffMeta {
+                    id: c.id.into(),
+                    name: def.name.clone(),
+                    grants: String::new(),
+                    max_stacks: c.max_stacks,
+                    kind: "stacking",
+                    default_stacks: match c.opens_at {
+                        wfsim_engine::data::evolutions::CardOpens::Full => c.max_stacks,
+                        wfsim_engine::data::evolutions::CardOpens::Zero => 0,
+                    },
+                    default_locked: false,
+                    permanent: c.permanent,
+                    uncapped: false,
+                    trigger: card_trigger(c.id, &[], &wfsim_engine::data::arcanes::ArcaneFx::none())
+                        .unwrap_or_default(),
+                    lifetime: c.lifetime,
+                    duration_seconds: c.duration_seconds,
+                    effect_ids,
+                }
             })
         })
         .collect()
@@ -718,8 +829,10 @@ pub(crate) fn buffs_json(list: &[BuffMeta]) -> Vec<Value> {
                 "default_stacks": b.default_stacks, "default_locked": b.default_locked,
                 "permanent": b.permanent,
                 "uncapped": b.uncapped,
-                // Absent means nothing grants it — a claim, not a gap.
                 "trigger": b.trigger,
+                "lifetime": b.lifetime.id(),
+                "duration_seconds": b.duration_seconds,
+                "effect_ids": b.effect_ids,
             })
         })
         .collect()
@@ -735,97 +848,727 @@ pub(crate) fn buffs_json(list: &[BuffMeta]) -> Vec<Value> {
 /// aiming) still names its trigger and no stat is locked — the finder asks
 /// "could this card ask for a weak-point kill", not "does it in this fight".
 /// A part nothing fires is absent, which is a claim, not a gap.
-pub(crate) fn part_triggers() -> &'static Value {
-    static MEMO: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+type PartTriggerMap = std::collections::BTreeMap<
+    &'static str,
+    std::collections::BTreeMap<String, std::collections::BTreeSet<(&'static str, wfsim_engine::data::buff_events::BuffLifetime)>>,
+>;
+
+/// One atomic triggered effect clause across Mods, Weapon Arcanes, Evolutions,
+/// Warframe Weapon-Buff Arcanes, and Weapon/Warframe Passives.
+pub(crate) struct TriggeredEffectEntry {
+    pub(crate) id: String,
+    pub(crate) kind: &'static str,
+    pub(crate) source_id: String,
+    pub(crate) source_name: String,
+    pub(crate) effect_index: usize,
+    pub(crate) effect_total: usize,
+    pub(crate) clause: wfsim_engine::prose::Prose,
+    pub(crate) trigger: &'static str,
+    pub(crate) lifetime: wfsim_engine::data::buff_events::BuffLifetime,
+    pub(crate) duration_seconds: Option<f64>,
+    pub(crate) card_id: Option<String>,
+    pub(crate) weapons: Vec<String>,
+    pub(crate) slots: Vec<String>,
+    pub(crate) tier: Option<u32>,
+    pub(crate) scope_tag: Option<String>,
+}
+
+/// YAML fallback for `kind: buff` mod clauses whose grant is an [`IndirectStat`]
+/// without a live [`wfsim_engine::model::BuffGrant`] (such as
+/// `galvanized_acceleration`), which parse into [`ModEffect::Indirect`]
+/// alongside unconditional handling mods.
+fn yaml_indirect_mod_clauses(
+) -> &'static std::collections::HashMap<(String, usize), wfsim_engine::data::buff_events::TriggerClause>
+{
+    static MEMO: std::sync::OnceLock<
+        std::collections::HashMap<(String, usize), wfsim_engine::data::buff_events::TriggerClause>,
+    > = std::sync::OnceLock::new();
     MEMO.get_or_init(|| {
-        use std::collections::{BTreeMap, BTreeSet, HashSet};
-        use crate::registry::{evo_group, weapons};
-        type Map = BTreeMap<String, BTreeSet<&'static str>>;
-        let tenno = wfsim_engine::data::tenno::default_tenno().clone();
-        let none = wfsim_engine::data::arcanes::ArcaneFx::none();
-        let mut axes: BTreeMap<&str, Map> = ["mods", "arcanes", "evolutions"].into_iter().map(|a| (a, Map::new())).collect();
-        let mut put = |axis: &str, id: &str, t: &'static str| {
-            axes.get_mut(axis).unwrap().entry(id.to_string()).or_default().insert(t);
-        };
-        let mut seen = HashSet::new();
-        for info in weapons().iter().filter(|i| !i.sentinel) {
-            // THE WEAPON'S OWN CARDS (Frenzy, the shot combo) are no part's.
-            let mine: Vec<String> = enumerate_buffs(&[], &[], &none, info, &tenno).into_iter().map(|b| b.id).collect();
-            for mut m in wfsim_engine::data::mods::pool_for_weapon(&info.id) {
-                if !seen.insert(format!("mods:{}", m.id)) {
+        use serde_norway::Value as Y;
+        use wfsim_engine::data::buff_events::{BuffLifetime, TriggerClause, ALL};
+        let word = |w: &str| ALL.iter().map(|(id, _)| *id).find(|id| *id == w);
+        let mut map = std::collections::HashMap::new();
+        for (_, text) in wfsim_engine::data::files_under("mods/") {
+            let Ok(doc) = serde_norway::from_str::<Y>(text) else { continue };
+            let Some(id) = doc.get("id").and_then(Y::as_str) else { continue };
+            let Some(seq) = doc.get("effects").and_then(Y::as_sequence) else { continue };
+            for (idx, item) in seq.iter().enumerate() {
+                if item.get("kind").and_then(Y::as_str) != Some("buff") {
                     continue;
                 }
-                m.effects = m.effects.into_iter().map(|e| match e {
-                    ModEffect::WhileTenno(_, inner) => *inner,
-                    e => e,
-                }).collect();
-                for b in enumerate_buffs(&[&m], &[], &none, info, &tenno).into_iter().filter(|b| !mine.contains(&b.id)) {
-                    b.trigger.into_iter().for_each(|t| put("mods", m.id, t));
+                let Some(trig) = item.get("trigger").and_then(Y::as_str).and_then(word) else {
+                    continue;
+                };
+                let dur = item
+                    .get("duration")
+                    .or_else(|| item.get("duration_seconds"))
+                    .and_then(Y::as_f64);
+                map.insert(
+                    (id.to_string(), idx),
+                    TriggerClause {
+                        trigger: trig,
+                        lifetime: if dur.is_some_and(|d| d > 0.0) {
+                            BuffLifetime::Timed
+                        } else {
+                            BuffLifetime::Magazine
+                        },
+                        duration_seconds: dur.filter(|d| *d > 0.0),
+                        card_id: None,
+                    },
+                );
+            }
+        }
+        map
+    })
+}
+
+pub(crate) fn mod_clause_of(
+    base_mod_id: &str,
+    idx: usize,
+    e: &ModEffect,
+) -> Option<wfsim_engine::data::buff_events::TriggerClause> {
+    wfsim_engine::data::buff_events::mod_effect_clause(e)
+        .or_else(|| yaml_indirect_mod_clauses().get(&(base_mod_id.to_string(), idx)).cloned())
+}
+
+pub(crate) fn filter_mod_pool_denied(
+    pool: &mut wfsim_engine::data::mods::NamedPool,
+    denied: &[String],
+) {
+    if denied.is_empty() {
+        return;
+    }
+    pool.retain_effects(|base_id, idx, e| {
+        let Some(tc) = mod_clause_of(base_id, idx, e) else {
+            return true;
+        };
+        let ef_id = format!("ef:mod:{base_id}#{idx}");
+        !wfsim_engine::data::buff_events::is_effect_denied(
+            denied,
+            &ef_id,
+            Some(tc.trigger),
+            tc.lifetime,
+        )
+    });
+}
+
+pub(crate) fn keep_evo_clause(
+    denied: &[String],
+    evo_id: &str,
+    idx: usize,
+    e: &wfsim_engine::model::EvoEffect,
+) -> bool {
+    if denied.is_empty() {
+        return true;
+    }
+    let Some(tc) = wfsim_engine::data::buff_events::evo_effect_clause(e) else {
+        return true;
+    };
+    let ef_id = format!("ef:evo:{evo_id}#{idx}");
+    !wfsim_engine::data::buff_events::is_effect_denied(
+        denied,
+        &ef_id,
+        Some(tc.trigger),
+        tc.lifetime,
+    )
+}
+
+pub(crate) fn triggered_effects_catalog() -> &'static [TriggeredEffectEntry] {
+    static MEMO: std::sync::OnceLock<Vec<TriggeredEffectEntry>> = std::sync::OnceLock::new();
+    MEMO.get_or_init(|| {
+        use std::collections::{BTreeMap, BTreeSet};
+        use crate::registry::{evo_group, weapons};
+        use wfsim_engine::data::buff_events::{
+            arc_effect_clause, evo_effect_clause, switch_of_trigger, BuffLifetime,
+        };
+        let mut out: Vec<TriggeredEffectEntry> = Vec::new();
+
+        // 1. Mods (`ef:mod:<id>#<idx>`)
+        let mut mod_weapons: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+        let mut arc_weapons: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for w in weapons().iter().filter(|w| !w.sentinel) {
+            for m in wfsim_engine::data::mods::pool_for_weapon(&w.id) {
+                let list = mod_weapons.entry(m.id).or_default();
+                if !list.contains(&w.id) {
+                    list.push(w.id.clone());
                 }
             }
-            let base = arcane_base(info);
-            for pool in &info.arcane_pools {
-                for a in wfsim_engine::data::arcanes::pool_for_weapon(&info.id, pool) {
-                    if !seen.insert(format!("arcanes:{}", a.id)) {
-                        continue;
-                    }
-                    let fx = a.fx(a.max_rank, StackPolicy::Emergent, base.traits, &tenno);
-                    for b in enumerate_buffs(&[], &[], &fx, info, &tenno).into_iter().filter(|b| b.id.starts_with("arcane:")) {
-                        b.trigger.into_iter().for_each(|t| put("arcanes", &a.id, t));
-                    }
-                }
-            }
-            let group = evo_group(info);
-            for d in (1..=wfsim_engine::data::evolutions::tier_count(group))
-                .flat_map(|t| wfsim_engine::data::evolutions::options(group, t))
-            {
-                if seen.insert(format!("evolutions:{}", d.id)) {
-                    for b in evo_buffs(std::slice::from_ref(&d.id)) {
-                        b.trigger.into_iter().for_each(|t| put("evolutions", &d.id, t));
+            for pool in &w.arcane_pools {
+                for a in wfsim_engine::data::arcanes::pool_for_weapon(&w.id, pool) {
+                    let list = arc_weapons.entry(a.id.clone()).or_default();
+                    if !list.contains(&w.id) {
+                        list.push(w.id.clone());
                     }
                 }
             }
         }
-        for (axis, id, t) in declared_triggers() {
-            put(axis, &id, t);
+        let mut all_mods: BTreeMap<&str, (ModDef, &'static str)> = BTreeMap::new();
+        for class in wfsim_engine::data::mods::classes() {
+            for m in wfsim_engine::data::mods::load_class(class) {
+                all_mods
+                    .entry(m.id)
+                    .and_modify(|(_, prev_c)| {
+                        if matches!(*prev_c, "primary" | "secondary") && !matches!(class, "primary" | "secondary") {
+                            *prev_c = class;
+                        }
+                    })
+                    .or_insert((m, class));
+            }
+        }
+        for (_, (m, class)) in all_mods {
+            let total = m.effects.len();
+            let compat = mod_weapons.get(m.id).cloned().unwrap_or_default();
+            let exclusive_ws = if !compat.is_empty() && compat.len() <= 4 {
+                compat
+            } else {
+                Vec::new()
+            };
+            for (idx, e) in m.effects.iter().enumerate() {
+                let Some(tc) = mod_clause_of(m.id, idx, e) else { continue };
+                out.push(TriggeredEffectEntry {
+                    id: format!("ef:mod:{}#{idx}", m.id),
+                    kind: "mod",
+                    source_id: m.id.to_string(),
+                    source_name: m.name.to_string(),
+                    effect_index: idx,
+                    effect_total: total,
+                    clause: e.describe().into(),
+                    trigger: tc.trigger,
+                    lifetime: tc.lifetime,
+                    duration_seconds: tc.duration_seconds,
+                    card_id: tc.card_id,
+                    weapons: exclusive_ws.clone(),
+                    slots: Vec::new(),
+                    tier: None,
+                    scope_tag: Some(class.to_string()),
+                });
+            }
+        }
+
+        // 2. Weapon Arcanes (`ef:arc:<id>#<idx>`)
+        let mut seen_arc = BTreeSet::new();
+        let mut all_arcs = Vec::new();
+        for pool in ["primary", "secondary", "melee"] {
+            for a in wfsim_engine::data::arcanes::slot_pool(pool) {
+                if seen_arc.insert(a.id.as_str()) {
+                    all_arcs.push(a);
+                }
+            }
+        }
+        all_arcs.sort_by(|a, b| a.id.cmp(&b.id));
+        for a in all_arcs {
+            let total = a
+                .effects()
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| a.describe_effect_at(*i, a.max_rank).is_some())
+                .count()
+                .max(1);
+            let compat = arc_weapons.get(&a.id).cloned().unwrap_or_default();
+            let exclusive_ws = if !compat.is_empty() && compat.len() <= 4 {
+                compat
+            } else {
+                Vec::new()
+            };
+            let arc_scope = if a.equip_traits.iter().any(|t| matches!(*t, "kitgun" | "modular")) {
+                "kitgun"
+            } else if let Some(c) = a.equip_classes.first() {
+                c
+            } else if a.seats.len() == 1 {
+                a.seats[0]
+            } else {
+                "weapon"
+            };
+            for (idx, e) in a.effects().iter().enumerate() {
+                let Some(tc) = arc_effect_clause(&a.id, a.max_rank, e) else { continue };
+                let clause = a
+                    .describe_effect_at(idx, a.max_rank)
+                    .unwrap_or_else(|| a.desc_at(a.max_rank));
+                out.push(TriggeredEffectEntry {
+                    id: format!("ef:arc:{}#{idx}", a.id),
+                    kind: "arc",
+                    source_id: a.id.clone(),
+                    source_name: a.name.clone(),
+                    effect_index: idx,
+                    effect_total: total,
+                    clause: clause.into(),
+                    trigger: tc.trigger,
+                    lifetime: tc.lifetime,
+                    duration_seconds: tc.duration_seconds,
+                    card_id: tc.card_id,
+                    weapons: exclusive_ws.clone(),
+                    slots: Vec::new(),
+                    tier: None,
+                    scope_tag: Some(arc_scope.to_string()),
+                });
+            }
+        }
+
+        // 3. Incarnon Evolutions (`ef:evo:<id>#<idx>`)
+        let mut group_weapons: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for w in weapons().iter().filter(|w| !w.sentinel) {
+            group_weapons
+                .entry(evo_group(w).to_string())
+                .or_default()
+                .push(w.id.clone());
+        }
+        let mut evo_ids: Vec<String> = wfsim_engine::data::files_under("evolutions/")
+            .filter_map(|(p, _)| {
+                p.strip_prefix("evolutions/")
+                    .and_then(|s| s.strip_suffix(".yaml"))
+                    .map(str::to_string)
+            })
+            .collect();
+        evo_ids.sort();
+        for eid in evo_ids {
+            let Some(d) = wfsim_engine::data::evolutions::get(&eid) else { continue };
+            let descs = d.describe();
+            let total = d.effects().len();
+            let ws = group_weapons
+                .get(&d.weapon)
+                .cloned()
+                .unwrap_or_else(|| vec![d.weapon.clone()]);
+            for (idx, e) in d.effects().iter().enumerate() {
+                let Some(tc) = evo_effect_clause(e) else { continue };
+                out.push(TriggeredEffectEntry {
+                    id: format!("ef:evo:{}#{idx}", d.id),
+                    kind: "evo",
+                    source_id: d.id.clone(),
+                    source_name: d.name.clone(),
+                    effect_index: idx,
+                    effect_total: total,
+                    clause: descs.get(idx).cloned().unwrap_or_default().into(),
+                    trigger: tc.trigger,
+                    lifetime: tc.lifetime,
+                    duration_seconds: tc.duration_seconds,
+                    card_id: tc.card_id,
+                    weapons: ws.clone(),
+                    slots: Vec::new(),
+                    tier: Some(d.tier),
+                    scope_tag: None,
+                });
+            }
+        }
+
+        // 4. Warframe Weapon-Buff Arcanes (`ef:wfarc:<id>#0`)
+        let mut wfarcs: Vec<_> = wfsim_engine::data::warframes::arcanes().iter().collect();
+        wfarcs.sort_by(|a, b| a.id.cmp(&b.id));
+        for a in wfarcs {
+            let mut slots: Vec<String> = Vec::new();
+            let mut first = None;
+            for fe in &a.effects {
+                if let wfsim_engine::data::warframes::FrameEffect::Arcane(
+                    wfsim_engine::data::warframes::ArcaneRule::WeaponBuff {
+                        slot,
+                        trigger,
+                        grant,
+                        chance,
+                        duration,
+                        per_stack,
+                    },
+                ) = fe
+                {
+                    if !slots.contains(slot) {
+                        slots.push(slot.clone());
+                    }
+                    if first.is_none() {
+                        first = Some((*trigger, *grant, *chance, *duration, per_stack.last().copied().unwrap_or(0.0)));
+                    }
+                }
+            }
+            if let Some((trigger, grant, chance, duration, max_val)) = first {
+                let life = BuffLifetime::from_clock_and_clear(
+                    duration,
+                    wfsim_engine::model::ClearedBy::Nothing,
+                );
+                let dur = (duration < wfsim_engine::model::NO_TIMEOUT).then_some(duration);
+                let clause = format!(
+                    "{:.0}% chance: {:+.0}% {} for {:.0}s",
+                    chance * 100.0,
+                    max_val * 100.0,
+                    grant.label(),
+                    duration,
+                );
+                out.push(TriggeredEffectEntry {
+                    id: format!("ef:wfarc:{}#0", a.id),
+                    kind: "wfarc",
+                    source_id: a.id.clone(),
+                    source_name: a.name.clone(),
+                    effect_index: 0,
+                    effect_total: 1,
+                    clause: clause.into(),
+                    trigger: switch_of_trigger(trigger),
+                    lifetime: life,
+                    duration_seconds: dur,
+                    card_id: Some(a.id.clone()),
+                    weapons: Vec::new(),
+                    slots,
+                    tier: None,
+                    scope_tag: None,
+                });
+            }
+        }
+
+        // 5. Weapon & Warframe Triggered Passives (`ef:pas:<key>#0`, `ef:pas:<fid>#<idx>`)
+        let weapons_with = |pred: fn(&wfsim_engine::data::weapons::WeaponSpec) -> bool| -> Vec<String> {
+            weapons()
+                .iter()
+                .filter(|w| !w.sentinel)
+                .filter(|w| {
+                    wfsim_engine::data::weapons::forms_of(&w.id)
+                        .iter()
+                        .filter_map(|f| wfsim_engine::data::weapons::spec(f.weapon_id))
+                        .any(pred)
+                })
+                .map(|w| w.id.clone())
+                .collect()
+        };
+        let frenzy_ws: Vec<String> = weapons()
+            .iter()
+            .filter(|w| !w.sentinel && has_frenzy(w))
+            .map(|w| w.id.clone())
+            .collect();
+        if !frenzy_ws.is_empty() {
+            out.push(TriggeredEffectEntry {
+                id: "ef:pas:frenzy#0".into(),
+                kind: "pas",
+                source_id: "frenzy".into(),
+                source_name: "Frenzy".into(),
+                effect_index: 0,
+                effect_total: 1,
+                clause: "On Weak Point Hit: +150% Fire Rate, +100% Ammo Efficiency, +100% Toxin for 3s".into(),
+                trigger: "headshot",
+                lifetime: BuffLifetime::Timed,
+                duration_seconds: Some(3.0),
+                card_id: Some("frenzy".into()),
+                weapons: frenzy_ws,
+                slots: Vec::new(),
+                tier: None,
+                scope_tag: None,
+            });
+        }
+        let sniper_ws = weapons_with(|s| {
+            s.sniper_combo.is_some()
+                || s.bespoke.as_deref().is_some_and(|b| b.scoped_combo.is_some())
+        });
+        if !sniper_ws.is_empty() {
+            out.push(TriggeredEffectEntry {
+                id: "ef:pas:sniper_combo#0".into(),
+                kind: "pas",
+                source_id: "sniper_combo".into(),
+                source_name: "Shot Combo Counter".into(),
+                effect_index: 0,
+                effect_total: 1,
+                clause: "Scoped hits build the Shot Combo damage multiplier".into(),
+                trigger: "hit",
+                lifetime: BuffLifetime::Timed,
+                duration_seconds: None,
+                card_id: Some("sniper_combo".into()),
+                weapons: sniper_ws,
+                slots: Vec::new(),
+                tier: None,
+                scope_tag: Some("sniper".into()),
+            });
+        }
+        let pyrana_ws = weapons_with(|s| s.kill_streak_summon.is_some());
+        if !pyrana_ws.is_empty() {
+            out.push(TriggeredEffectEntry {
+                id: "ef:pas:kill_streak_summon#0".into(),
+                kind: "pas",
+                source_id: "kill_streak_summon".into(),
+                source_name: "Ethereal Second Pistol".into(),
+                effect_index: 0,
+                effect_total: 1,
+                clause: "3 rapid kills summon a second spectral pistol (2x Magazine & Fire Rate)".into(),
+                trigger: "kill",
+                lifetime: BuffLifetime::Timed,
+                duration_seconds: Some(12.0),
+                card_id: Some(wfsim_engine::model::KillStreakSummonSpec::BUFF_ID.into()),
+                weapons: pyrana_ws,
+                slots: Vec::new(),
+                tier: None,
+                scope_tag: None,
+            });
+        }
+        let heavy_status_ws = weapons_with(|s| {
+            s.heavy_status.as_deref().is_some_and(|h| h.duration_bonus > 0.0)
+        });
+        if !heavy_status_ws.is_empty() {
+            out.push(TriggeredEffectEntry {
+                id: "ef:pas:heavy_status_duration#0".into(),
+                kind: "pas",
+                source_id: "heavy_status_duration".into(),
+                source_name: "Heavy Kill Status Duration".into(),
+                effect_index: 0,
+                effect_total: 1,
+                clause: "Heavy melee kill grants bonus Status Duration".into(),
+                trigger: "melee_kill",
+                lifetime: BuffLifetime::Timed,
+                duration_seconds: None,
+                card_id: Some("heavy_status_duration".into()),
+                weapons: heavy_status_ws,
+                slots: Vec::new(),
+                tier: None,
+                scope_tag: None,
+            });
+        }
+        out.push(TriggeredEffectEntry {
+            id: "ef:pas:valkyr_rage#0".into(),
+            kind: "pas",
+            source_id: "valkyr_rage".into(),
+            source_name: "Valkyr · Rage".into(),
+            effect_index: 0,
+            effect_total: 1,
+            clause: "Melee hits and kills build up to +300% Melee Damage".into(),
+            trigger: "hit",
+            lifetime: BuffLifetime::Timed,
+            duration_seconds: None,
+            card_id: Some(wfsim_engine::data::rage::BUFF_ID.into()),
+            weapons: Vec::new(),
+            slots: vec!["melee".into()],
+            tier: None,
+            scope_tag: Some("valkyr".into()),
+        });
+
+        type PassiveClauseSpec = (
+            &'static str,
+            &'static str,
+            &'static str,
+            &'static str,
+            BuffLifetime,
+            fn(&wfsim_engine::data::weapons::WeaponSpec) -> bool,
+        );
+        let passive_specs: &[PassiveClauseSpec] = &[
+            ("tendrils_passive", "Energy Tendrils", "Kills spawn up to 4 seeking energy tendrils until reload or empty magazine", "kill", BuffLifetime::Magazine, |s| s.tendrils.as_deref().is_some_and(|t| t.max > 0)),
+            ("weakpoint_stacks", "Weak Point Stacks", "Weak-point hits build temporary crit/damage stacks", "headshot", BuffLifetime::Timed, |s| s.weakpoint_stacks.is_some()),
+            ("spawn_on_kill", "On-Kill Spawn", "Kills spawn temporary seeking projectiles or drones", "kill", BuffLifetime::Timed, |s| s.spawn_on_kill.is_some()),
+            ("spore_on_kill", "On-Kill Spore Burst", "Kills burst corrosive/viral spores onto nearby enemies", "kill", BuffLifetime::Instant, |s| s.bespoke.as_deref().is_some_and(|b| b.spore_on_kill.is_some())),
+            ("status_frenzy", "Status Frenzy", "Applying statuses builds fire rate and status stacks", "status_applied", BuffLifetime::Timed, |s| s.bespoke.as_deref().is_some_and(|b| b.status_frenzy.is_some())),
+            ("vendetta", "Vendetta Magazine Buff", "Kills arm bonus damage/reload on the next magazine", "kill", BuffLifetime::Magazine, |s| s.bespoke.as_deref().is_some_and(|b| b.vendetta.is_some())),
+            ("heavy_kill_speed", "Heavy Kill Attack Speed", "Kills grant temporary heavy/melee speed", "kill", BuffLifetime::Timed, |s| s.bespoke.as_deref().is_some_and(|b| b.heavy_kill_speed.is_some())),
+            ("slam_capacitor", "Slam Capacitor", "Kills charge bonus slam radius/damage until spent", "kill", BuffLifetime::Magazine, |s| s.bespoke.as_deref().is_some_and(|b| b.slam_capacitor.is_some())),
+            ("soul_swarm", "Soul Swarm", "Kills store spectral soul charges until spent", "kill", BuffLifetime::Magazine, |s| s.bespoke.as_deref().is_some_and(|b| b.soul_swarm.is_some())),
+            ("free_ammo_on_hit", "On-Hit Ammo Efficiency", "Hits grant temporary ammo efficiency", "hit", BuffLifetime::Timed, |s| s.bespoke.as_deref().is_some_and(|b| b.free_ammo_on_hit.is_some())),
+            ("free_ammo_on_headshots", "Headshot Ammo Efficiency", "Headshots grant temporary ammo efficiency", "headshot", BuffLifetime::Timed, |s| s.bespoke.as_deref().is_some_and(|b| b.free_ammo_on_headshots.is_some())),
+            ("overdrive_on_weakpoint_kill", "Weak-Point Kill Overdrive", "Weak-point kills trigger temporary overdrive", "headshot_kill", BuffLifetime::Timed, |s| s.bespoke.as_deref().is_some_and(|b| b.overdrive_on_weakpoint_kill.is_some())),
+        ];
+        for (key, name, clause, trig, life, pred) in passive_specs {
+            let ws = weapons_with(*pred);
+            if !ws.is_empty() {
+                out.push(TriggeredEffectEntry {
+                    id: format!("ef:pas:{key}#0"),
+                    kind: "pas",
+                    source_id: (*key).to_string(),
+                    source_name: (*name).to_string(),
+                    effect_index: 0,
+                    effect_total: 1,
+                    clause: (*clause).into(),
+                    trigger: trig,
+                    lifetime: *life,
+                    duration_seconds: None,
+                    card_id: None,
+                    weapons: ws,
+                    slots: Vec::new(),
+                    tier: None,
+                    scope_tag: None,
+                });
+            }
+        }
+
+        // Per-weapon bespoke stacking buffs (`ef:pas:<weapon_id>#<idx>`),
+        // deduplicated across forms of the same roster weapon by `b.id`.
+        for w in weapons().iter().filter(|w| !w.sentinel) {
+            let mut form_ids = vec![w.id.as_str()];
+            for f in wfsim_engine::data::weapons::forms_of(&w.id) {
+                if !form_ids.contains(&f.weapon_id) {
+                    form_ids.push(f.weapon_id);
+                }
+            }
+            let mut unique_buffs: Vec<wfsim_engine::model::StackingBuff> = Vec::new();
+            for fid in form_ids {
+                let Some(bespoke) = wfsim_engine::data::weapons::spec(fid).and_then(|s| s.bespoke.as_deref()) else {
+                    continue;
+                };
+                for sb in &bespoke.stacking_buffs {
+                    let Some(b) = sb.to_stacking_buff() else { continue };
+                    if !unique_buffs.iter().any(|x| x.id == b.id) {
+                        unique_buffs.push(b);
+                    }
+                }
+            }
+            let total = unique_buffs.len();
+            for (idx, b) in unique_buffs.into_iter().enumerate() {
+                let ef_id = format!("ef:pas:{}#{idx}", w.id);
+                let dur = (b.duration < wfsim_engine::model::NO_TIMEOUT).then_some(b.duration);
+                let clause = if matches!(b.grant, wfsim_engine::model::BuffGrant::MeleeRange | wfsim_engine::model::BuffGrant::PunchThrough) {
+                    format!("{:+.1} m {} per stack x{}", b.per_stack, b.grant.label(), b.max_stacks)
+                } else {
+                    format!("{:+.0}% {} per stack x{}", b.per_stack * 100.0, b.grant.label(), b.max_stacks)
+                };
+                out.push(TriggeredEffectEntry {
+                    id: ef_id,
+                    kind: "pas",
+                    source_id: w.id.clone(),
+                    source_name: b.grant.label().to_string(),
+                    effect_index: idx,
+                    effect_total: total,
+                    clause: clause.into(),
+                    trigger: switch_of_trigger(b.trigger),
+                    lifetime: b.lifetime(),
+                    duration_seconds: dur,
+                    card_id: Some(b.id.to_string()),
+                    weapons: vec![w.id.clone()],
+                    slots: Vec::new(),
+                    tier: None,
+                    scope_tag: None,
+                });
+            }
+        }
+
+        out
+    })
+}
+
+pub(crate) fn triggered_effects_json() -> &'static Value {
+    static MEMO: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    MEMO.get_or_init(|| {
+        let arr: Vec<Value> = triggered_effects_catalog()
+            .iter()
+            .map(|e| {
+                let mut obj = json!({
+                    "id": e.id,
+                    "kind": e.kind,
+                    "source_id": e.source_id,
+                    "source_name": e.source_name,
+                    "effect_index": e.effect_index,
+                    "effect_total": e.effect_total,
+                    "clause": e.clause,
+                    "trigger": e.trigger,
+                    "lifetime": e.lifetime.id(),
+                });
+                let m = obj.as_object_mut().unwrap();
+                if let Some(d) = e.duration_seconds {
+                    m.insert("duration_seconds".into(), json!(d));
+                }
+                if let Some(cid) = &e.card_id {
+                    m.insert("card_id".into(), json!(cid));
+                }
+                if !e.weapons.is_empty() {
+                    m.insert("weapons".into(), json!(e.weapons));
+                }
+                if !e.slots.is_empty() {
+                    m.insert("slots".into(), json!(e.slots));
+                }
+                if let Some(tier) = e.tier {
+                    m.insert("tier".into(), json!(tier));
+                }
+                if let Some(tag) = &e.scope_tag {
+                    m.insert("scope_tag".into(), json!(tag));
+                }
+                obj
+            })
+            .collect();
+        json!(arr)
+    })
+}
+
+fn part_trigger_entries() -> &'static PartTriggerMap {
+    static MEMO: std::sync::OnceLock<PartTriggerMap> = std::sync::OnceLock::new();
+    MEMO.get_or_init(|| {
+        use std::collections::BTreeMap;
+        let mut axes: PartTriggerMap = ["mods", "arcanes", "evolutions"]
+            .into_iter()
+            .map(|a| (a, BTreeMap::new()))
+            .collect();
+        let mut put = |axis: &str, id: &str, t: &'static str, life: wfsim_engine::data::buff_events::BuffLifetime| {
+            axes.get_mut(axis).unwrap().entry(id.to_string()).or_default().insert((t, life));
+        };
+        for e in triggered_effects_catalog() {
+            let axis = match e.kind {
+                "mod" => Some("mods"),
+                "arc" => Some("arcanes"),
+                "evo" => Some("evolutions"),
+                _ => None,
+            };
+            if let Some(ax) = axis {
+                put(ax, &e.source_id, e.trigger, e.lifetime);
+            }
+        }
+        for (axis, id, t, life) in declared_triggers() {
+            put(axis, &id, t, life);
+        }
+        axes
+    })
+}
+
+pub(crate) fn part_triggers() -> &'static Value {
+    static MEMO: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    MEMO.get_or_init(|| {
+        use std::collections::{BTreeMap, BTreeSet};
+        let mut axes: BTreeMap<&str, BTreeMap<&str, BTreeSet<&str>>> = BTreeMap::new();
+        for (axis, map) in part_trigger_entries() {
+            let out = axes.entry(axis).or_default();
+            for (id, pairs) in map {
+                out.insert(id.as_str(), pairs.iter().map(|(t, _)| *t).collect());
+            }
         }
         json!(axes)
     })
 }
 
-/// EFFECTS THAT WAIT FOR AN EVENT AND DRAW NO CARD, and the event: an instant
-/// reload, a magazine that grows, a corpse that explodes. A field on the effect
-/// (`condition: headshot_kill` on the Phenmor's reload) overrides the kind's.
-const EVENT_KINDS: &[(&str, &str)] = &[
-    ("airborne_kill_trap", "kill"),
-    ("weakpoint_element_window", "headshot_kill"),
-    ("disarm_on_hit", "hit"),
-    ("energy_orb_per_cold", "kill"),
-    ("conceal_on_three_hits", "hit"),
-    ("instant_reload_on_kill", "kill"),
-    ("instant_reload_on_headshot", "headshot"),
-    ("explosion_on_kill", "kill"),
-    ("blast_and_stagger_on_kill", "kill"),
-    ("ground_finisher_explosion_radius", "kill"),
-    ("strip_on_kill_in_range", "kill"),
-    ("crit_per_kill", "kill"),
-    ("round_restore_on_status_hit", "hit_enemy_with_status"),
-    ("combo_count_on_status_hit", "hit_enemy_with_status"),
-    ("magazine_growth_on_empty_reload", "reload_from_empty"),
-    ("field_duration_on_empty_reload", "reload_from_empty"),
-    ("flat_damage_on_status", "status_applied"),
-    ("heal_every_status_hits", "status_applied"),
-    ("petrify_hits", "hit"),
-    ("discharge_random_status", "hit"),
-    ("reload_critical_per_step", "reload_complete"),
-    ("burst_head_critical", "headshot"),
-    ("consecutive_hit_damage", "hit"),
+pub(crate) fn part_trigger_lifetimes() -> &'static Value {
+    static MEMO: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    MEMO.get_or_init(|| {
+        use std::collections::{BTreeMap, BTreeSet};
+        let mut axes: BTreeMap<&str, BTreeMap<&str, BTreeSet<String>>> = BTreeMap::new();
+        for (axis, map) in part_trigger_entries() {
+            let out = axes.entry(axis).or_default();
+            for (id, pairs) in map {
+                out.insert(
+                    id.as_str(),
+                    pairs.iter().map(|(t, life)| format!("{t}:{}", life.id())).collect(),
+                );
+            }
+        }
+        json!(axes)
+    })
+}
+
+/// EFFECTS THAT WAIT FOR AN EVENT AND DRAW NO CARD, with their trigger and
+/// retention class. A field on the effect (`condition: headshot_kill` on the
+/// Phenmor's reload) overrides the kind's trigger while keeping its retention.
+const EVENT_KINDS: &[(&str, &str, wfsim_engine::data::buff_events::BuffLifetime)] = &[
+    ("airborne_kill_trap", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("weakpoint_element_window", "headshot_kill", wfsim_engine::data::buff_events::BuffLifetime::Timed),
+    ("weakpoint_kill_energy", "headshot_kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("disarm_on_hit", "hit", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("energy_orb_per_cold", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("conceal_on_three_hits", "hit", wfsim_engine::data::buff_events::BuffLifetime::Timed),
+    ("instant_reload_on_kill", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("instant_reload_on_headshot", "headshot", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("explosion_on_kill", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("blast_and_stagger_on_kill", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("ground_finisher_explosion_radius", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("strip_on_kill_in_range", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("crit_per_kill", "kill", wfsim_engine::data::buff_events::BuffLifetime::Persistent),
+    ("round_restore_on_status_hit", "hit_enemy_with_status", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("combo_count_on_status_hit", "hit_enemy_with_status", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("magazine_growth_on_empty_reload", "reload_from_empty", wfsim_engine::data::buff_events::BuffLifetime::Persistent),
+    ("field_duration_on_empty_reload", "reload_from_empty", wfsim_engine::data::buff_events::BuffLifetime::Magazine),
+    ("flat_damage_on_status", "status_applied", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("heal_every_status_hits", "status_applied", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("petrify_hits", "hit", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("discharge_random_status", "hit", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("reload_critical_per_step", "reload_complete", wfsim_engine::data::buff_events::BuffLifetime::Magazine),
+    ("burst_head_critical", "headshot", wfsim_engine::data::buff_events::BuffLifetime::Magazine),
+    ("consecutive_hit_damage", "hit", wfsim_engine::data::buff_events::BuffLifetime::Timed),
 ];
 
-/// Every `(axis, id, trigger)` a part's DATA states: a `trigger:` or
+/// Every `(axis, id, trigger, lifetime)` a part's DATA states: a `trigger:` or
 /// `condition:` naming a word of `buff_events::ALL`, or an [`EVENT_KINDS`] kind.
-fn declared_triggers() -> Vec<(&'static str, String, &'static str)> {
+fn declared_triggers() -> Vec<(&'static str, String, &'static str, wfsim_engine::data::buff_events::BuffLifetime)> {
     use serde_norway::Value as Y;
+    use wfsim_engine::data::buff_events::BuffLifetime;
     let word = |w: &str| wfsim_engine::data::buff_events::ALL.iter().map(|(id, _)| *id).find(|id| *id == w);
     let mut out = Vec::new();
     for (axis, dir) in [("mods", "mods/"), ("arcanes", "arcanes/"), ("evolutions", "evolutions/")] {
@@ -838,9 +1581,31 @@ fn declared_triggers() -> Vec<(&'static str, String, &'static str)> {
                     Y::Mapping(m) => {
                         let field = |k: &str| m.get(k).and_then(Y::as_str);
                         let named = field("trigger").and_then(word).or_else(|| field("condition").and_then(word));
-                        let kind = field("kind").and_then(|k| EVENT_KINDS.iter().find(|(x, _)| *x == k).map(|(_, t)| *t));
-                        if let Some(t) = named.or(kind) {
-                            out.push((axis, id.to_string(), t));
+                        let kind_entry = field("kind").and_then(|k| {
+                            EVENT_KINDS.iter().find(|(x, _, _)| *x == k).map(|(_, t, life)| (*t, *life))
+                        });
+                        if let Some((kt, kl)) = kind_entry {
+                            out.push((axis, id.to_string(), named.unwrap_or(kt), kl));
+                        } else if let Some(t) = named {
+                            let life = if m.get("duration").is_some() || m.get("duration_seconds").is_some() {
+                                BuffLifetime::Timed
+                            } else if field("kind") == Some("stacking_buff") {
+                                if field("trigger") == Some("full_burst") && field("grants") == Some("base_damage") {
+                                    BuffLifetime::Magazine
+                                } else {
+                                    BuffLifetime::from_clock_and_clear(
+                                        wfsim_engine::model::NO_TIMEOUT,
+                                        wfsim_engine::model::ClearedBy::from_id(field("cleared_by")),
+                                    )
+                                }
+                            } else if field("grants") == Some("magazine_refill")
+                                || matches!(field("kind"), Some("proc_burst" | "reload_speed_bonus" | "unmodelled"))
+                            {
+                                BuffLifetime::Instant
+                            } else {
+                                BuffLifetime::Magazine
+                            };
+                            out.push((axis, id.to_string(), t, life));
                         }
                         stack.extend(m.values());
                     }
@@ -868,6 +1633,16 @@ pub(crate) fn arcane_fx_for(
     base: &WeaponBase,
     policy: StackPolicy,
 ) -> wfsim_engine::data::arcanes::ArcaneFx {
+    arcane_fx_for_denied(v, info, base, policy, &[])
+}
+
+pub(crate) fn arcane_fx_for_denied(
+    v: &Value,
+    info: &WeaponInfo,
+    base: &WeaponBase,
+    policy: StackPolicy,
+    denied: &[String],
+) -> wfsim_engine::data::arcanes::ArcaneFx {
     if !info.uses_arcane {
         return wfsim_engine::data::arcanes::ArcaneFx::none();
     }
@@ -881,7 +1656,21 @@ pub(crate) fn arcane_fx_for(
             // that slot, so it resolves to nothing rather than being applied.
             let def = wfsim_engine::data::arcanes::for_slot(&pool, &aid)?;
             let rank = rank.unwrap_or(def.max_rank).min(def.max_rank);
-            Some(def.fx(rank, policy, base.traits, &tenno))
+            if denied.is_empty() {
+                return Some(def.fx(rank, policy, base.traits, &tenno));
+            }
+            Some(def.fx_filtered(rank, policy, base.traits, &tenno, |idx, e| {
+                let Some(tc) = wfsim_engine::data::buff_events::arc_effect_clause(&def.id, def.max_rank, e) else {
+                    return true;
+                };
+                let ef_id = format!("ef:arc:{}#{idx}", def.id);
+                !wfsim_engine::data::buff_events::is_effect_denied(
+                    denied,
+                    &ef_id,
+                    Some(tc.trigger),
+                    tc.lifetime,
+                )
+            }))
         })
         .collect();
     // Two arcanes are one effect set — see `ArcaneFx::merged`.
@@ -1574,6 +2363,59 @@ mod part_trigger_tests {
         assert!(super::part_triggers()["mods"].get("serration").is_none());
     }
 
+    #[test]
+    fn part_trigger_lifetimes_distinguish_timed_magazine_persistent_and_instant() {
+        let scoped = |axis: &str, id: &str| -> Vec<String> {
+            super::part_trigger_lifetimes()[axis][id]
+                .as_array()
+                .map(|a| a.iter().map(|x| x.as_str().unwrap().to_string()).collect())
+                .unwrap_or_default()
+        };
+        assert_eq!(scoped("mods", "critical_mutation"), ["kill:persistent"]);
+        assert_eq!(scoped("mods", "galvanized_diffusion"), ["kill:timed"]);
+        assert_eq!(scoped("mods", "galvanized_crosshairs"), ["headshot:timed", "headshot_kill:timed"]);
+        assert_eq!(scoped("mods", "sentient_surge"), ["kill:instant", "kill:magazine"]);
+        assert_eq!(scoped("mods", "hata_satya"), ["hit:magazine"]);
+        assert_eq!(scoped("mods", "clip_delegation"), ["reload_complete:magazine"]);
+        assert_eq!(scoped("mods", "biotic_rounds"), ["headshot_kill:timed"]);
+        assert_eq!(scoped("mods", "jahu_canticle"), ["kill:instant"]);
+        assert_eq!(scoped("arcanes", "secondary_merciless"), ["kill:timed"]);
+        assert_eq!(scoped("arcanes", "secondary_deadhead"), ["headshot_kill:timed"]);
+        assert_eq!(scoped("arcanes", "secondary_enervate"), ["hit:magazine"]);
+        assert_eq!(scoped("arcanes", "longbow_sharpshot"), ["weakpoint_hit:magazine"]);
+        assert_eq!(scoped("evolutions", "boar_prime_reified_bane"), ["reload_from_empty:persistent"]);
+        assert_eq!(scoped("evolutions", "zylok_prime_maulers_magazine"), ["reload_from_empty:persistent"]);
+        assert_eq!(scoped("evolutions", "onos_sequential_skullbuster"), ["consecutive_headshot:persistent"]);
+        assert_eq!(scoped("evolutions", "sybaris_prime_reavers_rapture"), ["full_burst:magazine"]);
+        assert_eq!(scoped("evolutions", "lato_exact_penance"), ["kill:instant"]);
+    }
+
+    #[test]
+    fn scoped_kill_timed_denies_merciless_and_keeps_critical_mutation_in_simulate() {
+        use serde_json::json;
+        let run = |off: serde_json::Value| {
+            crate::simulate::simulate_json(&json!({
+                "weapon": "coda_catabolyst",
+                "mode": "base",
+                "mods": ["critical_mutation", "galvanized_diffusion"],
+                "arcane": ["secondary_merciless"],
+                "enemy": "crewman", "level": 80, "steel_path": false,
+                "duration": 20, "runs": 16, "seed": 11, "metric": "dps",
+                "headshot_pct": 100, "aiming": true, "infinite_ammo": true,
+                "buffs": { "critical_mutation": { "stacks": 10, "locked": false } },
+                "buff_triggers_off": off,
+            }))
+        };
+        let dps = |v: &serde_json::Value| v["dps"].as_f64().expect("dps");
+        let full = dps(&run(json!([])));
+        let timed_off = dps(&run(json!(["kill:timed", "headshot_kill:timed"])));
+        let all_kill_off = dps(&run(json!(["kill"])));
+        assert!(
+            full > timed_off && timed_off > all_kill_off,
+            "expected full ({full}) > kill:timed off ({timed_off}) > all kill off ({all_kill_off})"
+        );
+    }
+
     /// AN EFFECT NAMED FOR AN EVENT HAS ONE. A new kind that fires on a kill,
     /// a weak point, a status or a reload and is neither a card nor in
     /// `EVENT_KINDS` would let a refused trigger through the finder unseen.
@@ -1596,5 +2438,414 @@ mod part_trigger_tests {
             }
         }
         assert!(missed.is_empty(), "event kinds that name no trigger:\n{}", missed.join("\n"));
+    }
+
+    #[test]
+    fn atomic_mod_clause_denial_and_allow_exceptions_work_end_to_end() {
+        use serde_json::json;
+
+        // 1. Galvanized Crosshairs: #0 is On Headshot +120% CC, #1 is On Headshot Kill +40%x5 CC.
+        let lex = |off: serde_json::Value| -> f64 {
+            let r = crate::simulate::simulate_json(&json!({
+                "weapon": "lex_prime",
+                "mode": "base",
+                "mods": ["galvanized_crosshairs", "hornet_strike"],
+                "enemy": "crewman", "level": 20, "steel_path": false,
+                "duration": 25, "runs": 16, "seed": 7, "metric": "dps",
+                "headshot_pct": 100, "aiming": true, "infinite_ammo": true,
+                "buffs": {},
+                "buff_triggers_off": off,
+            }));
+            assert!(r.get("error").is_none(), "{r}");
+            r["dps"].as_f64().expect("dps")
+        };
+        let both_on = lex(json!([]));
+        let only_headshot_cc = lex(json!(["ef:mod:galvanized_crosshairs#1"]));
+        let both_off = lex(json!(["ef:mod:galvanized_crosshairs#0", "ef:mod:galvanized_crosshairs#1"]));
+        assert!(
+            both_on > only_headshot_cc && only_headshot_cc > both_off,
+            "expected both_on ({both_on}) > #1 denied ({only_headshot_cc}) > both denied ({both_off})"
+        );
+
+        // 2. Sentient Surge on Ocucor: #0 is 20% magazine refill on kill, #1 is +60%/tendril CC & SC.
+        let ocucor = |off: serde_json::Value| -> (f64, f64) {
+            let r = crate::simulate::simulate_json(&json!({
+                "weapon": "ocucor",
+                "mode": "base",
+                "mods": ["sentient_surge", "hornet_strike"],
+                "enemy": "crewman", "level": 10, "steel_path": false,
+                "duration": 25, "runs": 12, "seed": 19, "metric": "dps",
+                "headshot_pct": 100, "aiming": true, "infinite_ammo": true,
+                "buffs": {},
+                "buff_triggers_off": off,
+            }));
+            assert!(r.get("error").is_none(), "{r}");
+            (r["dps"].as_f64().expect("dps"), r["crit_rate"].as_f64().expect("crit_rate"))
+        };
+        let (dps_full, cc_full) = ocucor(json!([]));
+        let (dps_no_refill, cc_no_refill) = ocucor(json!(["ef:mod:sentient_surge#0"]));
+        let (_dps_neither, cc_neither) = ocucor(json!(["ef:mod:sentient_surge#0", "ef:mod:sentient_surge#1"]));
+        assert!(
+            dps_full > dps_no_refill,
+            "denying Sentient Surge #0 must stop magazine refill on kill: {dps_full} vs {dps_no_refill}"
+        );
+        assert!(
+            cc_no_refill > cc_neither && cc_full > cc_neither,
+            "Sentient Surge #1 tendril crit bonus must stay active when only #0 is denied: {cc_no_refill} vs {cc_neither}"
+        );
+
+        // 3. Broad `kill:timed` rule with `!ef:mod:galvanized_diffusion#1` allow exception:
+        // Secondary Merciless stays denied while Galvanized Diffusion's kill stacks stay active.
+        let exception_run = |off: serde_json::Value| -> f64 {
+            let r = crate::simulate::simulate_json(&json!({
+                "weapon": "laetum",
+                "mode": "base",
+                "mods": ["galvanized_diffusion", "primed_pistol_gambit"],
+                "arcane": ["secondary_merciless"],
+                "enemy": "crewman", "level": 55, "steel_path": false,
+                "duration": 25, "runs": 16, "seed": 7, "metric": "dps",
+                "headshot_pct": 100, "aiming": true, "infinite_ammo": true,
+                "buffs": {},
+                "buff_triggers_off": off,
+            }));
+            assert!(r.get("error").is_none(), "{r}");
+            r["dps"].as_f64().expect("dps")
+        };
+        let open = exception_run(json!([]));
+        let with_allow = exception_run(json!(["kill:timed", "!ef:mod:galvanized_diffusion#1"]));
+        let all_timed_off = exception_run(json!(["kill:timed"]));
+        assert!(
+            open > with_allow && with_allow > all_timed_off,
+            "expected open ({open}) > allow exception ({with_allow}) > all kill:timed off ({all_timed_off})"
+        );
+    }
+
+    #[test]
+    fn on_equip_handling_mods_only_fire_for_eight_seconds_after_weapon_swap() {
+        use serde_json::json;
+
+        for (weapon, mod_id) in [
+            ("akstiletto_prime", "reflex_draw"),
+            ("prisma_grakata", "twitch"),
+            ("boar_prime", "soft_hands"),
+        ] {
+            // 1. Static `/api/panel`: On Equip cards must NOT apply permanent
+            // all-fight recoil or accuracy bonuses on the un-swapped panel,
+            // and must draw one timed 8 s buff card referencing both clauses.
+            let unmodded_panel = crate::panel::panel_json(&json!({ "weapon": weapon, "mods": [] }));
+            let modded_panel = crate::panel::panel_json(&json!({ "weapon": weapon, "mods": [mod_id] }));
+            let stat_final = |p: &serde_json::Value, key: &str| {
+                p["forms"][0]["stats"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|r| r["key"] == key)
+                    .map(|r| r["final"].clone())
+            };
+            assert_eq!(
+                stat_final(&modded_panel, "recoil_kick"),
+                stat_final(&unmodded_panel, "recoil_kick"),
+                "{weapon}+{mod_id} must not permanently reduce static Camera Recoil"
+            );
+            assert_eq!(
+                stat_final(&modded_panel, "accuracy"),
+                stat_final(&unmodded_panel, "accuracy"),
+                "{weapon}+{mod_id} must not permanently raise static Accuracy"
+            );
+            assert!(
+                stat_final(&modded_panel, "recoil").is_none(),
+                "{weapon}+{mod_id} must not add a permanent Recoil indirect stat row"
+            );
+            let cards: Vec<_> = modded_panel["buffs"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|b| b["id"] == mod_id)
+                .collect();
+            assert_eq!(cards.len(), 1, "{weapon}+{mod_id} should draw exactly one buff card");
+            assert_eq!(cards[0]["default_stacks"], 0);
+            assert_eq!(cards[0]["trigger"], "equip");
+            assert_eq!(cards[0]["lifetime"], "timed");
+            assert_eq!(cards[0]["duration_seconds"], 8.0);
+            assert_eq!(
+                cards[0]["effect_ids"],
+                json!([format!("ef:mod:{mod_id}#0"), format!("ef:mod:{mod_id}#1")])
+            );
+
+            // 2. `/api/simulate` WITHOUT weapon swaps: 0 stacks all fight and
+            // identical recoil to the unmodded run.
+            let run_sim = |mods: serde_json::Value,
+                           holsters: serde_json::Value,
+                           holster_refill: bool,
+                           buffs: serde_json::Value,
+                           off: serde_json::Value| {
+                let r = crate::simulate::simulate_json(&json!({
+                    "weapon": weapon,
+                    "mode": "base",
+                    "mods": mods,
+                    "enemy": "corrupted_heavy_gunner",
+                    "level": 9999,
+                    "steel_path": true,
+                    "duration": 20.0,
+                    "runs": 1,
+                    "seed": 11,
+                    "replay": true,
+                    "infinite_ammo": true,
+                    "holster_to_refill": holster_refill,
+                    "melee_holsters": holsters,
+                    "buffs": buffs,
+                    "buff_triggers_off": off,
+                    "scene_3d": { "preset": "source_standard" }
+                }));
+                assert!(r.get("error").is_none(), "{r}");
+                r
+            };
+            let base_no_swap = run_sim(json!([]), json!([]), false, json!({}), json!([]));
+            let mod_no_swap = run_sim(json!([mod_id]), json!([]), false, json!({}), json!([]));
+            assert!(
+                base_no_swap["recoil"]["deg_per_s"].as_f64().unwrap() > 0.0,
+                "fixture weapon `{weapon}` must have positive camera recoil"
+            );
+            assert_eq!(
+                mod_no_swap["recoil"]["deg_per_s"],
+                base_no_swap["recoil"]["deg_per_s"],
+                "{weapon}+{mod_id} without weapon swaps must not reduce recoil"
+            );
+            let roster = mod_no_swap["replay"]["buffs"][0].as_array().unwrap();
+            let matching_series: Vec<usize> = roster
+                .iter()
+                .enumerate()
+                .filter(|(_, b)| b["id"] == mod_id)
+                .map(|(i, _)| i)
+                .collect();
+            assert_eq!(
+                matching_series.len(),
+                1,
+                "replay buff_roster must deduplicate multi-clause stacking buff `{mod_id}`"
+            );
+            let series_no_swap = mod_no_swap["replay"]["stacks"][0][matching_series[0]]
+                .as_array()
+                .unwrap();
+            assert!(
+                series_no_swap.iter().all(|v| v.as_u64() == Some(0)),
+                "{weapon}+{mod_id} without weapon swaps must stay at 0 stacks all fight"
+            );
+        }
+
+        // 3. `/api/simulate` WITH a weapon swap (`melee_holsters: [[2.0, 2.5]]`):
+        // Reflex Draw activates at t = 2.5 s and expires at t = 10.5 s (8 s window).
+        let run_pistol = |mods: serde_json::Value,
+                          holsters: serde_json::Value,
+                          holster_refill: bool,
+                          buffs: serde_json::Value,
+                          off: serde_json::Value| {
+            let r = crate::simulate::simulate_json(&json!({
+                "weapon": "akstiletto_prime",
+                "mode": "base",
+                "mods": mods,
+                "enemy": "corrupted_heavy_gunner",
+                "level": 9999,
+                "steel_path": true,
+                "duration": 20.0,
+                "runs": 1,
+                "seed": 11,
+                "replay": true,
+                "infinite_ammo": true,
+                "holster_to_refill": holster_refill,
+                "melee_holsters": holsters,
+                "buffs": buffs,
+                "buff_triggers_off": off,
+                "scene_3d": { "preset": "source_standard" }
+            }));
+            assert!(r.get("error").is_none(), "{r}");
+            r
+        };
+        let base_swap = run_pistol(json!([]), json!([[2.0, 2.5]]), false, json!({}), json!([]));
+        let reflex_swap = run_pistol(json!(["reflex_draw"]), json!([[2.0, 2.5]]), false, json!({}), json!([]));
+        let reflex_locked = run_pistol(
+            json!(["reflex_draw"]),
+            json!([[2.0, 2.5]]),
+            false,
+            json!({ "reflex_draw": { "stacks": 1, "locked": true } }),
+            json!([]),
+        );
+        let rec_base = base_swap["recoil"]["deg_per_s"].as_f64().unwrap();
+        let rec_swap = reflex_swap["recoil"]["deg_per_s"].as_f64().unwrap();
+        let rec_locked = reflex_locked["recoil"]["deg_per_s"].as_f64().unwrap();
+        assert!(
+            rec_base > rec_swap && rec_swap > rec_locked,
+            "8 s on-equip window must reduce recoil after swap without acting all fight: base={rec_base}, 8s_swap={rec_swap}, all_fight={rec_locked}"
+        );
+        let buff_idx = reflex_swap["replay"]["buffs"][0]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|b| b["id"] == "reflex_draw")
+            .unwrap();
+        let times = reflex_swap["replay"]["t"].as_array().unwrap();
+        let stacks = reflex_swap["replay"]["stacks"][0][buff_idx].as_array().unwrap();
+        let mut saw_active_in_window = false;
+        for (tv, sv) in times.iter().zip(stacks.iter()) {
+            let t = tv.as_f64().unwrap();
+            let s = sv.as_u64().unwrap();
+            if t < 1.9 {
+                assert_eq!(s, 0, "reflex_draw must be 0 before the weapon swap at t={t}");
+            } else if (2.6..10.4).contains(&t) {
+                if s == 1 {
+                    saw_active_in_window = true;
+                }
+            } else if t > 10.7 {
+                assert_eq!(s, 0, "reflex_draw must expire 8 s after the 2.5 s draw (t={t})");
+            }
+        }
+        assert!(saw_active_in_window, "reflex_draw must reach 1 stack inside the 2.5..10.5 s window");
+
+        // 4. Holster-to-refill (`eject_magazine` + `reflex_draw`) also fires On Equip on redraw.
+        let base_holster_refill = run_pistol(json!(["eject_magazine"]), json!([]), true, json!({}), json!([]));
+        let reflex_holster_refill = run_pistol(
+            json!(["eject_magazine", "reflex_draw"]),
+            json!([]),
+            true,
+            json!({}),
+            json!([]),
+        );
+        assert!(
+            reflex_holster_refill["recoil"]["deg_per_s"].as_f64().unwrap()
+                < base_holster_refill["recoil"]["deg_per_s"].as_f64().unwrap(),
+            "holster_to_refill redraw must arm Reflex Draw's 8 s recoil reduction"
+        );
+
+        // 5. Atomic denial of `ef:mod:reflex_draw#0` blocks only `-40% Recoil`
+        // while keeping `ef:mod:reflex_draw#1` (`+40% Accuracy`) armed on swap.
+        let recoil_clause_denied = run_pistol(
+            json!(["reflex_draw"]),
+            json!([[2.0, 2.5]]),
+            false,
+            json!({}),
+            json!(["ef:mod:reflex_draw#0"]),
+        );
+        assert_eq!(
+            recoil_clause_denied["recoil"]["deg_per_s"],
+            base_swap["recoil"]["deg_per_s"],
+            "denying ef:mod:reflex_draw#0 must disable the recoil grant on swap"
+        );
+        let acc_still_rostered = recoil_clause_denied["replay"]["buffs"][0]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|b| b["id"] == "reflex_draw");
+        assert!(
+            acc_still_rostered,
+            "ef:mod:reflex_draw#1 (+40% Accuracy) must remain armed when only #0 is denied"
+        );
+    }
+
+    #[test]
+    fn every_triggered_buff_card_resolves_to_catalog_effect_ids() {
+        use std::collections::HashSet;
+        use crate::registry::{evo_group, weapons};
+        let catalog = super::triggered_effects_catalog();
+        assert!(catalog.len() > 150, "unexpectedly small triggered_effects catalog: {}", catalog.len());
+        let known: HashSet<&str> = catalog.iter().map(|e| e.id.as_str()).collect();
+        for e in catalog {
+            assert!(
+                wfsim_engine::data::buff_events::valid_switch(&e.id),
+                "invalid catalog switch id: {}",
+                e.id
+            );
+            assert!(!e.clause.is_empty(), "empty clause on {}", e.id);
+        }
+
+        let mut tenno = wfsim_engine::data::tenno::default_tenno().clone();
+        tenno.id = "valkyr_prime".into();
+        for a in wfsim_engine::data::warframes::arcanes() {
+            for fe in &a.effects {
+                if let wfsim_engine::data::warframes::FrameEffect::Arcane(
+                    wfsim_engine::data::warframes::ArcaneRule::WeaponBuff {
+                        slot,
+                        trigger,
+                        grant,
+                        chance,
+                        duration,
+                        per_stack,
+                    },
+                ) = fe
+                {
+                    tenno.weapon_buffs.push(wfsim_engine::model::WielderBuff {
+                        slot: slot.clone(),
+                        buff: wfsim_engine::model::StackingBuff {
+                            id: a.id.as_str(),
+                            trigger: *trigger,
+                            grant: *grant,
+                            per_stack: per_stack.last().copied().unwrap_or(0.0),
+                            max_stacks: 1,
+                            duration: *duration,
+                            chance: *chance,
+                            decay: wfsim_engine::model::BuffDecay::LoseOneAndReset,
+                            initial_stacks: 0,
+                            stacks_per_trigger: 1,
+                            per_shell: false,
+                            cleared_by: wfsim_engine::model::ClearedBy::Nothing,
+                            precombat: false,
+                        },
+                    });
+                }
+            }
+        }
+        for info in weapons().iter().filter(|w| !w.sentinel) {
+            let mods = wfsim_engine::data::mods::pool_for_weapon(&info.id);
+            let refs: Vec<&_> = mods.iter().collect();
+            let base = super::arcane_base(info);
+            let mut fx_parts = Vec::new();
+            for p in &info.arcane_pools {
+                for a in wfsim_engine::data::arcanes::pool_for_weapon(&info.id, p) {
+                    fx_parts.push(a.fx(a.max_rank, wfsim_engine::model::StackPolicy::Emergent, base.traits, &tenno));
+                }
+            }
+            let fx = wfsim_engine::data::arcanes::ArcaneFx::merged(&fx_parts);
+            for b in super::enumerate_buffs(&refs, &[], &fx, info, &tenno) {
+                if b.trigger.is_some() {
+                    assert!(
+                        !b.effect_ids.is_empty(),
+                        "{}: buff card `{}` has trigger {:?} but empty effect_ids",
+                        info.id,
+                        b.id,
+                        b.trigger
+                    );
+                    for eid in &b.effect_ids {
+                        assert!(
+                            known.contains(eid.as_str()),
+                            "{}: buff card `{}` references unknown effect_id `{eid}`",
+                            info.id,
+                            b.id
+                        );
+                    }
+                }
+            }
+            let group = evo_group(info);
+            let evo_ids: Vec<String> = (1..=wfsim_engine::data::evolutions::tier_count(group))
+                .flat_map(|t| wfsim_engine::data::evolutions::options(group, t))
+                .map(|d| d.id.clone())
+                .collect();
+            for b in super::evo_buffs(&evo_ids) {
+                if b.trigger.is_some() {
+                    assert!(
+                        !b.effect_ids.is_empty(),
+                        "{}: evo buff card `{}` has trigger {:?} but empty effect_ids",
+                        info.id,
+                        b.id,
+                        b.trigger
+                    );
+                    for eid in &b.effect_ids {
+                        assert!(
+                            known.contains(eid.as_str()),
+                            "{}: evo buff card `{}` references unknown effect_id `{eid}`",
+                            info.id,
+                            b.id
+                        );
+                    }
+                }
+            }
+        }
     }
 }

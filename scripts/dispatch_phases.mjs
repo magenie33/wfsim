@@ -11,10 +11,18 @@ export function dispatchPhaseSchema() {
   return schema.slice(begin, end + 3);
 }
 
+export function rcsPriceSchema() {
+  const schema = readFileSync(new URL("../worker/pg/schema.sql", import.meta.url), "utf8");
+  const ddl = schema.match(/CREATE TABLE IF NOT EXISTS state_compute_rcs_prices[^]*?CREATE OR REPLACE FUNCTION factory_rcs_costs[^]*?\$\$;/);
+  if (!ddl) throw Error("incomplete RCS price schema");
+  return ddl[0];
+}
+
 async function main([command, engine]) {
   if (command === "install-sql" && !engine) {
     const sync = readFileSync(new URL("../worker/pg/sync.sql", import.meta.url), "utf8");
     const definitions = [
+      rcsPriceSchema(),
       sync.match(/CREATE OR REPLACE FUNCTION device_points\([^]*?\$\$;/)?.[0],
       sync.match(/CREATE OR REPLACE FUNCTION factory_phase_candidates\([^]*?END \$\$;/)?.[0],
       sync.match(/CREATE OR REPLACE FUNCTION factory_candidates\([^]*?END \$function\$;/)?.[0],

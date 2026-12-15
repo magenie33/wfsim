@@ -560,28 +560,29 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
                         "status_damage" => CondBucket::StatusDamage,
                         "fire_rate" => CondBucket::FireRate,
                         "reload_speed" => CondBucket::ReloadSpeed,
-                        // An INDIRECT grant must not hit `return None` here:
-                        // that throws the number away and leaves three mods
-                        // (Twitch, Reflex Draw, Targeting Subsystem) loading
-                        // with no effects at all. `CondBucket` is damage
-                        // buckets only, so route these to the indirect
-                        // bucket instead — flat, like every other indirect
-                        // stat. The trigger stays on the card; a stat with no
-                        // damage payload has nothing to gate in this sim, and
-                        // the 2D world wants the magnitude either way.
-                        // `wrap`, not a bare return: Targeting Subsystem is
-                        // `condition: aiming`, and skipping the wrapper
-                        // would report it on the panel as an unconditional
-                        // stat change — the exact thing the buff shape exists
-                        // to prevent. The outer `aim_gated` is false for
-                        // `kind: buff`, so this cannot double-wrap.
+                        // Indirect grants without a live `BuffGrant` (such as
+                        // `projectile_speed` and `beam_range_percent` on
+                        // Galvanized Acceleration) route to `ModEffect::Indirect`
+                        // at their assumed-max total, wrapped in any active
+                        // player condition so conditional cards never report as
+                        // unconditional panel stats.
                         _ => {
                             let stat = IndirectStat::from_id(grants)?;
                             let v = per * stacks.max(1) as f64;
                             return Some(wrap(ModEffect::Indirect(stat, v)));
                         }
                     };
-                    ModEffect::CondBuff(bucket, per * stacks.max(1) as f64)
+                    let trig = crate::data::buff_events::ALL
+                        .iter()
+                        .map(|(t, _)| *t)
+                        .find(|t| *t == trigger)
+                        .unwrap_or("ability_cast");
+                    ModEffect::CondBuff {
+                        bucket,
+                        value: per * stacks.max(1) as f64,
+                        trigger: trig,
+                        duration: dur,
+                    }
                 }
             })
         }

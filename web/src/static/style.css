@@ -888,6 +888,10 @@ img.pol{filter:var(--pol-filter,none)}
 .fsec{border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:10px 13px}
 .fhead{font-size:13px;font-weight:700;color:var(--gold);border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:4px}
 .fhead .fmeta{color:var(--text-2);font-weight:400;font-size:11.5px;margin-left:9px;display:block}
+.ftraits{border:1px solid color-mix(in srgb,var(--gold) 28%,var(--line));border-radius:8px;background:color-mix(in srgb,var(--gold) 5%,var(--surface));padding:7px 11px;margin:8px 0 6px}
+.ftraitsh{font-size:11.5px;font-weight:700;letter-spacing:.03em;color:var(--gold);padding-bottom:4px;border-bottom:1px solid color-mix(in srgb,var(--gold) 22%,var(--line));margin-bottom:2px}
+.ftraits .shead{flex-wrap:wrap;gap:4px 10px}
+.ftraits .shead .sv{text-align:right;margin-left:auto}
 /* Per-weapon mechanic caveat on a stat row (e.g. GunCO computes on the
    original base only, excluding evolution flat damage). */
 .srownote{font-size:11px;color:var(--gold);line-height:1.4;margin:2px 0 1px}
@@ -1081,6 +1085,10 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .cov-foe{fill:#e2564d;fill-opacity:.32;stroke:#e2564d;stroke-width:1.4}
 .cov-foe-main{fill-opacity:.65;stroke-width:1.8}
 .cov-cone{fill:var(--accent);fill-opacity:.08;stroke:var(--accent);stroke-opacity:.32;stroke-width:1;stroke-dasharray:3 2}
+.cov-wave{fill:var(--accent);fill-opacity:.16;stroke:var(--accent);stroke-opacity:.72;stroke-width:1.25;stroke-linejoin:round}
+.cov-wave-focus{fill:var(--gold);fill-opacity:.08;stroke:var(--gold);stroke-opacity:.46;stroke-width:1.1;stroke-dasharray:3 2}
+.cov-wave-base{fill:none;stroke:var(--muted);stroke-width:1.1;stroke-dasharray:2.5 2.5;opacity:.75}
+.cov-caliper{stroke:var(--accent);stroke-width:1.1;stroke-opacity:.78}
 .cov-sweep{fill:var(--gold);fill-opacity:.14;stroke:var(--gold);stroke-width:1.5}
 .cov-beam{stroke:var(--accent);stroke-width:2.2;stroke-linecap:round}
 .cov-tendril{fill:none;stroke:var(--accent);stroke-width:1.35;stroke-opacity:.85}
@@ -1132,27 +1140,67 @@ label.check input{width:auto}
 .buff-card.denied{opacity:.5}
 .buff-card.denied .bn{text-decoration:line-through;text-decoration-color:var(--muted)}
 .buff-card .bnot.bdenied{color:var(--gold);text-decoration:none}
+.buff-card .blife,.bef-tags .blife{display:inline-flex;align-items:center;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:500;border:1px solid var(--line);color:var(--text-2);background:var(--panel3);vertical-align:middle}
+.buff-card .blife-persistent,.bef-tags .blife-persistent,.ftrg-ltag-persistent{border-color:rgba(94,219,155,.45);color:#6ee7b7;background:rgba(16,185,129,.1)}
+.buff-card .blife-magazine,.bef-tags .blife-magazine,.ftrg-ltag-magazine{border-color:rgba(96,165,250,.42);color:#93c5fd;background:rgba(59,130,246,.1)}
+.buff-card .blife-timed,.bef-tags .blife-timed,.ftrg-ltag-timed{border-color:rgba(217,179,106,.38);color:var(--gold);background:rgba(217,179,106,.08)}
+.buff-card .blife-instant,.bef-tags .blife-instant,.ftrg-ltag-instant{border-color:rgba(196,181,253,.4);color:#c4b5fd;background:rgba(139,92,246,.1)}
+.ftrg-ltag{display:inline-flex;align-items:center;padding:0 5px;border-radius:999px;font-size:10px;border:1px solid var(--line);font-weight:500}
+.ftrg-batch,.ftrg-clear{min-height:24px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--text-2);font:inherit;font-size:11px;cursor:pointer}
+.ftrg-batch:hover,.ftrg-clear:hover{border-color:var(--gold);color:var(--gold)}
+.ftrg-batch.on{border-color:var(--critical);color:var(--critical);background:color-mix(in srgb,var(--critical) 12%,var(--surface))}
 
-/* WHICH TRIGGERS FIRE NO BUFF — in LIMITS, beside Infinite ammo, and the grid
-   gives it the full row because it is a set rather than a field. NINETEEN of
-   them, so they are GROUPED: a header ticks its members and the row indents
-   under it. */
-.bev-h{font-size:11px;color:var(--muted);margin:6px 0 4px;grid-column:1/-1}
-.bevg{grid-column:1/-1;margin-bottom:4px}
-.bevg-h{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:12px;
-  font-weight:600;color:var(--text-2);cursor:pointer;padding:2px 0}
-.bevg-h.on{color:var(--gold)}
-.bevg-h input{width:auto;accent-color:var(--gold)}
-.bevg-h small{font-weight:400;color:var(--muted)}
-.bev-row{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1;padding:2px 0 4px 18px}
-/* THE SENTENCE THAT STOPS THE MISREADING. A row of ticked kinds reads as a
-   fight where those things do not happen; they do, and they still score. */
+/* NAMED TRIGGERED-EFFECT CHECKLIST & FLAT FAST FILTERS (Scenario Restrictions). */
+.bev-h{font-size:11px;color:var(--muted);margin:6px 0 6px;grid-column:1/-1}
+.bev-active{grid-column:1/-1;border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:var(--panel2);margin-bottom:8px;display:grid;gap:6px}
+.bev-active-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.bev-active-sum{font-size:12px;color:var(--text-2);font-weight:500}
+.bev-chips{display:flex;flex-wrap:wrap;gap:5px}
+.bev-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:999px;font-size:11px;border:1px solid rgba(217,179,106,.45);background:rgba(217,179,106,.1);color:var(--gold)}
+.bev-chip.allow{border-color:rgba(94,219,155,.45);background:rgba(16,185,129,.1);color:#6ee7b7}
+.bev-chip button{border:0;background:transparent;color:inherit;cursor:pointer;padding:0 2px;font-size:13px;line-height:1;opacity:.85}
+.bev-chip button:hover{opacity:1}
+.bev-chip-more{font-size:11px;color:var(--muted);align-self:center}
+.bev-toolbar{grid-column:1/-1;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--panel2);display:grid;gap:7px;margin-bottom:6px}
+.bev-frow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.bev-frow-top{justify-content:space-between}
+.bev-q{flex:1 1 210px;min-width:160px;height:28px;padding:0 9px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:12px}
+.bev-scopes,.bev-fchips{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.bev-fk{font-size:11px;color:var(--muted);min-width:64px}
+.bev-fchip{font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text-2);cursor:pointer;line-height:1.35;display:inline-flex;align-items:center;gap:4px}
+.bev-fchip:hover{border-color:var(--gold);color:var(--text)}
+.bev-fchip.on{border-color:var(--gold);color:var(--gold);background:rgba(217,179,106,.12);font-weight:600}
+.bev-fchip em{font-style:normal;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bev-fchip.on em{color:var(--gold)}
+.bev-list-body{grid-column:1/-1}
+.bev-batch{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 6px}
+.bev-count{font-size:11.5px;color:var(--muted)}
+.bev-batch-btns{display:flex;flex-wrap:wrap;gap:6px}
+.bev-bucket-btn{border-color:rgba(217,179,106,.45);color:var(--gold)}
+.bev-empty{padding:12px;border:1px dashed var(--line);border-radius:8px;font-size:12px;color:var(--muted);text-align:center}
+.bev-list{display:grid;gap:5px;max-height:380px;overflow-y:auto;padding-right:3px}
+.bef-row{display:grid;grid-template-columns:auto 28px minmax(0,1fr);align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer}
+.bef-row:hover{border-color:color-mix(in srgb,var(--gold) 55%,var(--line))}
+.bef-row input{width:auto;margin:0;accent-color:var(--gold)}
+.bef-thumb{width:28px;height:28px;border-radius:6px;object-fit:contain;background:var(--panel2);border:1px solid var(--line);padding:1px}
+.bef-thumb-empty{display:inline-block}
+.bef-row.eq{background:color-mix(in srgb,var(--gold) 4%,var(--surface))}
+.bef-row.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 9%,var(--surface))}
+.bef-main{display:grid;gap:2px;min-width:0}
+.bef-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.bef-title{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:12.5px;color:var(--text)}
+.bef-row.on .bef-title b{color:var(--gold);text-decoration:line-through}
+.bef-kind{font-size:10px;padding:1px 5px;border-radius:4px;border:1px solid var(--line);background:var(--panel3);color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.bef-owner{font-size:11px;font-weight:500;padding:1px 7px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--text-2)}
+.bef-owner.excl{border-color:rgba(96,165,250,.38);color:#93c5fd;background:rgba(59,130,246,.1)}
+.bef-idx{font-size:10.5px;font-weight:600;padding:0 6px;border-radius:999px;border:1px solid rgba(217,179,106,.45);color:var(--gold);background:rgba(217,179,106,.08)}
+.bef-eq{font-size:10px;padding:0 6px;border-radius:999px;border:1px solid rgba(94,219,155,.4);color:#6ee7b7;background:rgba(16,185,129,.08)}
+.bef-tags{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}
+.bef-trig{font-size:10.5px;padding:1px 6px;border-radius:999px;border:1px solid var(--line);color:var(--text-2);background:var(--panel2)}
+.bef-tags .blife{margin-left:0}
+.bef-clause{font-size:11.5px;color:var(--text-2);line-height:1.45;overflow-wrap:anywhere}
+.bef-row.on .bef-clause{color:var(--muted);text-decoration:line-through}
 .bev-why{font-size:11px;color:var(--muted);margin:6px 0 0;grid-column:1/-1;line-height:1.5}
-.bev{display:flex;flex-direction:row;align-items:center;gap:5px;font-size:12px;
-  color:var(--text-2);border:1px solid var(--line);border-radius:8px;
-  padding:4px 9px;background:var(--panel2);cursor:pointer}
-.bev input{width:auto;accent-color:var(--gold)}
-.bev.on{color:var(--gold);border-color:var(--gold)}
 
 /* ---- Optimizer ---- */
 /* The optimizer's starts: each the simulator's own build card, with a fixed

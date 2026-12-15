@@ -665,16 +665,17 @@ async function communityProjectsPage(main) {
   if (!result?.ok) { list.textContent = tr("Could not load community projects."); return; }
   list.innerHTML = result.projects.map(communityProjectCard).join("");
 }
-// Personal history is an opt-in on this browser for this account. The task
-// captures that choice so a later login cannot claim another person's build.
+// Personal history and linked-device priority default on for this account and
+// can be switched off independently on this browser. The task captures the
+// active choice so a later login cannot claim another person's build.
 const explorationPreferenceKey = profile => "wfsim-explore:" + profile;
 function explorationChoice() {
   const profile = accountState.account?.profile_id;
   if (!profile || boardConsent() !== "yes") return null;
   try {
     const setting = localStorage.getItem(explorationPreferenceKey(profile));
-    return ["keep","prefer"].includes(setting) ? { profile, prefer: setting === "prefer" } : null;
-  } catch { return null; }
+    return setting === "off" ? null : { profile, prefer: setting !== "keep" };
+  } catch { return { profile, prefer: true }; }
 }
 function explorationOptions() {
   if (!accountState.account?.profile_id || boardConsent() !== "yes") return "";

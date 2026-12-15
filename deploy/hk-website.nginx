@@ -1,12 +1,16 @@
 include /etc/nginx/wfsim-website-maps.conf;
 
+resolver 127.0.0.53 valid=60s ipv6=off;
+
 upstream wfsim_edge {
-    server wfsim.mgnmz1999.workers.dev:443;
+    zone wfsim_edge 64k;
+    server wfsim.mgnmz1999.workers.dev:443 resolve;
     keepalive 32;
 }
 
 upstream wfsim_public {
-    server cdn.wfsim.app:443;
+    zone wfsim_public 64k;
+    server cdn.wfsim.app:443 resolve;
     keepalive 16;
 }
 
@@ -83,6 +87,7 @@ server {
         proxy_ssl_server_name on;
         proxy_ssl_name wfsim.mgnmz1999.workers.dev;
         proxy_ssl_verify on;
+        proxy_ssl_verify_depth 5;
         proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
         proxy_set_header Cookie "";
         proxy_set_header X-WFSim-Website "";

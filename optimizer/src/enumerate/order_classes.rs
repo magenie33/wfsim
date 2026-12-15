@@ -105,7 +105,7 @@ fn fixed_tail_effect(e: &ModEffect) -> bool {
         | ModEffect::Indirect(_, v)
         | ModEffect::FactionDamage(_, v)
         | ModEffect::Physical(_, v)
-        | ModEffect::CondBuff(_, v) => v.is_finite(),
+        | ModEffect::CondBuff { value: v, .. } => v.is_finite(),
         ModEffect::GrantsStackingBuff(ref b) => {
             b.per_stack.is_finite() && b.duration.is_finite() && b.chance.is_finite()
         }

@@ -1,23 +1,5 @@
-// THE SEVENTEENTH CHECK — there is ONE dropdown.
-//
-// Eight native `<select>`s beside a rich searchable picker leaves the quick
-// calc's SCENARIO — a list that GROWS — as the plainest control on the page
-// while a mod list two blocks away searches and sorts.
-//
-// What this asserts is the thing that decays: not that the component exists,
-// but that nothing has gone back to a native select and that its four contracts
-// still hold.
-//
-//   1. NO native `<select>` is left except `#weapon`, which is hidden and is
-//      the router's source of truth rather than a control.
-//   2. The SEARCH BAR follows its own rule — forced where a list grows,
-//      absent where the whole list is two rows, since a search box over two
-//      options is furniture.
-//   3. `data-k` still works: the scenario panel binds its fields generically,
-//      so the replacement keeps `HTMLButtonElement.value` reflecting and
-//      dispatches `change` itself. The riskiest part of the swap.
-//   4. NESTING. The mod picker's Sort control lives INSIDE `#mod-popover`, so
-//      opening it must not close the picker it belongs to.
+// The shared dropdown handles language search, small lists, scenario
+// bindings and nested pickers. The router and optimizer own native selects.
 import { openApp } from "./cdp.mjs";
 const app = await openApp({ boot: 11000 });
 const { evaluate, check, sleep, send, BASE } = app;
@@ -39,14 +21,23 @@ const script = String.raw`(async () => {
         tinted: st.backgroundColor,
       };
     });
-    // the topbar language control — two options, so NO search bar
+    // The language picker covers every configured locale.
     const lang = document.getElementById('lang-select');
+    out.locales = LOCALES;
     out.langIsDD = !!(lang && lang.dataset.dd);
+    if (!lang.offsetWidth) document.getElementById('menu-toggle').click();
     lang.click(); await s(300);
     out.langOpen = !pop().hidden;
     out.langRows = [...pop().querySelectorAll('.opt')].map(r => r.dataset.v);
     out.langSearchShown = !document.getElementById('dd-addbar').hidden;
-    document.body.click(); await s(200);
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+    out.returned = pop().hidden && document.activeElement === lang;
+    const pair = document.createElement('div');
+    pair.innerHTML = ddButton('check-pair',{value:'a',items:[{value:'a',label:'A'},{value:'b',label:'B'}]});
+    document.body.append(pair);
+    pair.querySelector('button').click();
+    out.small = !pop().hidden && pop().querySelectorAll('.opt').length===2 && document.getElementById('dd-addbar').hidden;
+    document.body.click(); pair.remove(); ddReg.delete('check-pair');
     // a data-k scenario field — the generic binding must still fire
     history.pushState({}, '', '/weapons/Burston_Prime/simulator'); route(); await s(3500);
     const dk = [...document.querySelectorAll('[data-dd][data-k]')][0];
@@ -104,8 +95,8 @@ if (!v || v.threw) {
   check("the page did not throw", false);
   await app.finish("");   // unreachable: the check above already failed
 }
-const visibleSelects = v.nativeSelects.filter((x) => !x.hidden || x.id !== "weapon");
-check("no native <select> is left on the page",
+const visibleSelects = v.nativeSelects.filter((x) => !x.hidden || !["weapon", "opt-search-strategy", "opt-cand-runs"].includes(x.id));
+check("only the hidden router and optimizer selects are mounted",
   visibleSelects.length === 0, JSON.stringify(v.nativeSelects));
 check("every search bar draws its icon rather than typing one",
   v.addbars.length > 0 && v.addbars.every((b) => b.drawn),
@@ -114,10 +105,11 @@ check("...and none of them contains an emoji",
   v.addbars.every((b) => !/\p{Extended_Pictographic}/u.test(b.text)),
   JSON.stringify(v.addbars.map((b) => b.text)));
 check("the topbar language control is the shared dropdown",
-  v.langIsDD && v.langOpen && JSON.stringify(v.langRows) === JSON.stringify(["en", "zh"]),
+  v.langIsDD && v.langOpen && JSON.stringify(v.langRows) === JSON.stringify(v.locales),
   JSON.stringify({ isDD: v.langIsDD, open: v.langOpen, rows: v.langRows }));
-check("a two-option list gets NO search bar",
-  v.langSearchShown === false, `search shown: ${v.langSearchShown}`);
+check("the language picker is searchable", v.langSearchShown);
+check("Escape restores focus on the language button", v.returned);
+check("a two-option list opens without search", v.small);
 check("the quick calc's fight is NOT a dropdown — there is nothing to pick",
   v.scenExists === true && v.scenIsDD === false,
   JSON.stringify({ exists: v.scenExists, isDD: v.scenIsDD }));
@@ -161,7 +153,7 @@ const MENUS = [
 let lastWeapon = null;
 for (const [weapon, host] of MENUS) {
   if (weapon !== lastWeapon) {
-    await send("Page.navigate", { url: BASE + "/weapons/" + weapon });
+    await send("Page.navigate", { url: BASE + "/weapons/" + weapon + "/builder" });
     await sleep(11000);
     lastWeapon = weapon;
   }

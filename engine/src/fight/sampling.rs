@@ -82,6 +82,15 @@ pub(super) fn sample_stacks(
             // Read off the loop's own counter rather than re-derived: the
             // fight is the only thing that knows how many are up.
             "tendrils" => (cap(tendrils), never),
+            "critical_mutation" => {
+                let stacks = params
+                    .reload_grenade
+                    .as_ref()
+                    .and_then(|g| g.crit_per_kill)
+                    .filter(|&(per_kill, _, _)| per_kill > 0.0)
+                    .map_or(0, |(per_kill, _, _)| (gal.mutation.bonus / per_kill).round() as u32);
+                (cap(stacks), never)
+            }
             // Both halves of Pyrana Prime's passive live on the bar.
             id @ (crate::model::KillStreakSummonSpec::BUFF_ID
             | crate::model::KillStreakSummonSpec::STREAK_BUFF_ID) => bar

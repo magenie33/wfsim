@@ -145,7 +145,7 @@ pub fn panel_json(v: &Value) -> Value {
     // twice.
     let arcane_fx = arcane_fx_for(v, info, &forms_list[0].2, policy);
     let inputs = SectionInputs {
-        v, info, refs: &refs, policy, src, evo_src, evo_flat,
+        v, info, refs: &refs, evo_refs: &evo_refs, tenno_id: &panel_tenno.id, policy, src, evo_src, evo_flat,
         aiming: panel_tenno.state.aiming,
         arcane_fx: &arcane_fx,
     };
@@ -165,8 +165,9 @@ pub fn panel_json(v: &Value) -> Value {
     let forms: Vec<Value> = forms_list
         .iter()
         .map(|(label, meta, b)| {
-            let unmodded = resolve_for(&base_for(v, b.weapon_id, &[]), &[], policy, &panel_tenno);
-            form_section(label, meta, b, &unmodded, &resolve_for(b, &refs, policy, &panel_tenno), &inputs)
+            let unmodded_base = base_for(v, b.weapon_id, &[]);
+            let unmodded = resolve_for(&unmodded_base, &[], policy, &panel_tenno);
+            form_section(label, meta, b, &unmodded_base, &unmodded, &resolve_for(b, &refs, policy, &panel_tenno), &inputs)
         })
         .collect();
 
@@ -233,7 +234,7 @@ pub fn panel_json(v: &Value) -> Value {
             });
             if aim_gated {
                 conditionals.push(json!({
-                    "mod": m.name,
+                    "mod": panel_mod_display_name(v, info, m),
                     "desc": "pays only while aiming",
                     "active": false,
                     "why": format!(
@@ -297,6 +298,8 @@ struct SectionInputs<'a> {
     v: &'a Value,
     info: &'a WeaponInfo,
     refs: &'a [&'a ModDef],
+    evo_refs: &'a [&'a str],
+    tenno_id: &'a str,
     policy: StackPolicy,
     aiming: bool,
     src: Vec<ModSource>,
@@ -314,6 +317,29 @@ struct SectionInputs<'a> {
 /// Crit Chance on a heavy form only.
 const CRIT_CHANCE_HEAVY_AGAIN: &str = "crit_chance_heavy_again";
 
+/// Shared builds omit private card names. Derive the same title from the roll
+/// on both panels without changing the optimizer's mod identity.
+fn panel_mod_display_name(v: &Value, info: &WeaponInfo, m: &ModDef) -> String {
+    if !m.id.starts_with("riven:") {
+        return m.name.to_string();
+    }
+    for (id, spec) in crate::rivens::riven_specs_from(v, info) {
+        if id == m.id {
+            let (root, _) = spec.identified_root(&[]);
+            if !root.is_empty() {
+                let family = if info.riven_family == info.id {
+                    &info.name
+                } else {
+                    &info.riven_family
+                };
+                return format!("{family} {root}");
+            }
+            break;
+        }
+    }
+    "Riven".to_string()
+}
+
 /// Every equipped mod's share of each bucket, and the lines that never merge
 /// into one.
 fn mod_sources(
@@ -329,7 +355,7 @@ fn mod_sources(
     let mut src: Vec<(&'static str, String, f64, Option<String>)> = Vec::new();
     let mut conditionals: Vec<Value> = Vec::new(); // lines that never merge into a bucket
     for m in refs {
-        let name = m.name.to_string();
+        let name = panel_mod_display_name(v, info, m);
         // A SET THAT ENHANCES ITS OWN MEMBERS SAYS SO ON THE CARD. What the mod
         // is worth depends on what is beside it, which is exactly what this
         // list is for — and the row is drawn dim when the set is short, so a
@@ -754,7 +780,7 @@ fn mod_sources(
                 BlastRadius(x) => push("radius", x, None),
                 StatusDuration(x) => push("status_duration", x, None),
                 // Conditional buff, assumed active at max in this static panel.
-                CondBuff(b, x) => {
+                CondBuff { bucket: b, value: x, .. } => {
                     use wfsim_engine::model::CondBucket as B;
                     let key = match b {
                         B::BaseDamage => "base_damage",
@@ -1245,6 +1271,124 @@ fn evolution_sources(
     (evo_src, (evo_flat_bd, evo_flat_cc, evo_flat_sc, evo_flat_mag))
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct RayWidthProfile {
+    start_m: f64,
+    end_m: f64,
+    grow_m: f64,
+    reach_m: Option<f64>,
+    focus_initial_m: Option<f64>,
+}
+
+fn direct_ray_width(p: &ResolvedPanel) -> Option<RayWidthProfile> {
+    let base_r = 0.5 * p.projectile_width_m.max(0.0);
+    let speed = p.projectile_speed_mps.filter(|v| v.is_finite() && *v > 0.0);
+    let reach_m = if p.range_m.is_finite() && p.range_m > 0.0 {
+        Some(p.range_m)
+    } else if let (Some(bal), Some(v)) = (p.ballistics, speed) {
+        (bal.max_life_seconds > 0.0 && bal.max_life_seconds < 15.0)
+            .then_some(v * f64::from(bal.max_life_seconds))
+    } else {
+        p.falloff.map(|fo| fo.end_m)
+    };
+    let flight_m = reach_m.unwrap_or(30.0);
+    let is_bayonet = speed.is_none()
+        && p.ranged_melee_3d
+            .is_some_and(|s| (s.wave_r - 0.15).abs() < 1e-4 && s.wave_w == 0.0);
+    let rm_wave = (!is_bayonet)
+        .then_some(p.ranged_melee_3d)
+        .flatten()
+        .filter(|s| s.wave_r > 0.0 || s.wave_w > 0.0);
+    let (start_m, end_m, grow_m) = if let Some(wr) = p.ballistics.and_then(|b| b.wave_resize) {
+        if let Some([hx, _, _]) = wr.box_half_extents_m {
+            let w = 2.0 * (base_r + f64::from(hx));
+            (w, w, 0.0)
+        } else {
+            let s = 2.0 * base_r.max(f64::from(wr.initial_radius_m))
+                + f64::from(wr.initial_height_m);
+            let elapsed_end = speed.map_or(wr.resize_duration_seconds, |v| (flight_m / v) as f32);
+            let (r_end, h_end) =
+                wfsim_engine::rules::geometry::ballistics::wave_dimensions(wr, elapsed_end, 1.0);
+            let e = 2.0 * base_r.max(f64::from(r_end)) + f64::from(h_end);
+            let g = match speed {
+                Some(v) if wr.resize_duration_seconds > 0.0 => {
+                    (v * f64::from(wr.resize_duration_seconds)).min(flight_m)
+                }
+                _ => 0.0,
+            };
+            (s, e, g)
+        }
+    } else if let Some(rm) = rm_wave {
+        let w = 2.0 * f64::from(rm.wave_r) + f64::from(rm.wave_w);
+        (w, w, 0.0)
+    } else {
+        let w = p.projectile_width_m.max(0.0);
+        (w, w, 0.0)
+    };
+    let focus_initial_m = p
+        .beam_ramp
+        .or_else(|| p.beam.and_then(|b| b.ramp))
+        .map(|r| r.initial_width_m)
+        .filter(|&w| w > end_m + 0.05);
+    let max_w = start_m.max(end_m).max(focus_initial_m.unwrap_or(0.0));
+    (max_w >= 0.20 - 1e-6).then_some(RayWidthProfile {
+        start_m,
+        end_m,
+        grow_m,
+        reach_m,
+        focus_initial_m,
+    })
+}
+
+fn panel_ray_width(p: &ResolvedPanel, is_melee: bool) -> Option<RayWidthProfile> {
+    if !is_melee {
+        return direct_ray_width(p);
+    }
+    let direct = direct_ray_width(p);
+    let sub = p
+        .melee_profiles
+        .values()
+        .filter_map(direct_ray_width)
+        .max_by(|a, b| a.end_m.total_cmp(&b.end_m));
+    match (direct, sub) {
+        (Some(mut d), Some(s)) => {
+            if s.end_m > d.end_m {
+                d.start_m = s.start_m;
+                d.end_m = s.end_m;
+                d.grow_m = s.grow_m;
+            }
+            d.reach_m = match (d.reach_m, s.reach_m) {
+                (Some(a), Some(b)) => Some(a.max(b)),
+                (a, b) => a.or(b),
+            };
+            Some(d)
+        }
+        (Some(d), None) => Some(d),
+        (None, Some(s)) => Some(s),
+        (None, None) => p
+            .shockwave
+            .filter(|sw| sw.width_m >= 0.20 - 1e-6 && sw.explosions > 0 && sw.spacing_m > 0.0)
+            .map(|sw| RayWidthProfile {
+                start_m: sw.width_m,
+                end_m: sw.width_m,
+                grow_m: 0.0,
+                reach_m: Some(f64::from(sw.explosions) * sw.spacing_m),
+                focus_initial_m: None,
+            }),
+    }
+}
+
+fn format_ray_width_clause(rw: RayWidthProfile) -> String {
+    let dm = display_number;
+    if let Some(init_w) = rw.focus_initial_m {
+        format!("Width {}→{} m", dm(init_w), dm(rw.end_m))
+    } else if (rw.end_m - rw.start_m).abs() >= 0.05 {
+        format!("Width {}→{} m", dm(rw.start_m), dm(rw.end_m))
+    } else {
+        format!("Width {} m", dm(rw.end_m))
+    }
+}
+
 /// Structured spatial geometry of a resolved weapon form, consumed by the
 /// top-down tactical coverage diagram on `/api/panel` and `/api/simulate`.
 pub(crate) fn attack_coverage_geometry(
@@ -1320,11 +1464,21 @@ pub(crate) fn attack_coverage_geometry(
     };
     let melee_max_targets = p.melee_radius.and_then(|mr| (mr.max_targets > 0).then_some(mr.max_targets));
     let punch_through_m = (p.punch_through_m > 1e-4).then_some(r2(p.punch_through_m));
+    let ray_width = panel_ray_width(p, is_melee).map(|rw| {
+        json!({
+            "start_m": r2(rw.start_m),
+            "end_m": r2(rw.end_m),
+            "grow_m": (rw.grow_m > 0.0).then_some(r2(rw.grow_m)),
+            "reach_m": rw.reach_m.map(r2),
+            "focus_initial_m": rw.focus_initial_m.map(r2),
+        })
+    });
     json!({
         "is_melee": is_melee,
         "continuous": p.continuous,
         "range_m": range_m,
         "falloff": falloff,
+        "ray_width": ray_width,
         "blast_radius_m": blast_radius_m,
         "radial_radius_m": radial_r,
         "field_radius_m": field_r,
@@ -1411,6 +1565,11 @@ pub(crate) fn format_attack_coverage(
         parts.push(format!("{} m", dm(p.range_m)));
     }
 
+    let ray_w = panel_ray_width(p, is_melee);
+    if let Some(rw) = ray_w {
+        parts.push(format_ray_width_clause(rw));
+    }
+
     let radial_r = p.radial.as_ref().and_then(|rad| {
         let r = rad.radius_m
             * match p.compression {
@@ -1453,6 +1612,7 @@ pub(crate) fn format_attack_coverage(
             .and_then(|e| e.spores.as_ref())
             .is_some_and(|s| s.count > 0 && s.blast.radius_m > 0.0)
         || p.lingering.as_ref().is_some_and(|l| l.radius_m.is_finite() && l.radius_m > 0.0)
+        || ray_w.is_some()
         || p.infinite_body_punch_through
         || p.punch_through_m > 1e-4
         || is_melee;
@@ -1473,6 +1633,7 @@ fn form_section(
     label: &'static str,
     meta: &str,
     base: &WeaponBase,
+    unmodded_base: &WeaponBase,
     unmodded_panel: &ResolvedPanel,
     panel: &ResolvedPanel,
     inputs: &SectionInputs,
@@ -1558,7 +1719,7 @@ fn form_section(
         panel.locked.contains(&key).then(|| {
             refs.iter()
                 .find(|m| m.disables.contains(&key))
-                .map_or_else(String::new, |m| m.name.to_string())
+                .map_or_else(String::new, |m| panel_mod_display_name(inputs.v, inputs.info, m))
         })
     };
     let mut row = |key: &'static str, label: &str, base_s: String, final_s: String| {
@@ -1972,7 +2133,7 @@ fn form_section(
                     (false, wfsim_engine::model::ModEffect::AdditionalTargets(v)) => format!("+{v:.0}"),
                     _ => return None,
                 };
-                Some(json!({"mod": m.name, "value": amount}))
+                Some(json!({"mod": panel_mod_display_name(inputs.v, inputs.info, m), "value": amount}))
             })).collect();
             stats.push(json!({"key": key, "label": label, "base": before, "final": after,
                 "note": "Contact is assumed at the selected target; nearby intersecting enemies fill the target limit.",
@@ -1982,7 +2143,7 @@ fn form_section(
     if let Some(preference) = panel.target_preference {
         let terms: Vec<Value> = refs.iter().filter(|m| m.effects.iter().any(|e|
             matches!(e, wfsim_engine::model::ModEffect::TargetPreference(_))))
-            .map(|m| json!({"mod":m.name, "value":preference.label()})).collect();
+            .map(|m| json!({"mod":panel_mod_display_name(inputs.v, inputs.info, m), "value":preference.label()})).collect();
         stats.push(json!({"key":"target_preference", "label":"Target Preference", "base":"Default",
             "final":preference.label(), "sources":terms,
             "note":"Deterministic contact model: approach is assumed complete; in-game target scores and travel are not replayed."}));
@@ -1990,7 +2151,7 @@ fn form_section(
     if panel.overguard_damage_bonus != 0.0 {
         let terms: Vec<Value> = refs.iter().flat_map(|m| m.effects.iter().filter_map(move |e| {
             let wfsim_engine::model::ModEffect::OverguardDamage(v) = e else { return None };
-            Some(json!({"mod":m.name, "value":format!("+{}%", num(v * 100.0))}))
+            Some(json!({"mod":panel_mod_display_name(inputs.v, inputs.info, m), "value":format!("+{}%", num(v * 100.0))}))
         })).collect();
         let multiplier = format!("×{:.2}", 1.0 + panel.overguard_damage_bonus);
         stats.push(json!({"key":"overguard_damage", "label":"Damage to Overguard", "base":"×1",
@@ -1999,7 +2160,7 @@ fn form_section(
     }
     let forced: Vec<Value> = refs.iter().flat_map(|m| m.effects.iter().filter_map(move |e| {
         let wfsim_engine::model::ModEffect::AdditionalForcedProcs(ty, n) = e else { return None };
-        Some(json!({"mod":m.name, "value":format!("+{n} {ty:?}")}))
+        Some(json!({"mod":panel_mod_display_name(inputs.v, inputs.info, m), "value":format!("+{n} {ty:?}")}))
     })).collect();
     if !forced.is_empty() {
         let count: u32 = refs.iter().flat_map(|m| &m.effects).filter_map(|e| match e {
@@ -2438,7 +2599,7 @@ fn form_section(
         "sources": [],
     }));
     {
-        let is_melee = info.slot == "melee";
+        let is_melee = info.slot == "melee" || panel.form.is_melee();
         let comp_active = inputs.arcane_fx.compression_damage_per_m > 0.0;
         let base_cov = format_attack_coverage(unmodded_panel, is_melee, false);
         let final_cov = format_attack_coverage(panel, is_melee, comp_active);
@@ -2469,6 +2630,22 @@ fn form_section(
                 }
             }
         }
+        let proj_reach_moved = !has_beam_reach
+            && ((panel.range_m.is_finite()
+                && unmodded_panel.range_m.is_finite()
+                && (panel.range_m - unmodded_panel.range_m).abs() > 1e-4)
+                || panel_ray_width(panel, is_melee) != panel_ray_width(unmodded_panel, is_melee));
+        if proj_reach_moved {
+            let tag = format!("{:?}", wfsim_engine::model::IndirectStat::ProjectileSpeed);
+            for (k, name, v, note) in evo_src {
+                if *k == "evo_indirect" && note.as_deref() == Some(tag.as_str()) {
+                    cov_sources.push(json!({ "mod": name, "value": v }));
+                }
+            }
+            for s in indirect_sources(wfsim_engine::model::IndirectStat::ProjectileSpeed) {
+                cov_sources.push(s);
+            }
+        }
         if panel.punch_through_m > unmodded_panel.punch_through_m + 1e-6 {
             let tag = format!("{:?}", wfsim_engine::model::IndirectStat::PunchThrough);
             for (k, name, v, note) in evo_src {
@@ -2490,10 +2667,10 @@ fn form_section(
                 for e in &m.effects {
                     match e {
                         wfsim_engine::model::ModEffect::MeleeRange(v) => {
-                            cov_sources.push(json!({ "mod": m.name, "value": format!("+{} m", display_number(*v)) }));
+                            cov_sources.push(json!({ "mod": panel_mod_display_name(inputs.v, inputs.info, m), "value": format!("+{} m", display_number(*v)) }));
                         }
                         wfsim_engine::model::ModEffect::AdditionalTargets(v) => {
-                            cov_sources.push(json!({ "mod": m.name, "value": format!("+{v:.0} targets") }));
+                            cov_sources.push(json!({ "mod": panel_mod_display_name(inputs.v, inputs.info, m), "value": format!("+{v:.0} targets") }));
                         }
                         _ => {}
                     }
@@ -2598,6 +2775,7 @@ fn form_section(
                 "linear from the epicentre; a directly-hit enemy takes 100%".to_string()
             },
             "sources": json!([]) }));
+        rows.extend(crate::panel_traits::radial_part_mechanic_rows(wspec(base.weapon_id)));
         // CONDITION OVERLOAD, stated on the explosion ITSELF — because the
         // answer is normally "no" and this reader is looking at one of the
         // entries where it is "yes". The direct hit's row cannot carry it:
@@ -2964,9 +3142,18 @@ parts.push(json!({
         }));
     }
 
+    let trait_rows = crate::panel_traits::form_trait_rows(
+        wspec(base.weapon_id),
+        base,
+        unmodded_base,
+        inputs.evo_refs,
+        inputs.tenno_id,
+    );
+
     json!({
         "label": label,
         "meta": meta,
+        "traits": trait_rows,
         "stats": weapon_rows,
         "elements": elem_rows,
         "indirect": indirect_rows,
@@ -3447,25 +3634,18 @@ mod display_number_tests {
 
 #[cfg(test)]
 mod a_passive_names_itself {
-    
     use serde_json::json;
 
-    /// **A WEAPON THAT OFFERS A BUFF CARD STATES THE PASSIVE BEHIND IT.**
+    /// **A WEAPON THAT OFFERS A BUFF CARD STATES THE TRAIT BEHIND IT ON THE PANEL.**
     ///
     /// With no mods, no arcanes and no evolutions on the build, a card can
     /// come from the weapon, the wielder or the shared scenario combo state.
     /// The frame names its passive, and scenario state is not a passive. Every remaining
-    /// card belongs to a weapon mechanic, and one with no `passive_lines`
-    /// entry is a mechanic the page never names — a reader has to know the
-    /// weapon has it before the knob means anything.
-    ///
-    /// A RATCHET RATHER THAN ONE MORE ENTRY IN A LIST NOBODY REREADS: the next
-    /// weapon passive wired into the engine fails here until it says what it
-    /// is.
+    /// card belongs to a weapon mechanic, and one with no `traits` entry on the
+    /// weapon stats panel is a mechanic the panel never names.
     #[test]
-    fn a_weapon_with_a_buff_card_has_a_passive_line() {
+    fn a_weapon_with_a_buff_card_has_a_panel_trait_row() {
         for s in wfsim_engine::data::weapons::roster() {
-            // The weapon alone: an evolution's card is named by the evolution.
             let panel = super::panel_json(&json!({
                 "weapon": s.id, "mods": [], "evolutions": [], "evolutions_as_given": true,
             }));
@@ -3482,11 +3662,81 @@ mod a_passive_names_itself {
             if cards.is_empty() {
                 continue;
             }
+            let has_trait = panel["forms"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|f| f["traits"].as_array().is_some_and(|t| !t.is_empty()));
             assert!(
-                !wfsim_engine::data::weapons::passive_lines(&s.id).is_empty(),
-                "{} offers {cards:?} and states no passive",
+                has_trait,
+                "{} offers {cards:?} and states no trait row on /api/panel",
                 s.id
             );
         }
+    }
+
+    #[test]
+    fn burston_prime_scopes_terminal_detonation_to_incarnon_radial_part() {
+        let panel = super::panel_json(&json!({
+            "weapon": "burston_prime",
+            "mods": [],
+            "evolutions": ["burston_prime_evo1_incarnon_form"],
+            "evolutions_as_given": true,
+        }));
+        let forms = panel["forms"].as_array().expect("forms");
+        let base_form = forms.iter().find(|f| f["label"] == "Base Form").expect("base form");
+        assert!(
+            base_form["traits"].as_array().unwrap().is_empty(),
+            "base form must not carry incarnon terminal detonation"
+        );
+        let inc_form = forms.iter().find(|f| f["label"] == "Incarnon Form").expect("incarnon form");
+        let radial = inc_form["parts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["id"] == "radial")
+            .expect("radial part");
+        let det = radial["stats"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["key"] == "detonation")
+            .expect("detonation row on radial part");
+        assert_eq!(det["label"], "Detonation");
+        assert_eq!(det["final"], "Terminal (detonates where projectile stops)");
+    }
+
+    #[test]
+    fn dual_toxocyst_surfaces_frenzy_grants_and_neurotoxin_scaling_on_panel() {
+        let base_panel = super::panel_json(&json!({
+            "weapon": "dual_toxocyst",
+            "mods": [],
+            "evolutions": ["dual_toxocyst_evo1_incarnon_form"],
+            "evolutions_as_given": true,
+        }));
+        let frenzy = &base_panel["forms"][0]["traits"][0];
+        assert_eq!(frenzy["label"], "Frenzy");
+        assert_eq!(
+            frenzy["final"],
+            "2.5× Fire Rate · +100% Toxin · Infinite Ammo · -75% Recoil (3 s)"
+        );
+
+        let neuro_panel = super::panel_json(&json!({
+            "weapon": "dual_toxocyst",
+            "mods": [],
+            "evolutions": ["dual_toxocyst_evo1_incarnon_form", "dual_toxocyst_neurotoxin"],
+            "evolutions_as_given": true,
+        }));
+        let frenzy_neuro = &neuro_panel["forms"][0]["traits"][0];
+        assert_eq!(
+            frenzy_neuro["base"],
+            "2.5× Fire Rate · +100% Toxin · Infinite Ammo · -75% Recoil (3 s)"
+        );
+        assert_eq!(
+            frenzy_neuro["final"],
+            "2.5× Fire Rate · +170% Toxin · Infinite Ammo · -75% Recoil (3 s)"
+        );
+        assert_eq!(frenzy_neuro["sources"][0]["mod"], "Neurotoxin");
+        assert_eq!(frenzy_neuro["sources"][0]["value"], "+70%");
     }
 }

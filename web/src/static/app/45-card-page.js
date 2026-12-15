@@ -90,7 +90,6 @@ async function renderContributorsCard() {
   const get = (q) => fetch(`/api/contributors${q}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const periods = [["week", "week", "Weekly ranking"], ["recent", "recent", "Monthly ranking"], ["all", "points", "All-time ranking"]];
   const num = (x) => escHtml((x || 0).toLocaleString(accountLocale()));
-  const who = (c) => publicIdentityName(c, false);
   let title, body, computing = 0;
   if (name) {
     const r = await get(`?name=${encodeURIComponent(name)}`);
@@ -109,8 +108,8 @@ async function renderContributorsCard() {
     body = periods.map(([, key, label], i) => {
       const rows = ((all[i] && all[i].contributors) || []).slice(0, n);
       return cardBox(`<span class="sb-h">${aT(label)}</span>`, rows.length
-        ? `<ol class="rank-list">${rows.map((c, k) => `<li class="rank-row${k < 3 ? " top" : ""}${contributorRowMark(c)}"><span class="rank-n">${k + 1}</span>`
-          + `<span class="rank-who">${contributorRankBadge(c.contributor_rank)}${who(c)}</span><span class="rank-pts">${num(c[key])}</span></li>`).join("")}</ol>`
+        ? `<ol class="rank-list">${rows.map((c, k) => `<li class="rank-row${k < 3 ? " top" : ""}${contributorRowMark(c)}">${
+          contributorRowInner(c, k, c[key] || 0, false)}</li>`).join("")}</ol>`
         : `<p class="sb-empty">${aT("Nobody yet.")}</p>`);
     }).join("");
   }

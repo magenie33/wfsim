@@ -80,13 +80,13 @@ function setFinderOff(set) {
 /// read from `/api/meta.part_triggers` by each part's build axis.
 function finderTriggers(p) {
   const pt = (META && META.part_triggers) || {};
+  const ptl = (META && META.part_trigger_lifetimes) || {};
   const out = new Map();
   for (const x of boardRowParts(p.board || {})) {
     const id = x.axis === "mods" ? splitRank(x.id)[0] : x.id;
-    for (const t of (pt[x.axis] || {})[id] || []) {
-      const name = x.axis === "mods" ? ((modById(id) || {}).name || prettify(id)) : x.axis === "arcanes" ? arcName(id) : evoName(id);
-      out.set(t, [...(out.get(t) || []), name]);
-    }
+    const name = x.axis === "mods" ? ((modById(id) || {}).name || prettify(id)) : x.axis === "arcanes" ? arcName(id) : evoName(id);
+    for (const t of (pt[x.axis] || {})[id] || []) out.set(t, [...(out.get(t) || []), name]);
+    for (const tl of (ptl[x.axis] || {})[id] || []) out.set(tl, [...(out.get(tl) || []), name]);
   }
   return out;
 }
@@ -155,13 +155,13 @@ const depthOfSlider = (el) => {
 // Trigger metadata is an additional input; none of these derived maps is saved.
 let finderDataMemo = null;
 function finderData(all) {
-  if (finderDataMemo?.all === all && finderDataMemo.source === META.part_triggers) return finderDataMemo;
+  if (finderDataMemo?.all === all && finderDataMemo.source === META.part_triggers && finderDataMemo.lifeSource === META.part_trigger_lifetimes) return finderDataMemo;
   const boards = new Map();
   for (const p of all) {
     if (!boards.has(p.benchmark)) boards.set(p.benchmark, []);
     boards.get(p.benchmark).push(p);
   }
-  finderDataMemo = { all, source: META.part_triggers, boards, tokens: new Map(), triggers: new Map(), available: new Map(), vocabulary: null };
+  finderDataMemo = { all, source: META.part_triggers, lifeSource: META.part_trigger_lifetimes, boards, tokens: new Map(), triggers: new Map(), available: new Map(), vocabulary: null };
   return finderDataMemo;
 }
 function finderVocabulary(data) {
@@ -189,10 +189,8 @@ function renderBuildFinder() {
   if (!box || !libraryActive) return;
   if (modSuffix() !== "build-library") return;
   const w = weaponInfo(presetWeapon()) || {};
-  if (libraryPress?.button.isConnected && finder.weapon === w.id && !libraryRestoring) {
-    libraryPress.pending = true;
-    return;
-  }
+  if (finder.weapon === w.id && !libraryRestoring && libraryPress.defer()) return;
+  const restoreFocus = filterFocus(box, "[data-fseg], [data-ftrg], [data-ftrgg], [data-library-advanced]");
   if (finder.weapon !== w.id) libraryReset(w);
   librarySyncQuery();
   box.hidden = false;
@@ -447,27 +445,37 @@ function renderBuildFinder() {
     }).join("");
     return wrap(body + `<p class="fd-hint">${escHtml(tr("click: must have · again: I don't have · again: clear"))}</p>`);
   };
-  // ---- REFUSE A TRIGGER --------------------------------------------------------
-  // Every trigger a build here asks for, grouped as the fight's own switches are;
-  // a group refuses its members. Each says how many builds here carry it, and
-  // names the parts that do.
+  // ---- REFUSE A TRIGGER (flat, separated per trigger × retention) -----------
   const inScopeAll = scope.filter(inScope);
   const trigHtml = () => {
-    const groups = buffTriggerGroups().map((g) => ({ ...g, shown: g.ids.filter((id) => off.has(id) || inScopeAll.some((p) => trigs.get(p).has(id))) }))
-      .filter((g) => g.shown.length);
-    if (!groups.length) return "";
-    return `<div class="fd-trig"><span class="h">${escHtml(tr("refuse builds with a part triggered by"))}</span>` + groups.map((g) => {
-      const on = g.ids.filter((id) => off.has(id)).length;
-      return `<span class="fd-tg"><button type="button" class="g${on === g.ids.length ? " on" : on ? " some" : ""}" data-ftrgg="${escHtml(g.id)}" aria-pressed="${on === g.ids.length}">${
-        escHtml(tr(BUFF_GROUP_NAME[g.id] || g.id))}</button>${g.shown.map((id) => {
-        const carriers = inScopeAll.filter((p) => trigs.get(p).has(id));
-        const names = [...new Set(carriers.flatMap((p) => trigs.get(p).get(id)))];
-        return `<button type="button" class="${off.has(id) ? "on" : ""}" data-ftrg="${escHtml(id)}" aria-pressed="${off.has(id)}" title="${escHtml(names.join(" · "))}">${
-          escHtml(tr(BUFF_TRIGGER_NAME[id] || id))}<em>${carriers.length}</em></button>`;
-      }).join("")}</span>`;
-    }).join("") + `</div>`;
+    const orderedPairs = [];
+    for (const t of META.buff_triggers || []) {
+      for (const life of buffLifetimes()) {
+        const key = `${t.id}:${life}`;
+        const active = off.has(t.id) || off.has(key);
+        const carriers = inScopeAll.filter((p) => trigs.get(p).has(key));
+        if (active || carriers.length) orderedPairs.push({ trig: t.id, life, key, active, carriers });
+      }
+    }
+    if (!orderedPairs.length && !off.size) return "";
+    const timedPairs = orderedPairs.filter((x) => x.life === "timed");
+    const allTimedOff = timedPairs.length > 0 && timedPairs.every((x) => x.active);
+    const batchTimed = timedPairs.length > 1
+      ? `<button type="button" class="ftrg-batch${allTimedOff ? " on" : ""}" data-ftrg-timed aria-pressed="${allTimedOff}" title="${escHtml(tr(BUFF_LIFETIME_HINT.timed))}">${escHtml(tr(allTimedOff ? "Restore timed triggers" : "Refuse all timed triggers"))}</button>`
+      : "";
+    const clearBtn = off.size
+      ? `<button type="button" class="ftrg-clear" data-ftrg-clear>${escHtml(tr("Clear"))}</button>`
+      : "";
+    return `<div class="fd-trig"><span class="h">${escHtml(tr("refuse builds with a part triggered by"))}</span>`
+      + batchTimed + clearBtn
+      + `<span class="fd-tg">${orderedPairs.map(({ trig, life, key, active, carriers }) => {
+        const names = [...new Set(carriers.flatMap((p) => trigs.get(p).get(key) || []))];
+        return `<button type="button" class="${active ? "on" : ""}" data-ftrg="${escHtml(key)}" data-ftrg-trig="${escHtml(trig)}" data-ftrg-life="${escHtml(life)}" aria-pressed="${active}" title="${escHtml(names.join(" · "))}">${
+          escHtml(tr(BUFF_TRIGGER_NAME[trig] || trig))} <small class="ftrg-ltag ftrg-ltag-${escHtml(life)}">${escHtml(tr(BUFF_LIFETIME_SHORT[life] || life))}</small><em>${carriers.length}</em></button>`;
+      }).join("")}</span></div>`;
   };
-  const segBtn = (key, v, text, n, hint) => `<button type="button" aria-pressed="${finder[key] === v}" data-fseg="${key}" data-v="${escHtml(v)}" class="${finder[key] === v ? "on" : ""}"${ready && !n && finder[key] !== v ? " disabled" : ""}${hint ? ` title="${escHtml(hint)}"` : ""}>${escHtml(text)}<em>${ready ? n : "…"}</em></button>`;
+  const segBtn = (key, v, text, n, hint) => segmentButton(text, finder[key] === v,
+    `data-fseg="${key}" data-v="${escHtml(v)}"`, { count: ready ? n : "…", disabled: ready && !n && finder[key] !== v, hint });
   const modes = ready ? [...new Set(scope.map((p) => p.mode))] : w.modes;
   const inMode = scope.filter(inMo);
 
@@ -582,15 +590,21 @@ function renderBuildFinder() {
       if (!finder.ties.delete(el.dataset.ftie)) finder.ties.add(el.dataset.ftie);
       return rerender();
     }
-    if ((el = g("[data-ftrg]"))) {
-      if (!off.delete(el.dataset.ftrg)) off.add(el.dataset.ftrg);
+    if ((el = g("[data-ftrg-clear]"))) {
+      setFinderOff(new Set()); finder.shown = FINDER_FIRST;
+      return rerender();
+    }
+    if ((el = g("[data-ftrg-timed]"))) {
+      const trigs = [...box.querySelectorAll("[data-ftrg]")].filter((b) => b.dataset.ftrgLife === "timed").map((b) => b.dataset.ftrgTrig);
+      const allOn = trigs.every((id) => triggerScopeState(off, id, "timed").full);
+      trigs.forEach((id) => applyScopedTriggerToggle(off, id, !allOn, "timed"));
       setFinderOff(off); finder.shown = FINDER_FIRST;
       return rerender();
     }
-    if ((el = g("[data-ftrgg]"))) {
-      const ids = (buffTriggerGroups().find((x) => x.id === el.dataset.ftrgg) || { ids: [] }).ids;
-      const full = ids.every((id) => off.has(id));
-      ids.forEach((id) => (full ? off.delete(id) : off.add(id)));
+    if ((el = g("[data-ftrg]"))) {
+      const trig = el.dataset.ftrgTrig, life = el.dataset.ftrgLife || "all";
+      const st = triggerScopeState(off, trig, life);
+      applyScopedTriggerToggle(off, trig, !st.full, life);
       setFinderOff(off); finder.shown = FINDER_FIRST;
       return rerender();
     }
@@ -619,6 +633,7 @@ function renderBuildFinder() {
     if ((el = g("tr.fr[data-frow]"))) { finder.open = finder.open === el.dataset.frow ? null : el.dataset.frow; return rerender(); }
   };
   libraryAfterRender(w, all, list, ties, listHtml);
+  restoreFocus();
 }
 
 function renderBuildSaveStatus() {

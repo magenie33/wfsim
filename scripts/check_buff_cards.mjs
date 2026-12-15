@@ -327,51 +327,72 @@ check("...while an ordinary earned buff beside it still opens at zero",
 // could not be found. It is a scenario term: it belongs beside Infinite ammo,
 // and a ruler does not change shape between weapons.
 //
-// The bare Ocucor has one mode and no active buffs; trigger controls still
-// belong to its scenario.
-//
-// AND A GROUP IS PRESENTATION. The header ticks its members and stores nothing,
-// so ticking `killing` and then unticking `kill` has to leave the OTHER two —
-// which is the whole reason the vocabulary is the data's triggers and not a
-// coarse set: a weak-point kill is not a kill.
+// The bare Ocucor has one mode and no active buffs; named effect rows and flat
+// fast-filter controls still belong to its scenario.
 await evaluate('localStorage.clear()');
 await app.load('/weapons/Ocucor/simulator',6500);
 const bev = await evaluate(`(async () => {
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   history.pushState({},'','/weapons/Ocucor/simulator'); route(); await sleep(3500);
-  const at = (box, k) => [...document.querySelectorAll('#'+box+' ['+k+']')].map(x => x.dataset[k === 'data-bev' ? 'bev' : 'bevg']);
+  const rows = () => [...document.querySelectorAll('#sim-limits [data-bef]')];
   const out = {
     vocab: (META.buff_triggers || []).map(t => t.id),
-    groups: [...new Set((META.buff_triggers || []).map(t => t.group))],
-    limits: at('sim-limits', 'data-bev'),
-    headers: at('sim-limits', 'data-bevg'),
-    lockedUnderOfficial: [...document.querySelectorAll('#sim-limits [data-bev]')].every(x => x.disabled),
+    catalogCount: (META.triggered_effects || []).length,
+    weaponRows: rows().map(x => x.dataset.bef),
+    flatLifetimes: [...document.querySelectorAll('#sim-limits [data-bev-flife]')].map(x => x.dataset.bevFlife),
+    flatTriggers: [...document.querySelectorAll('#sim-limits [data-bev-ftrig]')].map(x => x.dataset.bevFtrig),
+    noCoarseGroup: document.querySelectorAll('#sim-limits [data-bevg]').length === 0,
+    lockedUnderOfficial: rows().length > 0 && rows().every(x => x.disabled),
   };
   document.getElementById('sim-official-copy').click(); await sleep(1200);
-  const grp = document.querySelector('#sim-limits [data-bevg="kill"]');
-  if (grp) { grp.click(); await sleep(700); }
-  out.afterGroup = (sim.buff_triggers_off || []).slice();
-  const one = document.querySelector('#sim-limits [data-bev="kill"]');
-  if (one) { one.click(); await sleep(700); }
-  out.afterOne = (sim.buff_triggers_off || []).slice();
+  const ss0 = document.querySelector('#sim-limits [data-bef="ef:mod:sentient_surge#0"]');
+  const ss1 = document.querySelector('#sim-limits [data-bef="ef:mod:sentient_surge#1"]');
+  out.hasSentientSurgeClauses = !!(ss0 && ss1);
+  if (ss0) { ss0.click(); await sleep(700); }
+  out.afterAtomic = (sim.buff_triggers_off || []).slice();
+  const flTimed = document.querySelector('#sim-limits [data-bev-flife="timed"]');
+  const ftKill = document.querySelector('#sim-limits [data-bev-ftrig="kill"]');
+  const ftHk = document.querySelector('#sim-limits [data-bev-ftrig="headshot_kill"]');
+  if (flTimed) flTimed.click();
+  if (ftKill) ftKill.click();
+  if (ftHk) ftHk.click();
+  await sleep(300);
+  const bucketBtn = document.querySelector('#sim-limits [data-bev-batch="bucket"]');
+  if (bucketBtn) { bucketBtn.click(); await sleep(700); }
+  out.afterBucket = (sim.buff_triggers_off || []).slice();
+  const gd = document.querySelector('#sim-limits [data-bef="ef:mod:galvanized_diffusion#1"]');
+  if (gd && gd.checked) { gd.click(); await sleep(700); }
+  out.afterAllow = (sim.buff_triggers_off || []).slice();
   out.sent = (theFight() || {}).buff_triggers_off;
+  const resetBtn = document.querySelector('#sim-limits [data-bev-freset]');
+  if (resetBtn) resetBtn.click();
+  const allScope = document.querySelector('#sim-limits [data-bev-scope="all"]');
+  if (allScope) allScope.click();
+  await sleep(300);
+  const allRows = [...document.querySelectorAll('#sim-limits .bef-row')];
+  out.everyRowHasOwner = allRows.length > 150 && allRows.every(r => !!r.querySelector('.bef-owner')?.textContent.trim());
+  out.vicissDeduped = [...document.querySelectorAll('#sim-limits [data-bef^="ef:pas:dual_viciss"]')].length === 1;
   return out;
 })()`);
 
-check("every trigger has a switch in Limits, on a weapon with no buffs",
-  bev.vocab.length > 10 && bev.limits.join() === bev.vocab.join(),
-  `${bev.limits.length} switches for ${bev.vocab.length} triggers`);
-check("...one header per group", bev.headers.join() === bev.groups.join(),
-  `${bev.headers.join(" ")} vs ${bev.groups.join(" ")}`);
-check("...the official ruler's copy is not editable", bev.lockedUnderOfficial === true);
-// A GROUP TICKS ITS MEMBERS AND NOTHING ELSE.
-check("...a group header ticks exactly its own",
-  bev.afterGroup.join() === "kill,headshot_kill,melee_kill", bev.afterGroup.join(" "));
-// AND THE ONE THE COARSE VOCABULARY COULD NOT SAY: a weak-point kill switched
-// off while ordinary kills still trigger.
-check("...and one member can come back out of the group",
-  bev.afterOne.join() === "headshot_kill,melee_kill", bev.afterOne.join(" "));
-check("...and it reaches the request",
-  (bev.sent || []).join() === "headshot_kill,melee_kill", JSON.stringify(bev.sent));
+check("Limits draws the weapon's concrete named triggered effects with flat filters and zero coarse group checkboxes",
+  bev.vocab.length >= 30 && bev.catalogCount > 150 && bev.weaponRows.length > 10
+    && bev.flatLifetimes.join() === "timed,magazine,persistent,instant"
+    && bev.flatTriggers.includes("kill") && bev.flatTriggers.includes("headshot_kill")
+    && bev.noCoarseGroup === true
+    && bev.everyRowHasOwner === true && bev.vicissDeduped === true,
+  JSON.stringify({ vocab: bev.vocab.length, catalog: bev.catalogCount, rows: bev.weaponRows.length, owner: bev.everyRowHasOwner, viciss: bev.vicissDeduped }));
+check("...the official ruler's copy locks effect checkboxes while filters stay viewable", bev.lockedUnderOfficial === true);
+check("...Sentient Surge's two clauses (#0 refill, #1 tendril crit/status) can be blocked individually",
+  bev.hasSentientSurgeClauses && bev.afterAtomic.join() === "ef:mod:sentient_surge#0",
+  bev.afterAtomic.join(" "));
+check("...flat retention + trigger filters write portable kill:timed and headshot_kill:timed rules",
+  bev.afterBucket.includes("kill:timed") && bev.afterBucket.includes("headshot_kill:timed")
+    && bev.afterBucket.includes("ef:mod:sentient_surge#0"),
+  bev.afterBucket.join(" "));
+check("...unchecking one clause inside a denied bucket writes an !ef:... allow exception and reaches the request",
+  bev.afterAllow.includes("!ef:mod:galvanized_diffusion#1")
+    && JSON.stringify(bev.sent) === JSON.stringify(bev.afterAllow),
+  JSON.stringify(bev.sent));
 
 await app.finish("the buff cards read right in Chinese");

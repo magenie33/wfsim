@@ -1,4 +1,7 @@
-# wfsim — UI Vision
+# WFSim — UI Vision
+
+Start with the [brand and interface guide](BRAND.md) for visual conventions,
+shared components and a [local theme preview](brand-preview.html).
 
 Besides the build and configuration forms, the page draws a **live 2D top-down
 view of the fight**.
@@ -54,7 +57,16 @@ drift DPS shows over the same pair (18,653 vs 20,551).
 
 ## Base weapon weak-point bonus
 
-The weapon stats panel leads with the base weak-point bonus and the factor
+When a weapon form declares innate passives, triggered buffs, or bespoke firing
+rules (e.g. Dual Toxocyst's Frenzy, Gotva Prime's super-crit on status, Pyrana
+Prime's ethereal second pistol, sniper scope/combo scaling, or fire-rate
+spools), the form section opens with a **Weapon Traits** block directly below
+its form heading. Attack-part-specific detonation and proc rules (such as
+terminal radial detonation on `BlastKind::Terminal` or forced random elemental
+blasts) appear as structured rows inside the owning attack part (`Radial
+explosion`, etc.) rather than in a page-top prose banner.
+
+The weapon stats panel leads its regular rows with the base weak-point bonus and the factor
 `1 + max(bonus,0)` at target weak-point multiplier 1. It reads the same resolved
 weapon value as Magnetic source normalization, including alternate and Incarnon
 forms. Equipped headshot bonuses remain separate. When unavailable for a weapon,
@@ -65,12 +77,14 @@ Immediately below the base weak-point row, the panel states the build-determined
 attribution) paired with a live top-down SVG tactical coverage diagram
 (`diagram: { base, final }`): simultaneous target limits and cone/arc geometry
 for auto-targeting tendrils, beam chains, auto-acquired extra beams, and melee
-hit caps; radial blast, cluster bomblet, homing spore, and lingering field
-radii (with dashed unmodded reference overlays when modified); linear
-punch-through depth; and clean `Single-target` classification on pure
-direct-fire guns (suppressing arbitrary 300 m / 1000 m ray ceilings). The
-Simulator KPI tile renders the same coverage summary string and compact SVG
-diagram from `/api/simulate.attack_range`.
+hit caps; swept beam, plasma/energy wave, and melee ranged-wave horizontal
+corridor width (`ray_width: { start_m, end_m, grow_m, reach_m, focus_initial_m }`,
+including in-flight capsule expansion and initial-to-focused beam convergence);
+radial blast, cluster bomblet, homing spore, and lingering field radii (with
+dashed unmodded reference overlays when modified); linear punch-through depth;
+and clean `Single-target` classification on pure direct-fire guns (suppressing
+arbitrary 300 m / 1000 m ray ceilings). The Simulator KPI tile renders the same
+coverage summary string and compact SVG diagram from `/api/simulate.attack_range`.
 
 Continuous weapons additionally display their beam mechanics on the weapon
 panel: ramp floor and rise time (noting per-target vs shared clocks), live
@@ -501,8 +515,9 @@ replace these display labels.
 
 ## My explorations
 
-The simulator submission notice offers separate opt-ins for private history
-and linked-device preference. The account owner's Personal center opens
+The simulator submission notice includes two separate checkboxes — saving
+submissions in private history and preferring them on linked devices — both
+enabled by default on the browser. The account owner's Personal center opens
 My explorations. Copying a record uses the captured build, excludes account
 and receipt identifiers and includes the selected historical facts. Each
 entry has a separate inline deletion confirmation. Score verification labels

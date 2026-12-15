@@ -1458,7 +1458,12 @@ fn requires_gate_disables_and_cond_buff() {
     assert!(p0.multishot > base.base_multishot + 1e-9, "Fevered Frenzy pays unlocked");
     assert_eq!(locked.locked, vec!["multishot"], "the panel states the lock");
     // CondBuff: contributes under AssumedMax, nothing under Emergent.
-    let cb = m("cond", vec![ModEffect::CondBuff(CondBucket::StatusChance, 0.90)]);
+    let cb = m("cond", vec![ModEffect::CondBuff {
+        bucket: CondBucket::StatusChance,
+        value: 0.90,
+        trigger: "ability_cast",
+        duration: 9.0,
+    }]);
     let amax = resolve(&base, &[&cb], StackPolicy::AssumedMax);
     let emerg = resolve(&base, &[&cb], StackPolicy::Emergent);
     assert!(crate::rules::upgrades::near_f32(amax.status_chance, base.base_status_chance * 1.90));

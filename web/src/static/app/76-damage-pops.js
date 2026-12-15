@@ -535,7 +535,7 @@ function renderResults(r, testedAt, build, context) {
   // `k` names the replay series that re-reads this cell, and only a cell of the
   // BENCHMARK FIGHT carries it (`live`): the row of means is every run at once,
   // and a replay of one of them has no business rewriting it.
-  const kpi = (l, v, k, live) => `<div class="kpi"><div class="kv"${live && k ? ` data-kpi="${k}"` : ""}>${v}</div><div class="kl">${tr(l)}</div></div>`;
+  const kpi = (label, value, key, live) => metricCell(label, value, null, live && key);
   // KPI row: damage pace + crit feel + HANDLING feel (shots, reloads,
   // transforms). In THIS product "DPS" always means
   // EFFECTIVE dps — what the target actually lost, armor and on-target
@@ -557,6 +557,17 @@ function renderResults(r, testedAt, build, context) {
     else if (ar.falloff) parts.push(`${Number(ar.falloff.start_m)}–${Number(ar.falloff.end_m)} m`);
     else if (!ar.is_melee) parts.push("∞");
     if (ar.melee_radius_m > 0) parts.push(`R ${fmtM(ar.melee_radius_m)}`);
+    if (ar.ray_width) {
+      const fM = Number(ar.ray_width.focus_initial_m || 0);
+      const sM = Number(ar.ray_width.start_m || 0);
+      const eM = Number(ar.ray_width.end_m || sM);
+      const wStr = fM > eM + 0.05
+        ? `Width ${Number(fM.toFixed(2))}→${Number(eM.toFixed(2))} m`
+        : Math.abs(eM - sM) >= 0.05
+          ? `Width ${Number(sM.toFixed(2))}→${Number(eM.toFixed(2))} m`
+          : `Width ${Number(eM.toFixed(2))} m`;
+      parts.push(tf(wStr));
+    }
     if (ar.blast_radius_m > 0) parts.push(`R ${fmtM(ar.blast_radius_m)}`);
     if (ar.chain) parts.push(`${ar.chain.hops}×${Number(ar.chain.range_m)} m`);
     if (ar.tendrils) parts.push(`+${ar.tendrils.max}×${Number(ar.tendrils.range_m)} m (${Number(ar.tendrils.acquire_deg)}°)`);
@@ -596,7 +607,7 @@ function renderResults(r, testedAt, build, context) {
     // nothing, and only this says so.
     r.armor_left == null ? "" : kpi("Armour left", pc(r.armor_left), "armor_left"),
     kpi("Reloads", n0(r.reloads), "reloads"), kpi("Transforms", n0(r.transforms), "transforms"),
-    r.recoil == null ? "" : kpi("Recoil", escHtml(fmtRecoil(r.recoil)), "recoil"),
+    r.recoil == null ? "" : kpi("Recoil", fmtRecoil(r.recoil), "recoil"),
     rangeText ? `<div class="kpi kpi-cov"><div class="kv cov-kv">${escHtml(rangeText)}</div>${rangeViz}<div class="kl">${tr("Attack range")}</div></div>` : "",
     // COUNTED, NOT FOUGHT. The row is drawn only where a weapon leaves
     // something standing, and it says BOTH numbers because neither is the

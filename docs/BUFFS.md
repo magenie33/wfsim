@@ -1004,3 +1004,49 @@ test that holds it is DERIVED from the roster. What a shard pays, and where:
 
 A LOCALE'S TABLES ARE NO LONGER A HAND LIST: `LocaleSpec::merge` is tested by
 serializing the merged spec and asking the question of every field there is.
+
+## Retention classes and scoped trigger switches (`BuffLifetime`)
+
+Every buff card and event-triggered effect resolves deterministically to one of
+four retention classes (`engine::model::BuffLifetime`), derived from its clock
+(`duration`) and reset boundary (`cleared_by`):
+
+- **`timed`** — finite clock (`duration < NO_TIMEOUT` or combo/rage decay):
+  Galvanized stacks, Merciless/Deadhead/Dexterity/Flare/Frostbite/Blight/Crux,
+  Frenzy, Biotic Rounds, Argon Scope, Bladed Rounds, timed evolutions and
+  weapon passives. Lapses during a long traversal with no combat.
+- **`magazine`** — no clock (`duration >= NO_TIMEOUT`), cleared on reload,
+  empty magazine, next shot, or critical discharge (`ClearedBy::Reload |
+  EmptyMagazine | MagazineRefilled`, Ocucor tendrils, Hata-Satya, Secondary
+  Enervate, Clip Delegation, Mounting Momentum, Reaver's Rapture, Longbow
+  Sharpshot).
+- **`persistent`** — no clock and retained across normal reloads
+  (`ClearedBy::Nothing | PartialReload`, Critical Mutation, Reified Bane, Fresh
+  Havoc, Mauler's Magazine, Sequential Skullbuster, Resonant Restore, Fevered
+  Frenzy, melee Condition Overload).
+- **`instant`** — fires at the moment of the event with no stored window or
+  pile (Sentient Surge magazine refill, Exact Penance / Executioner's Fortune
+  instant reload, Acid Shells / Combustion Beam corpse blast, Jahu Canticle
+  strip, Secondary Cryogenic burst, Galvanic Reload).
+
+`buff_triggers_off` supports a four-form denial algebra shared identically by
+the Simulator and the Optimizer (`engine::data::buff_events::is_effect_denied`):
+
+1. **Bare trigger** (`"kill"`): disables all four retention classes under `"kill"`.
+2. **Lifetime-scoped trigger** (`"kill:timed"`, `"headshot_kill:timed"`,
+   `"kill:magazine"`, `"kill:persistent"`, `"kill:instant"`): disables only
+   clauses matching both the trigger and the retention class.
+3. **Atomic named effect clause** (`"ef:mod:<id>#<idx>"`, `"ef:arc:<id>#<idx>"`,
+   `"ef:evo:<id>#<idx>"`, `"ef:wfarc:<id>#0"`, `"ef:pas:<key>#<idx>"`): disables
+   one specific effect clause by name and 0-based index while leaving every
+   other clause on the same card active (e.g. `"ef:mod:sentient_surge#0"` blocks
+   20% magazine refill on kill while `"ef:mod:sentient_surge#1"` keeps the
+   per-tendril critical and status bonus).
+4. **Atomic allow exception** (`"!ef:<kind>:<id>#<idx>"`): overrides a broad
+   `<trigger>` or `<trigger>:<lifetime>` rule so a single chosen clause stays
+   active inside a denied bucket.
+
+`/api/meta.triggered_effects` enumerates every triggered effect clause across
+all Mods, Weapon Arcanes, Incarnon Evolutions, Warframe Weapon-Buff Arcanes, and
+Weapon/Warframe Passives, and each buff card in `/api/panel` and `/api/opt-buffs`
+carries `effect_ids` linking the card to the exact atomic clause(s) feeding it.

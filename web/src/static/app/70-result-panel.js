@@ -697,6 +697,12 @@ function wireJump() {
   window.addEventListener("resize", placeJump);
 }
 
+function metricCell(label, value, detail, series) {
+  const live = series ? ` data-kpi="${escHtml(series)}"` : "";
+  const sub = detail ? `<div class="ksub">${escHtml(detail)}</div>` : "";
+  return `<div class="kpi"><div class="kv"${live}>${escHtml(value)}</div><div class="kl">${escHtml(tr(label))}</div>${sub}</div>`;
+}
+
 // ---- WHAT A SPEEDRUNNER READS ------------------------------------------
 //
 // `dps` is the whole engagement, reloads included, which is the honest number
@@ -709,25 +715,22 @@ function speedMarkup(r) {
   const n = (x) => Math.round(x || 0).toLocaleString();
   const secs = (x) => `${(x || 0).toFixed(2)}s`;
   const ttk = r.ttk || {};
-  const cell = (k, v, sub) =>
-    `<div class="kpi"><div class="kv">${v}</div><div class="kl">${escHtml(tr(k))}</div>${
-      sub ? `<div class="ksub">${escHtml(sub)}</div>` : ""}</div>`;
   const body = `<div class="kpi-row">
-    ${cell("Burst DPS", n(r.burst_dps), tr("while firing"))}
-    ${cell("Sustained DPS", n(r.dps), tr("reloads included"))}
-    ${ttk.runs ? cell("Time to first kill", secs(ttk.median),
+    ${metricCell("Burst DPS", n(r.burst_dps), tr("while firing"))}
+    ${metricCell("Sustained DPS", n(r.dps), tr("reloads included"))}
+    ${ttk.runs ? metricCell("Time to first kill", secs(ttk.median),
         `${tr("median")} · P90 ${secs(ttk.p90)} · ${ttk.runs}/${r.runs} ${tr("runs killed")}`)
-      : cell("Time to first kill", "—", tr("nothing died"))}
-    ${cell("First magazine", n(r.first_magazine), tr("before the first reload"))}
-    ${cell("Biggest hit", n(r.max_hit), `${tr("best run")} · ${n(r.mean_max_hit)} ${tr("typical")}`)}
-    ${cell("Per shot", n(r.damage_per_shot), `${n(r.damage_per_pellet)} ${tr("per pellet")}`)}
-    ${r.dismembered_corpses ? cell("Dismembered corpses", n(r.dismembered_corpses)) : ""}
-    ${r.incoming_damage?.weapon_health_restored ? cell("Weapon life steal", n(r.incoming_damage.weapon_health_restored)) : ""}
-    ${r.incoming_damage?.overhealing ? cell("Overhealing", n(r.incoming_damage.overhealing)) : ""}
-    ${r.incoming_damage?.blocked ? cell("Blocked damage", n(r.incoming_damage.blocked)) : ""}
-    ${r.incoming_damage?.wielder ? cell("Incoming damage to wielder", n(r.incoming_damage.wielder)) : ""}
-    ${r.incoming_damage?.ally ? cell("Incoming damage to allies", n(r.incoming_damage.ally)) : ""}
-    ${cell("Not firing", secs(r.downtime), tr("reloads and transforms"))}
+      : metricCell("Time to first kill", "—", tr("nothing died"))}
+    ${metricCell("First magazine", n(r.first_magazine), tr("before the first reload"))}
+    ${metricCell("Biggest hit", n(r.max_hit), `${tr("best run")} · ${n(r.mean_max_hit)} ${tr("typical")}`)}
+    ${metricCell("Per shot", n(r.damage_per_shot), `${n(r.damage_per_pellet)} ${tr("per pellet")}`)}
+    ${r.dismembered_corpses ? metricCell("Dismembered corpses", n(r.dismembered_corpses)) : ""}
+    ${r.incoming_damage?.weapon_health_restored ? metricCell("Weapon life steal", n(r.incoming_damage.weapon_health_restored)) : ""}
+    ${r.incoming_damage?.overhealing ? metricCell("Overhealing", n(r.incoming_damage.overhealing)) : ""}
+    ${r.incoming_damage?.blocked ? metricCell("Blocked damage", n(r.incoming_damage.blocked)) : ""}
+    ${r.incoming_damage?.wielder ? metricCell("Incoming damage to wielder", n(r.incoming_damage.wielder)) : ""}
+    ${r.incoming_damage?.ally ? metricCell("Incoming damage to allies", n(r.incoming_damage.ally)) : ""}
+    ${metricCell("Not firing", secs(r.downtime), tr("reloads and transforms"))}
   </div>`;
   return foldBlock("speed", tr("Pace"), tr("what a room-clear is paced by, as opposed to a long fight"), body);
 }

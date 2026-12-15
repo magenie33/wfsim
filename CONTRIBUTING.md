@@ -89,6 +89,9 @@ not count as correct, no matter how faithful it looks. Catalog:
 
 ### 5. Optimizer / web UI (`optimizer/`, `web/`)
 
+For page work, read the [brand and interface guide](docs/BRAND.md) and open
+[the component preview](docs/brand-preview.html) locally in a browser.
+
 The optimizer only ever calls the engine — never add a simplified damage
 formula to it. Static files and `data/` are compiled into the binary, so
 rebuild `wfsim-web` after editing either. Never build or commit `site/` in a

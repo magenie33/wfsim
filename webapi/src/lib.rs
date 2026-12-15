@@ -29,6 +29,7 @@ mod log;
 mod meta;
 mod optimize;
 mod panel;
+mod panel_traits;
 mod qr;
 mod registry;
 mod request;

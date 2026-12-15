@@ -101,12 +101,12 @@ function renderScenarioEditorView() {
     if (label && !label.querySelector(".scenario-effective")) label.insertAdjacentHTML("beforeend",scenarioEffective(weapon,control.dataset.k));
   }
   const query = scenarioQuery.trim().toLocaleLowerCase();
-  const items = [...editor.querySelectorAll(".field-grid > label,.buff-card,.wfb,.sq-row,.hr-col,.arc-side,.scenario-trigger-rules .bev,.scenario-trigger-rules .bevg-h,#sim-roster .rs")];
+  const items = [...editor.querySelectorAll(".field-grid > label,.buff-card,.wfb,.sq-row,.hr-col,.arc-side,.scenario-trigger-rules .bef-row,#sim-roster .rs")];
   let matches = 0;
   for (const item of items) {
     item.classList.add("scenario-search-item");
     const section = item.closest(".scenario-section")?.querySelector(":scope > .fold-h");
-    const keys = [...item.querySelectorAll("[data-k],[data-bev],[data-bevg]")].map(node => node.dataset.k || node.dataset.bev || node.dataset.bevg).join(" ");
+    const keys = [...item.querySelectorAll("[data-k],[data-bef]")].map(node => node.dataset.k || node.dataset.bef).join(" ");
     const name = [item.textContent,item.dataset.search,section?.textContent,section?.dataset.i18nSrc,keys].filter(Boolean).join(" ").toLocaleLowerCase();
     item.hidden = (!scenarioAll() && item.dataset.contextApplicable === "false") || (!!query && !name.includes(query));
     if (!item.hidden) matches++;

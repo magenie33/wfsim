@@ -141,6 +141,41 @@ try {
       return button.getAttribute('aria-pressed')==='true' && new URLSearchParams(location.search).get('riven')==='plain'
         && benchRivenView==='plain' && benchEntries(benchCurrent(),benchPool()).every(e=>!e.row?.riven);
     })()`));
+    const measured = await app.evaluate(`(async () => {
+      document.querySelector('#bench-filters details').open=true;
+      const button=document.querySelector('[data-bmeasured]');
+      button.scrollIntoView({block:'center'});
+      await new Promise(r=>setTimeout(r,250));
+      const rect=button.getBoundingClientRect();
+      return {x:rect.left+rect.width/2,y:rect.top+rect.height/2,was:benchMeasuredOnly};
+    })()`);
+    await app.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:measured.x,y:measured.y}]});
+    await app.evaluate('renderBenchBoard()');
+    await app.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await app.sleep(300);
+    app.check('a phone tap on expanded filters survives a ranking update',await app.evaluate(`
+      benchMeasuredOnly!==${measured.was} && document.querySelector('[data-bmeasured]').getAttribute('aria-pressed')===String(benchMeasuredOnly)`));
+    app.check('a cancelled press releases deferred updates without toggling the filter',await app.evaluate(`(async () => {
+      const button=document.querySelector('[data-bmeasured]'), before=benchMeasuredOnly;
+      const init={bubbles:true,isPrimary:true,pointerId:18,button:0};
+      button.dispatchEvent(new PointerEvent('pointerdown',init));
+      renderBenchBoard();
+      const kept=button.isConnected;
+      button.dispatchEvent(new PointerEvent('pointercancel',init));
+      await new Promise(r=>setTimeout(r,50));
+      return kept && !button.isConnected && before===benchMeasuredOnly;
+    })()`));
+    await app.evaluate("document.querySelector('[data-bmeasured]').focus()");
+    await app.send('Input.dispatchKeyEvent',{type:'keyDown',text:String.fromCharCode(13),key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    await app.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    app.check('keyboard activation returns to the same filter',await app.evaluate(`
+      benchMeasuredOnly===${measured.was} && document.activeElement===document.querySelector('[data-bmeasured]')`));
+    app.check('refresh preserves a selection inside the benchmark query',await app.evaluate(`(() => {
+      const input=$('bench-q');
+      input.value='Torid'; input.focus(); input.setSelectionRange(1,3);
+      input.dispatchEvent(new Event('input'));
+      return document.activeElement===$('bench-q') && $('bench-q').selectionStart===1 && $('bench-q').selectionEnd===3;
+    })()`));
     await app.send('Emulation.setTouchEmulationEnabled',{enabled:false});
     const popoverBounds = () => app.evaluate(`(async () => {
       history.pushState(null, '', '/weapons/Torid/simulator'); await route(); renderScenarioBar();
@@ -150,6 +185,9 @@ try {
         left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: innerWidth, height: innerHeight };
     })()`);
     const phone = await popoverBounds();
+    await app.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    app.check('Escape returns the board picker to its opener',await app.evaluate(`
+      $('board-choice-popover').hidden && document.activeElement===document.querySelector('[data-board-open]')`));
     app.check('the official-board popover fits a phone viewport', phone.fits, JSON.stringify(phone));
     await app.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 360, deviceScaleFactor: 1, mobile: true });
     const short = await popoverBounds();

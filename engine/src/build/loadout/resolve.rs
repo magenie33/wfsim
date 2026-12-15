@@ -1110,7 +1110,7 @@ pub fn resolve_for(
                 }
                 // Conditional buff at its assumed-max total — applied only under
                 // AssumedMax (panel/optimizer); emergent leaves it to the sim.
-                ModEffect::CondBuff(bucket, v) => {
+                ModEffect::CondBuff { bucket, value: v, .. } => {
                     if policy == StackPolicy::AssumedMax {
                         match bucket {
                             CondBucket::BaseDamage => base_damage += v,
@@ -1982,6 +1982,8 @@ pub fn resolve_for(
         contact_co: g.contact_co,
         last_round_factor: 1.0 + last_round_damage,
         crit_per_kill: grenade_crit_per_kill.map(|(v, cap)| (v, cap, grenade_crit_loss)),
+        mutation_initial_stacks: 0,
+        mutation_held: false,
     }));
     // THE BLOB, the same buckets. Its stacks are the fight's: a multishot buff
     // that arrives mid-fight lays more of them (`fight::resolve`).

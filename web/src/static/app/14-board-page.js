@@ -63,7 +63,8 @@ function benchSelectorHtml(id, legacy = false) {
       const next = benchChoose(selected.id, p.axis, p.tag);
       const old = !legacy ? "" : p.axis === "base" ? ` data-bench="${escHtml(p.tag)}"`
         : p.axis === "other" ? "" : ` data-axis="${p.axis}" data-scene="${escHtml(next)}"`;
-      return `<button type="button" class="bchip${p.tag === part.tag ? " sel" : ""}" data-board-choice="${escHtml(next)}"${old} aria-pressed="${p.tag === part.tag}"${options.size === 1 ? " disabled" : ""}>${escHtml(tr(p.name))}</button>`;
+      return filterChip(tr(p.name), p.tag === part.tag,
+        `data-board-choice="${escHtml(next)}"${old}${options.size === 1 ? " disabled" : ""}`);
     }).join("")}</div></div>`;
   }).join("");
   return `<div class="board-selector" data-board-selected="${escHtml(selected.id)}">${rows}<div class="board-choice-summary">${escHtml(benchShort(selected.id))}</div></div>`;
@@ -297,13 +298,18 @@ function benchArena(cur) {
   }
 }
 
+const benchPress = filterPress("#bench-picker button, #bench-filters button, #bench-filters summary", renderBenchBoard);
 function renderBenchBoard() {
   const box = $("bench-board");
   if (!box || !META) return;
+  if (benchPress.defer()) return;
   const picker = $("bench-picker");
   const cur = benchCurrent();
   if (picker) {
+    picker.onpointerdown = benchPress.start;
+    const restorePicker = filterFocus(picker, "[data-board-choice]");
     picker.innerHTML = benchSelectorHtml(cur?.id, true);
+    restorePicker();
     wireBenchSelector(picker, (id) => { benchPick = id; benchShowPicked(); });
   }
   if ($("bench-scenes")) $("bench-scenes").replaceChildren();
@@ -331,13 +337,15 @@ function renderBenchBoard() {
   // the fold by filters.
   const filters = $("bench-filters");
   if (filters) {
+    filters.onpointerdown = benchPress.start;
+    const restoreFocus = filterFocus(filters, "button, summary");
     const slots = ((META && META.equipment_slots) || []).filter((sl) => sl.holds === "weapon");
     const inSlot = (id) => (META.weapons || []).filter((w) => w.slot === id).length;
     const sfChips = benchSlot === "all" ? "" : slotFilterRows(benchPool(), benchSlotFilter);
     const active = (benchSlot !== "all") + !!benchSlotFilter.type + !!benchSlotFilter.cls
       + benchSlotFilter.tags.length + benchMeasuredOnly;
     const q = $("bench-q");
-    const typing = q && document.activeElement === q;
+    const caret = q && document.activeElement === q && [q.selectionStart, q.selectionEnd, q.selectionDirection];
     const open = filters.querySelector("details") ? filters.querySelector("details").open
       : !matchMedia("(max-width: 700px)").matches;
     filters.innerHTML = `<div class="slotf-row"><input id="bench-q" class="slotf-search" type="search"
@@ -361,7 +369,10 @@ function renderBenchBoard() {
     filters.querySelector("[data-bmeasured]").onclick = () => { benchMeasuredOnly = !benchMeasuredOnly; redraw(); };
     const input = $("bench-q");
     onTyped(input, () => { benchQuery = input.value; redraw(); });
-    if (typing) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+    if (caret) {
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(...caret);
+    } else restoreFocus();
   }
   // THE RULES, under the ruler that makes them. Collapsed by default: a reader
   // who wants the ranking should not have to scroll a standard to reach it, and

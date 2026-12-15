@@ -4131,6 +4131,132 @@ fn report_tracks_ammo_spent_recoil_clamp_and_ocucor_tendril_range() {
     assert!(ml_cov["base"].as_str().unwrap().starts_with("Sweep "));
     assert_ne!(ml_cov["base"], ml_cov["final"]);
     assert_eq!(ml_cov["sources"][0]["mod"], "Primed Reach");
+    assert!(br_cov["diagram"]["final"]["ray_width"].is_null());
+    assert!(cov_row["diagram"]["final"]["ray_width"].is_null());
+
+    // Wide plasma wave (`arca_plasmor` + `fatal_acceleration`): 0.6 -> 5.2 m capsule width,
+    // projectile speed extends reach and full-expansion distance with source attribution.
+    let arca_panel = crate::panel::panel_json(&json!({
+        "weapon": "arca_plasmor",
+        "mods": ["fatal_acceleration"],
+    }));
+    let arca_cov = arca_panel["forms"][0]["stats"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["key"] == "attack_coverage")
+        .unwrap();
+    assert!(
+        arca_cov["final"].as_str().unwrap().contains("Width 0.6→5.2 m"),
+        "expected expanding wave width on Arca Plasmor: {}",
+        arca_cov["final"]
+    );
+    assert_eq!(arca_cov["diagram"]["base"]["ray_width"]["start_m"], 0.6);
+    assert_eq!(arca_cov["diagram"]["base"]["ray_width"]["end_m"], 5.2);
+    assert_eq!(arca_cov["diagram"]["base"]["ray_width"]["grow_m"], 30.0);
+    assert_eq!(arca_cov["diagram"]["base"]["ray_width"]["reach_m"], 30.0);
+    assert_eq!(arca_cov["diagram"]["final"]["ray_width"]["reach_m"], 42.0);
+    assert_eq!(arca_cov["diagram"]["final"]["ray_width"]["grow_m"], 42.0);
+    assert_eq!(arca_cov["sources"][0]["mod"], "Fatal Acceleration");
+
+    // Lex Prime base ray (`null` width) vs Incarnon plasma wave (`0.6 -> 6 m`, grows over 12 m).
+    let lex_panel = crate::panel::panel_json(&json!({
+        "weapon": "lex_prime",
+        "evolutions": ["lex_evo1_incarnon_form"],
+    }));
+    let lex_base_cov = lex_panel["forms"][0]["stats"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["key"] == "attack_coverage")
+        .unwrap();
+    let lex_inc_cov = lex_panel["forms"][1]["stats"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["key"] == "attack_coverage")
+        .unwrap();
+    assert!(lex_base_cov["diagram"]["final"]["ray_width"].is_null());
+    assert_eq!(lex_inc_cov["diagram"]["final"]["ray_width"]["start_m"], 0.6);
+    assert_eq!(lex_inc_cov["diagram"]["final"]["ray_width"]["end_m"], 6.0);
+    assert_eq!(lex_inc_cov["diagram"]["final"]["ray_width"]["grow_m"], 12.0);
+    assert_eq!(lex_inc_cov["diagram"]["final"]["ray_width"]["reach_m"], 28.0);
+    assert!(lex_inc_cov["final"].as_str().unwrap().contains("Width 0.6→6 m"));
+
+    // Constant-width thick beam (`furis` Incarnon: 0.48 m) and focusing beam (`onos` Incarnon: 6.8 -> 0.2 m).
+    let furis_panel = crate::panel::panel_json(&json!({
+        "weapon": "furis",
+        "evolutions": ["furis_evo1_incarnon_form"],
+    }));
+    let furis_inc_cov = furis_panel["forms"][1]["stats"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["key"] == "attack_coverage")
+        .unwrap();
+    assert_eq!(furis_inc_cov["diagram"]["final"]["ray_width"]["start_m"], 0.48);
+    assert_eq!(furis_inc_cov["diagram"]["final"]["ray_width"]["end_m"], 0.48);
+    assert_eq!(furis_inc_cov["final"], "10–16 m · Width 0.48 m");
+
+    // Readonly Riven IDs (`riven:readonly:%5B...`) render human Riven names on `/api/panel`,
+    // never leaking the URL-encoded JSON payload into stat attribution rows.
+    let ro_id = "readonly:%5B%22furis-pistol%22%2C%7B%22bonuses%22%3A%5B%7B%22id%22%3A%22critical_damage%22%2C%22roll%22%3A1.1%7D%2C%7B%22id%22%3A%22toxin%22%2C%22roll%22%3A1.1%7D%2C%7B%22id%22%3A%22weak_point_damage%22%2C%22roll%22%3A1.1%7D%5D%2C%22malus%22%3A%7B%22id%22%3A%22status_duration%22%2C%22roll%22%3A1.05%7D%2C%22rank%22%3A8%2C%22polarity%22%3A%22madurai%22%7D%5D";
+    let riven_panel = crate::panel::panel_json(&json!({
+        "weapon": "furis",
+        "mods": [format!("riven:{ro_id}")],
+        "rivens": [{
+            "id": ro_id,
+            "name": "",
+            "spec": {
+                "bonuses": [
+                    { "id": "critical_damage", "roll": 1.1 },
+                    { "id": "toxin", "roll": 1.1 },
+                    { "id": "weak_point_damage", "roll": 1.1 }
+                ],
+                "malus": { "id": "status_duration", "roll": 1.05 },
+                "rank": 8,
+                "polarity": "madurai"
+            }
+        }]
+    }));
+    let riven_dump = serde_json::to_string(&riven_panel).unwrap();
+    assert!(
+        !riven_dump.contains("riven:readonly:") && !riven_dump.contains("readonly:%5B"),
+        "panel JSON must not leak raw readonly riven URI into source labels: {riven_dump}"
+    );
+    assert!(
+        riven_dump.contains("Furis "),
+        "unnamed readonly riven should resolve to generated Furis Riven title: {riven_dump}"
+    );
+
+    let onos_panel = crate::panel::panel_json(&json!({
+        "weapon": "onos",
+        "evolutions": ["onos_evo1_incarnon_form"],
+    }));
+    let onos_inc_cov = onos_panel["forms"][1]["stats"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["key"] == "attack_coverage")
+        .unwrap();
+    assert_eq!(onos_inc_cov["diagram"]["final"]["ray_width"]["focus_initial_m"], 6.8);
+    assert_eq!(onos_inc_cov["diagram"]["final"]["ray_width"]["end_m"], 0.2);
+    assert!(onos_inc_cov["final"].as_str().unwrap().contains("Width 6.8→0.2 m"));
+
+    // Melee weapon with ranged energy wave (`exalted_blade`: 3 m capsule span + 2×0.2 m endcaps = 3.4 m).
+    let eb_panel = crate::panel::panel_json(&json!({
+        "weapon": "exalted_blade",
+        "mods": [],
+    }));
+    let eb_cov = eb_panel["forms"][0]["stats"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["key"] == "attack_coverage")
+        .unwrap();
+    assert_eq!(eb_cov["diagram"]["final"]["ray_width"]["end_m"], 3.4);
+    assert_eq!(eb_cov["diagram"]["final"]["ray_width"]["reach_m"], 40.0);
+    assert!(eb_cov["final"].as_str().unwrap().contains("Width 3.4 m"));
 }
 
 #[test]

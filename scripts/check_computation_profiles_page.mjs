@@ -241,6 +241,15 @@ try {
   blocked.add("records");
   const privateReads = requested.get("private") || 0;
   await app.evaluate("(() => { const row=document.createElement('div'); row.id='profile-ranking-entry-check'; row.className='rank-row'; row.innerHTML=contributorRowInner({key:'profile-fixture',name:'bbb',profile:" + JSON.stringify(fixture.profileIds.bbb) + ",contributor_rank:computationProfile.value.profile.contributor_rank},1,1); document.querySelector('#auth-page').append(row); })()");
+  check("Shared ranking cards suppress links, owner labels and anonymous marks", await app.evaluate(`(() => {
+    const row = document.createElement("div");
+    const person = {name:"Example",profile:"a".repeat(32),you:true};
+    row.innerHTML = contributorRowInner(person, 1, 123, false);
+    const named = row.querySelector(".rank-name").textContent==="Example" && !row.querySelector("a,.rank-you")
+      && row.querySelector(".rank-n").textContent==="2" && row.querySelector(".rank-pts").textContent==="123";
+    row.innerHTML = contributorRowInner({...person,name:null,mark:{tier:"patron"}}, 1, 123, false);
+    return named && !!row.querySelector(".rank-name.muted") && !row.querySelector("a,.rank-you,.contrib-mark");
+  })()`));
   check("The ranking renderer uses the shared canonical user link", await app.evaluate("(() => { const a=document.querySelector('#profile-ranking-entry-check a'); return a.getAttribute('href') === '/user/" + fixture.profileIds.bbb + "' && a.classList.contains('user-link') && getComputedStyle(a).textDecorationLine === 'none'; })()"));
   await app.evaluate("document.querySelector('.profile-build .computation-credits a[href=\"/user/" + fixture.profileIds.bbb + "\"]').click()");
   await until("document.querySelector('.profile-heading h2')?.innerText.includes('bbb')");
@@ -306,18 +315,18 @@ try {
   await app.load("/weapons/Laetum/simulator",1500);
   await until("!!accountState.account && !!META && !!$('board-consent')");
   await app.evaluate("activePreset='exploration-test';renderBoardConsent()");
-  check("the browser opts into private history and device preference separately",await app.evaluate(`(() => {
+  check("private history and linked-device preference default on and toggle separately",await app.evaluate(`(() => {
     const save=()=>document.querySelector('[data-explore-save]'), prefer=()=>document.querySelector('[data-explore-prefer]');
-    if(!save() || save().checked || !prefer().disabled || explorationChoice())return false;
+    if(!save() || !save().checked || !prefer() || !prefer().checked || prefer().disabled || !explorationChoice()?.prefer)return false;
     const computing=boardVerifyOn();
-    save().click();
-    if(!save().checked || prefer().checked || prefer().disabled || explorationChoice().prefer)return false;
     prefer().click();
-    return explorationChoice().prefer && computing===boardVerifyOn() && !document.querySelector('.explore-options').innerText.includes('undefined');
+    if(!save().checked || prefer().checked || prefer().disabled || explorationChoice()?.prefer !== false)return false;
+    prefer().click();
+    return explorationChoice()?.prefer === true && computing===boardVerifyOn() && !document.querySelector('.explore-options').innerText.includes('undefined');
   })()`));
   await app.evaluate("document.querySelector('.explore-options').scrollIntoView({block:'center'})");
   await review("exploration-options");
-  check("history off clears the self-compute preference",await app.evaluate("document.querySelector('[data-explore-save]').click();!explorationChoice()"));
+  check("history off clears the self-compute preference",await app.evaluate("document.querySelector('[data-explore-save]').click();!explorationChoice() && document.querySelector('[data-explore-prefer]').disabled"));
   console.log(`\n${passed} computation profile page checks passed`);
 } finally {
   for (const view of [...blocked]) await release(view);

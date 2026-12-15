@@ -522,6 +522,63 @@ function renderModuleTabs(mod = modSuffix(), weapon = $("weapon").value) {
 const ARC_POOL_LABEL = { primary: "Primary", secondary: "Secondary", melee: "Melee",
   kitgun: "Kitgun", zaw: "Zaw", archgun: "Arch-Gun" };
 
+/// Hold redraws between pointerdown and click. The root survives refreshes.
+/// A cancelled gesture or a release outside the control also drains the queue.
+function filterPress(selector, refresh) {
+  let active;
+  function finish(press) {
+    if (!press || press !== active) return;
+    active = null;
+    press.listeners.abort();
+    clearTimeout(press.timer);
+    if (press.pending) setTimeout(() => {
+      if (press.button.isConnected) refresh();
+    }, 0);
+  }
+  function start(event) {
+    const button = event.target.closest(selector);
+    if (!button || !event.isPrimary || event.button !== 0) return;
+    finish(active);
+    const press = active = { button, listeners: new AbortController() };
+    const options = { capture: true, signal: press.listeners.signal };
+    const release = e => {
+      if (e.pointerId !== event.pointerId) return;
+      if (e.type === "pointercancel") finish(press);
+      else press.timer = setTimeout(() => finish(press), 400);
+    };
+    window.addEventListener("pointerup", release, options);
+    window.addEventListener("pointercancel", release, options);
+    window.addEventListener("blur", () => finish(press), { once: true, signal: options.signal });
+    button.addEventListener("click", () => finish(press), options);
+  }
+  return { start, defer() {
+    if (!active?.button.isConnected) return false;
+    active.pending = true;
+    return true;
+  } };
+}
+
+/// Restore keyboard focus only to the same choice. A page may remove options.
+function filterFocus(root, selector) {
+  const old = document.activeElement;
+  if (!root.contains(old) || !old.matches(selector)) return () => {};
+  const keys = Object.entries(old.dataset);
+  return () => {
+    if (old.isConnected || document.activeElement !== document.body) return;
+    const next = [...root.querySelectorAll(selector)].find(el =>
+      el.tagName === old.tagName && keys.every(([k, v]) => el.dataset[k] === v));
+    next?.focus({ preventScroll: true });
+  };
+}
+
+/// Segments with optional counts keep the visible selection and button state together.
+function segmentButton(label, selected, attrs, { count, disabled, hint } = {}) {
+  const classes = [count == null ? "seg" : "", selected ? "on" : ""].filter(Boolean).join(" ");
+  const title = hint ? ` title="${escHtml(hint)}"` : "";
+  const total = count == null ? "" : `<em>${escHtml(count)}</em>`;
+  return `<button type="button" class="${classes}" aria-pressed="${selected}" ${attrs}${disabled ? " disabled" : ""}${title}>${escHtml(label)}${total}</button>`;
+}
+
 /// THE FILTERS INSIDE ONE SLOT — the weapon type where the slot is not one, the
 /// class, the tags — one state shape and one drawing, read by the home page's
 /// sections and by the board, so a chip means the same thing on both pages.
@@ -531,7 +588,7 @@ const weaponTagLabel = (id) => tr(((META && META.weapon_tags) || []).find((t) =>
 const slotFilterMatch = (st, w) => (!st.type || w.weapon_type === st.type)
   && (!st.cls || weaponClassKey(w) === st.cls)
   && st.tags.every((t) => (w.tags || []).includes(t));
-const filterChip = (label, sel, attrs, n) => `<button type="button" class="bchip${sel ? " sel" : ""}" ${attrs}>${
+const filterChip = (label, sel, attrs, n) => `<button type="button" class="bchip${sel ? " sel" : ""}" ${attrs}${sel == null ? "" : ` aria-pressed="${!!sel}"`}>${
   escHtml(label)}${n != null ? ` <span class="bcnt">${n}</span>` : ""}</button>`;
 /// A ROW ONLY WHERE IT HAS A CHOICE TO OFFER: one type, one class or no tag in
 /// the list is nothing to filter by, and a row of one chip reads as broken.
@@ -665,7 +722,7 @@ function renderHome() {
     const typing = q && document.activeElement === q;
     nav.innerHTML = `<div class="slotf-row"><input id="home-q" class="slotf-search" type="search"
       placeholder="${escHtml(tr("Search by name"))}" value="${escHtml(homeQuery)}"></div>
-      <div class="slotf-row">${sections.map((x) => filterChip(tr(x.slot.name), false,
+      <div class="slotf-row">${sections.map((x) => filterChip(tr(x.slot.name), null,
       `data-jump="${escHtml(x.slot.id)}"`, x.total)).join("")}</div>`;
     nav.querySelectorAll("[data-jump]").forEach((el) => {
       el.onclick = () => { const t = $("home-" + el.dataset.jump); if (t) t.scrollIntoView(); };

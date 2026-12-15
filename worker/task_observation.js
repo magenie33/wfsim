@@ -178,9 +178,14 @@ export function createObservation() {
     // here before anybody complains.
     if (engine) await observe("disagreeing", async () => {
       const { results: by } = await db.prepare(
-        `SELECT a.owner, count(*) AS answers, sum(CASE WHEN a.canon <> q.canon THEN 1 ELSE 0 END) AS differ, count(DISTINCT a.device) AS devices
-           FROM record_candidate_answers a JOIN state_compute_work q ON q.id = a.question
-          WHERE a.engine = ? AND a.at > ? AND a.official = 0 AND q.canon IS NOT NULL
+        `SELECT a.owner, count(*) AS answers, sum(CASE WHEN a.canon <> r.canon THEN 1 ELSE 0 END) AS differ, count(DISTINCT a.device) AS devices
+           FROM record_candidate_answers a
+           JOIN state_compute_scheduling s ON s.id = a.question
+           JOIN entity_compute_results r ON r.id = s.result_id
+          WHERE a.engine = ? AND a.at > ? AND a.official = 0 AND r.canon IS NOT NULL
+            AND NOT EXISTS (
+              SELECT 1 FROM compute_order_cut() c
+              JOIN record_compute_order_cancellations x ON (x.question, x.task_id, x.cut_id) = (s.id, s.task_id, c.id))
           GROUP BY a.owner`).bind(engine, iso(now - 3_600_000)).all();
       const answers = by.reduce((n, o) => n + o.answers, 0), differ = by.reduce((n, o) => n + o.differ, 0);
       if (differ >= DISAGREE_MIN && differ >= DISAGREE_SHARE * answers) {

@@ -761,7 +761,8 @@ impl ArcTrigger {
             ArcTrigger::ElectricityStatus => "electricity_status",
             ArcTrigger::ToxinStatus => "toxin_status",
             ArcTrigger::ColdStatus => "cold_status",
-            ArcTrigger::Passive | ArcTrigger::ComboSwap => return None,
+            ArcTrigger::ComboSwap => "swap_consume_combo",
+            ArcTrigger::Passive => return None,
         })
     }
 
@@ -801,5 +802,75 @@ impl ClearedBy {
             Some("partial_reload") => ClearedBy::PartialReload,
             _ => ClearedBy::Nothing,
         }
+    }
+}
+
+/// Mechanical retention class of a buff or event-triggered effect.
+///
+/// Derived directly from the effect's clock (`duration`) and reset boundary
+/// (`cleared_by`), never from a hand-curated weapon or mod list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum BuffLifetime {
+    /// Finite clock (`duration < NO_TIMEOUT` or decay timer): lapses during a
+    /// traversal with no combat.
+    Timed,
+    /// Untimed (`duration >= NO_TIMEOUT`), cleared on reload, empty magazine,
+    /// next shot, or critical discharge cycle.
+    Magazine,
+    /// Untimed (`duration >= NO_TIMEOUT`) and retained across reloads and
+    /// lulls (`ClearedBy::Nothing | PartialReload`, `Critical Mutation`).
+    Persistent,
+    /// Fires at the moment of the event with no stored buff window or stack
+    /// pile.
+    Instant,
+}
+
+#[wfsim_gas_macro::metered]
+impl BuffLifetime {
+    pub const ALL: &'static [BuffLifetime] = &[
+        BuffLifetime::Timed,
+        BuffLifetime::Magazine,
+        BuffLifetime::Persistent,
+        BuffLifetime::Instant,
+    ];
+
+    pub const fn id(self) -> &'static str {
+        match self {
+            BuffLifetime::Timed => "timed",
+            BuffLifetime::Magazine => "magazine",
+            BuffLifetime::Persistent => "persistent",
+            BuffLifetime::Instant => "instant",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Self> {
+        match id {
+            "timed" => Some(BuffLifetime::Timed),
+            "magazine" => Some(BuffLifetime::Magazine),
+            "persistent" => Some(BuffLifetime::Persistent),
+            "instant" => Some(BuffLifetime::Instant),
+            _ => None,
+        }
+    }
+
+    pub fn from_clock_and_clear(duration: f64, cleared_by: ClearedBy) -> Self {
+        if duration < crate::model::NO_TIMEOUT {
+            BuffLifetime::Timed
+        } else if matches!(
+            cleared_by,
+            ClearedBy::Reload | ClearedBy::EmptyMagazine | ClearedBy::MagazineRefilled
+        ) {
+            BuffLifetime::Magazine
+        } else {
+            BuffLifetime::Persistent
+        }
+    }
+}
+
+#[wfsim_gas_macro::metered]
+impl StackingBuff {
+    /// Intrinsic retention class derived from `duration` and `cleared_by`.
+    pub fn lifetime(&self) -> BuffLifetime {
+        BuffLifetime::from_clock_and_clear(self.duration, self.cleared_by)
     }
 }

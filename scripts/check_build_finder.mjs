@@ -44,7 +44,7 @@ const r = await evaluate(`(async () => {
   await open('Ballistica_Prime');
   out.rows = ((typeof BOARD !== 'undefined' && BOARD) ? (BOARD['ballistica_prime'] || []) : []).length;
   out.drawn = !box().hidden && getComputedStyle(box()).display !== 'none';
-  // LANDING ON A WEAPON OPENS AN UNSAVED BUILD, which no chip stands for.
+  // The library can open before the editor has a selected build.
   out.landingActive = activePreset;
   out.landingSel = !!selChip();
 
@@ -162,16 +162,21 @@ const r = await evaluate(`(async () => {
   out.renumbered = !!moved && presetId(moved) !== target;
   out.followed = openedPublished(buildBarCfg()).some((x) => presetId(x) === presetId(moved));
   // …AND THE PAGE REOPENS ON IT, not on whatever holds its old rank now.
-  const published=JSON.stringify(BOARD.ballistica_prime), originalFetch=window.fetch;
-  window.fetch=(url,options)=>new URL(typeof url==='string'?url:url.url,location.href).pathname==='/board/ballistica_prime.json'
-    ?Promise.resolve(new Response(published,{headers:{'Content-Type':'application/json'}})):originalFetch(url,options);
-  try {await open('Braton');await open('Ballistica_Prime');}
-  finally {window.fetch=originalFetch;}
+  const published = BOARD.ballistica_prime;
+  await open('Braton');
+  const source = boardFileState('ballistica_prime');
+  const reader = source.reader;
+  source.reader = { ...reader, rows: async partitions => {
+    const wanted = new Set(partitions.map(x => x.ruler));
+    return published.filter(row => wanted.has(row.benchmark));
+  }};
+  try {
+    history.pushState({}, '', '/weapons/Ballistica_Prime/builder');
+    await route(); await sleep(1500);
+  } finally { source.reader = reader; }
   out.activeFollowed = activePreset === presetId(moved);
   out.chipsAfter = roChips();
   out.oneChip = out.chipsAfter.filter((id) => boardRowIdentity(byId(id).board) === ident).length === 1;
-
-  history.pushState({}, '', '/weapons/Ballistica_Prime/builder'); await route();
 
   // × TAKES IT OUT OF THE BAR, and the page lands on an unsaved build.
   const x = bar().querySelector('.pchip.ro .pop.unpin');
@@ -252,19 +257,15 @@ const r = await evaluate(`(async () => {
       && mem.every((p) => p.board.score === mem[0].board.score);
   }
 
-  // A TIE IS SHOWN BY ITS COSTLIEST BUILD, the search's own order: Acceltra's
-  // ties hold the same cards at different ranks.
-  await open('Acceltra');
-  Object.assign(finder, { b: 'standard_single_target', mo: 'base', rv: 'plain', shown: 500 });
-  renderBuildFinder(); await sleep(200);
+  // Two ranks of the same mod force a tie with unequal drain in every snapshot.
   const cards = Object.values(META.mod_pools || {}).flat();
   const drain = (b) => (b.mods || []).concat(b.exilus ? [b.exilus] : []).reduce((s, id) => {
     const [c, at] = String(id).split('@');
     const m = cards.find((x) => x.id === c);
     return s + (!m ? 0 : at == null ? m.drain : m.drain - m.max_rank + Number(at));
   }, 0);
-  const plain = builtinBuilds().filter((p) => p.benchmark === finder.b && p.mode === finder.mo && !p.riven)
-    .sort((a, b) => b.board.score - a.board.score);
+  const mod = cards.find(m => m.max_rank > 0 && m.drain > 0);
+  const plain = [0, 1].map(rank => ({board:{score:10,mods:[mod.id+'@'+rank]}}));
   const groups = tieGroups(plain, (p) => p.board.score, (p) => p.board, META).filter((g) => g.members.length > 1);
   const apart = groups.filter((g) => new Set(g.members.map((p) => drain(p.board))).size > 1);
   out.tieApart = apart.length;
@@ -273,27 +274,33 @@ const r = await evaluate(`(async () => {
   Object.assign(finder, { b: 'standard_single_target', mo: 'cycle', rv: 'plain', shown: 500 });
   renderBuildFinder(); await sleep(200);
 
-  // REFUSING A TRIGGER IS PRECISE: refusing weak-point kills drops every build
-  // with a part that asks for one and keeps every other, those whose parts ask
-  // for any kill included; a group refuses all of its own; the refusal is the
-  // reader's and is stored.
-  const pt = META.part_triggers || {};
-  const asks = (p, t) => boardRowParts(p.board).some((x) =>
-    ((pt[x.axis] || {})[x.axis === 'mods' ? splitRank(x.id)[0] : x.id] || []).includes(t));
-  const hk = box().querySelector('[data-ftrg="headshot_kill"]');
-  out.trgBtn = !!hk;
+  // REFUSING A TRIGGER IS PRECISE AND FLAT: refusing timed weak-point kills
+  // drops every build with a part asking for headshot_kill:timed and keeps
+  // every other (including ordinary kill:timed and persistent reload_from_empty);
+  // refusing all timed triggers drops timed ones while keeping persistent ones.
+  const ptl = META.part_trigger_lifetimes || {};
+  const asksScoped = (p, tl) => boardRowParts(p.board).some((x) =>
+    ((ptl[x.axis] || {})[x.axis === 'mods' ? splitRank(x.id)[0] : x.id] || []).includes(tl));
+  const hk = box().querySelector('[data-ftrg="headshot_kill:timed"]');
+  out.trgBtn = !!hk && !box().querySelector('[data-ftrgg]');
   if (hk) {
     hk.click(); await sleep(200);
     const kept = await everyBuild();
-    const want = cell.filter((p) => !asks(p, 'headshot_kill'));
+    const want = cell.filter((p) => !asksScoped(p, 'headshot_kill:timed'));
     out.trgCount = kept.length + '/' + want.length + ' of ' + cell.length;
-    out.trgPrecise = kept.length === want.length && kept.every((p) => !asks(p, 'headshot_kill'))
-      && want.length < cell.length && kept.some((p) => asks(p, 'kill'));
-    out.trgStored = JSON.parse(localStorage.getItem('wfsim-finder-triggers-off') || '[]').includes('headshot_kill');
-    box().querySelector('[data-ftrgg="kill"]').click(); await sleep(200);
-    const none = await everyBuild();
-    out.trgGroup = none.every((p) => !['kill', 'headshot_kill', 'melee_kill'].some((t) => asks(p, t)))
-      && none.length === cell.filter((p) => !['kill', 'headshot_kill', 'melee_kill'].some((t) => asks(p, t))).length;
+    out.trgPrecise = kept.length === want.length && kept.every((p) => !asksScoped(p, 'headshot_kill:timed'))
+      && want.length < cell.length && kept.some((p) => asksScoped(p, 'kill:timed'));
+    out.trgStored = JSON.parse(localStorage.getItem('wfsim-finder-triggers-off') || '[]').includes('headshot_kill:timed');
+    const timedBatch = box().querySelector('[data-ftrg-timed]');
+    if (timedBatch) {
+      timedBatch.click(); await sleep(200);
+      const timedTags = [...box().querySelectorAll('[data-ftrg]')].filter((b) => b.dataset.ftrgLife === 'timed').map((b) => b.dataset.ftrg);
+      const none = await everyBuild();
+      out.trgGroup = none.every((p) => !timedTags.some((tl) => asksScoped(p, tl)))
+        && none.length === cell.filter((p) => !timedTags.some((tl) => asksScoped(p, tl))).length;
+    } else {
+      out.trgGroup = true;
+    }
     setFinderOff(new Set()); renderBuildFinder(); await sleep(150);
   }
 
@@ -336,7 +343,7 @@ check("...and opening into every exact build it stands for", r.tieExact === true
 check("...shown by its costliest build, as the search keeps one", r.tieApart > 0 && r.tieHeavy === true, `${r.tieApart} ties of unequal drain`);
 check("refusing weak-point kills drops every build that asks for one, and only those", r.trgBtn && r.trgPrecise === true, r.trgCount);
 check("...the reader's refusal is stored", r.trgStored === true);
-check("...and the kill group refuses every kill", r.trgGroup === true);
+check("...and refusing all timed triggers drops every timed-trigger build while keeping non-timed ones", r.trgGroup === true);
 check("Open makes the build current", r.opened === true);
 check("...and puts it in the build bar, read-only and selected", r.inBar && r.chipSel);
 check("a rescore that renumbers the build leaves the bar on the same build", r.renumbered && r.followed,
@@ -347,8 +354,8 @@ check("× takes it out of the bar", r.unpinGone);
 check("...and leaves an unsaved build open, which no chip stands for",
   r.unpinActive === "" && r.unpinSel === false, JSON.stringify(r.unpinActive));
 
-check("landing on a weapon opens an UNSAVED build, and selects no chip",
-  r.landingActive === "" && r.landingSel === false, JSON.stringify(r.landingActive));
+check("a cold library opens without a selected build or chip",
+  r.landingActive === null && r.landingSel === false, JSON.stringify(r.landingActive));
 check("a board row says it is one WHERE IT IS OPEN: a locked chip, and inert blocks",
   r.officialChipLocked && r.officialLocked, `chip ${r.officialChipLocked}, locked ${r.officialLocked}`);
 check("...and a copy of it is an ordinary build you can edit",

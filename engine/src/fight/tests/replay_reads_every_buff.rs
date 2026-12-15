@@ -58,6 +58,12 @@ fn no_rostered_buff_draws_a_flat_zero_it_did_not_earn() {
         // carries both halves — the passive and the mod that pays for it.
         tendril_max: 4,
         crit_chance_per_tendril: 0.1,
+        reload_grenade: {
+            let base = crate::model::WeaponBase::from_data("coda_catabolyst", false, &[]);
+            let mods = crate::data::mods::pool_for_weapon("coda_catabolyst");
+            let cm = mods.iter().find(|m| m.id == "critical_mutation").unwrap();
+            crate::build::loadout::resolve(&base, &[cm], crate::model::StackPolicy::Emergent).reload_grenade
+        },
         ..FightParams::default()
     };
 

@@ -505,7 +505,10 @@ CREATE OR REPLACE FUNCTION factory_take_pack_rcs(text, bigint, text, text, text,
   text, text, text, bigint, text)
 RETURNS TABLE (id text, verb text, request text, due_at text, producer text, zone bigint, zone_position bigint) LANGUAGE sql AS $$
   WITH policy AS MATERIALIZED (SELECT $19::jsonb AS body),
-  candidates AS MATERIALIZED (
+  queue AS MATERIALIZED (
+    SELECT q.id,q.ordinality
+    FROM factory_candidates($1,0,$2,$3,$4,$5,$6,$7,$8,$9,'["open"]',$10,$14,$11,$12,$13,true) WITH ORDINALITY q
+  ), candidates AS MATERIALIZED (
     SELECT q.id, price.rcs_ms,
       row_number() OVER queue_order AS position,
       sum(coalesce(price.rcs_ms,0)) OVER queue_order - coalesce(price.rcs_ms,0) AS previous_ms,
@@ -516,9 +519,8 @@ RETURNS TABLE (id text, verb text, request text, due_at text, producer text, zon
       (policy.body->>'max_rcs_ms')::bigint AS max_ms,
       (policy.body->>'remaining_rcs_ms')::bigint AS remaining_ms,
       (policy.body->>'fallback_rows')::bigint AS fallback_rows
-    FROM factory_candidates($1,0,$2,$3,$4,$5,$6,$7,$8,$9,'["open"]',$10,$14,$11,$12,$13,true) WITH ORDINALITY q
-    CROSS JOIN policy
-    LEFT JOIN state_compute_rcs_prices price ON price.engine=$3 AND price.model=policy.body->>'model' AND price.computation=q.id
+    FROM queue q CROSS JOIN policy
+    LEFT JOIN factory_rcs_costs($3,policy.body->>'model',ARRAY(SELECT id FROM queue),$1) price ON price.computation=q.id
     WINDOW queue_order AS (ORDER BY q.ordinality ROWS UNBOUNDED PRECEDING)
   )
   UPDATE state_compute_work q SET (lease_prev, leased_to_prev, lease_prev_until) = (SELECT * FROM factory_supersede(q.lease_prev,
@@ -740,6 +742,12 @@ BEGIN
   row_cap := greatest(1,least(demand,pick_cap));
   IF horizon IS NULL THEN RETURN NEXT; RETURN; END IF;
 
+  IF price->>'adaptive'='true' THEN
+    SELECT price || jsonb_build_object('model',e.model) INTO price FROM state_compute_rcs_estimates e
+      WHERE e.engine=eng AND e.rcs_ms IS NOT NULL AND e.refreshed_at<=stamp AND e.expires_at>stamp
+      LIMIT 1;
+  END IF;
+
   -- The device/time index bounds the read to one maximum upload plus a
   -- baseline. The oldest batch may be partial and only anchors the clock.
   WITH recent AS MATERIALIZED (
@@ -747,9 +755,10 @@ BEGIN
     WHERE a.device=dev AND a.at<=stamp AND a.at>=(cfg->>'since')
     ORDER BY a.at DESC LIMIT coalesce((cfg->>'sample_limit')::integer,1)
   ), observed AS MATERIALIZED (
-    SELECT a.at,CASE WHEN price IS NOT NULL THEN (SELECT p.rcs_ms FROM state_compute_rcs_prices p
-      WHERE p.engine=eng AND p.model=price->>'model' AND p.computation=a.question) END AS cost
-    FROM recent a WHERE a.engine=eng AND a.void=0 AND a.official=0 AND a.origin='native'
+    SELECT a.at,p.rcs_ms AS cost FROM recent a
+    LEFT JOIN factory_rcs_costs(eng,price->>'model',CASE WHEN price IS NOT NULL THEN ARRAY(SELECT question FROM recent) END,stamp) p
+      ON p.computation=a.question
+    WHERE a.engine=eng AND a.void=0 AND a.official=0 AND a.origin='native'
       AND pg_input_is_valid(a.at,'timestamptz')
   ), batches AS (
     SELECT at,count(*) AS n,CASE WHEN count(cost)=count(*) THEN sum(cost) END AS cost
@@ -778,11 +787,11 @@ BEGIN
   grant_ms := least(want_ms,buffer_ms/slots);
   demand := least((cfg->>'row_max')::bigint,greatest(1,floor(want_ms/row_ms)));
   WITH live AS MATERIALIZED (
-    SELECT CASE WHEN sample.speed IS NOT NULL THEN (SELECT p.rcs_ms FROM state_compute_rcs_prices p
-      WHERE p.engine=eng AND p.model=price->>'model' AND p.computation=s.id) END AS cost
-    FROM state_compute_scheduling s WHERE s.leased_to=dev AND s.lease_until>stamp
+    SELECT s.id FROM state_compute_scheduling s WHERE s.leased_to=dev AND s.lease_until>stamp
   )
-  SELECT count(*) AS n,count(cost) AS priced,coalesce(sum(cost),0) AS cost INTO held FROM live;
+  SELECT count(*) AS n,count(p.rcs_ms) AS priced,coalesce(sum(p.rcs_ms),0) AS cost INTO held FROM live
+    LEFT JOIN factory_rcs_costs(eng,price->>'model',CASE WHEN sample.speed IS NOT NULL THEN ARRAY(SELECT id FROM live) END,stamp) p
+      ON p.computation=live.id;
   row_cap := least(demand,greatest(1,floor(grant_ms/row_ms)),
     greatest(0,greatest(1,floor(buffer_ms/row_ms))-held.n));
   IF price IS NOT NULL AND sample.speed IS NOT NULL AND held.n=held.priced THEN
