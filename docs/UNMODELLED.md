@@ -966,6 +966,14 @@ Balanced's moving-only stagger and Elusive's incoming-bullet evasion remain
 unmodelled; the offensive arena has no companion movement or incoming attacks.
 The card descriptions state these limits.
 
+## Takedown damage distribution
+
+Brysko's Takedown card describes the ability's range, duration and
+redirection fraction. The fight does not distribute damage among ensnared
+enemies. `BryskoHound.lua` tracks area-hit identity and separate health and
+shield buffers. The grouping and discharge rules need independent controls
+before linked hits can use those buffers.
+
 ## Proc evaluator origin checks
 
 Default enemy proc evaluators declare `CanActivateFromOwnProc=0`. Ordinary

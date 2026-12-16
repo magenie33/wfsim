@@ -98,6 +98,7 @@ pub(super) struct ArcRuntime {
     /// THE WIELDER'S RAGE, when the wielder has one. Here because every path
     /// that reads the live base-damage bucket already carries this runtime.
     pub(super) rage: Option<crate::data::rage::Rage>,
+    pub(super) confusion_crit: Option<f64>,
     /// Primary Darkshot active expiry timestamp.
     pub(super) darkshot_until: f64,
     /// Shotgun Chipflip per-shot and cumulative multi-hit counters + buff windows.
@@ -201,6 +202,7 @@ impl ArcRuntime {
     }
 
     pub(super) fn init(params: &FightParams) -> Self {
+        let frame = crate::data::warframes::warframe(&params.tenno.id);
         let (plated_round_bonus, plated_round_until) =
             if params.arcane.plated_round_duration == crate::model::NO_TIMEOUT {
                 let mag = match params.cycle.as_ref() {
@@ -266,12 +268,13 @@ impl ArcRuntime {
             instance: 0,
             blast_pops: Vec::new(),
             rage: (params.rage_open != Some((-1.0, false)))
-                .then(|| crate::data::warframes::warframe(&params.tenno.id).and_then(|f| f.rage))
+                .then(|| frame.and_then(|f| f.rage))
                 .flatten()
                 .map(|s| {
                     let (start, held) = params.rage_open.unwrap_or((0.0, false));
                 crate::data::rage::Rage::new(s, start, held)
             }),
+            confusion_crit: frame.is_some_and(|f| f.confusion_crit).then_some(0.0),
             darkshot_until: if params.arcane.darkshot_duration == crate::model::NO_TIMEOUT {
                 crate::model::NO_TIMEOUT
             } else {

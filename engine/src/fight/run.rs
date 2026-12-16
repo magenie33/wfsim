@@ -1,5 +1,22 @@
 use super::*;
 
+/// JadePassive.lua counts each RadiationDamageProc owner once inside Affinity
+/// Range (wiki Affinity, 50 m). Upgrade 244 uses STACKING_MULTIPLY.
+#[wfsim_gas_macro::metered]
+pub(super) fn confusion_crit_bonus(params: &FightParams, bodies: &[Body], sample: f64) -> f64 {
+    let mut bonus = 0.0_f32;
+    for (index, body) in bodies.iter().enumerate() {
+        if body.state.phase == Phase::Physical
+            && body.debuffs.confusion.iter().any(|&end| end > sample)
+            && crate::rules::space::within(params.player_distance_m(index, body.state.at), 50.0)
+        {
+            bonus += 0.4;
+            if bonus >= 2.0 { return 2.0; }
+        }
+    }
+    f64::from(bonus)
+}
+
 /// THE SHOT COMBO COUNTER as it stands at `t`, given the count as of the last
 /// landing hit. Decay is computed rather than ticked because this loop has no
 /// clock of its own: it advances shot to shot, and a counter that lost one per
@@ -682,6 +699,7 @@ pub fn run_once_traced(
     draws.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut draws = draws.into_iter().peekable();
     let mut ink_hits = params.scene_3d.as_ref().into_iter().flat_map(|scene| &scene.input().inkblot_hits).peekable();
+    let mut confusion_poll = seats.iter().any(|s| s.arc.confusion_crit.is_some()).then_some(0.0);
     let mut turns_until_beat = 128u8;
     let solo_counters_before = (!track_counter_turns).then(|| SeatCounters::of(&r));
     loop {
@@ -780,11 +798,27 @@ pub fn run_once_traced(
                 }
             }
         }
-        if !incoming.is_empty() {
+        if !incoming.is_empty() || confusion_poll.is_some() {
             let before = entity_due.map_or(next_action, |(_, at)| at);
             let before = ink_hits.peek().map_or(before, |hit| before.min(hit.at));
             let before = draws.peek().map_or(before, |draw| before.min(draw.0));
-            if let Some((seat, hit)) = incoming::next(&mut incoming, &bodies, before, params.duration_seconds) {
+            let attack = incoming::next(&mut incoming, &bodies, before, params.duration_seconds);
+            if let Some(next) = &mut confusion_poll {
+                // JadePassive.lua AddUpgrades samples every half second. Read the last
+                // boundary before this event mutates the shared enemy roster.
+                const PERIOD: f64 = 0.5;
+                let at = attack.as_ref().map_or(before, |(_, hit)| hit.at);
+                if at >= *next && at < params.duration_seconds {
+                    let sample = (at / PERIOD).floor() * PERIOD;
+                    for actor in &mut seats {
+                        if let Some(bonus) = &mut actor.arc.confusion_crit {
+                            *bonus = confusion_crit_bonus(actor.params, &bodies, sample);
+                        }
+                    }
+                    *next = sample + PERIOD;
+                }
+            }
+            if let Some((seat, hit)) = attack {
                 if hit.source_body.and_then(|index| bodies.get(index)).is_some_and(|source|
                     source.state.phase != Phase::Physical || source.state.glass.as_ref().is_some_and(|g| g.expires > hit.at) || source.debuffs.sleep_until > hit.at || source.debuffs.stunned_until > hit.at
                     || source.debuffs.impaled_until > hit.at || source.debuffs.frozen_until.is_some_and(|end| end > hit.at)) {

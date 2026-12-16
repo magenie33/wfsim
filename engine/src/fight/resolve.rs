@@ -393,6 +393,8 @@ pub(super) fn resolve_the_shot(
         let crit_chance_relative = cc_headshot + bespoke.discharge_live_bonus + bespoke.reload_critical + bespoke.burst_critical
             + cc_stack
             + params.arcane.crit_chance_relative
+            // JadePassive.lua selects one long-gun or sidearm upgrade per weapon.
+            + if active.ammo_class.is_some() { arc.confusion_crit.unwrap_or(0.0) } else { 0.0 }
             + if t < arc.darkshot_until { params.arcane.darkshot_crit_chance } else { 0.0 }
             // SECONDARY OUTBURST's stacks, in the bracket its card names.
             + arc.total(&params.arcane.buffs, ArcGrant::CritChance, t)

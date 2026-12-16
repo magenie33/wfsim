@@ -501,3 +501,78 @@ fn quad_barrel_cannot_fire_the_three_rounds_left_after_a_volley() {
     assert_eq!(reloaded.shots, 2);
     assert!(reloaded.reloads > 0);
 }
+
+#[test]
+fn nyx_counts_confused_enemies_once_across_the_affinity_boundary() {
+    let p = FightParams::default();
+    let body = |distance, expiry| {
+        let mut b = crate::fight::starting_conditions::spawn(&p.foe, Vec2::new(p.player_at.x + distance, p.player_at.y));
+        b.debuffs.confusion = vec![expiry; 10];
+        b
+    };
+    let mut bodies = vec![body(50.0, 1.0), body(50.1, 1.0), body(2.0, 0.5)];
+    let read = |bs: &[Body], at| crate::fight::run::confusion_crit_bonus(&p, bs, at);
+    assert_eq!(read(&bodies, 0.0), f64::from(0.8_f32));
+    assert_eq!(read(&bodies, 0.5), f64::from(0.4_f32));
+    assert_eq!(read(&bodies, 1.0), 0.0);
+    bodies.extend((0..6).map(|_| body(2.0, 1.0)));
+    assert_eq!(read(&bodies, 0.0), 2.0);
+}
+
+#[test]
+fn nyx_uses_one_relative_crit_grant_per_firearm_and_polls_confusion() {
+    use crate::rules::ammo::Pickup;
+    use crate::target::{StartingConditions, StartingStatus};
+    let run = |frame, slot, solo, initial| {
+        let mut p = FightParams {
+            tenno: tenno_for(frame, 1.0, &[]),
+            ammo_class: slot,
+            arcane: ArcaneFx::none(),
+            duration_seconds: 0.9,
+            fire_rate: 4.0,
+            multishot: 1.0,
+            base_crit_chance: 5.0,
+            unmodded_crit_chance: 5.0,
+            damage: DamageVector::new().with(DamageType::Radiation, 10.0),
+            status_chance: if initial { 0.0 } else { 1.0 },
+            body_parts: mono_body(1.0),
+            ..FightParams::default()
+        };
+        p.tenno.state.solo_weapon = solo;
+        if initial {
+            p.foe.starting_conditions = Some(Box::new(StartingConditions {
+                armor_strip_pct: 0.0, shield_strip_pct: 0.0, fixed_types: None, extra_types: 0,
+                statuses: [("radiation".into(), StartingStatus {
+                    stacks: 10, seconds: 0.1, damage_per_tick: 0.0, slow_pct: 0.0,
+                })].into(),
+            }));
+        }
+        let mut rec = crate::record::Record::window(0.0, 0.9, 1000, 0);
+        let r = run_once_traced(&p, &mut Rng::new(75), None, &mut rec);
+        let tiers: Vec<_> = rec.events().iter().filter_map(|e| match &e.kind {
+            crate::record::Kind::Damage(d) if d.origin == crate::record::Origin::Own => Some(d.crit_tier),
+            _ => None,
+        }).collect();
+        let expected = if slot.is_none() || frame == "excalibur" {
+            [5, 5, 5, 5]
+        } else if initial {
+            [7, 7, 5, 5]
+        } else {
+            [5, 5, 7, 7]
+        };
+        assert_eq!(tiers, expected, "{frame} {slot:?} solo={solo} initial={initial}");
+        assert_eq!(r.shots, 4);
+        r.crit_tier_sum
+    };
+    for frame in ["nyx", "nyx_prime"] {
+        for slot in [Pickup::Primary, Pickup::Secondary] {
+            for solo in [false, true] {
+                // Four shots at 0, 0.25, 0.5, 0.75. A single +40% grant adds two tiers.
+                assert_eq!(run(frame, Some(slot), solo, true), 24);
+                assert_eq!(run(frame, Some(slot), solo, false), 24);
+            }
+        }
+        assert_eq!(run(frame, None, false, true), 20);
+    }
+    assert_eq!(run("excalibur", Some(Pickup::Primary), true, true), 20);
+}
