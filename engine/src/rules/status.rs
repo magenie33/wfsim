@@ -52,19 +52,21 @@ impl SceneProcHandlers {
     }
 }
 
-/// MagneticDamageProc's effective child coefficient is float32(0.005).
+/// Shield-only source for BaseMagneticDamageProc.
 /// M8 native pool fixtures: multiply pool then count in f32, truncate once.
 #[wfsim_gas_macro::metered]
-pub fn magnetic_break_source(maximum_pool: f64, stacks: usize) -> f64 {
-    magnetic_break_pool_sum(maximum_pool, 0.0, stacks)
+pub fn magnetic_break_source(maximum_shield: f64, stacks: usize) -> f64 {
+    magnetic_break_pool_sum(maximum_shield, 0.0, stacks)
 }
 
 /// M8 / EG-01: accumulate the two float32 contributions before creating one integer packet.
 #[wfsim_gas_macro::metered]
 pub(crate) fn magnetic_break_pool_sum(shield: f64, overguard: f64, stacks: usize) -> f64 {
     let count = stacks.min(10) as f32;
-    let contribution = |maximum: f64| (maximum as f32 * 0.005_f32) * count;
-    (contribution(shield) + contribution(overguard)).trunc() as f64
+    // BaseMagneticDamageProc: ShieldBreakPercentMaxShield and OverguardBreakPercentMaxOverguard.
+    let shield_source = (shield as f32 * 0.0005_f32) * count;
+    let overguard_source = (overguard as f32 * 0.005_f32) * count;
+    (shield_source + overguard_source).trunc() as f64
 }
 
 /// Declared proxy values used before Magnetic's body-part classification (M8).
@@ -535,7 +537,7 @@ mod magnetic_break_tests {
 
     #[test]
     fn magnetic_break_rounds_each_float32_product_before_adding() {
-        assert_eq!(super::magnetic_break_pool_sum(19_240.0, 238_460.0, 2), 2576.0);
+        assert_eq!(super::magnetic_break_pool_sum(130.0, 259_987.0, 2), 2599.0);
     }
 
     #[test]
@@ -545,7 +547,9 @@ mod magnetic_break_tests {
         let five = super::magnetic_break_source(10000.0, 5);
         let ten = super::magnetic_break_source(10000.0, 10);
         let twenty = super::magnetic_break_source(10000.0, 20);
-        assert!(one > 0.0 && five > one && ten > five);
+        assert_eq!((one, five, ten), (5.0, 25.0, 50.0));
+        assert_eq!(super::magnetic_break_pool_sum(0.0, 10000.0, 10), 500.0);
+        assert_eq!(super::magnetic_break_pool_sum(1000.0, 100.0, 1), 1.0);
         assert_eq!(ten, twenty, "stacks cap at 10");
     }
 }

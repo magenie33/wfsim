@@ -966,6 +966,14 @@ Balanced's moving-only stagger and Elusive's incoming-bullet evasion remain
 unmodelled; the offensive arena has no companion movement or incoming attacks.
 The card descriptions state these limits.
 
+## Proc evaluator origin checks
+
+Default enemy proc evaluators declare `CanActivateFromOwnProc=0`. Ordinary
+generation uses damage components and handler eligibility without an origin
+check. The native comparison, its position relative to weight selection and
+its scope for forced counters and transferred stacks remain unverified.
+A repeated status on separate weapon hits remains eligible.
+
 ## Magnetic break source inputs
 
 Magnetic break source normalization and the selected proxy's generic damage
