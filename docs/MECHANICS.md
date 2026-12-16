@@ -832,8 +832,8 @@ element procs are weighted, not uniform.
   U24, select a type and subtract float32 one from local `p`. Stored packet
   chance is unchanged. The first successful chance lazily evaluates weights;
   every success draws a type even when all weights are zero. Selection is
-  with replacement; existing byte counters increment with saturation at255.
-  Opaque packet byte+0x241 skips this sampler; NumHits+0x244 does not scale it.
+  with replacement. Byte counters saturate at 255. The packet bypass flag
+  skips both the sampler and the origin check. NumHits does not scale the roll.
   `ordinary-proc-2026-10-28.json` pins 1895 original-client vectors, including
   all-immunity complete-return controls and nine late target117 query controls.
   These bound generation, rather than the subsequent handler applications.
@@ -847,8 +847,17 @@ element procs are weighted, not uniform.
   The engine's scene adapter accepts an explicit handler selection. Unbound
   enemies retain the wiki eligibility fallback, excluding scene-immune types
   from that selection. This policy does not recover native installation or
-  establish that a final immunity bit removes a handler. Void/Tau alternatives
-  remain separate; their native proc ids are unbound.
+  establish that a final immunity bit removes a handler. Void uses PT_RADIANT
+  (13), followed by Tau and its three physical types (14 through 17).
+- **Proc origin (R78)** uses 33 counters and 23 damage components. After
+  selection, a candidate whose proc id equals the origin loses its entire
+  count, including forced counts, if every evaluator rejects its own proc.
+  There is no replacement draw. An empty list leaves the count intact. A
+  fresh attack or Proliferation transfer has no origin (sentinel 33).
+  Magnetic break has origin 10 and retains forced Electricity (5).
+  A bypassed packet retains its counts. At a matched style-0 or keyed entry
+  the separate merge check still suppresses same-origin payload addition and
+  duration refresh. The uncapped style-2 append has no such merge check.
 - **Stack pools are SHARED per target** (high-confidence model): the pool and its cap live on the target — 10 players'
   Magnetic procs compete for the same 10 slots, FIFO across all sources;
   effect magnitudes (armor strip %, shields amp) read the target's total

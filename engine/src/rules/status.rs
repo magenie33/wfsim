@@ -13,7 +13,7 @@ pub(crate) use proc_draw::SceneProcDraw;
 use crate::rules::damage::{DamageType, DamageVector};
 use crate::rules::rng::Rng;
 
-/// Scene-selected handlers; Void/Tau alternatives do not carry guessed native ids.
+/// Scene-selected handlers with independent Void and Tau eligibility.
 #[derive(Debug, Clone, Copy)]
 pub struct SceneProcHandlers {
     pub ordinary_mask: u32,
@@ -515,11 +515,11 @@ mod tests {
     }
 
     #[test]
-    fn void_uses_a_separate_scene_alternative() {
+    fn void_maps_the_scene_alternative_to_radiant() {
         let mut rng = Rng::new(3);
         let raw = procs_for_hit(&[], 1.0, &DamageVector::new().with(DamageType::Void, 5.0), SceneProcHandlers::all(), &mut rng);
         assert_eq!(raw, [DamageType::Void]);
-        assert_eq!(ProcCounters::from_types(raw).mask(), 0);
+        assert_eq!(ProcCounters::from_types(raw).mask(), 1 << 13);
     }
 }
 
