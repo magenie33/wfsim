@@ -1201,6 +1201,15 @@ fn process_due_ticks(
                             }
                         }
                     }
+                    if let Some((until, next)) = debuffs.radial_clock[c] {
+                        if until > now {
+                            if next <= now + 1e-9 {
+                                debuffs.radial_clock[c] = Some((until, now + 1.0));
+                            }
+                        } else {
+                            debuffs.radial_clock[c] = None;
+                        }
+                    }
                 }
                 if let Some((base_damage, active_stacks, origin_part, non_weapon)) = radial_emit {
                     let radius_m = match dtype {

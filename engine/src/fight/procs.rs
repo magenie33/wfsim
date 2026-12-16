@@ -1335,13 +1335,38 @@ fn push_proc_dot(
     let radial = matches!(dtype, DamageType::Electricity | DamageType::Gas);
     let (first_tick, ticks) = if ctx.general_cap.is_some() {
         let first = if radial {
-            debuffs.first_live_consolidated_clock(dtype).unwrap_or_else(|| {
+            debuffs.active_radial_clock(dtype, ctx.at).unwrap_or_else(|| {
                 ctx.at + ctx.params.scene_3d.as_ref().map_or(1. / 60., |s| s.input().frame_seconds)
             })
         } else { ctx.at + vip_dot_delay(ctx.params) };
         let span = expiry - first;
-        let count = if radial { span.ceil() } else { span.floor() + 1. };
+        let count = if radial {
+            if ctx.duration <= super::debuffs::MIN_PROC_DURATION || span <= 1e-12 {
+                0.0
+            } else {
+                (span - 1e-12).ceil()
+            }
+        } else { span.floor() + 1. };
+        if radial && ctx.duration > super::debuffs::MIN_PROC_DURATION {
+            debuffs.note_radial_application(dtype, ctx.at, first, expiry);
+        }
         (first, count.max(0.) as u32)
+    } else if radial {
+        if ticks == 0 || ctx.duration <= super::debuffs::MIN_PROC_DURATION {
+            (ctx.at + delay, 0)
+        } else {
+            let first = debuffs.active_radial_clock(dtype, ctx.at).unwrap_or(ctx.at + delay);
+            let span = expiry - first;
+            let count = if first > ctx.at + 1e-12 {
+                if span < -1e-12 { 0 } else { (span + 1e-12).floor() as u32 + 1 }
+            } else if span <= 1e-12 {
+                0
+            } else {
+                (span - 1e-12).ceil().max(0.0) as u32
+            };
+            debuffs.note_radial_application(dtype, ctx.at, first, expiry);
+            (first, count)
+        }
     } else { (ctx.at + delay, ticks) };
     let group_key = debuffs.pending_break_group.unwrap_or(ctx.group_key);
     let native_group = if matches!(dtype, DamageType::Electricity | DamageType::Gas) && ticks > 0 {
@@ -1350,7 +1375,10 @@ fn push_proc_dot(
         None
     };
     if let Some(f) = super::debuffs::dot_family_slot(dtype) {
-        if ctx.general_cap.is_none() && (ticks == 0 || (radial && ctx.duration < 1.0)) {
+        if ctx.general_cap.is_none()
+            && (ticks == 0
+                || (radial && expiry > first_tick + f64::from(ticks.saturating_sub(1)) + 1e-9))
+        {
             let until = ctx.at + ctx.duration;
             debuffs.subtick_dot_until[f] = Some(debuffs.subtick_dot_until[f].map_or(until, |e| e.max(until)));
         }
