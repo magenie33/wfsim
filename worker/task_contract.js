@@ -81,7 +81,9 @@ export async function questionId(verb, request) {
 export const newLease = () => hex(crypto.getRandomValues(new Uint8Array(16)));
 
 export function acceptedWitnesses(answers, creditedAt, previous = []) {
+  const seen = new Set();
   return [...answers].sort((a, b) => a.at.localeCompare(b.at) || Number(a.id) - Number(b.id))
+    .filter(a => a.device == null || (!seen.has(a.device) && seen.add(a.device)))
     .map((a, position) => ({ owner: a.owner || a.device, device: a.device, official: a.official ? 1 : 0,
       completed_at: a.at, credited_at: a.credit_at || (a.credited === 1
         ? previous.find(w => w.device === a.device && w.completed_at === a.at)?.credited_at : null) || creditedAt, position }));

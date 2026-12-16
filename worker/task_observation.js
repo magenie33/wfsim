@@ -5,6 +5,7 @@ import { dialsOf } from "./dials.js";
 import { OFFICIAL_STATES, ceilingS, OVERDUE_MAX, OVERDUE_HOURS_MS, UNSETTLED_MS, DISAGREE_MIN, DISAGREE_SHARE } from "./task_contract.js";
 
 const UNSETTLED_POINT_LOOKUPS = 128;
+const UNSETTLED_BULK_FACTOR = 16;
 
 export function watchdogFailure(step, error) {
   const code = error?.code === "57014" ? "timeout" : ["40P01", "55P03"].includes(error?.code) ? "lock"
@@ -133,11 +134,11 @@ export function createObservation() {
         recent_sample AS MATERIALIZED (
           SELECT a.question FROM record_candidate_answers a
           WHERE a.at>=${boundary} AND (SELECT questions>${UNSETTLED_POINT_LOOKUPS} FROM scope)
-          ORDER BY a.at LIMIT (SELECT questions+1 FROM scope)
+          ORDER BY a.at LIMIT (SELECT questions*${UNSETTLED_BULK_FACTOR}+1 FROM scope)
         ),
         strategy AS MATERIALIZED (
           SELECT CASE WHEN questions>${UNSETTLED_POINT_LOOKUPS}
-            THEN (SELECT count(*) FROM recent_sample)<=questions ELSE false END AS bulk FROM scope
+            THEN (SELECT count(*) FROM recent_sample)<=questions*${UNSETTLED_BULK_FACTOR} ELSE false END AS bulk FROM scope
         ),
         answered AS MATERIALIZED (
           SELECT DISTINCT question FROM recent_sample WHERE (SELECT bulk FROM strategy)
