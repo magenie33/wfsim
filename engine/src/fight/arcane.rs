@@ -102,6 +102,7 @@ pub(super) struct ArcRuntime {
     pub(super) darkshot_until: f64,
     /// Shotgun Chipflip per-shot and cumulative multi-hit counters + buff windows.
     pub(super) chipflip_instance: u64,
+    chipflip_window_start: [f64; 2],
     pub(super) chipflip_shot_wp_hits: u32,
     pub(super) chipflip_shot_non_wp_hits: u32,
     pub(super) chipflip_wp_passes: u32,
@@ -277,6 +278,7 @@ impl ArcRuntime {
                 0.0
             },
             chipflip_instance: 0,
+            chipflip_window_start: [0.0; 2],
             chipflip_shot_wp_hits: 0,
             chipflip_shot_non_wp_hits: 0,
             chipflip_wp_passes: 0,
@@ -367,24 +369,34 @@ impl ArcRuntime {
             self.chipflip_shot_wp_hits = 0;
             self.chipflip_shot_non_wp_hits = 0;
         }
-        if is_weak_point {
-            self.chipflip_shot_wp_hits += 1;
-            if self.chipflip_shot_wp_hits >= n {
-                self.chipflip_wp_passes += 1;
-                if self.chipflip_wp_passes >= n {
-                    self.chipflip_wp_passes = 0;
-                    self.chipflip_non_wp_sc_until = t + params.arcane.chipflip_duration;
-                }
-            }
+        // ShotgunMultiPelletHit.lua, MatchAttackEvent: a fixed window per condition.
+        // FIRE_WEAPON clears pellet streaks. UpgradeOnMultiHitThreshold.lua keeps passes.
+        let (hits, passes, until) = if is_weak_point {
+            (&mut self.chipflip_shot_wp_hits, &mut self.chipflip_wp_passes, &mut self.chipflip_non_wp_sc_until)
         } else {
-            self.chipflip_shot_non_wp_hits += 1;
-            if self.chipflip_shot_non_wp_hits >= n {
-                self.chipflip_non_wp_passes += 1;
-                if self.chipflip_non_wp_passes >= n {
-                    self.chipflip_non_wp_passes = 0;
-                    self.chipflip_wp_dmg_until = t + params.arcane.chipflip_duration;
-                }
+            (&mut self.chipflip_shot_non_wp_hits, &mut self.chipflip_non_wp_passes, &mut self.chipflip_wp_dmg_until)
+        };
+        let start = &mut self.chipflip_window_start[usize::from(is_weak_point)];
+        if *hits == 0 || t - *start > 0.25 {
+            *start = t;
+            *hits = 0;
+        }
+        *hits += 1;
+        if *hits >= n {
+            *passes += 1;
+            if *passes >= n {
+                *passes = 0;
+                *until = t + params.arcane.chipflip_duration;
             }
+        }
+    }
+
+    #[inline]
+    pub(super) fn chipflip_weakpoint_bonus(&self, params: &FightParams, active: &FightParams, t: f64) -> f64 {
+        if t < self.chipflip_wp_dmg_until && active.headshot_multiplier.is_none() {
+            params.arcane.chipflip_bonus
+        } else {
+            0.0
         }
     }
 

@@ -332,6 +332,19 @@ turn it up.
 keep their uniform data and resolve to a no-op until the generic interpreter
 below lands. Replaces the old ad-hoc `stacking_buff` / `on_headshot_*` kinds.
 
+### Shotgun Chipflip
+
+`ShotgunMultiPelletHit.lua` counts weak-point and other pellets separately.
+Each condition starts its own 0.25 s window on its first hit. A hit exactly
+at the boundary still counts. A new shot clears both streaks, and a late
+pellet starts a fresh window for its condition. A shot shares one identity
+across different 3D arrival times. The ranked conditions exclude script,
+link and DoT hits. `UpgradeOnMultiHitThreshold.lua` accumulates qualifying
+trace and projectile passes across shots. The rank threshold applies at
+both stages. A weak-point streak grants flat status chance on other hits,
+and the opposite streak grants weak-point damage. Each simulated bonus
+refreshes one window, including on eligible ricochets.
+
 ## Activation policy: what a buff is worth at t = 0
 
 A conditional/stacking buff can be evaluated under three policies

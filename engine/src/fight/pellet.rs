@@ -574,7 +574,6 @@ pub(super) fn settle_pellet(
     // after the status roll below).
     // STATUS DAMAGE A LIVE BUFF IS ADDING, read before this hit bumps any —
     // what the statuses this hit leaves burn at (Synergist Surety).
-    arc.shot_key = shot.t.to_bits().wrapping_add(1);
     arc.shot_invisible = active.tenno.state.invisible || t < bespoke.invisible_until;
     arc.shot_combo_multiplier = shot.combo_multiplier;
     let status_damage_live = buff_total(active, crate::model::BuffGrant::StatusDamage, &mut *buff_stacks, t)
@@ -893,14 +892,7 @@ pub(super) fn settle_pellet(
     let no_headshot_bonus = m3d_sweep.is_some_and(|m| m.ignore_headshot_bonus)
         || (spatial.is_some() && active.wave_ignore_headshot);
     let wp_rate = weak_point_damage_rate(part);
-    let chipflip_wp = if t < arc.chipflip_wp_dmg_until
-        && wp_rate > 0.0
-        && active.headshot_multiplier.is_none()
-    {
-        params.arcane.chipflip_bonus
-    } else {
-        0.0
-    };
+    let chipflip_wp = arc.chipflip_weakpoint_bonus(params, active, t);
     let wp_mult = if no_headshot_bonus {
         1.0
     } else if part.is_head {

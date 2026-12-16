@@ -574,10 +574,18 @@ pub(super) fn spread_hit(
         breakdown.as_mut(),
     );
     let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
+    // ShotgunMultiPelletHit and UpgradeOnMultiHitThreshold accept weapon contacts.
+    let chipflip_contact = !fixed_dmg && matches!(by, SpreadBy::PunchThrough | SpreadBy::Contact | SpreadBy::Ricochet);
+    let chipflip_weak = inst.headshot && spec.body_parts.iter().any(|part| part.is_head && part.is_weak_point);
+    let chipflip_sc = if chipflip_contact && !chipflip_weak && t < arc.chipflip_non_wp_sc_until {
+        params.arcane.chipflip_bonus
+    } else {
+        0.0
+    };
     if !fixed_dmg {
         arc.note_darkshot_hit(params, arc.shot_invisible, target_had_overguard, eff, t);
-        if matches!(by, SpreadBy::PunchThrough | SpreadBy::Contact | SpreadBy::Ricochet) && eff > 0.0 {
-            arc.note_chipflip_pellet(params, arc.shot_key, inst.headshot, t);
+        if chipflip_contact && eff > 0.0 {
+            arc.note_chipflip_pellet(params, arc.shot_key, chipflip_weak, t);
         }
     }
     if active.base_armor_strip_on_impact > 0.0 && !fixed_dmg && !killed && eff > 0.0
@@ -722,11 +730,6 @@ pub(super) fn spread_hit(
             && (vector.get(DamageType::Magnetic) > 0.0 || forced.contains(&DamageType::Magnetic))
             && !spec.params.status_immunities.contains(&DamageType::Magnetic);
         if want_prolif || want_tau_impact || want_melee_vortex {
-            let chipflip_sc = if !inst.headshot && by.is_the_shot_itself() && t < arc.chipflip_non_wp_sc_until {
-                params.arcane.chipflip_bonus
-            } else {
-                0.0
-            };
             let received_chance = foe.debuffs.received_proc_chance(status_chance + chipflip_sc, t);
             let handlers = foe.state.proc_handlers;
             let ordinary;
@@ -815,11 +818,6 @@ pub(super) fn spread_hit(
     // rolls the whole status chance — which is why a chain is worth more in
     // procs than it is in damage.
     arc.next_instance();
-    let chipflip_sc = if !inst.headshot && by.is_the_shot_itself() && t < arc.chipflip_non_wp_sc_until {
-        params.arcane.chipflip_bonus
-    } else {
-        0.0
-    };
     let received_chance = foe.debuffs.received_proc_chance(status_chance + chipflip_sc, t);
     let handlers = foe.state.proc_handlers;
     let extra_forced;
@@ -1136,11 +1134,7 @@ pub(super) fn spread_from_melee(
                     active.mercy_weakpoint_damage
                 } else {
                     0.0
-                } + if t < arc.chipflip_wp_dmg_until && wp_rate > 0.0 && active.headshot_multiplier.is_none() {
-                    params.arcane.chipflip_bonus
-                } else {
-                    0.0
-                };
+                } + arc.chipflip_weakpoint_bonus(params, active, t);
                 let wp_mult = if part_n.is_head {
                     active.head_value(part_n.multiplier, wp_rate)
                         + if active.headshot_multiplier.is_none() { wp_rate * mercy_extra } else { 0.0 }
@@ -1520,7 +1514,12 @@ pub(super) fn spread_from_ricochet(
                     break;
                 }
             }
-            active.head_value(m, 1.5) * head_brackets.0 * head_brackets.1
+            let bonus = if spec.body_parts.iter().any(|p| p.is_head && p.is_weak_point) {
+                arc.chipflip_weakpoint_bonus(params, active, t)
+            } else {
+                0.0
+            };
+            (active.head_value(m, 1.5) + 1.5 * bonus) * head_brackets.0 * head_brackets.1
         } else {
             1.0
         };
