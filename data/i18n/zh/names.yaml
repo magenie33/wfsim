@@ -2816,7 +2816,7 @@ arcanes:
   primary_compression: 主要·压缩
   primary_crux: 主要·准星
   primary_deadhead: 主要·死首
-  primary_debilitate: 主要·衰弱
+  primary_debilitate: 主要·衰变
   primary_dexterity: 主要·熟练
   primary_exhilarate: 主要·激昂
   primary_frostbite: 主要·霜冻
@@ -2854,7 +2854,7 @@ arcanes:
   melee_scourge: 近战·灾祸
   primary_darkshot: 主要·影击
   secondary_dauntless: 次要·英勇
-  shotgun_chipflip: 霰弹枪逆转
+  shotgun_chipflip: 霰弹·逆转
   secondary_targe: 次要·圆盾
 
 # Incarnon evolution names live in evolutions.yaml, beside their card text:
@@ -3698,11 +3698,11 @@ warframe_arcanes:
   theorem_contagion: 定理·触染
   theorem_demulcent: 定理·缓和
   theorem_infection: 定理·感染
-  arcane_excision: 赋能·剔除
+  arcane_excision: 赋能·切除
   arcane_glacier: 赋能·冰川
   arcane_investment: 赋能·积蓄
   arcane_rapport: 赋能·亲善
-  arcane_transposition: 赋能·移位
+  arcane_transposition: 赋能·转化
   arcane_barricade: 赋能·屏障
   arcane_thermodynamic: 赋能·热学
 
