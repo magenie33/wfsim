@@ -1003,8 +1003,8 @@ impl DebuffState {
 
     #[inline]
     pub(super) fn has_area_pending(&self, at: f64) -> bool {
-        !self.radial_ticks.is_empty()
-            || !self.area_hit.is_empty()
+        self.radial_ticks.iter().any(|p| p.at <= at)
+            || self.area_hit.iter().any(|h| h.at <= at)
             || !self.pending_proliferations.is_empty()
             || !self.pending_cold_spreads.is_empty()
             || !self.pending_pulls.is_empty()
@@ -1099,7 +1099,8 @@ impl DebuffState {
         let mut tick_q = std::mem::take(&mut self.tick_q);
         tick_q.clear();
         let next_dots_gen = self.dots_gen.wrapping_add(1);
-        let radial_ticks = std::mem::take(&mut self.radial_ticks);
+        let mut radial_ticks = std::mem::take(&mut self.radial_ticks);
+        radial_ticks.retain(|pulse| pulse.dtype != DamageType::Electricity || pulse.at <= now);
         let mut hits = std::mem::take(&mut self.area_hit);
         let mut toxin_bursts = std::mem::take(&mut self.pending_toxin_bursts);
         if let Some((mark_owner, marked_at)) = self.spinnerex_hit_at {
@@ -1124,6 +1125,7 @@ impl DebuffState {
             v.add(DamageType::Blast, a.health_fraction * victim.max_health_before_steel_path());
             if v.total() > 0.0 || a.blast_and_stagger {
                 hits.push(AreaHit {
+                    at: now,
                     blast_and_stagger: a.blast_and_stagger,
                     owner,
                     damage: v.total(),
@@ -1183,6 +1185,7 @@ impl DebuffState {
                 xh_sum += b.value * b.xh_bracket;
             }
             hits.push(AreaHit {
+                at: now,
                 owner: blast_owner,
                 damage: single / BLAST_COEFFICIENT * BLAST_AOE_COEFFICIENT,
                 radius_m: BLAST_AOE_RADIUS_M,

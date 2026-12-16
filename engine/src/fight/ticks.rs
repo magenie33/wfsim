@@ -591,7 +591,7 @@ pub(super) fn settle_crowd_ticks(
             continue;
         }
         let Some(spec) = params.body(b) else { continue };
-        process_due_ticks(w, foe, gal, arc, until, params, active, r, rec, rng, spec.params, b);
+        process_due_ticks(w, foe, gal, arc, until, params, active, r, rec, rng, spec.params, b, None);
     }
 }
 
@@ -617,12 +617,12 @@ pub(super) fn process_ticks(
         body.debuffs.dots_due.get_or_insert(f64::INFINITY);
         return;
     }
-    process_due_ticks(w, body, gal, arc, until, params, active, r, rec, rng, foe, body_index);
+    process_due_ticks(w, body, gal, arc, until, params, active, r, rec, rng, foe, body_index, None);
 }
 
 #[allow(clippy::too_many_arguments)]
 #[wfsim_gas_macro::metered]
-fn process_due_ticks(
+pub(super) fn process_due_ticks(
     // THE SHOOTER'S LIVE WINDOWS, because a burning cloud reads them: an
     // element buff strengthens what is already burning and stops the moment it
     // lapses (`FightParams::element_at`). A tick loop that could not see them
@@ -650,6 +650,7 @@ fn process_due_ticks(
     // never paid out. Gas and Electricity are the two elements whose PROC is an
     // area, and they cannot work at all without it.
     body_index: usize,
+    owner: Option<Seat>,
 ) {
     let Body { state: target, debuffs, .. } = body;
     enum Ev {
@@ -747,6 +748,10 @@ fn process_due_ticks(
                 Some(d) if d.ticks_left > 0 && (d.next_tick - k.t).abs() < 1e-9 => {}
                 _ => continue,
             }
+        }
+        if owner.is_some_and(|seat| seat != debuffs.tick_owner(k)) {
+            can_skip_retain = false;
+            break;
         }
         let (now, ev) = match k.class {
             0 => (k.t, Ev::Dot(k.index as usize)),
@@ -1263,17 +1268,10 @@ fn process_due_ticks(
                 // unattributed rather than credited to whichever proc came
                 // first, which would read as a fact and be an arbitrary pick.
                 seeded_by = u32::MAX;
-                // ONE EVENT FOR EVERY STACK, so there is no one applier to
-                // name — the same reason `seeded_by` is unset here. Credited
-                // to the wielder rather than to whoever fired last, which
-                // would read as a fact and be an arbitrary pick.
                 dot_owner = debuffs.heat_owner.unwrap_or(Seat::WIELDER);
                 let proliferated = debuffs.heat_proliferated;
                 let h = debuffs.heat.as_mut().expect("heat event needs entity");
-                let (base, unit, depth, bracket, f) = if let Some(first) = h.recent.iter()
-                    .filter(|entry| entry.next_tick <= now)
-                    .filter_map(|entry| entry.origin.source.map(|source| (source, entry.origin)))
-                    .min_by_key(|(source, _)| source.group)
+                let (base, unit, depth, bracket, f) = if let Some(first) = h.due_source(now)
                 {
                     let (source, origin) = first;
                     dot_owner = source.owner;

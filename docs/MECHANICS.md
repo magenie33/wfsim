@@ -4229,11 +4229,21 @@ DoTs, and each host emits at most one consolidated pulse per second per family
 
 ### Every body ticks
 
-`process_ticks` and `settle_crowd_ticks` settle due ticks on every active body,
-and `drain_area_procs` delivers any pending radial ticks and area hits across
-bodies (including during the end-of-fight tail drain). The player's buff state
-(`gal`, `arc`) is shared across them: a kill or weakpoint kill is credited
-whichever body it landed on.
+The fight advances every body to the earliest pending status or area event
+before a later shot, chain or field can hit it. A pulse reads the recipient's
+defences at the pulse time. Damage caused immediately by that event, including
+a magnetic break's first electric tick and a corpse explosion, settles before
+a later timestamp. The combat record keeps the event time even when the
+settlement window ends exactly at the end of the fight.
+
+Each independently ticking stack reads its applying seat's live bonuses.
+Seats share target pools and debuffs. Fields from different seats act in
+deadline order. Refreshing a field at the same instant as its next ordinary
+tick replaces the prior field before that tick.
+
+A respawn clears the dead host's future electric ticks. Gas clouds retain their
+own expiry. An independent kill of the replacement can trigger another corpse
+explosion. Within one explosion chain, each slot can propagate at most once.
 
 ### BLAST — the third, and the one whose halves differ most
 

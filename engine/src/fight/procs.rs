@@ -570,6 +570,28 @@ pub(super) fn drain_area_procs(
     at_now: f64,
     status_rng: &mut Rng,
 ) {
+    drain_area_for(w, bodies, params, active, area, gal, arc, r, rec, at_now, status_rng, None);
+}
+
+/// Simultaneous pulses can belong to different seats. A scheduled pass
+/// consumes only its own payloads so the next seat keeps its live bonuses.
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn drain_area_for(
+    w: &mut CardWindows,
+    bodies: &mut [Body],
+    params: &FightParams,
+    active: &FightParams,
+    area: &mut AreaProcs,
+    gal: &mut GalStacks,
+    arc: &mut ArcRuntime,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    at_now: f64,
+    status_rng: &mut Rng,
+    owner: Option<Seat>,
+) {
+    let due = |at: f64, seat: Seat| at <= at_now && owner.is_none_or(|s| seat == s);
     if bodies.len() < 2 {
         for f in bodies.iter_mut() {
             f.debuffs.corpse_clouds.clear();
@@ -692,7 +714,7 @@ pub(super) fn drain_area_procs(
     if tick_count > 0 {
         let mut pulses: Vec<(usize, RadialTick)> = Vec::with_capacity(tick_count);
         for (b, f) in bodies.iter_mut().enumerate() {
-            for rt in f.debuffs.radial_ticks.drain(..) {
+            for rt in f.debuffs.radial_ticks.extract_if(.., |p| due(p.at, p.owner)) {
                 pulses.push((b, rt));
             }
         }
@@ -840,7 +862,8 @@ pub(super) fn drain_area_procs(
                     if landing.weak_point {
                         weakpoint_kill(params, arc, w, pulse.at);
                     }
-                    let acid = params.acid_shells.filter(|_| !exploded[j] && !pulse.no_corpse_explosion);
+                    // Each lethal pulse starts an independent chain. Only propagation within a chain is bounded by slot.
+                    let acid = params.acid_shells.filter(|_| !pulse.no_corpse_explosion);
                     if acid.is_some() {
                         exploded[j] = true;
                     }
@@ -859,7 +882,7 @@ pub(super) fn drain_area_procs(
     loop {
         blows.clear();
         for (b, f) in bodies.iter_mut().enumerate() {
-            for h in f.debuffs.area_hit.drain(..) {
+            for h in f.debuffs.area_hit.extract_if(.., |h| due(h.at, h.owner)) {
                 if h.corpse_explosion {
                     exploded[b] = true;
                 }
@@ -873,6 +896,7 @@ pub(super) fn drain_area_procs(
         for (from, hit) in &blows {
             let from = *from;
             let hit = *hit;
+            let at_now = hit.at;
             let dtype = hit.shares.dominant();
             let reach_max = hit.radius_m + crate::rules::space::BODY_RADIUS_M + 1e-9;
             let dynamic = hit.origin_offset != crate::rules::geometry::Vec3([0.; 3])
@@ -1209,8 +1233,8 @@ pub(super) fn drain_area_procs(
 
         if !did_any
             || !bodies.iter().any(|f| {
-                !f.debuffs.radial_ticks.is_empty()
-                    || !f.debuffs.area_hit.is_empty()
+                f.debuffs.radial_ticks.iter().any(|p| due(p.at, p.owner))
+                    || f.debuffs.area_hit.iter().any(|h| due(h.at, h.owner))
                     || !f.debuffs.pending_proliferations.is_empty()
                     || !f.debuffs.pending_cold_spreads.is_empty()
                     || !f.debuffs.pending_pulls.is_empty()
@@ -1934,6 +1958,7 @@ pub(super) fn settle_procs(
                     // procs is not dealt this AoE damage" — and by the drain,
                     // which never hands a body its own.
                     debuffs.area_hit.push(AreaHit {
+                        at,
                         owner,
                         damage: total / BLAST_COEFFICIENT * BLAST_AOE_COEFFICIENT,
                         radius_m: BLAST_AOE_RADIUS_M,

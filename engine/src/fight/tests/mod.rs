@@ -4,6 +4,7 @@
 use super::*;
 
 mod battery_recharge;
+mod event_order;
 mod bespoke_systems;
 mod bespoke_passives_and_exalted;
 mod bow;

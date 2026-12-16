@@ -80,6 +80,7 @@ mod bow;
 mod after;
 mod resolve;
 mod ticks;
+mod timeline;
 mod reload;
 mod sampling;
 mod run;
