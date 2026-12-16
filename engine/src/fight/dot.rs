@@ -323,6 +323,16 @@ pub(super) struct HeatEntity {
 }
 
 #[wfsim_gas_macro::metered]
+impl HeatEntity {
+    pub(super) fn due_source(&self, now: f64) -> Option<(HeatSource, HeatOrigin)> {
+        self.recent.iter()
+            .filter(|entry| entry.next_tick <= now)
+            .filter_map(|entry| entry.origin.source.map(|source| (source, entry.origin)))
+            .min_by_key(|(source, _)| source.group)
+    }
+}
+
+#[wfsim_gas_macro::metered]
 impl HeatSource {
     pub(super) fn live(self, p: &FightParams, foe: &Foe, now: f64, w: &CardWindows) -> (f64, f64) {
         if self.panel == p as *const FightParams as usize {
@@ -386,6 +396,7 @@ impl BlastStack {
 /// from the central enemy" and carries two damage types at once.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct AreaHit {
+    pub(super) at: f64,
     pub(super) blast_and_stagger: bool,
     /// WHOSE CLOUD OR ARC IT IS. It is left by a proc and pays out to whoever
     /// stands near the body, so it carries its applier for the same reason a

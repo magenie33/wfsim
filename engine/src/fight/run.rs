@@ -746,7 +746,7 @@ pub fn run_once_traced(
         };
         // Persistent melee fields act while their owner waits for deployment expiry.
         let mut entity_due: Option<(usize, f64)> = None;
-        if (has_scheduled_entities || has_evolution_fields || has_arc_traps || has_orbs) && !entities.is_empty() {
+        if (seats.len() > 1 || has_scheduled_entities || has_evolution_fields || has_arc_traps || has_orbs) && !entities.is_empty() {
             for e in &entities {
                 let cand = match e {
                     Entity::Embed(orb) if orb.part.hover_seconds.is_some() => e.due().map(|at| (e.owner().0, at)),
@@ -766,6 +766,9 @@ pub fn run_once_traced(
                     {
                         e.due().map(|at| (f.owner.0, at))
                     }
+                    // A refresh at the shot time replaces the old field before
+                    // it can tick. Only earlier events preempt that shot.
+                    _ if seats.len() > 1 => e.due().filter(|&t| t < next_action).map(|t| (e.owner().0, t)),
                     _ => None,
                 };
                 if let Some((seat_idx, at)) = cand {
@@ -945,6 +948,13 @@ pub fn run_once_traced(
             }
             continue;
         }
+        // A hit must see the generation left by earlier ticks on every
+        // body, including targets reachable only by a chain or splash.
+        let before = entity_due.map_or(next_action, |(_, at)| at);
+        if before.is_finite() && (bodies.len() > 1 || seats.len() > 1) {
+            let until = if seats.len() > 1 { before.next_up() } else { before };
+            timeline::advance_status(&mut seats, &mut bodies, &mut area_procs, until, &mut r, rec);
+        }
         if let Some((si, at)) = entity_due {
             if track_counter_turns {
                 begin_counter_turn(&mut r, &mut counter_turn, si);
@@ -954,10 +964,7 @@ pub fn run_once_traced(
                 }
             }
             let me = &mut seats[si];
-            let active = match &me.params.cycle {
-                Some(cy) if me.incarnon.in_base_form => &cy.base_form,
-                _ => me.params,
-            };
+            let active = me.current_form();
             process_entities(&mut entities, at + 1e-9, &mut turn!(me, active, &mut me.d),
                 &mut r, rec, &mut bodies);
             if let Some(cy) = me.params.cycle.as_ref().filter(|_| me.incarnon.in_base_form) {
@@ -2396,10 +2403,7 @@ pub fn run_once_traced(
     // clouds still burning tick with the buff snapshot of the last shot.
     let end = params.duration_seconds;
     for me in seats.iter_mut() {
-        let active = match &me.params.cycle {
-            Some(cy) if me.incarnon.in_base_form => &cy.base_form,
-            _ => me.params,
-        };
+        let active = me.current_form();
         // A MAGAZINE THROWN BY A RELOAD NO SHOT FOLLOWED — the engagement ended
         // inside it.
         enqueue_reload_effects(&mut me.ammo, me.seat, &mut entities);
@@ -2410,7 +2414,20 @@ pub fn run_once_traced(
             &mut me.dagger_kill_mark, &mut me.bespoke.dagger_last_spawn_at, &bodies, &mut entities,
         );
         make_toxin_bursts(me.seat, me.params, active, end, &mut me.d, &mut bodies, &mut entities);
-        process_entities(&mut entities, end, &mut turn!(me, active, &mut me.d), &mut r, rec, &mut bodies);
+    }
+    // A final reload or dagger can add an entity after the last turn.
+    // Re-evaluate the earliest outstanding deadline after every delivery.
+    while let Some((si, at)) = entities.iter().filter_map(|e| e.due().map(|t| (e.owner().0, t)))
+        .filter(|&(_, t)| t < end)
+        .min_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)))
+    {
+        timeline::advance_status(&mut seats, &mut bodies, &mut area_procs, at, &mut r, rec);
+        let me = &mut seats[si];
+        let active = me.current_form();
+        process_entities(&mut entities, at.next_up(), &mut turn!(me, active, &mut me.d), &mut r, rec, &mut bodies);
+    }
+    for me in seats.iter_mut() {
+        let active = me.current_form();
         tick_interactive_orbs(
             end,
             me.seat,
@@ -2429,54 +2446,7 @@ pub fn run_once_traced(
             &mut bodies,
         );
     }
-    // …then drain what is left up to the end of the engagement — EVERY BODY,
-    // not just the aimed one. A neighbour a chain hop or a splash set burning
-    // was drained once per shot and then abandoned at the last one, so whatever
-    // was still on it when firing stopped was recorded and never paid.
-    //
-    // WHOSE WINDOWS A DoT IS DRAINED UNDER IS STILL THE WIELDER'S. A tick reads
-    // live element buffs (`FightParams::element_at`) and takes one set for the
-    // whole body, while the damage it books already carries its own `dot_owner`
-    // — so with a second seat the credit is right and the size is the
-    // wielder's. It closes inside `process_ticks`, by the tick reading the
-    // state of the seat that seeded it.
-    let me = &mut seats[Seat::WIELDER.0];
-    for _ in 0..8 {
-        process_ticks(
-            &mut me.windows,
-            &mut bodies[0],
-            &mut me.gal,
-            &mut me.arc,
-            end,
-            params,
-            me.fixed.field_active,
-            &mut r,
-            rec,
-            &mut me.d.status,
-            &params.foe,
-            0,
-        );
-        settle_crowd_ticks(
-            &mut me.windows, &mut bodies, &mut me.gal, &mut me.arc, end,
-            params, me.fixed.field_active, &mut r, rec, &mut me.d.status,
-        );
-        if bodies.len() < 2 || !pending_events.area_due(&bodies, end) {
-            break;
-        }
-        drain_area_procs(
-            &mut me.windows,
-            &mut bodies,
-            params,
-            me.fixed.field_active,
-            &mut area_procs,
-            &mut me.gal,
-            &mut me.arc,
-            &mut r,
-            rec,
-            end,
-            &mut me.d.status,
-        );
-    }
+    timeline::advance_status(&mut seats, &mut bodies, &mut area_procs, end, &mut r, rec);
 
     // THE REPLAY COVERS THE WHOLE FIGHT, INCLUDING THE PART WITH NO SHOOTING
     // IN IT. The firing loop `break`s the moment a finite reserve runs dry,

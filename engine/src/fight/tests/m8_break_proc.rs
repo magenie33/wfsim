@@ -859,7 +859,7 @@ fn blast_detonations_force_electricity_only_on_a_magnetized_neighbours_shield_br
         neighbour.debuffs.disrupt = vec![6.0; stacks];
         q.p.target_at = crate::rules::space::Vec2::ORIGIN;
         q.p.others.push(crate::formation::FoeSpec { id: "neighbour".into(), params: foe, at, body_parts: mono_body(1.0) });
-        let blast = AreaHit { owner: Seat::WIELDER, damage: 2000.0, radius_m: 5.0,
+        let blast = AreaHit { at: 0.0, owner: Seat::WIELDER, damage: 2000.0, radius_m: 5.0,
             shares: TypeShares::single(DamageType::Blast), linear_falloff: false,
             blast_xh_bracket: 0.0, blast_and_stagger: false, corpse_explosion: false,
             origin_offset: crate::rules::geometry::Vec3([0.; 3]) };

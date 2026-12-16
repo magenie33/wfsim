@@ -284,6 +284,11 @@ pub(super) struct DebuffState {
     pub(super) dot_rings: [DotCapRing; 4],
     /// Per-family shared-clock state and monotonic first-live cursor for Electricity and Gas.
     pub(super) consolidated_clocks: [ConsolidatedClock; 2],
+    /// Native `DamageProc` radial timer state `(active_until, next_tick)` for
+    /// Electricity (`[0]`) and Gas (`[1]`): resets only on inactive -> active
+    /// (`0x140864e3f..0x140864eba`) and steps by `1.0 s` on each pulse
+    /// (`0x14131216d..0x1413121c0`).
+    pub(super) radial_clock: [Option<(f64, f64)>; 2],
     /// Evicted tombstone slots currently sitting in `dots` awaiting compaction.
     pub(super) dot_tombstones: u32,
     /// Incremented whenever `dots` or `heat` mutates so `process_ticks` detects callback changes.
@@ -1093,8 +1098,8 @@ impl DebuffState {
 
     #[inline]
     pub(super) fn has_area_pending(&self, at: f64) -> bool {
-        !self.radial_ticks.is_empty()
-            || !self.area_hit.is_empty()
+        self.radial_ticks.iter().any(|p| p.at <= at)
+            || self.area_hit.iter().any(|h| h.at <= at)
             || !self.pending_proliferations.is_empty()
             || !self.pending_cold_spreads.is_empty()
             || !self.pending_pulls.is_empty()
@@ -1189,7 +1194,8 @@ impl DebuffState {
         let mut tick_q = std::mem::take(&mut self.tick_q);
         tick_q.clear();
         let next_dots_gen = self.dots_gen.wrapping_add(1);
-        let radial_ticks = std::mem::take(&mut self.radial_ticks);
+        let mut radial_ticks = std::mem::take(&mut self.radial_ticks);
+        radial_ticks.retain(|pulse| pulse.dtype != DamageType::Electricity || pulse.at <= now);
         let mut hits = std::mem::take(&mut self.area_hit);
         let mut toxin_bursts = std::mem::take(&mut self.pending_toxin_bursts);
         if let Some((mark_owner, marked_at)) = self.spinnerex_hit_at {
@@ -1214,6 +1220,7 @@ impl DebuffState {
             v.add(DamageType::Blast, a.health_fraction * victim.max_health_before_steel_path());
             if v.total() > 0.0 || a.blast_and_stagger {
                 hits.push(AreaHit {
+                    at: now,
                     blast_and_stagger: a.blast_and_stagger,
                     owner,
                     damage: v.total(),
@@ -1273,6 +1280,7 @@ impl DebuffState {
                 xh_sum += b.value * b.xh_bracket;
             }
             hits.push(AreaHit {
+                at: now,
                 owner: blast_owner,
                 damage: single / BLAST_COEFFICIENT * BLAST_AOE_COEFFICIENT,
                 radius_m: BLAST_AOE_RADIUS_M,
@@ -1411,6 +1419,49 @@ impl DebuffState {
         }
         self.consolidated_clocks[c].head = self.dots.len() as u32;
         None
+    }
+
+    /// Active native `DamageProc` radial tick time for Electricity/Gas while
+    /// at least one stack remains unexpired (`active_until > now`).
+    pub(super) fn active_radial_clock(&mut self, dtype: DamageType, now: f64) -> Option<f64> {
+        let c = consolidated_slot(dtype)?;
+        if let Some(live) = self.first_live_consolidated_clock(dtype) {
+            return (live >= now - 1e-12).then_some(live);
+        }
+        if let Some((until, mut next)) = self.radial_clock[c] {
+            if until > now {
+                if next < now - 1e-12 {
+                    next += (now - next + 1e-12).floor() + 1.0;
+                    self.radial_clock[c] = Some((until, next));
+                }
+                return Some(next);
+            }
+            self.radial_clock[c] = None;
+        }
+        None
+    }
+
+    /// Record a live Electricity/Gas stack's expiry against the handler's
+    /// radial clock (`0x140864e3f`: sets `next_tick` only when inactive).
+    pub(super) fn note_radial_application(
+        &mut self,
+        dtype: DamageType,
+        now: f64,
+        first_tick: f64,
+        expiry: f64,
+    ) {
+        let Some(c) = consolidated_slot(dtype) else { return };
+        if expiry <= now {
+            return;
+        }
+        match self.radial_clock[c] {
+            Some((old_until, old_next)) if old_until > now => {
+                self.radial_clock[c] = Some((old_until.max(expiry), old_next));
+            }
+            _ => {
+                self.radial_clock[c] = Some((expiry, first_tick));
+            }
+        }
     }
 
     #[inline]
@@ -2157,6 +2208,11 @@ impl DebuffState {
         }
         for slot in &mut self.subtick_dot_until {
             if slot.is_some_and(|e| e <= now) {
+                *slot = None;
+            }
+        }
+        for slot in &mut self.radial_clock {
+            if slot.is_some_and(|(until, _)| until <= now) {
                 *slot = None;
             }
         }

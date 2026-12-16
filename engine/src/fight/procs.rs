@@ -570,7 +570,29 @@ pub(super) fn drain_area_procs(
     at_now: f64,
     status_rng: &mut Rng,
 ) {
+    drain_area_for(w, bodies, params, active, area, gal, arc, r, rec, at_now, status_rng, None);
+}
+
+/// Simultaneous pulses can belong to different seats. A scheduled pass
+/// consumes only its own payloads so the next seat keeps its live bonuses.
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn drain_area_for(
+    w: &mut CardWindows,
+    bodies: &mut [Body],
+    params: &FightParams,
+    active: &FightParams,
+    area: &mut AreaProcs,
+    gal: &mut GalStacks,
+    arc: &mut ArcRuntime,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    at_now: f64,
+    status_rng: &mut Rng,
+    owner: Option<Seat>,
+) {
     if !PendingEvents::take_area(bodies) { return; }
+    let due = |at: f64, seat: Seat| at <= at_now && owner.is_none_or(|s| seat == s);
     if bodies.len() < 2 {
         for f in bodies.iter_mut() {
             f.debuffs.corpse_clouds.clear();
@@ -694,9 +716,11 @@ pub(super) fn drain_area_procs(
     if tick_count > 0 {
         let mut pulses: Vec<(usize, RadialTick)> = Vec::with_capacity(tick_count);
         for (b, f) in bodies.iter_mut().enumerate() {
-            for rt in f.debuffs.radial_ticks.drain(..) {
+            for rt in f.debuffs.radial_ticks.extract_if(.., |p| due(p.at, p.owner)) {
                 pulses.push((b, rt));
             }
+            // A later pulse or another seat's pulse stays queued for its own pass.
+            if !f.debuffs.radial_ticks.is_empty() { f.debuffs.mark_area_pending(); }
         }
         if pulses.len() > 1 {
             pulses.sort_by(|a, b| a.1.at.total_cmp(&b.1.at).then(a.0.cmp(&b.0)));
@@ -837,7 +861,8 @@ pub(super) fn drain_area_procs(
                     if landing.weak_point {
                         weakpoint_kill(params, arc, w, pulse.at);
                     }
-                    let acid = params.acid_shells.filter(|_| !exploded[j] && !pulse.no_corpse_explosion);
+                    // Each lethal pulse starts an independent chain. Only propagation within a chain is bounded by slot.
+                    let acid = params.acid_shells.filter(|_| !pulse.no_corpse_explosion);
                     if acid.is_some() {
                         exploded[j] = true;
                     }
@@ -856,12 +881,13 @@ pub(super) fn drain_area_procs(
     loop {
         blows.clear();
         for (b, f) in bodies.iter_mut().enumerate() {
-            for h in f.debuffs.area_hit.drain(..) {
+            for h in f.debuffs.area_hit.extract_if(.., |h| due(h.at, h.owner)) {
                 if h.corpse_explosion {
                     exploded[b] = true;
                 }
                 blows.push((b, h));
             }
+            if !f.debuffs.area_hit.is_empty() { f.debuffs.mark_area_pending(); }
         }
         if blows.is_empty() {
             break;
@@ -870,6 +896,7 @@ pub(super) fn drain_area_procs(
         for (from, hit) in &blows {
             let from = *from;
             let hit = *hit;
+            let at_now = hit.at;
             let dtype = hit.shares.dominant();
             let reach_max = hit.radius_m + crate::rules::space::BODY_RADIUS_M + 1e-9;
             let dynamic = hit.origin_offset != crate::rules::geometry::Vec3([0.; 3])
@@ -1211,8 +1238,8 @@ pub(super) fn drain_area_procs(
 
         if !did_any
             || !bodies.iter().any(|f| {
-                !f.debuffs.radial_ticks.is_empty()
-                    || !f.debuffs.area_hit.is_empty()
+                f.debuffs.radial_ticks.iter().any(|p| due(p.at, p.owner))
+                    || f.debuffs.area_hit.iter().any(|h| due(h.at, h.owner))
                     || !f.debuffs.pending_proliferations.is_empty()
                     || !f.debuffs.pending_cold_spreads.is_empty()
                     || !f.debuffs.pending_pulls.is_empty()
@@ -1337,13 +1364,38 @@ fn push_proc_dot(
     let radial = matches!(dtype, DamageType::Electricity | DamageType::Gas);
     let (first_tick, ticks) = if ctx.general_cap.is_some() {
         let first = if radial {
-            debuffs.first_live_consolidated_clock(dtype).unwrap_or_else(|| {
+            debuffs.active_radial_clock(dtype, ctx.at).unwrap_or_else(|| {
                 ctx.at + ctx.params.scene_3d.as_ref().map_or(1. / 60., |s| s.input().frame_seconds)
             })
         } else { ctx.at + vip_dot_delay(ctx.params) };
         let span = expiry - first;
-        let count = if radial { span.ceil() } else { span.floor() + 1. };
+        let count = if radial {
+            if ctx.duration <= super::debuffs::MIN_PROC_DURATION || span <= 1e-12 {
+                0.0
+            } else {
+                (span - 1e-12).ceil()
+            }
+        } else { span.floor() + 1. };
+        if radial && ctx.duration > super::debuffs::MIN_PROC_DURATION {
+            debuffs.note_radial_application(dtype, ctx.at, first, expiry);
+        }
         (first, count.max(0.) as u32)
+    } else if radial {
+        if ticks == 0 || ctx.duration <= super::debuffs::MIN_PROC_DURATION {
+            (ctx.at + delay, 0)
+        } else {
+            let first = debuffs.active_radial_clock(dtype, ctx.at).unwrap_or(ctx.at + delay);
+            let span = expiry - first;
+            let count = if first > ctx.at + 1e-12 {
+                if span < -1e-12 { 0 } else { (span + 1e-12).floor() as u32 + 1 }
+            } else if span <= 1e-12 {
+                0
+            } else {
+                (span - 1e-12).ceil().max(0.0) as u32
+            };
+            debuffs.note_radial_application(dtype, ctx.at, first, expiry);
+            (first, count)
+        }
     } else { (ctx.at + delay, ticks) };
     let group_key = debuffs.pending_break_group.unwrap_or(ctx.group_key);
     let native_group = if matches!(dtype, DamageType::Electricity | DamageType::Gas) && ticks > 0 {
@@ -1352,7 +1404,10 @@ fn push_proc_dot(
         None
     };
     if let Some(f) = super::debuffs::dot_family_slot(dtype) {
-        if ctx.general_cap.is_none() && (ticks == 0 || (radial && ctx.duration < 1.0)) {
+        if ctx.general_cap.is_none()
+            && (ticks == 0
+                || (radial && expiry > first_tick + f64::from(ticks.saturating_sub(1)) + 1e-9))
+        {
             let until = ctx.at + ctx.duration;
             debuffs.subtick_dot_until[f] = Some(debuffs.subtick_dot_until[f].map_or(until, |e| e.max(until)));
         }
@@ -1908,6 +1963,7 @@ pub(super) fn settle_procs(
                     // procs is not dealt this AoE damage" — and by the drain,
                     // which never hands a body its own.
                     debuffs.queue_area_hit(AreaHit {
+                        at,
                         owner,
                         damage: total / BLAST_COEFFICIENT * BLAST_AOE_COEFFICIENT,
                         radius_m: BLAST_AOE_RADIUS_M,

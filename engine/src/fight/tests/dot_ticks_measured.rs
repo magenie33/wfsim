@@ -1135,3 +1135,94 @@ fn spawned_acolyte_neutral_pool_replays_armor_and_complete_strip() {
         }
     }
 }
+
+/// Native `DamageProc` (`0x140864e3f..0x140864eba`, `0x14131216d..0x1413121c0`):
+/// Electricity and Gas reset their 1.0 s radial timer ONLY on an inactive -> active
+/// transition. Under rapid fire with sub-second duration (`0.87 s`), the handler
+/// remains active across shots and fires strictly once per second instead of once
+/// per shot; when shots are spaced wider than the duration (`0.5 s > 0.3 s`), the
+/// handler expires between shots and each shot resets the timer cleanly.
+#[test]
+fn subsecond_electricity_and_gas_keep_one_second_radial_clock_while_active() {
+    for dtype in [DamageType::Electricity, DamageType::Gas] {
+        // Rapid fire (12 ticks/s = 0.083 s) with duration = 0.87 s (sd = 0.145):
+        // handler stays active for the entire 2.5 s window -> strictly 3 pulses (t = 0, 1, 2).
+        let rapid = FightParams {
+            status_duration_multiplier: 0.145,
+            fire_rate: 12.0,
+            magazine_size: 100.0,
+            duration_seconds: 2.5,
+            continuous: true,
+            beam_ramp_floor: 1.0,
+            ..bare(dtype)
+        };
+        let mut rec = crate::record::Record::window(0.0, 2.5, 100_000, 0);
+        let _ = run_once_traced(&rapid, &mut crate::rules::rng::Rng::new(1), None, &mut rec);
+        let pulse_times: Vec<f64> = rec
+            .events()
+            .iter()
+            .filter_map(|e| match &e.kind {
+                crate::record::Kind::Damage(d)
+                    if d.origin == crate::record::Origin::Status && d.dtype == dtype =>
+                {
+                    Some(e.t)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            pulse_times.len(),
+            3,
+            "{dtype:?} rapid fire at sd=0.145 must emit 1 pulse/s (t=0,1,2), got {pulse_times:?}"
+        );
+        for (k, &t) in pulse_times.iter().enumerate() {
+            assert!((t - k as f64).abs() < 1e-6, "{dtype:?} pulse {k} at {t}");
+        }
+
+        // Slow fire (2 shots/s = 0.5 s gap) with duration = 0.30 s (sd = 0.05):
+        // handler expires between every shot (0.30 < 0.50), so each shot gets 1 instant pulse.
+        let slow = FightParams {
+            status_duration_multiplier: 0.05,
+            fire_rate: 2.0,
+            magazine_size: 100.0,
+            duration_seconds: 1.25,
+            ..bare(dtype)
+        };
+        let mut slow_rec = crate::record::Record::window(0.0, 1.25, 100_000, 0);
+        let _ = run_once_traced(&slow, &mut crate::rules::rng::Rng::new(1), None, &mut slow_rec);
+        let slow_pulses: Vec<f64> = slow_rec
+            .events()
+            .iter()
+            .filter_map(|e| match &e.kind {
+                crate::record::Kind::Damage(d)
+                    if d.origin == crate::record::Origin::Status && d.dtype == dtype =>
+                {
+                    Some(e.t)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            slow_pulses.len(),
+            3,
+            "{dtype:?} slow fire (0.5 s > 0.3 s) resets handler each shot: {slow_pulses:?}"
+        );
+
+        // Single shot at duration = 1.14 s (sd = 0.19): ticks at t = 0.0 and t = 1.0 (ceil(1.14) = 2).
+        let single = FightParams {
+            status_duration_multiplier: 0.19,
+            fire_rate: 0.2,
+            magazine_size: 1.0,
+            duration_seconds: 2.5,
+            ..bare(dtype)
+        };
+        let mut single_rec = crate::record::Record::window(0.0, 2.5, 100_000, 0);
+        let _ = run_once_traced(&single, &mut crate::rules::rng::Rng::new(1), None, &mut single_rec);
+        let single_pulses = single_rec
+            .events()
+            .iter()
+            .filter(|e| matches!(&e.kind, crate::record::Kind::Damage(d) if d.origin == crate::record::Origin::Status && d.dtype == dtype))
+            .count();
+        assert_eq!(single_pulses, 2, "{dtype:?} 1.14 s single proc ticks at t=0 and t=1");
+    }
+}

@@ -313,8 +313,7 @@ fn pending_events_survive_death_and_drain_only_the_selected_seat() {
     assert!(!PendingEvents::take_toxin(&bodies));
 }
 
-#[test]
-fn delayed_clouds_rearm_the_next_area_drain() {
+fn area_pair() -> (FightParams, Vec<Body>, AreaProcs) {
     let p = FightParams {
         others: vec![FoeSpec {
             id: "other".into(),
@@ -325,12 +324,18 @@ fn delayed_clouds_rearm_the_next_area_drain() {
         target_at: Vec2::new(0., 0.),
         ..FightParams::default()
     };
-    let mut bodies = (0..p.body_count()).map(|i| {
+    let bodies = (0..p.body_count()).map(|i| {
         let spec = p.body(i).unwrap();
         starting_conditions::spawn(spec.params, spec.at)
     }).collect::<Vec<_>>();
+    let area = AreaProcs::new(crate::rules::space::Neighbours::build_within(&p.body_positions(), 10.));
+    (p, bodies, area)
+}
+
+#[test]
+fn delayed_clouds_rearm_the_next_area_drain() {
+    let (p, mut bodies, mut area) = area_pair();
     let events = PendingEvents::bind(&mut bodies);
-    let mut area = AreaProcs::new(crate::rules::space::Neighbours::build_within(&p.body_positions(), 10.));
     let mut w = windows_for(&p);
     let mut gal = GalStacks::default();
     let mut arc = ArcRuntime::init(&p);
@@ -346,4 +351,55 @@ fn delayed_clouds_rearm_the_next_area_drain() {
     assert!(!PendingEvents::take_area(&bodies));
     bodies[1].debuffs.queue_radial_tick(pulse(DamageType::Electricity, 6., 3., 0, 1., 52));
     assert!(events.area_due(&bodies, 6.));
+}
+
+#[test]
+fn area_poll_preserves_pulses_for_other_seats_and_later_instants() {
+    let (p, mut bodies, mut area) = area_pair();
+    let events = PendingEvents::bind(&mut bodies);
+    let mut r = RunResult::default();
+    let later = 1.0_f64.next_up();
+    for (seat, at) in [(Seat(1), 1.), (Seat(0), later), (Seat(0), 1.)] {
+        bodies[1].debuffs.queue_radial_tick(RadialTick {
+            owner: seat,
+            ..pulse(DamageType::Electricity, at, 3., 0, 1., 52)
+        });
+    }
+    for (seat, at, expected) in [(Seat(0), 1., 1), (Seat(1), 1., 2), (Seat(0), later, 3)] {
+        assert!(events.area_due(&bodies, at));
+        drain_area_for(
+            &mut windows_for(&p), &mut bodies, &p, &p, &mut area, &mut GalStacks::default(),
+            &mut ArcRuntime::init(&p), &mut r, &mut Record::off(), at, &mut Rng::new(7), Some(seat),
+        );
+        assert_eq!(r.dot_ticks, expected);
+        assert_eq!(events.area_due(&bodies, 1.), expected == 1);
+    }
+    assert!(!events.area_due(&bodies, later));
+}
+
+#[test]
+fn area_poll_preserves_a_future_blast_until_its_timestamp() {
+    let (p, mut bodies, mut area) = area_pair();
+    let events = PendingEvents::bind(&mut bodies);
+    bodies[0].debuffs.queue_area_hit(AreaHit {
+        at: 1., owner: Seat::WIELDER, damage: 10., radius_m: 5.,
+        shares: TypeShares::single(DamageType::Blast), linear_falloff: false,
+        blast_xh_bracket: 0., blast_and_stagger: false, corpse_explosion: false,
+        origin_offset: crate::rules::geometry::Vec3([0.; 3]),
+    });
+    let mut rec = Record::window(0., 2., 100, 0);
+    for at in [0.5, 1.5] {
+        assert!(events.area_due(&bodies, 1.));
+        drain_area_procs(
+            &mut windows_for(&p), &mut bodies, &p, &p, &mut area, &mut GalStacks::default(),
+            &mut ArcRuntime::init(&p), &mut RunResult::default(), &mut rec, at, &mut Rng::new(7),
+        );
+        assert_eq!(bodies[0].debuffs.area_hit.is_empty(), at >= 1.);
+    }
+    assert!(!events.area_due(&bodies, 2.));
+    let times: Vec<_> = rec.events().iter()
+        .filter(|e| matches!(e.kind, Kind::Damage(_)))
+        .map(|e| e.t)
+        .collect();
+    assert_eq!(times, [1.]);
 }
