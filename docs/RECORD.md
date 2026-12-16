@@ -17,6 +17,14 @@ Group keys remain null where the scene's measured grouping supplies the context.
 These diagnostics cover the named stages; they do not certify an entire native
 fight or fill unrecovered producers. Ordinary simulation allocates no trace.
 
+## Takedown
+
+The `Takedown` damage source tracks delivered damage in the simulation and
+replay. The combat record uses `takedown` for each delayed beam and
+`damage_link` for a Tau Puncture redirect. The receiving pool determines
+the displayed drain label. A disabled log, a time filter or pagination
+leaves the ability's damage callbacks active.
+
 ## Melee motion
 
 When requested, a 3D melee replay includes `melee_motion`. Each entry of

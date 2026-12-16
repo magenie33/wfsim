@@ -161,6 +161,8 @@ pub struct SourceDamage {
     /// Magnetic's independent pure-Electricity packet when a pool breaks (M8).
     #[serde(default)]
     pub magnetic_break: f64,
+    #[serde(default)]
+    pub takedown: f64,
     /// EXTRA HITS (Xata's Whisper's Void instance) — wiki `Extra_Hit`. Its own
     /// bucket for the same reason the field has one: it is neither the weapon's
     /// hit nor a status tick, and on a build running the ability it is a fifth

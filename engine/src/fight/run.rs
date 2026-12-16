@@ -699,6 +699,8 @@ pub fn run_once_traced(
     draws.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut draws = draws.into_iter().peekable();
     let mut ink_hits = params.scene_3d.as_ref().into_iter().flat_map(|scene| &scene.input().inkblot_hits).peekable();
+    let mut hounds: Vec<_> = seats.iter().filter_map(|s| takedown::Hound::open(s, native_seed)).collect();
+    rec.damage_callbacks = (!hounds.is_empty()).then(Vec::new);
     let mut confusion_poll = seats.iter().any(|s| s.arc.confusion_crit.is_some()).then_some(0.0);
     let mut turns_until_beat = 128u8;
     let solo_counters_before = (!track_counter_turns).then(|| SeatCounters::of(&r));
@@ -797,6 +799,18 @@ pub fn run_once_traced(
                     }
                 }
             }
+        }
+        let mut hound_due = None;
+        if let Some(hits) = &mut rec.damage_callbacks {
+            for (i, hound) in hounds.iter_mut().enumerate() {
+                if let Some((caster, at)) = hound.schedule(&seats, &bodies, hits) {
+                    if at < params.duration_seconds && at <= next_action && entity_due.is_none_or(|(_, due)| at < due) {
+                        entity_due = Some((caster, at));
+                        hound_due = Some(i);
+                    }
+                }
+            }
+            hits.clear();
         }
         if !incoming.is_empty() || confusion_poll.is_some() {
             let before = entity_due.map_or(next_action, |(_, at)| at);
@@ -924,7 +938,7 @@ pub fn run_once_traced(
                                 Some(&bodies[bi].debuffs),
                                 ledger::Clock::Hit,
                                 || Instance {
-                                    origin: crate::record::Origin::ExtraHit,
+                                    origin: crate::record::Origin::DamageLink,
                                     base: raw,
                                     ..Instance::default()
                                 },
@@ -987,6 +1001,10 @@ pub fn run_once_traced(
                 }
             }
             let me = &mut seats[si];
+            if let Some(i) = hound_due {
+                hounds[i].step(me, &mut bodies, at, &mut r, rec);
+                continue;
+            }
             let active = match &me.params.cycle {
                 Some(cy) if me.incarnon.in_base_form => &cy.base_form,
                 _ => me.params,

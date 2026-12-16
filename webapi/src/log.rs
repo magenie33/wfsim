@@ -210,7 +210,14 @@ fn event_json(e: &wfsim_engine::record::Event, carry: &mut Carry) -> Value {
                 m.insert("radial".into(), json!(true));
             }
             m.insert("pool".into(), json!(d.pool.name()));
-            m.insert("type".into(), json!(d.dtype.name()));
+            let damage_type = if d.origin == wfsim_engine::record::Origin::Takedown {
+                match d.pool {
+                    wfsim_engine::target::Pool::Health => "health_drain",
+                    wfsim_engine::target::Pool::Shield => "shield_drain",
+                    wfsim_engine::target::Pool::Overguard => "drain",
+                }
+            } else { d.dtype.name() };
+            m.insert("type".into(), json!(damage_type));
             // WHAT THE GAME DRAWS THIS AS — crit, headcrit, status tick, the
             // radial half of a blast. It decides the floating number's colour
             // and size, and it is on the ROW because the row IS that number.

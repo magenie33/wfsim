@@ -332,6 +332,31 @@ turn it up.
 keep their uniform data and resolve to a no-op until the generic interpreter
 below lands. Replaces the old ad-hoc `stacking_buff` / `on_headshot_*` kinds.
 
+### Takedown
+
+`BryskoHound.lua` (R79, protos 6, 9, 11, 12 and 13) sets the max-rank
+contribution to half the caster's Ability Strength, capped at one. The
+affected set uses the card's range scaled by Ability Range. The window
+comes from the ability pick or its live cast. OnDamaged reads each
+calculated health and shield amount separately, including lethal overkill.
+Overguard contributes neither. Other casters, damage links and Takedown's
+own packets cannot feed the buffer.
+
+Trace, projectile and DoT callbacks accumulate individually. A melee hit
+shares a group with any accepted melee or radial hit by the same caster and
+source object in the preceding 0.5 s. A radial hit also requires origins
+less than 0.1 m apart in float32 XYZ. The first accepted hit supplies the
+amount, and rejected hits do not extend the window. History survives a flush.
+
+The first continuing frame strictly over one second after the reference
+flushes both channels into one shared packet. Each surviving member,
+including the contributor, receives the full packet after a 0.1 to 0.35 s
+beam delay. A contributor's death preserves its accumulated damage. A
+replacement body cannot inherit membership. Beams read the shared packet
+at delivery and cleanup clears it. Shield drain cannot damage health,
+and health drain goes through health mitigation. Neither channel rolls
+intrinsic status. See `UNMODELLED.md` for scene and scheduling limits.
+
 ### Shotgun Chipflip
 
 `ShotgunMultiPelletHit.lua` counts weak-point and other pellets separately.

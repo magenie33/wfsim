@@ -77,6 +77,7 @@ pub(super) struct EchoInputs<'a> {
     damage_types: [DamageType; DamageType::ALL.len()],
     positive: usize,
     pub(super) fixed_damage: bool,
+    blast_origin: Option<[f32; 3]>,
 }
 
 #[wfsim_gas_macro::metered]
@@ -110,6 +111,7 @@ impl<'a> EchoInputs<'a> {
             damage_types: [DamageType::Impact; DamageType::ALL.len()],
             positive: 0,
             fixed_damage: false,
+            blast_origin: None,
         };
         if independent {
             for ty in DamageType::ALL {
@@ -608,7 +610,9 @@ pub(super) fn spread_hit(
             (false, true) => PopKind::Crit,
             (false, false) => PopKind::Direct,
         },
-        breakdown.as_ref(), settled, Some(&foe.debuffs),
+        breakdown.as_ref(), Settled {
+            callback_origin: echo.as_deref().and_then(|g| g.blast_origin), ..settled
+        }, Some(&foe.debuffs),
         ledger::Clock::Hit,
         || Instance {
             // WHY THIS BODY GOT HIT AT ALL — the one column a formation
@@ -1990,6 +1994,7 @@ pub(super) fn blast_at_ex(
             None => {
                 let mut g = EchoInputs::for_group(status_vector, shares, active, params, t, w);
                 g.fixed_damage = rad.fixed_damage;
+                g.blast_origin = Some([det.at.x as f32, det.height_m as f32, det.at.y as f32]);
                 group.insert(g)
             }
         };

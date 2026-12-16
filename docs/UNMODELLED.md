@@ -966,21 +966,25 @@ Balanced's moving-only stagger and Elusive's incoming-bullet evasion remain
 unmodelled; the offensive arena has no companion movement or incoming attacks.
 The card descriptions state these limits.
 
-## Takedown damage distribution
+## Takedown scene assumptions
 
-Brysko's Takedown card describes the ability's range, duration and
-redirection fraction. The fight does not distribute damage among ensnared
-enemies. `BryskoHound.lua` tracks area-hit identity and separate health and
-shield buffers. The grouping and discharge rules need independent controls
-before linked hits can use those buffers.
+The arena anchors the affected set on the aimed body at cast time. Eligible
+living bodies in range stand in for attached beams. The hound's movement,
+pull, line-of-sight failures and network role changes are outside the model.
+Source objects use the seat's weapon and detached emitter categories.
+Collision order follows the simulator's callbacks. The pulse scheduler uses
+60 Hz and an independent seeded stream. Delivery uses the ordinary target
+layers and caster kill-credit path. Exact target-specific drain modifiers,
+native callback ordering, cleanup races and final cross-listener ownership
+lack full client controls. See `BUFFS.md` for the implemented rules.
 
 ## Proc evaluator origin checks
 
-Default enemy proc evaluators declare `CanActivateFromOwnProc=0`. Ordinary
-generation uses damage components and handler eligibility without an origin
-check. The native comparison, its position relative to weight selection and
-its scope for forced counters and transferred stacks remain unverified.
-A repeated status on separate weapon hits remains eligible.
+The default enemy evaluator graph rejects matching proc origins after
+selection. Per-target alternate evaluator installation, late additions to
+zero-chance packets and the full capacity and replacement paths of custom
+handlers remain unverified. Ordinary direct hits and transferred counters
+carry no origin. Damage ticks with no status chance do not roll for status.
 
 ## Magnetic break source inputs
 

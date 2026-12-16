@@ -3305,7 +3305,12 @@ pub(super) fn settle_pellet(
                     (false, true) => PopKind::Crit,
                     (false, false) => PopKind::Direct,
                 },
-                breakdown.as_ref(), settled,
+                breakdown.as_ref(), Settled {
+                    callback_origin: if !direct && rec.damage_callbacks.is_some() {
+                        Some([det.at.x as f32, det.height_m as f32, det.at.y as f32])
+                    } else { None },
+                    ..settled
+                },
                 Some(&bodies[body_index].debuffs),
                 ledger::Clock::Hit,
                 || if mercy { Instance { base: settled.raw, ..Default::default() } } else { Instance {
