@@ -970,6 +970,18 @@ impl FightParams {
         self.status_damage_of_type.iter().filter(|(x, _)| *x == t).map(|(_, v)| *v).sum()
     }
 
+    /// Seek and Acuity share the location bonus (wiki Seek and Enemy Body Parts).
+    /// The active form owns the weapon stats. The seat owns the cast windows.
+    pub(super) fn part_value_at(&self, part: &BodyPart, caster: &Self, t: f64, extra: f64) -> f64 {
+        if part.is_head {
+            if let Some(fixed) = self.headshot_multiplier { return fixed; }
+        }
+        let rate = crate::target::weak_point_damage_rate(part);
+        if rate == 0.0 { return part.multiplier; }
+        let ability = crate::data::abilities::weakpoint_damage_at(&caster.abilities_now(), t);
+        part.multiplier + rate * (self.weakpoint_damage + ability + extra)
+    }
+
     /// A HEAD'S MULTIPLIER BEFORE THE HEADSHOT BRACKET: the part's own plus Weak
     /// Point Damage at `weakpoint_rate`, unless the weapon overrules the part —
     /// and then acuity pays nothing. VERBATIM (wiki `Enemy_Body_Parts`): these

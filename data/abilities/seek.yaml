@@ -1,0 +1,16 @@
+id: seek
+name: Seek
+frame: Cyte-09
+family: seek
+helminth: false
+value: 0.75
+duration_seconds: 35
+
+effect:
+  kind: weakpoint_damage
+
+unmodelled:
+  - "Assumes the target is scanned. Antenna placement, scan pulses and punch through are not simulated."
+
+source:
+  url: https://wiki.warframe.com/w/Seek

@@ -12,7 +12,7 @@
 const wfAbilities = () => (META && META.abilities) || [];
 // DE'S OWN NAME for the ability, never a translation of ours (the house rule).
 // The FRAME keeps its English name because DE's Chinese client does too.
-const wfName = (a) => ((I18N && I18N.abilities) || {})[a.id] || a.name;
+const wfName = (a) => I18N?.abilities?.[a.id] || I18N?.warframe_abilities?.[a.id] || a.name;
 
 /// THE WIELDER'S OWN ABILITY STRENGTH, as the server resolved it on the last
 /// panel (`panelWielder`) — the same resolve the fight makes.
@@ -117,6 +117,7 @@ function wfEntryValueLabel(a, p = null, s = sim) {
   // A MULTIPLIER, written the way the card writes it ("+3x"), never as a percent.
   if (a.kind === "final_crit_damage") return `+${Math.round(v * 100) / 100}x`;
   const pct = Math.round(v * 1000) / 10;
+  if (a.kind === "weakpoint_damage") return `+${pct}% ${tr("Weak Point Damage")}`;
   if (a.kind === "add_element" || a.kind === "extra_hit") {
     return `+${pct}% ${wfElementName(wfEntryElement(a, p))}`;
   }
@@ -131,6 +132,9 @@ function wfValueLabel(a) {
 // reading "+50%" are worth different amounts on a DoT weapon, and this line is
 // the difference.
 function wfEffectLine(a) {
+  if (a.kind === "weakpoint_damage") {
+    return tr("Adds to Weak Point Damage from mods against scanned enemies. Normal body hits are unchanged.");
+  }
   if (a.kind === "faction_damage") {
     return tr("faction damage — the bracket a Bane mod is in, so a status tick takes it twice");
   }

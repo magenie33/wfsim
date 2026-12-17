@@ -57,6 +57,8 @@ pub enum AbilityEffect {
     /// faction rather than one. Double-dips on status because that bracket
     /// does.
     FactionDamage(f64),
+    /// Adds to the weak point damage from mods on scanned enemies (wiki Seek).
+    WeakpointDamage(f64),
     /// Its own multiplicative bucket, applied ONCE — to the hit and to the
     /// status payload alike, never squared.
     FinalDamage(f64),
@@ -482,6 +484,7 @@ pub fn all() -> &'static [AbilityDef] {
                     let v = ef.value.unwrap_or(f.value);
                     match ef.kind.as_str() {
                         "faction_damage" => AbilityEffect::FactionDamage(v),
+                        "weakpoint_damage" => AbilityEffect::WeakpointDamage(v),
                         "final_damage" => AbilityEffect::FinalDamage(v),
                         "add_element" => AbilityEffect::AddElement(
                             element("add_element"), v, ef.forced_status),
@@ -688,6 +691,7 @@ pub fn resolve(
             .iter()
             .map(|e| match *e {
                 AbilityEffect::FactionDamage(v) => AbilityEffect::FactionDamage(scale(v)),
+                AbilityEffect::WeakpointDamage(v) => AbilityEffect::WeakpointDamage(scale(v)),
                 AbilityEffect::FinalDamage(v) => AbilityEffect::FinalDamage(scale(v)),
                 AbilityEffect::AddElement(t, v, f) => {
                     AbilityEffect::AddElement(picked(t), scale(v), f)
@@ -777,6 +781,18 @@ pub fn resolve(
         }
     }
     best.into_iter().map(|(_, _, a)| a).collect()
+}
+
+/// Additive weak point damage active at the time of impact.
+pub fn weakpoint_damage_at(list: &[ActiveAbility], t: f64) -> f64 {
+    list.iter()
+        .filter(|a| a.live_at(t))
+        .flat_map(|a| a.effects.iter())
+        .filter_map(|e| match *e {
+            AbilityEffect::WeakpointDamage(v) => Some(v),
+            _ => None,
+        })
+        .sum()
 }
 
 /// The FACTION-bracket total running at `t` (Roar's contribution to the bucket

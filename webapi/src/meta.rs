@@ -1117,6 +1117,7 @@ pub fn meta_json() -> Value {
             let grants: Vec<Value> = a.effects.iter().map(|e| {
                 let (kind, v, element) = match *e {
                     AE::FactionDamage(v) => ("faction_damage", v, None),
+                    AE::WeakpointDamage(v) => ("weakpoint_damage", v, None),
                     AE::FinalDamage(v) => ("final_damage", v, None),
                     AE::AddElement(t, v, _) => ("add_element", v, Some(t.name())),
                     AE::AmmoEfficiency(v) => ("ammo_efficiency", v, None),

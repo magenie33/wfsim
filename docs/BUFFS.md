@@ -930,6 +930,16 @@ live window's end itself (`FrameRuntime::grow`), so every reader sees it, and a
 recast waits for the longer window to lapse. A fight with such a window has a
 frame whether or not its list casts anything.
 
+**[Seek](https://wiki.warframe.com/w/Seek)** grants 75% Weak Point Damage
+at 100% Ability Strength. While the buff is active, the selected combatant
+treats targets as scanned. The bonus adds to Acuity before the target's weak
+point rate is applied (MECHANICS §5). A 3× head weak point becomes 4.125×
+at base strength or 5.25× at 200% strength, before headshot bonuses. A
+non-head weak point gains the bonus at 1×. Ordinary hits gain nothing.
+An explicit cast uses the antenna's 35-second base window. The buff picker
+can also specify its own window or keep the buff active for the whole fight.
+Antenna placement, scan pulses and punch through are outside this model.
+
 **ONE OF THEM BUYS NO DAMAGE AT ALL.** `fire_rate` is attack speed, and Warcry
 states both the bracket and the worked example: *"Attack Speed bonus is additive
 to mods (e.g., Fury)"*, `Attack Speed Mods + Warcry Modifier × (1 + Strength

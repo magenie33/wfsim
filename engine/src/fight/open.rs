@@ -162,7 +162,7 @@ pub(super) struct Fixed<'a> {
     pub(super) struck: Vec<usize>,
     /// The same, for the cycle's base form — see `open`.
     pub(super) base_struck: Option<Vec<usize>>,
-    pub(super) head_part_multiplier: f64,
+    pub(super) head_part: Option<&'a crate::target::BodyPart>,
     pub(super) rec_roster: Vec<BuffSeries>,
     pub(super) rec_buff_index: Vec<Option<usize>>,
     pub(super) main_variants: Vec<(crate::rules::damage::DamageVector, f64, f64)>,
@@ -384,13 +384,7 @@ pub(super) fn open<'a>(
             }
             _ => (Vec::new(), Vec::new(), None, None),
         };
-    let mut head_part_multiplier = 1.0;
-    for p in &params.body_parts {
-        if p.is_head {
-            head_part_multiplier = p.multiplier;
-            break;
-        }
-    }
+    let head_part = params.body_parts.iter().find(|p| p.is_head);
     let next_frame = 0.0f64;
     let frame_seconds = trace.as_ref().map_or(f64::INFINITY, |r| r.frame_seconds);
     let mut bar = BuffBar::new();
@@ -915,7 +909,7 @@ pub(super) fn open<'a>(
                 base_chain_splash,
                 struck,
                 base_struck,
-                head_part_multiplier,
+                head_part,
                 rec_roster,
                 rec_buff_index,
                 main_variants,

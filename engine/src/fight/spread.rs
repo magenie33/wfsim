@@ -1148,12 +1148,7 @@ pub(super) fn spread_from_melee(
                 } else {
                     0.0
                 };
-                let wp_mult = if part_n.is_head {
-                    active.head_value(part_n.multiplier, wp_rate)
-                        + if active.headshot_multiplier.is_none() { wp_rate * mercy_extra } else { 0.0 }
-                } else {
-                    part_n.multiplier + wp_rate * (active.weakpoint_damage + mercy_extra)
-                };
+                let wp_mult = active.part_value_at(part_n, params, t, mercy_extra);
                 let pf = wp_mult * (1.0 + hb) * (1.0 + hi);
                 let sl = (1.0 + hb) * (1.0 + hi);
                 let head_mult = active.headshot_multiplier.unwrap_or(part_n.multiplier);
@@ -1520,14 +1515,9 @@ pub(super) fn spread_from_ricochet(
         }
         let Some(spec) = params.body(body) else { continue };
         let hf = if head {
-            let mut m = 1.0;
-            for p in spec.body_parts {
-                if p.is_head {
-                    m = p.multiplier;
-                    break;
-                }
-            }
-            active.head_value(m, 1.5) * head_brackets.0 * head_brackets.1
+            let value = spec.body_parts.iter().find(|p| p.is_head)
+                .map_or_else(|| active.head_value(1., 1.5), |p| active.part_value_at(p, params, t, 0.));
+            value * head_brackets.0 * head_brackets.1
         } else {
             1.0
         };
