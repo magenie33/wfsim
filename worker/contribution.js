@@ -540,7 +540,7 @@ export function ranked(list, key = "points", { work = null, id = null, project =
 /// ONE ROW'S PLACE ON A PERIOD: the shared ranking when it has one, else the
 /// same rule worked out here (a file from before places were published).
 function placeIn(rankings, everyone, period, key) {
-  const rows = rankings[period] || ranked(everyone, period === "all" ? "points" : period);
+  const rows = (rankings && rankings[period]) || ranked(everyone, period === "all" ? "points" : period);
   const at = rows.findIndex((e) => e.key === key);
   return at < 0 ? null : rows[at].rank ?? at + 1;
 }
@@ -589,7 +589,7 @@ async function ranking(request, env, period, limit, me) {
   const key = RANKED[period] || "points";
   const { everyone, computing, day, pool, merit, rankings } = await kept(request, env);
   const mine = me && await rowKey(env, me, day);
-  const all = rankings[period] || ranked(everyone, key);
+  const all = (rankings && rankings[period]) || ranked(everyone, key);
   const contributors = all.slice(0, limit).map((e) => ({ ...e, ...(e.key === mine ? { you: true } : {}) }));
   return json({ ok: true, period: Object.keys(RANKED).find((p) => RANKED[p] === key), computing, total: all.length, contributors, pool: pool || null, merit: merit || null,
     windows: periodWindows() });
