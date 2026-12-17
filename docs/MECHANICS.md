@@ -852,7 +852,8 @@ element procs are weighted, not uniform.
 - **Proc origin (R78)** uses 33 counters and 23 damage components. After
   selection, a candidate whose proc id equals the origin loses its entire
   count, including forced counts, if every evaluator rejects its own proc.
-  There is no replacement draw. An empty list leaves the count intact. A
+  The default graph applies this veto only to Blast and the three Tau physical
+  types. There is no replacement draw. An empty list leaves the count intact. A
   fresh attack or Proliferation transfer has no origin (sentinel 33).
   Magnetic break has origin 10 and retains forced Electricity (5).
   A bypassed packet retains its counts. At a matched style-0 or keyed entry

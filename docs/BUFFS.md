@@ -352,13 +352,20 @@ The first continuing frame strictly over one second after the reference
 flushes both channels into one shared packet. Pending field hits and status
 ticks advance on the fight clock even when the caster stops firing. A hit
 after the flush contributes to the next packet, including during the beam
-delay. Each surviving member,
-including the contributor, receives the full packet after a 0.1 to 0.35 s
-beam delay. A contributor's death preserves its accumulated damage. A
+delay. Each surviving member, including the contributor, receives the
+full packet after a 0.1 to 0.35 s beam delay. A contributor's death preserves its accumulated damage. A
 replacement body cannot inherit membership. Beams read the shared packet
 at delivery and cleanup clears it. Shield drain cannot damage health,
-and health drain goes through health mitigation. Neither channel rolls
-intrinsic status. See `UNMODELLED.md` for scene and scheduling limits.
+and health drain uses the contributor's post-armor amount. The receiver
+[skips a second armor reduction](https://forums.warframe.com/topic/1538517-tau-hotfix-4503/)
+while retaining other layer modifiers. Neither channel rolls intrinsic status. See `UNMODELLED.md` for scene and scheduling limits.
+
+### Kinbound
+
+`PistolAllianceModA` and `PistolAllianceModB` grant the same faction bonus
+against Sentient, TauSentient and RainMad. A target matches one filter.
+RainMad identifies Hive-Drowned Sentients and has its own faction key so
+other Sentient bonuses keep their own scope.
 
 ### Shotgun Chipflip
 
@@ -367,11 +374,12 @@ Each condition starts its own 0.25 s window on its first hit. A hit exactly
 at the boundary still counts. A new shot clears both streaks, and a late
 pellet starts a fresh window for its condition. A shot shares one identity
 across different 3D arrival times. The ranked conditions exclude script,
-link and DoT hits. `UpgradeOnMultiHitThreshold.lua` accumulates qualifying
-trace and projectile passes across shots. The rank threshold applies at
-both stages. A weak-point streak grants flat status chance on other hits,
-and the opposite streak grants weak-point damage. Each simulated bonus
-refreshes one window, including on eligible ricochets.
+link, DoT and proc-sourced hits. `UpgradeOnMultiHitThreshold.lua` accumulates
+qualifying weapon contacts across shots. The rank threshold applies at both
+stages. `ShotgunBuffWeakpointHit` grants +150% Critical Chance and
+`ShotgunBuffBodyHit` grants +150% Critical Damage. Both use the relative
+mod buckets for five seconds. Each bonus refreshes independently. Eligible
+ricochets count toward the streaks.
 
 ## Activation policy: what a buff is worth at t = 0
 

@@ -18,6 +18,10 @@ effects:
     faction: sentient
     rank0: 0.03
     rankMax: 0.33
+  - kind: faction_damage_bonus
+    faction: rainmad
+    rank0: 0.03
+    rankMax: 0.33
 
 family: gunslinger
 set: kinbound

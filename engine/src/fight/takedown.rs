@@ -299,6 +299,18 @@ mod tests {
     }
 
     #[test]
+    fn armored_contributor_pays_armor_only_on_the_original_hit() {
+        let mut p = params(2., 2.);
+        p.others.clear();
+        p.foe.base_armor = 300.;
+        let r = run_once(&p, &mut Rng::new(41));
+        assert_eq!(r.shots, 1);
+        // 300 armor reduces 100 to 70. Full sharing copies those 70 units.
+        assert_eq!(r.sources.takedown, 70.);
+        assert!((r.tally.effective() - 140.).abs() < 1e-6);
+    }
+
+    #[test]
     fn a_real_explosion_contributes_once_across_all_linked_bodies() {
         let mut p = params(1., 2.);
         p.damage = DamageVector::default();

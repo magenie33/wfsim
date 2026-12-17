@@ -169,7 +169,7 @@ pub enum ArcEffect {
     Dauntless { cost: Scale, flat_damage: Scale },
     /// Primary Darkshot: relative critical chance on damaging enemy Overguard while invisible.
     Darkshot { crit_chance: Scale, duration: f64 },
-    /// Shotgun Chipflip: cross-buffing weakpoint and non-weakpoint pellet multi-hit thresholds.
+    /// Shotgun Chipflip: weak-point pellets grant critical chance, other pellets grant critical damage.
     ShotgunChipflip { threshold: Scale, bonus: f64, duration: f64 },
     /// Melee Scourge: chance on melee hit below 5x combo to apply distinct random 0-damage statuses.
     MeleeScourge { chance: f64, count: Scale },

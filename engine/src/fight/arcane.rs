@@ -108,8 +108,8 @@ pub(super) struct ArcRuntime {
     pub(super) chipflip_shot_non_wp_hits: u32,
     pub(super) chipflip_wp_passes: u32,
     pub(super) chipflip_non_wp_passes: u32,
-    pub(super) chipflip_non_wp_sc_until: f64,
-    pub(super) chipflip_wp_dmg_until: f64,
+    pub(super) chipflip_cc_until: f64,
+    pub(super) chipflip_cd_until: f64,
     pub(super) plated_round_bonus: f64,
     pub(super) plated_round_until: f64,
     pub(super) shot_key: u64,
@@ -286,8 +286,8 @@ impl ArcRuntime {
             chipflip_shot_non_wp_hits: 0,
             chipflip_wp_passes: 0,
             chipflip_non_wp_passes: 0,
-            chipflip_non_wp_sc_until: 0.0,
-            chipflip_wp_dmg_until: 0.0,
+            chipflip_cc_until: 0.0,
+            chipflip_cd_until: 0.0,
             plated_round_bonus,
             plated_round_until,
             shot_key: 0,
@@ -375,9 +375,9 @@ impl ArcRuntime {
         // ShotgunMultiPelletHit.lua, MatchAttackEvent: a fixed window per condition.
         // FIRE_WEAPON clears pellet streaks. UpgradeOnMultiHitThreshold.lua keeps passes.
         let (hits, passes, until) = if is_weak_point {
-            (&mut self.chipflip_shot_wp_hits, &mut self.chipflip_wp_passes, &mut self.chipflip_non_wp_sc_until)
+            (&mut self.chipflip_shot_wp_hits, &mut self.chipflip_wp_passes, &mut self.chipflip_cc_until)
         } else {
-            (&mut self.chipflip_shot_non_wp_hits, &mut self.chipflip_non_wp_passes, &mut self.chipflip_wp_dmg_until)
+            (&mut self.chipflip_shot_non_wp_hits, &mut self.chipflip_non_wp_passes, &mut self.chipflip_cd_until)
         };
         let start = &mut self.chipflip_window_start[usize::from(is_weak_point)];
         if *hits == 0 || t - *start > 0.25 {
@@ -395,12 +395,13 @@ impl ArcRuntime {
     }
 
     #[inline]
-    pub(super) fn chipflip_weakpoint_bonus(&self, params: &FightParams, active: &FightParams, t: f64) -> f64 {
-        if t < self.chipflip_wp_dmg_until && active.headshot_multiplier.is_none() {
-            params.arcane.chipflip_bonus
-        } else {
-            0.0
-        }
+    pub(super) fn chipflip_cc(&self, params: &FightParams, t: f64) -> f64 {
+        if t < self.chipflip_cc_until { params.arcane.chipflip_bonus } else { 0.0 }
+    }
+
+    #[inline]
+    pub(super) fn chipflip_cd(&self, params: &FightParams, t: f64) -> f64 {
+        if t < self.chipflip_cd_until { params.arcane.chipflip_bonus } else { 0.0 }
     }
 
     pub(super) fn heavy_kill(&mut self, active: &FightParams, now: f64) {

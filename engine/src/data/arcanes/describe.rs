@@ -51,6 +51,10 @@ impl ArcaneDef {
                 | ArcEffect::OverguardDamage(scale)
                 | ArcEffect::SlamPull { radius: scale, .. }
                 | ArcEffect::PlatedRound { duration: scale, .. } => vals.push(at(scale)),
+                ArcEffect::ShotgunChipflip { threshold, bonus, duration } => {
+                    let n = at(threshold);
+                    vals.extend([n, *bonus, *duration, n, *bonus, *duration]);
+                }
                 ArcEffect::ColdBurst { scale, radius0, radius1 }
                 | ArcEffect::AoeEcho { scale, radius0, radius1, .. } => {
                     vals.push(at(scale));
@@ -71,7 +75,6 @@ impl ArcaneDef {
                 | ArcEffect::ReloadSpeed { .. }
                 | ArcEffect::Dauntless { .. }
                 | ArcEffect::Darkshot { .. }
-                | ArcEffect::ShotgunChipflip { .. }
                 | ArcEffect::MeleeScourge { .. }
                 | ArcEffect::Inert(_) | ArcEffect::Elsewhere(_) => {}
             }

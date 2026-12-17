@@ -734,3 +734,14 @@ fn shield_damage_counts_complete_normal_and_over_shield_steps_separately() {
     assert!((bonus(0, 200.0, 200.0) - 0.075).abs() < 1e-9);
     assert_eq!(bonus(5, 2800.0, 1200.0), 4.2);
 }
+
+#[test]
+fn chipflip_card_tracks_both_ranked_pellet_thresholds() {
+    let card = for_slot("primary", "shotgun_chipflip").unwrap();
+    for rank in 0..=5 {
+        let n = 8 - rank;
+        assert_eq!(card.desc_at(rank), format!(
+            "{n} weak-point pellets grant +150% Critical Chance for 5s. {n} non-weak-point pellets grant +150% Critical Damage for 5s."
+        ));
+    }
+}

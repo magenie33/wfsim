@@ -980,7 +980,7 @@ lack full client controls. See `BUFFS.md` for the implemented rules.
 
 ## Proc evaluator origin checks
 
-The default enemy evaluator graph rejects matching proc origins after
+The default enemy graph checks Blast and Tau physical origins after
 selection. Per-target alternate evaluator installation, late additions to
 zero-chance packets and the full capacity and replacement paths of custom
 handlers remain unverified. Ordinary direct hits and transferred counters

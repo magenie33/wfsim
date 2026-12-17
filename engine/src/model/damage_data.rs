@@ -44,10 +44,10 @@ impl<Scalar: Copy> DamageData<Scalar> {
             procs: ProcCounters::default(), num_hits: 1 }
     }
 
-    /// R78: all default enemy evaluators for the 18 damage statuses reject own origin.
+    /// DefaultExplosionProcEvaluator and the three Sentient physical evaluators reject their own proc.
     pub fn evaluate_default_procs(&mut self, bypass: bool) {
         if !bypass {
-            if let Some(origin) = self.origin_proc.filter(|p| p.damage_type().is_some()) {
+            if let Some(origin) = self.origin_proc.filter(|p| matches!(p.id(), 7 | 15..=17)) {
                 self.procs.reject_origin(origin);
             }
         }
@@ -141,6 +141,22 @@ mod tests {
     }
 
     #[test]
+    fn default_proc_origin_filter_only_blocks_blast_and_tau_physical() {
+        use crate::rules::damage::DamageType::*;
+        for id in 0..18 {
+            let proc = ProcType::new(id).unwrap();
+            let mut packet = DamageData::new(1.0_f32);
+            packet.origin_proc = Some(proc);
+            packet.procs.add(proc, 2);
+            packet.evaluate_default_procs(true);
+            assert_eq!(packet.procs.count(proc), 2);
+            packet.evaluate_default_procs(false);
+            let blocked = matches!(proc.damage_type().unwrap(), Blast | TauImpact | TauPuncture | TauSlash);
+            assert_eq!(packet.procs.count(proc), if blocked { 0 } else { 2 }, "proc {id}");
+        }
+    }
+
+    #[test]
     fn equal_origin_consumes_a_matched_entry_without_refresh_even_after_bypass() {
         let handler = ProcType::new(5).unwrap();
         for origin in [5, 9, 33] {
@@ -153,7 +169,7 @@ mod tests {
             packet.merge_existing(handler, &mut duration, &mut amount, 8.0, packet.scalar);
             assert_eq!((duration, amount), if origin == 5 { (4.0, 20.0) } else { (8.0, 32.0) });
             packet.evaluate_default_procs(false);
-            assert_eq!(packet.procs.count(handler), if origin == 5 { 0 } else { 2 });
+            assert_eq!(packet.procs.count(handler), 2);
         }
     }
 

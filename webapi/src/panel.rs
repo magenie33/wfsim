@@ -770,7 +770,7 @@ fn mod_sources(
                 // static panel lists it rather than folding it into a bucket.
                 FactionDamage(fac, x) => conditionals.push(json!({
                     "mod": name, "desc": e.describe(), "active": false,
-                    "why": format!("+{}% total damage only vs {fac:?} (applied ×2 on DoT ticks)",
+                    "why": format!("+{}% total damage only vs {fac} (applied ×2 on DoT ticks)",
                         (x * 100.0).round())})),
                 MagazineCapacity(x) => push("magazine", x, None),
                 FlatBaseMagazine(_) => conditionals.push(json!({

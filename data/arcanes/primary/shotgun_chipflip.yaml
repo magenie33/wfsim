@@ -4,7 +4,7 @@ rarity: rare
 max_rank: 5
 equip_classes: [shotgun]
 internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/ShotgunCrossBuff
-description: "Hitting 3 or more Weak Points in a single shot increases non-Weak Point Status Chance by +200% for 4s. Hitting 3 or more non-Weak Points in a single shot increases Weak Point Damage by +200% for 4s."
+description: "X weak-point pellets grant +X% Critical Chance for Xs. X non-weak-point pellets grant +X% Critical Damage for Xs."
 
 live_bugs:
   - "Requires at least N qualifying pellets within a single shot AND triggers only every N qualifying pellet passes (two-stage multi-hit threshold, where N = 8 - rank)."
@@ -12,11 +12,8 @@ live_bugs:
 effects:
   - kind: shotgun_chipflip
     ranks: [8, 7, 6, 5, 4, 3]
-    bonus: 2.0
-    duration: 4.0
-  # Live UpgradeOnMultiHitThreshold.lua calls AddTimedUpgrade without a stack cap;
-  # the simulator caps each buff at one +200% stack.
-  - kind: "uncapped live AddTimedUpgrade multi-stacking bug (capped at one +200% buff here)"
+    bonus: 1.5
+    duration: 5.0
 
 source:
   url: https://wiki.warframe.com/w/Shotgun_Chipflip

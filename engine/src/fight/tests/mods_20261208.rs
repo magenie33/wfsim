@@ -459,27 +459,27 @@ fn elemental_focus_aura_and_six_new_arcanes_execute_exact_mechanics() {
     assert!((dmg_visible - dmg_no_og).abs() < 1e-6, "without invisibility or Overguard, Darkshot never arms");
     assert!(dmg_invis_og > dmg_visible * 1.3, "invisible Overguard hit arms +300% relative CC: {dmg_invis_og} vs {dmg_visible}");
 
-    // 4. Shotgun Chipflip: shotgun-only equip rule; two-stage N=3 threshold at R5 arms cross-buffs.
+    // 4. Shotgun Chipflip: shotgun-only equip rule; two-stage N=3 threshold at R5 arms crit buffs.
     assert!(crate::data::arcanes::pool_for_weapon("boar_prime", "primary").iter().any(|a| a.id == "shotgun_chipflip"));
     assert!(!crate::data::arcanes::pool_for_weapon("braton_prime", "primary").iter().any(|a| a.id == "shotgun_chipflip"));
     let chipflip = crate::data::arcanes::for_slot("primary", "shotgun_chipflip")
         .expect("shotgun_chipflip")
         .fx(5, StackPolicy::Emergent, &[], default_tenno());
     assert_eq!(chipflip.chipflip_threshold, 3);
-    assert!((chipflip.chipflip_bonus - 2.0).abs() < 1e-6);
+    assert!((chipflip.chipflip_bonus - 1.5).abs() < 1e-6);
 
     let mut rt = crate::fight::arcane::ArcRuntime::init(&FightParams { arcane: chipflip.clone(), ..FightParams::default() });
     let fp_cf = FightParams { arcane: chipflip, ..FightParams::default() };
     for _ in 0..2 {
         rt.note_chipflip_pellet(&fp_cf, 1, false, 0.5);
-        assert_eq!(rt.chipflip_wp_dmg_until, 0.0);
+        assert_eq!(rt.chipflip_cd_until, 0.0);
     }
     for i in 0..3 {
         rt.note_chipflip_pellet(&fp_cf, 1, false, 0.5);
         if i < 2 {
-            assert_eq!(rt.chipflip_wp_dmg_until, 0.0);
+            assert_eq!(rt.chipflip_cd_until, 0.0);
         } else {
-            assert!((rt.chipflip_wp_dmg_until - 4.5).abs() < 1e-6);
+            assert!((rt.chipflip_cd_until - 5.5).abs() < 1e-6);
         }
     }
 
@@ -1059,12 +1059,15 @@ fn chipflip_streaks_have_separate_fixed_windows_and_keep_passes_between_shots() 
     for t in [0.32, 0.375] {
         rt.note_chipflip_pellet(&p, 2, true, t);
     }
-    assert_eq!(rt.chipflip_non_wp_sc_until, 4.375);
-    assert_eq!(rt.chipflip_wp_dmg_until, 0.0);
+    assert_eq!(rt.chipflip_cc_until, 5.375);
+    assert_eq!(rt.chipflip_cc(&p, 5.374), 1.5);
+    assert_eq!(rt.chipflip_cc(&p, 5.375), 0.0);
+    assert_eq!(rt.chipflip_cd(&p, 0.4), 0.0);
+    assert_eq!(rt.chipflip_cd_until, 0.0);
 }
 
 #[test]
-fn chipflip_cross_bonuses_reach_ricochets() {
+fn chipflip_crit_bonuses_reach_ricochets() {
     let weapon = WeaponBase::from_data("boar_prime", false, &[]);
     let panel = resolve(&weapon, &[], StackPolicy::Emergent);
     let mut arena = crate::arena::Arena::training(0.1);
@@ -1082,7 +1085,9 @@ fn chipflip_cross_bonuses_reach_ricochets() {
             headshot_chance: if aim_head { 0.0 } else { 1.0 },
         });
         p.spread = None;
-        p.base_crit_chance = 0.0;
+        p.critical_inputs = None;
+        p.base_crit_chance = if aim_head { 0.0 } else { 1.0 };
+        p.unmodded_crit_chance = 1.0;
         p.status_chance = 0.0;
         let r = run_seed(&p, 41);
         assert_eq!(r.shots, 1);
@@ -1092,5 +1097,6 @@ fn chipflip_cross_bonuses_reach_ricochets() {
     assert!(base > 0.0);
     assert!(run(false, true).0 > base);
     assert_eq!(run(true, false).1, 0);
-    assert!(run(true, true).1 > 0);
+    assert_eq!(run(true, true).1, 0);
+    assert!(run(true, true).0 > run(true, false).0);
 }
