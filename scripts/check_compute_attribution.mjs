@@ -383,5 +383,37 @@ await check('unregistered work has no profile, first claims recover it and delet
     assert.equal((await call('/api/computations/' + question)).record.witnesses[0].name, null);
   } finally { globalThis.Date = OriginalDate; }
 });
+await check('duplicate device witnesses deduplicate cleanly with contiguous positions on settlement and delivery', async () => {
+  const t0 = '2026-12-14T12:43:06.470Z', t1 = '2026-12-14T13:15:31.509Z', t2 = '2026-12-14T13:48:47.685Z', at = '2026-12-14T15:38:00.416Z';
+  const accepted = acceptedWitnesses([
+    { id: 1, owner: 'ann', device: devices.ann, official: 0, at: t0 },
+    { id: 2, owner: 'bob', device: devices.bob, official: 0, at: t1 },
+    { id: 3, owner: 'ann', device: devices.ann, official: 0, at: t2 },
+  ], at);
+  assert.deepEqual(accepted.map(w => [w.device, w.completed_at, w.position]), [
+    [devices.ann, t0, 0],
+    [devices.bob, t1, 1],
+  ]);
+  const dupProof = [
+    { owner: 'ann', device: devices.ann, official: 0, completed_at: t0, credited_at: at, position: 0 },
+    { owner: 'bob', device: devices.bob, official: 0, completed_at: t1, credited_at: at, position: 1 },
+    { owner: 'ann', device: devices.ann, official: 0, completed_at: t2, credited_at: at, position: 2 },
+    { owner: 'cy', device: devices.cy, official: 0, completed_at: at, credited_at: at, position: 3 },
+  ];
+  const dupId = '2'.repeat(32);
+  await library.run("INSERT INTO entity_weapon_builds (id,at,record) VALUES (?,'2026-01-01',?)", dupId, JSON.stringify(build));
+  await library.run("INSERT INTO state_board_pending_work (batch,build_id,ruler,mode) VALUES ('batch',?,'standard_single_target','base')", dupId);
+  await library.batch(BOARD_PRODUCERS.new_build.on_fact_writes(env,
+    { payload: { identity: dupId, ruler: 'standard_single_target', mode: 'base' } },
+    { task_id: 900, at, official: false, engine, witnesses: dupProof, result: { score: 14, metric: 'kpm' } }));
+  const saved = await library.all(
+    "SELECT device, completed_at, position FROM relation_measurement_witnesses WHERE identity=? ORDER BY position", dupId);
+  assert.deepEqual(saved, [
+    { device: devices.ann, completed_at: t0, position: 0 },
+    { device: devices.bob, completed_at: t1, position: 1 },
+    { device: devices.cy, completed_at: at, position: 2 },
+  ]);
+  assert.deepEqual(await attributionAudit(library), []);
+});
 await accounts.close(); await library.close();
 console.log(`\n${passed} attribution checks passed`);

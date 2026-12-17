@@ -396,9 +396,17 @@ const unsettledPlan = async mode => {
 for (const mode of ["force_generic_plan", "force_custom_plan"]) {
   const scans = await unsettledPlan(mode);
   const recent = scans.find(node => node["Index Name"] === "answers_by_at");
-  assert.equal(recent?.["Actual Rows"], 258, `${mode}: the recent range must stop at one more than the official count`);
+  assert.equal(recent?.["Actual Rows"], 257 * 16 + 1, `${mode}: the recent range must stop at the bulk-scan bound`);
   assert.ok(scans.some(node => node["Index Name"] === "answers_by_question" && node["Actual Loops"] === 257),
     `${mode}: the wide recent range must use keyed checks for the official questions`);
+}
+await A.run(`DELETE FROM record_candidate_answers
+  WHERE question NOT IN (SELECT 'audit-'||n FROM generate_series(1,514) n)`);
+await A.exec("ANALYZE record_candidate_answers");
+assert.equal((await f.audit({ LIBRARY: observed }, now)).find(x => x.kind === "unsettled")?.questions, 2);
+for (const mode of ["force_generic_plan", "force_custom_plan"]) {
+  const scans = await unsettledPlan(mode);
+  assert.deepEqual(scans.map(node => node["Actual Loops"]), [1], `${mode}: moderately wider recent answers must still share one recent answer read`);
 }
 await A.run(`DELETE FROM record_candidate_answers
   WHERE question NOT IN (SELECT id FROM state_compute_scheduling WHERE state='spot')`);

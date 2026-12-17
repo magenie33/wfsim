@@ -4,11 +4,22 @@ import { iso } from "./instant.js";
 
 export const CREDIT_KEEP_MS = 30 * 86_400_000;
 export const COMPUTATION_KEEP_MS = 14 * 86_400_000;
+export function uniqueWitnesses(witnesses) {
+  const seen = new Set(), out = [];
+  for (const w of [...(witnesses || [])].sort((a, b) =>
+    (Number(a?.position) - Number(b?.position)) || String(a?.completed_at || "").localeCompare(String(b?.completed_at || "")))) {
+    if (!w || (w.device != null && seen.has(w.device))) continue;
+    if (w.device != null) seen.add(w.device);
+    out.push({ ...w, position: out.length });
+  }
+  return out;
+}
 export function computationWrites(db, q, witnesses, engine, at) {
   const guard = "id=?1::text AND canon=?2::text AND fact_engine=?3::text AND fact_at=?4::text AND state IN ('fact','spot')";
   const writes = [];
   if (!["optimize", "optimize_report", "simulate_report"].includes(q.verb)) return writes;
-  const completedAt = witnesses.map(w => w.completed_at).sort().at(-1) || at;
+  const cohort = uniqueWitnesses(witnesses);
+  const completedAt = cohort.map(w => w.completed_at).sort().at(-1) || at;
   const request = typeof q.request === "string" ? JSON.parse(q.request) : q.request;
   const weaponId = request?.weapon || request?.request?.weapon || request?.context?.weapon;
   const weapon = /^[a-z0-9_]{1,100}$/.test(weaponId || "") ? weaponId : null;
@@ -22,7 +33,7 @@ export function computationWrites(db, q, witnesses, engine, at) {
     SELECT ?1::text,x.owner,x.device,x.official,x.completed_at,x.credited_at,x.position
       FROM jsonb_to_recordset((?5::text)::jsonb) x(owner text,device text,official bigint,completed_at text,credited_at text,position bigint)
       WHERE EXISTS (SELECT 1 FROM state_compute_work WHERE ${guard})
-    ON CONFLICT DO NOTHING`).bind(q.id, q.canon, engine, at, JSON.stringify(witnesses)));
+    ON CONFLICT DO NOTHING`).bind(q.id, q.canon, engine, at, JSON.stringify(cohort)));
   return writes;
 }
 // A fact can reach several producers. Its task and acceptance clock travel together.
@@ -31,7 +42,7 @@ export function scoreWitnessWrites(db, identity, ruler, mode, at, fact) {
   const id = measurementId(fact);
   if (!id) return [];
   return [db.prepare("SELECT apply_measurement_witnesses(?::text,?::text,?::text,?::text,?::text,?::text,(?::text)::jsonb)")
-    .bind(identity, ruler, mode, at, id, fact.engine, JSON.stringify(fact.witnesses || []))];
+    .bind(identity, ruler, mode, at, id, fact.engine, JSON.stringify(uniqueWitnesses(fact.witnesses)))];
 }
 // The pace index bounds the sample even when no fresh community results exist.
 export async function attributionAudit(db) {
