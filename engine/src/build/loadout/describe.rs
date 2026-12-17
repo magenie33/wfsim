@@ -301,7 +301,7 @@ impl ModEffect {
             OnEquipHandling { recoil, accuracy, duration } => {
                 format!("On Equip: {} Recoil, {} Accuracy, {duration}s", pct(recoil), pct(accuracy))
             }
-            FactionDamage(fac, v) => format!("{} Damage to {fac:?}", pct(v)),
+            FactionDamage(fac, v) => format!("{} Damage to {fac}", pct(v)),
             GrantsLingering(field) => format!(
                 "leaves a field: {} per tick for {}s",
                 field.base_vector.total(),

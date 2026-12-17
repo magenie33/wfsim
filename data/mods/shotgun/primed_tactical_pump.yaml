@@ -9,7 +9,7 @@ description: "+X% Reload Speed"
 
 effects:
   - kind: reload_speed_bonus
-    UpgradeType: 389
+    UpgradeType: 393
     OperationType: STACKING_MULTIPLY
     Value: 0.090899996
     FusionPowerStep: 0.0

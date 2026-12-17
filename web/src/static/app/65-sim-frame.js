@@ -220,6 +220,8 @@ function arcaneRows() {
       ? (armed ? tr("spent by the first cast after the Operator's school ability")
         : tr("needs the Operator's school ability in the action list"))
       : rule.rule === "per_cast_stack" ? tr("each cast in the action list arms the next; the same ability twice running starts over")
+      : rule.rule === "pistol_weakpoint_kill" ? tr("a pistol weak-point kill can grant infinite ammo")
+      : rule.rule === "ability_slash" ? tr("Slash damage from an exalted weapon restores health over time")
       : rule.rule === "per_max_health" ? tr("from the build's Max Health")
       : rule.rule === "energy_per_armor" ? tr("from the build's Armor")
       : tr("armed by the weapon's own hits in the fight");

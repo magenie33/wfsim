@@ -12,7 +12,7 @@ effects:
   # A thrown glaive's speed, and with it its range — see `range_m` in
   # `build::loadout::resolve`.
   - kind: projectile_speed_bonus
-    UpgradeType: 380
+    UpgradeType: 384
     OperationType: STACKING_MULTIPLY
     Value: 0.30000001
     FusionPowerStep: 0.0

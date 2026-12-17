@@ -12,7 +12,7 @@ exclusive_to: [tetra, prisma_tetra, tenet_tetra, tenet_tetra_grenade]
 effects:
   - kind: projectile_speed_bonus
     condition: aiming
-    UpgradeType: 380
+    UpgradeType: 384
     OperationType: STACKING_MULTIPLY
     Value: 0.2
     FusionPowerStep: 0.0

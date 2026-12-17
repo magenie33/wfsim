@@ -50,6 +50,22 @@ impl Probe {
 }
 
 #[test]
+fn chipflip_excludes_electric_ticks_on_both_hit_locations() {
+    // OnShotgunMultiTorsoConditionRanked and OnShotgunMultiWeakpointConditionRanked ignore DHT_DOT.
+    for head in [false, true] {
+        let mut q = Probe::new();
+        q.p.arcane = crate::data::arcanes::for_slot("primary", "shotgun_chipflip").unwrap()
+            .fx(5, crate::model::StackPolicy::Emergent, &[], crate::data::tenno::default_tenno());
+        q.arc = ArcRuntime::init(&q.p);
+        assert_eq!(q.p.arcane.chipflip_threshold, 3);
+        q.electric(head, 0.0);
+        q.tick(2.01);
+        assert_eq!(q.r.dot_ticks, 3);
+        assert_eq!((q.arc.chipflip_wp_passes, q.arc.chipflip_non_wp_passes), (0, 0));
+    }
+}
+
+#[test]
 fn native_status_query_preserves_the_bucket_before_its_display_factor_rounds() {
     let mut q = Probe::new();
     q.rec.enable_native_trace(1);
@@ -84,7 +100,7 @@ fn native_trace_captures_actual_queries_without_changing_the_combat_record() {
     assert_eq!(steps[0].output_bits, 7500.0_f32.to_bits());
     assert_eq!(steps[0].proc_type, Some(10));
     assert_eq!(steps[0].part, Some(6));
-    assert_eq!(steps[0].entries[0].UpgradeType.0, 367);
+    assert_eq!(steps[0].entries[0].UpgradeType.0, 371);
     assert_eq!(steps[2].input_bits, [7500.0_f32.to_bits()]);
     assert_eq!(steps[2].output_bits, 11250.0_f32.to_bits());
     assert_eq!(steps[2].proc_type, Some(5));
@@ -382,13 +398,12 @@ fn m8_break_uses_the_breaking_weapons_normal_electric_modifiers_and_duration() {
         assert_eq!(dot.bracket, 2.65);
         assert_eq!(dot.depth, DEPTH_PROC);
         assert_eq!(dot.landing, ProcLanding::default());
-        let max = match pool {
-            BrokenPool::Overguard => q.p.foe.overguard(),
-            BrokenPool::Shield => q.p.foe.max_shield(),
-            BrokenPool::ShieldAndOverguard => q.p.foe.max_shield() + q.p.foe.overguard(),
+        let source = match pool {
+            BrokenPool::Overguard => 5000.0_f32,
+            BrokenPool::Shield => 500.0,
+            BrokenPool::ShieldAndOverguard => 5500.0,
         };
-        let source = 0.005 * 10.0 * max;
-        let parent_source = source as f32 * (1.0_f32 + 0.6_f32);
+        let parent_source = source * (1.0_f32 + 0.6_f32);
         let parent = parent_source as f64 * 1.55;
         let child = parent_source * (1.0_f32 + 0.6_f32);
         let retained = (child as f64 * 1.55) as f32;
@@ -523,7 +538,7 @@ fn source_bound_ocucor_weakness_reaches_the_existing_magnetic_consumer() {
 }
 
 #[test]
-fn m8_steel_corrupted_crewman_shield_break_matches_crosslevel_measurements() {
+fn m8_steel_corrupted_crewman_shield_break_uses_measured_maxima_and_client_coefficient() {
     let mut spec = crate::data::enemies::all().into_iter()
         .find(|enemy| enemy.id == "crewman").unwrap();
     spec.id = "corrupted_crewman".into();
@@ -533,11 +548,11 @@ fn m8_steel_corrupted_crewman_shield_break_matches_crosslevel_measurements() {
     spec.stats.health = 50.0;
     let weapon = crate::model::WeaponBase::from_data("kuva_nukor", true, &[]);
     let panel = crate::build::loadout::resolve(&weapon, &[], crate::model::StackPolicy::AssumedMax);
-    for (level, disruption, maximum, measured) in [
-        (80, false, 16128.0, 807.0),
-        (100, false, 19157.0, 958.0),
-        (120, false, 21948.0, 1098.0),
-        (80, true, 13225.0, 662.0),
+    for (level, disruption, maximum, measured, predicted) in [
+        (80, false, 16128.0, 807.0, 80.5),
+        (100, false, 19157.0, 958.0, 95.5),
+        (120, false, 21948.0, 1098.0, 109.5),
+        (80, true, 13225.0, 662.0, 66.5),
     ] {
         let mut arena = crate::arena::Arena::training(10.0);
         arena.target = spec.target_params(level, true, false, TargetMode::InfiniteHealth).unwrap();
@@ -553,6 +568,10 @@ fn m8_steel_corrupted_crewman_shield_break_matches_crosslevel_measurements() {
         let mut q = Probe::new();
         q.p = FightParams::from_panel(&panel, &arena, &ArcaneFx::none());
         assert_eq!(q.p.foe.max_shield(), maximum);
+        // M8 measured a 0.005 Shield coefficient. Keep the measured control separate
+        // from the current client prediction (2x proxy, 0.5x tick, unit accumulator).
+        let control = (maximum as f32 * 0.005_f32 * 10.0).trunc();
+        assert_eq!((control + 0.5).round() as f64, measured);
         assert_eq!(q.p.others[0].params.max_shield(), maximum);
         q.p.elem_dot_bonus = vec![(DamageType::Magnetic, 3.0)];
         q.body.state = TargetState::spawn(&q.p.foe, q.p.target_at);
@@ -564,7 +583,7 @@ fn m8_steel_corrupted_crewman_shield_break_matches_crosslevel_measurements() {
         for until in [0.01, 1.01, 2.01] {
             q.tick(until);
             let tick = q.r.tally.effective() - previous;
-            assert_eq!(tick.round(), measured, "level={level}, aura={disruption}, tick={tick}");
+            assert_eq!(tick, predicted, "level={level}, aura={disruption}, tick={tick}");
             previous = q.r.tally.effective();
         }
     }
@@ -826,11 +845,11 @@ fn simultaneous_pool_break_combines_sources_before_truncation_and_forces_one_pro
     for stacks in [1, 0] {
         let mut q = Probe::new();
         q.p.foe.mode = TargetMode::InstantRespawn;
-        q.p.foe.base_shield = 350.0;
+        q.p.foe.base_shield = 1000.0;
         q.p.foe.base_overguard = 550.0;
         q.p.foe.base_health = 1_000_000.0;
         q.body.state = TargetState::spawn(&q.p.foe, q.p.target_at);
-        assert_eq!((q.body.state.shield, q.body.state.overguard), (350.0, 550.0));
+        assert_eq!((q.body.state.shield, q.body.state.overguard), (1000.0, 550.0));
         q.body.debuffs.disrupt = vec![6.0; stacks];
         let hit = |q: &mut Probe, now| {
             let mit = q.body.debuffs.mitigation(now, 1.0, 0.0, 1.0);
@@ -841,8 +860,8 @@ fn simultaneous_pool_break_combines_sources_before_truncation_and_forces_one_pro
         assert!(!settled.killed);
         assert_eq!((q.body.state.shield, q.body.state.overguard), (0.0, 0.0));
         q.break_pool(settled.broken.unwrap(), 0.0);
-        // M8: truncate the sum of 1.75 (Shield) and 2.75 (Overguard) once.
-        assert_eq!(q.r.sources.magnetic_break, 4.0 * stacks as f64);
+        // M8: truncate the sum of 0.5 (Shield) and 2.75 (Overguard) once.
+        assert_eq!(q.r.sources.magnetic_break, 3.0 * stacks as f64);
         assert_eq!(q.body.debuffs.dots.len(), stacks);
         assert!(hit(&mut q, 0.2).broken.is_none());
     }

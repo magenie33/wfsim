@@ -215,6 +215,9 @@ pub struct WeaponSpec {
     /// ([`WeaponSpec::tags`]); no rule of the fight reads them.
     #[serde(default)]
     pub traits: Vec<String>,
+    /// OnPistolWeakPointKillNoJetPistolCondition excludes this source type.
+    #[serde(default)]
+    pub excludes_pistoleer: bool,
     /// Which DEPLOYMENT the fields on this entry describe (Arch-Guns:
     /// "atmosphere"). `None` = the weapon has only one.
     #[serde(default)]

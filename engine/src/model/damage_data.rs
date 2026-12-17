@@ -24,7 +24,7 @@ pub struct WeaponId(pub u32);
 #[derive(Debug, Clone, Copy)]
 pub struct DamageData<Scalar: Copy> {
     pub scalar: Scalar,
-    /// None is the constructor's native discriminator30; ordinary counter ids stay0..29.
+    /// None represents the constructor's PT sentinel 33.
     pub origin_proc: Option<ProcType>,
     pub source: Option<SourceId>,
     pub source_weapon: Option<WeaponId>,
@@ -32,7 +32,7 @@ pub struct DamageData<Scalar: Copy> {
     pub position: [f32; 4],
     pub selected_proxy: Option<u32>,
     pub procs: ProcCounters,
-    /// Raw u32 at +0x244. GetNumHits is independent of the status counters.
+    /// GetNumHits is independent of the status counters.
     pub num_hits: u32,
 }
 
@@ -42,6 +42,26 @@ impl<Scalar: Copy> DamageData<Scalar> {
         Self { scalar, origin_proc: None, source: None, source_weapon: None,
             part: HitPart::UNSPECIFIED, position: [0.0; 4], selected_proxy: None,
             procs: ProcCounters::default(), num_hits: 1 }
+    }
+
+    /// DefaultExplosionProcEvaluator and the three Sentient physical evaluators reject their own proc.
+    pub fn evaluate_default_procs(&mut self, bypass: bool) {
+        if !bypass {
+            if let Some(origin) = self.origin_proc.filter(|p| matches!(p.id(), 7 | 15..=17)) {
+                self.procs.reject_origin(origin);
+            }
+        }
+    }
+
+    /// R78 c5d170: an existing style-0 or keyed match consumes an equal origin
+    /// without adding its payload or refreshing duration, even after bypass.
+    pub fn merge_existing(&self, handler: ProcType, duration: &mut f32, amount: &mut f32,
+        incoming_duration: f32, incoming_amount: f32)
+    {
+        if self.origin_proc != Some(handler) {
+            *duration = duration.max(incoming_duration);
+            *amount += incoming_amount;
+        }
     }
 
     #[allow(non_snake_case)]
@@ -121,6 +141,39 @@ mod tests {
     }
 
     #[test]
+    fn default_proc_origin_filter_only_blocks_blast_and_tau_physical() {
+        use crate::rules::damage::DamageType::*;
+        for id in 0..18 {
+            let proc = ProcType::new(id).unwrap();
+            let mut packet = DamageData::new(1.0_f32);
+            packet.origin_proc = Some(proc);
+            packet.procs.add(proc, 2);
+            packet.evaluate_default_procs(true);
+            assert_eq!(packet.procs.count(proc), 2);
+            packet.evaluate_default_procs(false);
+            let blocked = matches!(proc.damage_type().unwrap(), Blast | TauImpact | TauPuncture | TauSlash);
+            assert_eq!(packet.procs.count(proc), if blocked { 0 } else { 2 }, "proc {id}");
+        }
+    }
+
+    #[test]
+    fn equal_origin_consumes_a_matched_entry_without_refresh_even_after_bypass() {
+        let handler = ProcType::new(5).unwrap();
+        for origin in [5, 9, 33] {
+            let mut packet = DamageData::new(12.0_f32);
+            packet.origin_proc = ProcType::new(origin);
+            packet.procs.add(handler, 2);
+            packet.evaluate_default_procs(true);
+            assert_eq!(packet.procs.count(handler), 2);
+            let (mut duration, mut amount) = (4.0, 20.0);
+            packet.merge_existing(handler, &mut duration, &mut amount, 8.0, packet.scalar);
+            assert_eq!((duration, amount), if origin == 5 { (4.0, 20.0) } else { (8.0, 32.0) });
+            packet.evaluate_default_procs(false);
+            assert_eq!(packet.procs.count(handler), 2);
+        }
+    }
+
+    #[test]
     fn forced_setters_coalesce_while_counter_increments_saturate() {
         let kind = ProcType::new(5).unwrap();
         let mut counters = ProcCounters::default();
@@ -130,7 +183,7 @@ mod tests {
         counters.add(kind, 255);
         assert_eq!(counters.count(kind), 255);
         assert_eq!(counters.mask(), 1 << 5);
-        assert!(ProcType::new(30).is_none());
+        assert!(ProcType::new(33).is_none());
     }
 
     #[test]
@@ -196,7 +249,7 @@ mod tests {
 
     #[test]
     fn each_ordinary_proc_maps_by_id_and_retains_its_count() {
-        for id in 0..13 {
+        for id in 0..18 {
             let kind = ProcType::new(id).unwrap();
             assert_eq!(ProcType::from_damage_type(kind.damage_type().unwrap()), Some(kind));
             let mut counters = ProcCounters::default();

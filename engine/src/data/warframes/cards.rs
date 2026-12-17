@@ -1,5 +1,10 @@
 use super::*;
 
+/// R83 rank.json, native linear rank with zero step. Preserve both f32 operations.
+pub(super) fn ranked_hit_value(base: f32, rank: u32) -> f32 {
+    base + rank as f32 * base
+}
+
 /// One line of a mod's or an arcane's card, typed.
 #[derive(Debug, Clone, PartialEq)]
 pub enum FrameEffect {
@@ -32,6 +37,8 @@ pub enum FrameEffect {
 /// fact it asks for is known. Every ladder is per rank, fractions of 1.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ArcaneRule {
+    InfiniteAmmoOnPistolWeakpointKill { chance: f32, duration: f64 },
+    RegenOnAbilitySlash { fraction: f32, duration: f64 },
     /// Arcane Bellicose: `round(Max Health ÷ per × increase)`% and not whole
     /// steps of `per` (W`Arcane_Bellicose`), up to `cap`.
     StrengthPerMaxHealth { per: f64, increase: Vec<f64>, cap: Vec<f64> },
@@ -148,6 +155,12 @@ pub(super) fn effect(path: &str, e: &RawEffect) -> FrameEffect {
                 _ => ArcaneRule::StrengthAfterOperatorAbility(e.ranks.clone()),
             })
         }
+        "infinite_ammo_on_pistol_weakpoint_kill" => FrameEffect::Arcane(ArcaneRule::InfiniteAmmoOnPistolWeakpointKill {
+            chance: e.value as f32, duration: e.duration.expect("pistol ammo duration"),
+        }),
+        "regen_on_ability_slash" => FrameEffect::Arcane(ArcaneRule::RegenOnAbilitySlash {
+            fraction: e.value as f32, duration: e.duration.expect("ability regeneration duration"),
+        }),
         "weapon_buff" => {
             let word = |w: &Option<String>, what: &str| {
                 w.clone().unwrap_or_else(|| panic!("{path}: a `weapon_buff` names its `{what}`"))

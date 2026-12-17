@@ -9,7 +9,7 @@ description: "+X% Multishot"
 
 effects:
   - kind: multishot_bonus
-    UpgradeType: 276
+    UpgradeType: 277
     OperationType: STACKING_MULTIPLY
     Value: 0.1
     FusionPowerStep: 0.0

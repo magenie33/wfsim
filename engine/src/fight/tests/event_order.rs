@@ -69,6 +69,35 @@ fn traced(p: FightParams, end: f64) -> (Record, RunResult) {
 }
 
 #[test]
+fn takedown_counts_only_field_ticks_before_discharge() {
+    use crate::data::abilities::{resolve, AbilityPick, Caster};
+    for (delay, expected) in [(0.75, 70.), (1.1, 50.)] {
+        let mut p = base(false, 100., 100., 0.);
+        p.duration_seconds = 2.5;
+        p.fire_rate = 0.25;
+        let picks = [AbilityPick {
+            id: "takedown",
+            duration_seconds: Some(3.),
+            strength: Some(1.),
+            element: None,
+        }];
+        p.abilities = resolve(&picks, &Caster::default(), "rifle", "primary");
+        let mut field = cloud(crate::model::FieldStacking::Stack);
+        field.first_tick_delay_seconds = delay;
+        p.lingering = Some(field);
+        let (rec, r) = traced(p, 2.5);
+        let beams: Vec<_> = damage(&rec)
+            .filter(|(_, _, d)| d.origin == Origin::Takedown)
+            .map(|(_, _, d)| d.effective)
+            .collect();
+        // The second packet holds one field tick in either case, with no new shot.
+        assert_eq!(r.shots, 1);
+        assert_eq!(beams, [expected, 20.], "first field tick at {delay}");
+        assert_eq!(r.sources.takedown, expected + 20.);
+    }
+}
+
+#[test]
 
 fn corpse_chain_keeps_the_lethal_tick_time() {
     let mut total = None;

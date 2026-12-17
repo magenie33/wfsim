@@ -832,8 +832,8 @@ element procs are weighted, not uniform.
   U24, select a type and subtract float32 one from local `p`. Stored packet
   chance is unchanged. The first successful chance lazily evaluates weights;
   every success draws a type even when all weights are zero. Selection is
-  with replacement; existing byte counters increment with saturation at255.
-  Opaque packet byte+0x241 skips this sampler; NumHits+0x244 does not scale it.
+  with replacement. Byte counters saturate at 255. The packet bypass flag
+  skips both the sampler and the origin check. NumHits does not scale the roll.
   `ordinary-proc-2026-10-28.json` pins 1895 original-client vectors, including
   all-immunity complete-return controls and nine late target117 query controls.
   These bound generation, rather than the subsequent handler applications.
@@ -847,8 +847,22 @@ element procs are weighted, not uniform.
   The engine's scene adapter accepts an explicit handler selection. Unbound
   enemies retain the wiki eligibility fallback, excluding scene-immune types
   from that selection. This policy does not recover native installation or
-  establish that a final immunity bit removes a handler. Void/Tau alternatives
-  remain separate; their native proc ids are unbound.
+  establish that a final immunity bit removes a handler. Void uses PT_RADIANT
+  (13), followed by Tau and its three physical types (14 through 17).
+- **Native upgrade indices** follow the R83 reflected table (`upgrade-ids.json`).
+  The weak-point and non-weak-point chance queries use 370 and 369.
+  Secondary Encumber reads 373. The extra draw operates on the selected
+  status counters independently of the late chance additions.
+- **Proc origin (R78)** uses 33 counters and 23 damage components. After
+  selection, a candidate whose proc id equals the origin loses its entire
+  count, including forced counts, if every evaluator rejects its own proc.
+  The default graph applies this veto only to Blast and the three Tau physical
+  types. There is no replacement draw. An empty list leaves the count intact. A
+  fresh attack or Proliferation transfer has no origin (sentinel 33).
+  Magnetic break has origin 10 and retains forced Electricity (5).
+  A bypassed packet retains its counts. At a matched style-0 or keyed entry
+  the separate merge check still suppresses same-origin payload addition and
+  duration refresh. The uncapped style-2 append has no such merge check.
 - **Stack pools are SHARED per target** (high-confidence model): the pool and its cap live on the target — 10 players'
   Magnetic procs compete for the same 10 slots, FIFO across all sources;
   effect magnitudes (armor strip %, shields amp) read the target's total
@@ -2810,8 +2824,9 @@ component** of the hit vector:
 - Magnetic status: +100% damage to shields/Overguard on the first stack,
   +25%/stack after (max +325%), and blocks natural shield regen. A shield or
   Overguard break snapshots the current Magnetic count. Its Electric damage
-  source sums each broken pool's float32 product of its maximum, 0.005 and
-  count (capped at 10), then truncates once (M8). Simultaneous Shield and
+  source uses the two BaseMagneticDamageProc coefficients. Multiply each
+  broken maximum by 0.0005 for Shield or 0.005 for Overguard, then by the
+  count (capped at 10). Sum in float32 and truncate once (M8). Simultaneous Shield and
   Overguard depletion produces one packet and one forced proc attempt. The body-applied damage packet
   forces ordinary Electricity; the breaking weapon supplies its context.
   Status damage scales the packet's source and then the child proc, so the
@@ -3320,9 +3335,11 @@ up a shot costs nothing. The engine's sources are Frenzy (Dual Toxocyst, on the
 buff bar), Death Knell (`weakpoint_stacks.infinite_ammo`, while any stack is
 up), and the `infinite_ammo` stacking-buff grant — Brain Storm and Skull Shots,
 a 40% chance on a headshot for 2 s at max rank (10% and 0.5 s unranked,
-linear between). Void Relic buffs, Chamber Cascade, Overdrive, Gale Force,
-the Vasto's Reaper's Plenty and Arcane Pistoleer are not modelled
-(`docs/UNMODELLED.md`).
+linear between). Arcane Pistoleer applies a 12 s zero-cost ceiling on a
+qualifying pistol weak-point kill. See `WARFRAMES.md` for the trigger.
+The fractional magazine keeps its remainder during free shots. The
+attribute evaluator applies SET_MAX after SET_MIN, while SET overrides both
+(R83 ammo and magazine controls).
 
 **Charge-backed magazines are exempt**, per weapon data
 (`unaffected_by_ammo_efficiency`): *"Incarnon Form is not affected by Ammo

@@ -771,7 +771,7 @@ impl ArcaneDef {
                 ArcEffect::ShotgunChipflip { threshold, bonus, duration } => {
                     let n = at(threshold).round() as u32;
                     out.push(format!(
-                        "{n}+ weak-point pellets in a shot (every {n} passes): +{} flat non-weak-point Status Chance for {duration:.0} s; {n}+ non-weak-point pellets (every {n} passes): +{} Weak Point Damage for {duration:.0} s",
+                        "{n}+ weak-point pellets in a shot (every {n} passes): {} Critical Chance for {duration:.0} s; {n}+ non-weak-point pellets (every {n} passes): {} Critical Damage for {duration:.0} s",
                         pct(*bonus),
                         pct(*bonus),
                     ));

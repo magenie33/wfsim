@@ -88,3 +88,18 @@ fn conditional_state_blocks_reproc_until_cooldown_expires() {
     state.update(0.6);
     assert_eq!(probability(&state, chance), 1.0);
 }
+
+#[test]
+fn encumber_uses_the_native_candidate_draw_before_origin_filtering() {
+    // R83 extra.json, candidates Electricity, Toxin and Gas.
+    let toxin = ProcType::new(6).unwrap();
+    for (seed, extra) in [(1, false), (15, true)] {
+        let mut packet = DamageData::new(1.0_f32);
+        packet.origin_proc = Some(toxin);
+        packet.procs.set_forced(toxin);
+        let mut rng = NativeRng::new(seed);
+        assert_eq!(packet.procs.encumber(0.04, (1 << 5) | (1 << 6) | (1 << 9), &mut rng), extra);
+        packet.evaluate_default_procs(false);
+        assert_eq!(packet.procs.count(toxin), 1 + u8::from(extra));
+    }
+}

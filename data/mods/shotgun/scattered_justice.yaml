@@ -31,7 +31,7 @@ effects:
   # with a 40% chance to give 30." Seven pellets at 1 + 2.0 is 21, and at
   # 1 + 2.0 + 1.2 is 29.4 — additive, and the fractional pellet is a roll.
   - kind: multishot_bonus
-    UpgradeType: 276
+    UpgradeType: 277
     OperationType: STACKING_MULTIPLY
     Value: 0.5
     FusionPowerStep: 0.0

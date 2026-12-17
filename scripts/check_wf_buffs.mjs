@@ -57,6 +57,12 @@ for (const lang of ["en", "zh"]) {
 
     // 1. EMPTY BY DEFAULT, WITH A + PICKER LISTING EVERY ABILITY IN THE DATA.
     out.catalogue = (META.abilities || []).length;
+    const takedown = wfAbilities().find(a => a.id === "takedown");
+    out.takedown = takedown && [
+      wfName(takedown), takedown.castable,
+      wfEntryValueLabel(takedown, { strength: 1 }),
+      wfEntryValueLabel(takedown, { strength: 2.6 })
+    ];
     out.initialCards = cards().length;
     out.hasAddBtn = !!addBtn();
     out.addBtnLabel = (addBtn() ? addBtn().textContent : '').trim();
@@ -270,6 +276,10 @@ for (const lang of ["en", "zh"]) {
   })()`);
 
   const cjk = /[一-鿿]/;
+  check(`[${lang}] Takedown has a cast and caps damage sharing at 100%`,
+    r.takedown?.[0] === (lang === "zh" ? "围剿" : "Takedown") && r.takedown[1]
+      && r.takedown[2].includes("50%") && r.takedown[3].includes("100%"),
+    JSON.stringify(r.takedown));
   check(`[${lang}] starts empty with a + add-a-buff picker offering every ability`,
     r.initialCards === 0 && r.hasAddBtn === true && r.menuCount === r.catalogue && r.catalogue >= 10
       && cjk.test(r.addBtnLabel) === (lang === "zh"),

@@ -190,7 +190,7 @@ pub struct ArcaneFx {
     /// Primary Darkshot: relative critical chance bonus and duration on Overguard hit while invisible.
     pub darkshot_crit_chance: f64,
     pub darkshot_duration: f64,
-    /// Shotgun Chipflip: per-shot and multi-hit threshold `N`, bonus (`2.0`), and duration (`4.0`).
+    /// Shotgun Chipflip: per-shot and multi-hit threshold `N`, relative crit bonus and duration.
     pub chipflip_threshold: u32,
     pub chipflip_bonus: f64,
     pub chipflip_duration: f64,

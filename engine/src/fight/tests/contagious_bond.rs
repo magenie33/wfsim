@@ -381,6 +381,18 @@ fn new_corrosive_weakpoint_and_kinbound_set_mods_resolve_exact_buckets() {
     assert!((pair.base_damage_bonus - 2.75).abs() < 1e-6, "2-piece Kinbound scales +220% to +275%: {}", pair.base_damage_bonus);
     assert!((pair.fire_rate / bare_p.fire_rate - 2.65).abs() < 1e-6, "2-piece Kinbound scales +132% to +165%: {}", pair.fire_rate / bare_p.fire_rate);
 
+    // PistolAllianceModA/B declare RainMad alongside Sentient and TauSentient.
+    use crate::model::Faction;
+    for (panel, bonus) in [(&khs_alone, 0.33), (&kg_alone, 0.33), (&pair, 0.825)] {
+        for filter in ["Sentient", "TauSentient", "RainMad"] {
+            let faction = Faction::from_name(filter);
+            let value: f64 = panel.faction_damage.iter().filter(|(f, _)| *f == faction).map(|(_, v)| v).sum();
+            assert!((value - bonus).abs() < 1e-6, "{filter}: {value}");
+        }
+    }
+    assert_ne!(Faction::from_name("RainMad"), Faction::Sentient);
+    assert_ne!(Faction::from_name("RainMad"), Faction::Unknown);
+
     let crack = resolve(&lex, &[p_mod("crack_shot"), p_mod("caustic_scope")], StackPolicy::Emergent);
     assert!((crack.weakpoint_damage - bare_p.weakpoint_damage - 1.8).abs() < 1e-6);
     assert!((crack.damage.get(Cold) - bare_p.modified_base * 0.6).abs() < 1e-6);

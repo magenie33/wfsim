@@ -161,6 +161,8 @@ pub struct SourceDamage {
     /// Magnetic's independent pure-Electricity packet when a pool breaks (M8).
     #[serde(default)]
     pub magnetic_break: f64,
+    #[serde(default)]
+    pub takedown: f64,
     /// EXTRA HITS (Xata's Whisper's Void instance) — wiki `Extra_Hit`. Its own
     /// bucket for the same reason the field has one: it is neither the weapon's
     /// hit nor a status tick, and on a build running the ability it is a fifth
@@ -380,6 +382,8 @@ pub struct IncomingDamage {
     #[serde(default)]
     pub melee_health_restored: f64,
     #[serde(default)]
+    pub ability_health_restored: f64,
+    #[serde(default)]
     pub weapon_health_restored: f64,
     #[serde(default)]
     pub overhealing: f64,
@@ -418,6 +422,7 @@ impl IncomingDamage {
         self.status_health_restored += other.status_health_restored;
         self.overhealing += other.overhealing;
         self.weapon_health_restored += other.weapon_health_restored;
+        self.ability_health_restored += other.ability_health_restored;
         self.melee_health_restored += other.melee_health_restored;
         self.headshot_health_restored += other.headshot_health_restored;
     }
@@ -428,6 +433,7 @@ impl IncomingDamage {
             syndicate_health: self.syndicate_health / n, syndicate_shield: self.syndicate_shield / n,
             orb_energy: self.orb_energy / n, orb_health:self.orb_health/n, weakpoint_energy:self.weakpoint_energy/n, syndicate_energy: self.syndicate_energy / n, health_damage: self.health_damage / n,
             weapon_health_restored: self.weapon_health_restored / n,
+            ability_health_restored: self.ability_health_restored / n,
             overhealing: self.overhealing / n,
             status_health_restored: self.status_health_restored / n, melee_health_restored: self.melee_health_restored / n,
             reload_health_paid: self.reload_health_paid / n, headshot_health_restored: self.headshot_health_restored / n }

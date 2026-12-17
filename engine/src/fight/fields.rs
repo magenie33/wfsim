@@ -323,6 +323,7 @@ pub(super) fn field_tick_seeded(
         _ => (0.0, 0.0),
     };
     let crit_chance_relative = ctx.crit_chance_relative_mods
+        + arc.chipflip_cc(params, at)
         + params.arcane.crit_chance_relative
         + if at < arc.darkshot_until { params.arcane.darkshot_crit_chance } else { 0.0 }
         + gal.mutation.bonus
@@ -338,6 +339,7 @@ pub(super) fn field_tick_seeded(
     let cc = if ctx.compounds_crit { 2.0 * cc } else { cc };
     let tier = upgrade_crit_tier(roll_crit_tier(cc, &mut d.spine), active.crit_tier_upgrade_chance, &mut d.spine);
     let crit_damage_relative = arc.total(&params.arcane.buffs, ArcGrant::CritDamage, at)
+        + arc.chipflip_cd(params, at)
         + arc.cd_bonus(active, at)
         + gal.mutation.bonus
         + ctx.crit_damage_relative_mods

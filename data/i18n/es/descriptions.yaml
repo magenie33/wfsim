@@ -4387,13 +4387,6 @@ arcane_descriptions:
     - "Al romper los escudos:\nDurante 3 s, los asesinatos en puntos débiles restauran el +32 % de escudos máximos."
     - "Al romper los escudos:\nDurante 3 s, los asesinatos en puntos débiles restauran el +40 % de escudos máximos."
     - "Al romper los escudos:\nDurante 3 s, los asesinatos en puntos débiles restauran el +48 % de escudos máximos."
-  shotgun_chipflip:
-    - "Golpes en punto débil con 8 proyectiles: +200 % de probabilidad de estado en puntos no débiles por 4 s.\nGolpes en puntos no débiles con 8 proyectiles: +200 % de daño en puntos débiles por 4 s"
-    - "Golpes en punto débil con 7 proyectiles: +200 % de probabilidad de estado en puntos no débiles por 4 s.\nGolpes en puntos no débiles con 7 proyectiles: +200 % de daño en puntos débiles por 4 s"
-    - "Golpes en punto débil con 6 proyectiles: +200 % de probabilidad de estado en puntos no débiles por 4 s.\nGolpes en puntos no débiles con 6 proyectiles: +200 % de daño en puntos débiles por 4 s"
-    - "Golpes en punto débil con 5 proyectiles: +200 % de probabilidad de estado en puntos no débiles por 4 s.\nGolpes en puntos no débiles con 5 proyectiles: +200 % de daño en puntos débiles por 4 s"
-    - "Golpes en punto débil con 4 proyectiles: +200 % de probabilidad de estado en puntos no débiles por 4 s.\nGolpes en puntos no débiles con 4 proyectiles: +200 % de daño en puntos débiles por 4 s"
-    - "Golpes en punto débil con 3 proyectiles: +200 % de probabilidad de estado en puntos no débiles por 4 s.\nGolpes en puntos no débiles con 3 proyectiles: +200 % de daño en puntos débiles por 4 s"
   shotgun_vendetta:
     - "Al matar con una escopeta a menos de 5 m del objetivo:\n+30% de multidisparo y +12.5% de velocidad de recarga por 15 s."
     - "Al matar con una escopeta a menos de 5 m del objetivo:\n+60% de multidisparo y +25% de velocidad de recarga por 15 s."

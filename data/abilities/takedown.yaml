@@ -1,0 +1,11 @@
+id: takedown
+name: Takedown
+frame: Brysko
+family: takedown
+helminth: false
+value: 0.5
+duration_seconds: 10
+effect:
+  kind: takedown
+source:
+  url: https://wiki.warframe.com/w/Takedown

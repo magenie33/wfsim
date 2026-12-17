@@ -83,6 +83,8 @@ pub fn warframe_catalog_json() -> Value {
                     wf::ArcaneRule::StrengthPerKill { max_stacks, .. } => json!({"rule": "per_kill", "max_stacks": max_stacks}),
                     wf::ArcaneRule::StrengthAfterOperatorAbility(_) => json!({"rule": "after_operator_ability"}),
                     wf::ArcaneRule::StrengthPerCastStack { .. } => json!({"rule": "per_cast_stack"}),
+                    wf::ArcaneRule::InfiniteAmmoOnPistolWeakpointKill { .. } => json!({"rule": "pistol_weakpoint_kill"}),
+                    wf::ArcaneRule::RegenOnAbilitySlash { .. } => json!({"rule": "ability_slash"}),
                     wf::ArcaneRule::WeaponBuff { slot, .. } => json!({"rule": "weapon_buff", "slot": slot}),
                 }),
                 _ => None,

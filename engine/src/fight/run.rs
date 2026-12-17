@@ -1,5 +1,22 @@
 use super::*;
 
+/// JadePassive.lua counts each RadiationDamageProc owner once inside Affinity
+/// Range (wiki Affinity, 50 m). Upgrade 244 uses STACKING_MULTIPLY.
+#[wfsim_gas_macro::metered]
+pub(super) fn confusion_crit_bonus(params: &FightParams, bodies: &[Body], sample: f64) -> f64 {
+    let mut bonus = 0.0_f32;
+    for (index, body) in bodies.iter().enumerate() {
+        if body.state.phase == Phase::Physical
+            && body.debuffs.confusion.iter().any(|&end| end > sample)
+            && crate::rules::space::within(params.player_distance_m(index, body.state.at), 50.0)
+        {
+            bonus += 0.4;
+            if bonus >= 2.0 { return 2.0; }
+        }
+    }
+    f64::from(bonus)
+}
+
 /// THE SHOT COMBO COUNTER as it stands at `t`, given the count as of the last
 /// landing hit. Decay is computed rather than ticked because this loop has no
 /// clock of its own: it advances shot to shot, and a counter that lost one per
@@ -682,6 +699,10 @@ pub fn run_once_traced(
     draws.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut draws = draws.into_iter().peekable();
     let mut ink_hits = params.scene_3d.as_ref().into_iter().flat_map(|scene| &scene.input().inkblot_hits).peekable();
+    let mut hounds: Vec<_> = seats.iter().filter_map(|s| takedown::Hound::open(s, native_seed)).collect();
+    let has_hounds = !hounds.is_empty();
+    rec.damage_callbacks = has_hounds.then(Vec::new);
+    let mut confusion_poll = seats.iter().any(|s| s.arc.confusion_crit.is_some()).then_some(0.0);
     let mut turns_until_beat = 128u8;
     let solo_counters_before = (!track_counter_turns).then(|| SeatCounters::of(&r));
     loop {
@@ -745,7 +766,7 @@ pub fn run_once_traced(
         };
         // Persistent melee fields act while their owner waits for deployment expiry.
         let mut entity_due: Option<(usize, f64)> = None;
-        if (seats.len() > 1 || has_scheduled_entities || has_evolution_fields || has_arc_traps || has_orbs) && !entities.is_empty() {
+        if (seats.len() > 1 || has_hounds || has_scheduled_entities || has_evolution_fields || has_arc_traps || has_orbs) && !entities.is_empty() {
             for e in &entities {
                 let cand = match e {
                     Entity::Embed(orb) if orb.part.hover_seconds.is_some() => e.due().map(|at| (e.owner().0, at)),
@@ -767,7 +788,7 @@ pub fn run_once_traced(
                     }
                     // A refresh at the shot time replaces the old field before
                     // it can tick. Only earlier events preempt that shot.
-                    _ if seats.len() > 1 => e.due().filter(|&t| t < next_action).map(|t| (e.owner().0, t)),
+                    _ if seats.len() > 1 || has_hounds => e.due().filter(|&t| t < next_action).map(|t| (e.owner().0, t)),
                     _ => None,
                 };
                 if let Some((seat_idx, at)) = cand {
@@ -783,11 +804,39 @@ pub fn run_once_traced(
                 }
             }
         }
-        if !incoming.is_empty() {
+        let mut hound_due = None;
+        if let Some(hits) = &mut rec.damage_callbacks {
+            for (i, hound) in hounds.iter_mut().enumerate() {
+                if let Some((caster, at)) = hound.schedule(&seats, &bodies, hits) {
+                    if at < params.duration_seconds && at <= next_action && entity_due.is_none_or(|(_, due)| at < due) {
+                        entity_due = Some((caster, at));
+                        hound_due = Some(i);
+                    }
+                }
+            }
+            hits.clear();
+        }
+        if !incoming.is_empty() || confusion_poll.is_some() {
             let before = entity_due.map_or(next_action, |(_, at)| at);
             let before = ink_hits.peek().map_or(before, |hit| before.min(hit.at));
             let before = draws.peek().map_or(before, |draw| before.min(draw.0));
-            if let Some((seat, hit)) = incoming::next(&mut incoming, &bodies, before, params.duration_seconds) {
+            let attack = incoming::next(&mut incoming, &bodies, before, params.duration_seconds);
+            if let Some(next) = &mut confusion_poll {
+                // JadePassive.lua AddUpgrades samples every half second. Read the last
+                // boundary before this event mutates the shared enemy roster.
+                const PERIOD: f64 = 0.5;
+                let at = attack.as_ref().map_or(before, |(_, hit)| hit.at);
+                if at >= *next && at < params.duration_seconds {
+                    let sample = (at / PERIOD).floor() * PERIOD;
+                    for actor in &mut seats {
+                        if let Some(bonus) = &mut actor.arc.confusion_crit {
+                            *bonus = confusion_crit_bonus(actor.params, &bodies, sample);
+                        }
+                    }
+                    *next = sample + PERIOD;
+                }
+            }
+            if let Some((seat, hit)) = attack {
                 if hit.source_body.and_then(|index| bodies.get(index)).is_some_and(|source|
                     source.state.phase != Phase::Physical || source.state.glass.as_ref().is_some_and(|g| g.expires > hit.at) || source.debuffs.sleep_until > hit.at || source.debuffs.stunned_until > hit.at
                     || source.debuffs.impaled_until > hit.at || source.debuffs.frozen_until.is_some_and(|end| end > hit.at)) {
@@ -893,7 +942,7 @@ pub fn run_once_traced(
                                 Some(&bodies[bi].debuffs),
                                 ledger::Clock::Hit,
                                 || Instance {
-                                    origin: crate::record::Origin::ExtraHit,
+                                    origin: crate::record::Origin::DamageLink,
                                     base: raw,
                                     ..Instance::default()
                                 },
@@ -950,7 +999,7 @@ pub fn run_once_traced(
         // A hit must see the generation left by earlier ticks on every
         // body, including targets reachable only by a chain or splash.
         let before = entity_due.map_or(next_action, |(_, at)| at);
-        if before.is_finite() && (bodies.len() > 1 || seats.len() > 1) {
+        if before.is_finite() && (bodies.len() > 1 || seats.len() > 1 || has_hounds) {
             let until = if seats.len() > 1 { before.next_up() } else { before };
             timeline::advance_status(&mut seats, &mut bodies, &mut area_procs, until, &mut r, rec);
         }
@@ -963,6 +1012,10 @@ pub fn run_once_traced(
                 }
             }
             let me = &mut seats[si];
+            if let Some(i) = hound_due {
+                hounds[i].step(me, &mut bodies, at, &mut r, rec);
+                continue;
+            }
             let active = me.current_form();
             process_entities(&mut entities, at + 1e-9, &mut turn!(me, active, &mut me.d),
                 &mut r, rec, &mut bodies);

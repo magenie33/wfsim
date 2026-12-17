@@ -14,7 +14,7 @@ effects:
     rank0: 1
     rankMax: 4
   - kind: projectile_speed_bonus
-    UpgradeType: 380
+    UpgradeType: 384
     OperationType: STACKING_MULTIPLY
     Value: 0.15000001
     FusionPowerStep: 0.0

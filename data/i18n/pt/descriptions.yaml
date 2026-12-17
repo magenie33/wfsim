@@ -4387,13 +4387,6 @@ arcane_descriptions:
     - "Ao Quebrar os Escudos:\nDurante 3 segundos, as eliminações em Pontos Fracos restaurarão +32% dos Escudos máximos."
     - "Ao Quebrar os Escudos:\nDurante 3 segundos, as eliminações em Pontos Fracos restaurarão +40% dos Escudos máximos."
     - "Ao Quebrar os Escudos:\nDurante 3 segundos, as eliminações em Pontos Fracos restaurarão +48% dos Escudos máximos."
-  shotgun_chipflip:
-    - "Acertos em Pontos Fracos com 8 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 8 projéteis: +200% de Dano em Pontos Fracos por 4s."
-    - "Acertos em Pontos Fracos com 7 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 7 projéteis: +200% de Dano em Pontos Fracos por 4s."
-    - "Acertos em Pontos Fracos com 6 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 6 projéteis: +200% de Dano em Pontos Fracos por 4s."
-    - "Acertos em Pontos Fracos com 5 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 5 projéteis: +200% de Dano em Pontos Fracos por 4s."
-    - "Acertos em Pontos Fracos com 4 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 4 projéteis: +200% de Dano em Pontos Fracos por 4s."
-    - "Acertos em Pontos Fracos com 3 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 3 projéteis: +200% de Dano em Pontos Fracos por 4s."
   shotgun_vendetta:
     - "Ao eliminar um alvo dentro de 5m com uma Escopeta:\n+30% de Tiro Múltiplo e +12.5% de Velocidade de Recarga durante 15s."
     - "Ao eliminar um alvo dentro de 5m com uma Escopeta:\n+60% de Tiro Múltiplo e +25% de Velocidade de Recarga durante 15s."

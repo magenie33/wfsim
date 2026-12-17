@@ -77,6 +77,7 @@ pub(crate) fn wielder_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::
     // companion too, and its damage is that ability's.
     t.ability_strength = r.stat(wf::FrameStat::AbilityStrength).value;
     t.ability_duration = r.stat(wf::FrameStat::AbilityDuration).value;
+    t.ability_range = r.stat(wf::FrameStat::AbilityRange).value;
     t.augments = r.augments.iter().map(|a| (*a).to_string()).collect();
     t.cast_arcanes = r.cast_arcanes.clone();
     t.weapon_buffs = r.weapon_buffs.clone();
@@ -88,6 +89,7 @@ pub(crate) fn wielder_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::
     t.ability_efficiency = r.stat(wf::FrameStat::AbilityEfficiency).value;
     t.casting_speed_bonus = r.stat(wf::FrameStat::CastingSpeed).value - 1.0;
     if !info.sentinel {
+        t.hit_arcanes = r.hit_arcanes;
         let stat = |s: wf::FrameStat| r.stat(s).value;
         t.id = r.frame.id.clone();
         t.name = r.frame.name.clone();

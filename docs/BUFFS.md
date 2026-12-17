@@ -332,6 +332,60 @@ turn it up.
 keep their uniform data and resolve to a no-op until the generic interpreter
 below lands. Replaces the old ad-hoc `stacking_buff` / `on_headshot_*` kinds.
 
+### Takedown
+
+`BryskoHound.lua` (R79, protos 6, 9, 11, 12 and 13) sets the max-rank
+contribution to half the caster's Ability Strength, capped at one. The
+affected set uses the card's range scaled by Ability Range. The window
+comes from the ability pick or its live cast. OnDamaged reads each
+calculated health and shield amount separately, including lethal overkill.
+Overguard contributes neither. Other casters, damage links and Takedown's
+own packets cannot feed the buffer.
+
+Trace, projectile and DoT callbacks accumulate individually. A melee hit
+shares a group with any accepted melee or radial hit by the same caster and
+source object in the preceding 0.5 s. A radial hit also requires origins
+less than 0.1 m apart in float32 XYZ. The first accepted hit supplies the
+amount, and rejected hits do not extend the window. History survives a flush.
+
+The first continuing frame strictly over one second after the reference
+flushes both channels into one shared packet. Pending field hits and status
+ticks advance on the fight clock even when the caster stops firing. A hit
+after the flush contributes to the next packet, including during the beam
+delay. Each surviving member, including the contributor, receives the
+full packet after a 0.1 to 0.35 s beam delay. A contributor's death preserves
+its accumulated damage. A replacement body cannot inherit membership.
+Beams read the shared packet at delivery and cleanup clears it. Shield
+drain cannot damage health. In the R83 layer controls, health drain
+(component 20) goes through the recipient's armor and Viral multipliers,
+then rounds positive halves up. At 100% contribution, a 100-unit input
+against 300 NPC armor contributes 70. A recipient with 300 armor takes 49.
+With one Viral stack on each body, the amounts are 140 and 196.
+Neither channel rolls intrinsic status. See `UNMODELLED.md` for scene limits.
+
+### Kinbound
+
+`PistolAllianceModA` and `PistolAllianceModB` grant the same faction bonus
+against Sentient, TauSentient and RainMad. A target matches one filter.
+RainMad identifies Hive-Drowned Sentients and has its own faction key so
+other Sentient bonuses keep their own scope.
+
+### Shotgun Chipflip
+
+`ShotgunMultiPelletHit.lua` counts weak-point and other pellets separately.
+Each victim and condition starts a 0.25 s window on its first hit. A hit exactly
+at the boundary still counts. A new shot clears both streaks, and a late
+pellet starts a fresh window for its condition. A shot shares one identity
+across different 3D arrival times. The ranked conditions exclude script,
+link, DoT and proc-sourced hits. `UpgradeOnMultiHitThreshold.lua` accumulates
+the hit count of each matching packet across shots, preserving the
+remainder after a grant. At rank five, five individual hits on one body
+grant once. A single packet containing three hits also grants once.
+The scene supplies one count per individual contact. `ShotgunBuffWeakpointHit` grants +150% Critical Chance and
+`ShotgunBuffBodyHit` grants +150% Critical Damage. Both use the relative
+mod buckets for five seconds. Each bonus refreshes independently. Eligible
+ricochets count toward the streaks.
+
 ## Activation policy: what a buff is worth at t = 0
 
 A conditional/stacking buff can be evaluated under three policies

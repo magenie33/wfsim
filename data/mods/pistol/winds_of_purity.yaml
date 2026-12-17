@@ -11,7 +11,7 @@ exclusive_to: [furis, mk1_furis]
 
 effects:
   - kind: life_steal_on_own_damage
-    UpgradeType: 300
+    UpgradeType: 301
     OperationType: ADD
     Value: 0.05
     FusionPowerStep: 0.0
@@ -19,7 +19,7 @@ effects:
 
   - kind: syndicate_radial
     syndicate: purity         # data/syndicates/purity.yaml carries the payload
-    UpgradeType: 407
+    UpgradeType: 413
     OperationType: ADD
     Value: 0.25
     FusionPowerStep: 0.0

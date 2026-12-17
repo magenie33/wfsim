@@ -249,8 +249,8 @@ What the drops still do not model:
   nothing is ever left long enough to be evicted.
 - **MOST INFINITE-AMMO SOURCES.** Frenzy, Death Knell, Brain Storm and Skull
   Shots are modelled (`docs/MECHANICS.md` §"Ammo Efficiency"); Void Relic
-  buffs, Chamber Cascade, Overdrive, Gale Force, the Vasto's Reaper's Plenty
-  and Arcane Pistoleer are not. No Necramech or Amp is in the roster, so the
+  buffs, Chamber Cascade, Gale Force and the Vasto's Reaper's Plenty remain
+  outside the model. No Necramech or Amp is in the roster, so the
   cap has nothing of theirs to reach.
 - **THE WASTE RULE IS AN ASSUMPTION.** A pack collected with less headroom than
   it carries is consumed WHOLE here (a reserve one round short takes one round
@@ -965,6 +965,40 @@ Frenzied's status duration and Protector's extra forced Puncture are applied.
 Balanced's moving-only stagger and Elusive's incoming-bullet evasion remain
 unmodelled; the offensive arena has no companion movement or incoming attacks.
 The card descriptions state these limits.
+
+## Weapon hit and recovery boundaries
+
+Shotgun Chipflip uses separate counters for its two conditions. Whether
+the game shares the upgrade state between conditions, groups simultaneous
+pellets or snapshots crit before a grant remains open. The simulator
+reads the bonuses on each contact. Point Attraction uses the active
+weapon's hit and skips replacement of an equal or longer Void window.
+Yield races during replacement are outside the model.
+
+Arcane Pistoleer uses the firing seat's hit clock. Transfer on re-equip and
+temporary SentSlot weapons are outside the roster. Arcane Excision uses
+a single refreshed timer for modeled exalted attacks. Other ability damage
+sources, live healing delays and exact refresh ordering remain unverified.
+
+## Takedown scene assumptions
+
+The arena anchors the affected set on the aimed body at cast time. Eligible
+living bodies in range stand in for attached beams. The hound's movement,
+pull, line-of-sight failures and network role changes are outside the model.
+Source objects use the seat's weapon and detached emitter categories.
+Collision order follows the simulator's callbacks. The pulse scheduler uses
+60 Hz and an independent seeded stream. Delivery uses the ordinary target
+layers and caster kill-credit path. Exact target-specific drain modifiers,
+native callback ordering, cleanup races and final cross-listener ownership
+lack full client controls. See `BUFFS.md` for the implemented rules.
+
+## Proc evaluator origin checks
+
+The default enemy graph checks Blast and Tau physical origins after
+selection. Per-target alternate evaluator installation, late additions to
+zero-chance packets and the full capacity and replacement paths of custom
+handlers remain unverified. Ordinary direct hits and transferred counters
+carry no origin. Damage ticks with no status chance do not roll for status.
 
 ## Magnetic break source inputs
 

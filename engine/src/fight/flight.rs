@@ -286,6 +286,8 @@ pub(super) fn land_the_shot(
     // ONE INSTANCE for a per-instance arcane cap: the whole pull, pellets and
     // radial included.
     if first { me.arc.next_instance(); }
+    // Spatial contacts share the pull's landing even when arrival times differ.
+    me.arc.shot_key = l.t.to_bits().wrapping_add(1);
     // Secondary Encumber: at most ONE extra proc per instant — pellets of one
     // pull land simultaneously, so one roll per pull.
     // DID THIS SHOT HIT ANYTHING AT ALL — the question the SHOT COMBO COUNTER

@@ -8,7 +8,7 @@ description: "On Status Effect: +X% chance to trigger a second random Status Eff
 effects:
   # Root additive status-chance entry with double-proc suppression condition.
   - kind: proc_conversion
-    UpgradeType: 369
+    UpgradeType: 373
     OperationType: ADD
     Value: 0.04
     FusionPowerStep: 0

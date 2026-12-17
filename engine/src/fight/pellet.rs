@@ -487,7 +487,18 @@ pub(super) fn settle_pellet(
         _ => (0.0, 0.0),
     };
     let concealed = active.bespoke.as_ref().filter(|_| t < bespoke.invisible_until);
-    let crit_damage_relative = bespoke.discharge_live_bonus + concealed.map_or(0.,|b|b.concealed_crit) + bespoke.reload_critical + arc.total(&params.arcane.buffs, ArcGrant::CritDamage, t)
+    // ShotgunBuffWeakpointHit and ShotgunBuffBodyHit use STACKING_MULTIPLY.
+    // Read the live windows before this pellet can advance either counter.
+    let chipflip_cc = arc.chipflip_cc(params, t);
+    let effective_cc = if chipflip_cc > 0.0 {
+        let delta = active.direct_crit_chance(crit_chance_relative + chipflip_cc, 0.0)
+            - active.direct_crit_chance(crit_chance_relative, 0.0);
+        effective_cc + delta
+    } else {
+        effective_cc
+    };
+    let crit_chance_relative = crit_chance_relative + chipflip_cc;
+    let crit_damage_relative = arc.chipflip_cd(params, t) + bespoke.discharge_live_bonus + concealed.map_or(0.,|b|b.concealed_crit) + bespoke.reload_critical + arc.total(&params.arcane.buffs, ArcGrant::CritDamage, t)
         + arc.cd_bonus(active, t)
         + buff_total(active, crate::model::BuffGrant::CritDamage, &mut *buff_stacks, t)
         // DREAMER'S WRATH: `+32% critical damage for Tennokai attacks`
@@ -574,7 +585,6 @@ pub(super) fn settle_pellet(
     // after the status roll below).
     // STATUS DAMAGE A LIVE BUFF IS ADDING, read before this hit bumps any —
     // what the statuses this hit leaves burn at (Synergist Surety).
-    arc.shot_key = shot.t.to_bits().wrapping_add(1);
     arc.shot_invisible = active.tenno.state.invisible || t < bespoke.invisible_until;
     arc.shot_combo_multiplier = shot.combo_multiplier;
     let status_damage_live = buff_total(active, crate::model::BuffGrant::StatusDamage, &mut *buff_stacks, t)
@@ -893,20 +903,12 @@ pub(super) fn settle_pellet(
     let no_headshot_bonus = m3d_sweep.is_some_and(|m| m.ignore_headshot_bonus)
         || (spatial.is_some() && active.wave_ignore_headshot);
     let wp_rate = weak_point_damage_rate(part);
-    let chipflip_wp = if t < arc.chipflip_wp_dmg_until
-        && wp_rate > 0.0
-        && active.headshot_multiplier.is_none()
-    {
-        params.arcane.chipflip_bonus
-    } else {
-        0.0
-    };
     let wp_mult = if no_headshot_bonus {
         1.0
     } else if part.is_head {
-        active.head_value(part.multiplier, wp_rate) + wp_rate * chipflip_wp
+        active.head_value(part.multiplier, wp_rate)
     } else {
-        part.multiplier + wp_rate * (active.weakpoint_damage + chipflip_wp)
+        part.multiplier + wp_rate * active.weakpoint_damage
     };
     let part_factor = if no_headshot_bonus {
         1.0
@@ -2351,9 +2353,15 @@ pub(super) fn settle_pellet(
         let (effective, killed, broke) =
             (settled.effective, settled.killed || culling.as_ref().is_some_and(|(hit, _)| hit.killed), settled.broken);
         if !fixed_stage && !mercy {
+            if settled.effective > 0. && shares.share(DamageType::Slash) > 0. {
+                arc.ability_slash_hit(active, t);
+            }
             arc.note_darkshot_hit(params, arc.shot_invisible, target_had_overguard, settled.effective, t);
             if direct && settled.effective > 0.0 {
-                arc.note_chipflip_pellet(params, arc.shot_key, part.is_weak_point && !no_headshot_bonus, t);
+                if settled.killed && part.is_weak_point && part.multiplier >= 1.5 {
+                    arc.pistol_weakpoint_kill(active, t, &mut d.extra);
+                }
+                arc.note_chipflip_pellet(params, arc.shot_key, (body_index, hit_generation), part.is_weak_point && !no_headshot_bonus, t, 1);
             }
         }
         let random_heavy_status = active.heavy_random_status_at_combo > 0.0
@@ -3313,7 +3321,12 @@ pub(super) fn settle_pellet(
                     (false, true) => PopKind::Crit,
                     (false, false) => PopKind::Direct,
                 },
-                breakdown.as_ref(), settled,
+                breakdown.as_ref(), Settled {
+                    callback_origin: if !direct && rec.damage_callbacks.is_some() {
+                        Some([det.at.x as f32, det.height_m as f32, det.at.y as f32])
+                    } else { None },
+                    ..settled
+                },
                 Some(&bodies[body_index].debuffs),
                 ledger::Clock::Hit,
                 || if mercy { Instance { base: settled.raw, ..Default::default() } } else { Instance {
@@ -3438,12 +3451,7 @@ pub(super) fn settle_pellet(
                 && (qvec.get(DamageType::Magnetic) > 0.0 || forced.contains(&DamageType::Magnetic))
                 && !params.foe.status_immunities.contains(&DamageType::Magnetic);
             if want_toxin_burst || want_prolif || want_tau_impact || want_melee_vortex {
-                let chipflip_sc = if direct && !part.is_weak_point && t < arc.chipflip_non_wp_sc_until {
-                    params.arcane.chipflip_bonus
-                } else {
-                    0.0
-                };
-                let received_sc = bodies[body_index].debuffs.received_proc_chance(status_chance + chipflip_sc, t);
+                let received_sc = bodies[body_index].debuffs.received_proc_chance(status_chance, t);
                 let handlers = bodies[body_index].state.proc_handlers;
                 let mut killing_procs = if is_plain_direct {
                     direct_proc_draw.hit_procs(forced, received_sc, handlers, &mut d.status)
@@ -3597,12 +3605,7 @@ pub(super) fn settle_pellet(
             }
         }
         // N07A generates counters before final immunity; the scene supplies this instance.
-        let chipflip_sc = if direct && !part.is_weak_point && t < arc.chipflip_non_wp_sc_until {
-            params.arcane.chipflip_bonus
-        } else {
-            0.0
-        };
-        let received_sc = bodies[body_index].debuffs.received_proc_chance(status_chance + chipflip_sc, t);
+        let received_sc = bodies[body_index].debuffs.received_proc_chance(status_chance, t);
         let handlers = bodies[body_index].state.proc_handlers;
         let mut ranged_forced;
         let forced = if direct && active.forced_impact_range.is_some_and(|range| range.contains(gap_m))
@@ -3850,16 +3853,9 @@ pub(super) fn settle_pellet(
             && !killed
             && part.is_weak_point
             && part.multiplier >= 1.5
-            && active.weakpoint_void_proc_seconds > 0.0
-            && !params.foe.status_immunities.contains(&DamageType::Void)
+            && bodies[body_index].debuffs.point_attraction(&params.foe, t, active.weakpoint_void_proc_seconds)
         {
-            let target_exp = t + active.weakpoint_void_proc_seconds;
-            super::debuffs::retain_gt(&mut bodies[body_index].debuffs.attractor, t);
-            if bodies[body_index].debuffs.attractor.first().is_none_or(|&e| e <= target_exp) {
-                bodies[body_index].debuffs.attractor.clear();
-                bodies[body_index].debuffs.attractor.push(target_exp);
-                r.procs += 1;
-            }
+            r.procs += 1;
         }
         settle_procs(
             &procs,

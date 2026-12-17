@@ -52,6 +52,13 @@ pub(super) struct BleedCombo {
     pub(super) points: Vec<(f64, f64)>,
 }
 
+#[derive(Default)]
+struct ChipflipVictim {
+    generation: u32,
+    start: [f64; 2],
+    hits: [u32; 2],
+}
+
 /// The run's live arcane runtime: one state per spec in
 /// `params.arcane.buffs` (weapon-scoped: shared by both transform forms,
 /// like [`GalStacks`]), plus the Sharpened Bullets on-kill CD buff clock.
@@ -98,16 +105,17 @@ pub(super) struct ArcRuntime {
     /// THE WIELDER'S RAGE, when the wielder has one. Here because every path
     /// that reads the live base-damage bucket already carries this runtime.
     pub(super) rage: Option<crate::data::rage::Rage>,
+    pub(super) confusion_crit: Option<f64>,
     /// Primary Darkshot active expiry timestamp.
     pub(super) darkshot_until: f64,
+    pub(super) pistol_ammo_until: f64,
     /// Shotgun Chipflip per-shot and cumulative multi-hit counters + buff windows.
     pub(super) chipflip_instance: u64,
-    pub(super) chipflip_shot_wp_hits: u32,
-    pub(super) chipflip_shot_non_wp_hits: u32,
+    chipflip_victims: Vec<ChipflipVictim>,
     pub(super) chipflip_wp_passes: u32,
     pub(super) chipflip_non_wp_passes: u32,
-    pub(super) chipflip_non_wp_sc_until: f64,
-    pub(super) chipflip_wp_dmg_until: f64,
+    pub(super) chipflip_cc_until: f64,
+    pub(super) chipflip_cd_until: f64,
     pub(super) plated_round_bonus: f64,
     pub(super) plated_round_until: f64,
     pub(super) shot_key: u64,
@@ -200,6 +208,7 @@ impl ArcRuntime {
     }
 
     pub(super) fn init(params: &FightParams) -> Self {
+        let frame = crate::data::warframes::warframe(&params.tenno.id);
         let (plated_round_bonus, plated_round_until) =
             if params.arcane.plated_round_duration == crate::model::NO_TIMEOUT {
                 let mag = match params.cycle.as_ref() {
@@ -265,24 +274,25 @@ impl ArcRuntime {
             instance: 0,
             blast_pops: Vec::new(),
             rage: (params.rage_open != Some((-1.0, false)))
-                .then(|| crate::data::warframes::warframe(&params.tenno.id).and_then(|f| f.rage))
+                .then(|| frame.and_then(|f| f.rage))
                 .flatten()
                 .map(|s| {
                     let (start, held) = params.rage_open.unwrap_or((0.0, false));
                 crate::data::rage::Rage::new(s, start, held)
             }),
+            confusion_crit: frame.is_some_and(|f| f.confusion_crit).then_some(0.0),
             darkshot_until: if params.arcane.darkshot_duration == crate::model::NO_TIMEOUT {
                 crate::model::NO_TIMEOUT
             } else {
                 0.0
             },
+            pistol_ammo_until: 0.,
             chipflip_instance: 0,
-            chipflip_shot_wp_hits: 0,
-            chipflip_shot_non_wp_hits: 0,
+            chipflip_victims: Vec::new(),
             chipflip_wp_passes: 0,
             chipflip_non_wp_passes: 0,
-            chipflip_non_wp_sc_until: 0.0,
-            chipflip_wp_dmg_until: 0.0,
+            chipflip_cc_until: 0.0,
+            chipflip_cd_until: 0.0,
             plated_round_bonus,
             plated_round_until,
             shot_key: 0,
@@ -352,37 +362,61 @@ impl ArcRuntime {
 
     #[inline]
     pub(super) fn note_chipflip_pellet(
-        &mut self,
-        params: &FightParams,
-        shot_instance: u64,
-        is_weak_point: bool,
-        t: f64,
+        &mut self, params: &FightParams, shot: u64, victim: (usize, u32),
+        weak: bool, t: f64, count: u32,
     ) {
         let n = params.arcane.chipflip_threshold;
-        if n == 0 {
-            return;
+        if n == 0 || count == 0 { return; }
+        // ShotgunMultiPelletHit.lua keys the fixed windows by victim. FIRE_WEAPON
+        // clears these tables, leaving the upgrade's pass counter intact.
+        if self.chipflip_instance != shot {
+            self.chipflip_instance = shot;
+            self.chipflip_victims.clear();
         }
-        if self.chipflip_instance != shot_instance {
-            self.chipflip_instance = shot_instance;
-            self.chipflip_shot_wp_hits = 0;
-            self.chipflip_shot_non_wp_hits = 0;
+        let (body, generation) = victim;
+        if self.chipflip_victims.len() <= body {
+            self.chipflip_victims.resize_with(body + 1, ChipflipVictim::default);
         }
-        if is_weak_point {
-            self.chipflip_shot_wp_hits += 1;
-            if self.chipflip_shot_wp_hits >= n {
-                self.chipflip_wp_passes += 1;
-                if self.chipflip_wp_passes >= n {
-                    self.chipflip_wp_passes = 0;
-                    self.chipflip_non_wp_sc_until = t + params.arcane.chipflip_duration;
-                }
-            }
+        let v = &mut self.chipflip_victims[body];
+        if v.generation != generation {
+            *v = ChipflipVictim { generation, ..Default::default() };
+        }
+        let i = usize::from(weak);
+        if v.hits[i] == 0 || t - v.start[i] > 0.25 {
+            v.start[i] = t;
+            v.hits[i] = 0;
+        }
+        v.hits[i] += count;
+        if v.hits[i] < n { return; }
+        // UpgradeOnMultiHitThreshold.lua adds packet +260 once per match.
+        let (passes, until) = if weak {
+            (&mut self.chipflip_wp_passes, &mut self.chipflip_cc_until)
         } else {
-            self.chipflip_shot_non_wp_hits += 1;
-            if self.chipflip_shot_non_wp_hits >= n {
-                self.chipflip_non_wp_passes += 1;
-                if self.chipflip_non_wp_passes >= n {
-                    self.chipflip_non_wp_passes = 0;
-                    self.chipflip_wp_dmg_until = t + params.arcane.chipflip_duration;
+            (&mut self.chipflip_non_wp_passes, &mut self.chipflip_cd_until)
+        };
+        *passes += count;
+        if *passes >= n {
+            *passes %= n;
+            *until = t + params.arcane.chipflip_duration;
+        }
+    }
+
+    #[inline]
+    pub(super) fn chipflip_cc(&self, params: &FightParams, t: f64) -> f64 {
+        if t < self.chipflip_cc_until { params.arcane.chipflip_bonus } else { 0.0 }
+    }
+
+    #[inline]
+    pub(super) fn chipflip_cd(&self, params: &FightParams, t: f64) -> f64 {
+        if t < self.chipflip_cd_until { params.arcane.chipflip_bonus } else { 0.0 }
+    }
+
+    // OnPistolWeakPointKillNoJetPistolCondition. CanReproc=0 also skips the roll.
+    pub(super) fn pistol_weakpoint_kill(&mut self, active: &FightParams, at: f64, rng: &mut Rng) {
+        if active.triggers_pistol_ammo && at >= self.pistol_ammo_until {
+            if let Some((chance, duration)) = active.tenno.hit_arcanes.pistol_ammo {
+                if rng.chance(f64::from(chance)) {
+                    self.pistol_ammo_until = at + duration;
                 }
             }
         }

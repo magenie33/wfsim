@@ -10,6 +10,10 @@ State is keyed per owner and victim: victim ids index separate hit counters,
 while weapon type and charge state are shared by the source owner. The
 OnDamaged listener belongs to the victim and services multiple owners.
 
+The activation and collection gates both require source proc 33
+(no proc). Slot 30 is Sleep and fails both gates, as do the other
+proc sources (`RadialDamageOnMaxRadStackHit.lua`, P3 and P4).
+
 Activation requires ten Radiation stacks, a valid weapon, and an ordinary hit
 that is not the arcane's intermediate echo. It retains any accumulated count,
 updates the owner weapon type, resets shared charge to nil, registers the

@@ -27,7 +27,7 @@ pub(super) fn submit_immediate_direct_echo(foe: &mut Body, victim: usize,
     }
     // One resolved scene loadout supplies a logical type and one fresh submission.
     // This is not a binding of native GetType, IsA, collision or callback ordering.
-    let source = Some(Source { weapon_type: 0, source_proc_type: 30, arcane_intermediate: false });
+    let source = Some(Source { weapon_type: 0, source_proc_type: crate::rules::perks::secondary_irradiate::NO_SOURCE_PROC, arcane_intermediate: false });
     let Some(job) = arc.irradiate.activate(&mut foe.irradiate.listener, victim,
         radiation, HitClass::Ordinary, source, context()) else { return; };
     let packet = crate::model::DamageData::new(0.0_f32);

@@ -10,7 +10,7 @@ precept: false
 description: +X% Status Damage
 effects:
 - kind: status_damage_bonus
-  UpgradeType: 367
+  UpgradeType: 371
   OperationType: STACKING_MULTIPLY
   Value: 0.125
   FusionPowerStep: 0.0

@@ -51,8 +51,9 @@ for (const lang of ["en", "zh"]) {
     out.watchdogCaughtIt = !out.afterRawEdit.includes('arcane:shotgun_vendetta');
     // Put it back for the language assertion below.
     setArcane('shotgun_vendetta', 0); renderArcanes(); await sleep(1500);
-    // ...and what that card actually READS on screen, for the language check.
-    const el = document.querySelector('#sim-buffs [data-b="arcane:shotgun_vendetta"]');
+    // The simulator owns the rendered buff cards. Keep the builder checks above on the same page.
+    history.pushState({}, '', '/weapons/Boar_Prime/simulator'); route(); await sleep(4500);
+    const el = document.querySelector('#sim-buffs [data-buff-id="arcane:shotgun_vendetta"]');
     out.shown = el ? (el.closest('.buff-card') || el).textContent.replace(/\s+/g,' ').trim() : '';
     // ...and the card the panel built for it.
     const b = (buffList || []).find(x => x.id === 'arcane:shotgun_vendetta');

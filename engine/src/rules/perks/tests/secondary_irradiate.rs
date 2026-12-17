@@ -1,7 +1,7 @@
 use super::*;
 
 const SOURCE: Option<Source> = Some(Source {
-    weapon_type: 7, source_proc_type: 30, arcane_intermediate: false,
+    weapon_type: 7, source_proc_type: 33, arcane_intermediate: false,
 });
 
 fn start<C>(state: &mut SecondaryIrradiate, listener: &mut Listener, victim: usize, context: C) -> Job<C> {
@@ -90,8 +90,9 @@ fn source_filters_and_supplied_type_relation_are_independent() {
     let mut listener = Listener::default();
     let job = start(&mut state, &mut listener, 0, ());
     for source in [None,
+        Some(Source { weapon_type: 7, source_proc_type: 30, arcane_intermediate: false }),
         Some(Source { weapon_type: 7, source_proc_type: 5, arcane_intermediate: false }),
-        Some(Source { weapon_type: 7, source_proc_type: 30, arcane_intermediate: true })]
+        Some(Source { weapon_type: 7, source_proc_type: 33, arcane_intermediate: true })]
     {
         assert!(state.activate(&mut listener, 0, 10, HitClass::Ordinary, source, ()).is_none());
         assert!(!state.collect(&listener, 0, 10, source, |_| true, false, 20));

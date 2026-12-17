@@ -21,6 +21,8 @@ pub struct WarframeDef {
     pub passive_tags: Vec<TagGrant>,
     /// A passive that is a meter on melee damage, simulated (`crate::data::rage`).
     pub rage: Option<RageSpec>,
+    /// Relative firearm critical chance from nearby confused enemies.
+    pub confusion_crit: bool,
     /// A passive the engine does not run, and whether a weapon's fight would read it.
     pub passive_unmodelled: Option<PassiveReach>,
     /// The one ability a damage-buff infusion may replace on this frame (W`Helminth`
@@ -91,6 +93,8 @@ pub(super) struct RawFrame {
     #[serde(default)]
     pub(super) rage: Option<RageSpec>,
     #[serde(default)]
+    pub(super) confusion_crit: bool,
+    #[serde(default)]
     pub(super) passive_unmodelled: Option<PassiveReach>,
     #[serde(default)]
     pub(super) helminth_damage_buff_slot: Option<String>,
@@ -146,6 +150,7 @@ pub fn warframes() -> &'static [WarframeDef] {
                     passive_tags: tags_of(p, &r.passive_tags),
                     passive: r.passive,
                     rage: r.rage,
+                    confusion_crit: r.confusion_crit,
                     passive_unmodelled: r.passive_unmodelled,
                     helminth_damage_buff_slot: r.helminth_damage_buff_slot,
                     abilities: r.abilities,

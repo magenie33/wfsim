@@ -115,6 +115,7 @@ pub struct FightParams {
     pub melee_damage_mods_apply: bool,
     pub universal_damage_mods_apply: bool,
     pub summoned_by: Option<&'static str>,
+    pub triggers_pistol_ammo: bool,
     /// EVERYTHING ELSE THAT ACTS IN THIS FIGHT, each one a whole build of its
     /// own resolved against the SAME arena.
     ///

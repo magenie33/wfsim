@@ -13,7 +13,7 @@ effects:
     rank0: 0.15
     rankMax: 0.6
   - kind: status_chance_bonus
-    UpgradeType: 365
+    UpgradeType: 367
     OperationType: STACKING_MULTIPLY
     Value: 0.15000001
     FusionPowerStep: 0.0

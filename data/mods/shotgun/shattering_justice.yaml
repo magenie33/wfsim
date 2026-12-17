@@ -25,7 +25,7 @@ effects:
   # It is NOT the post-mod addition the card once was — "+20 Additive to base
   # Status Chance", which multiplied by nothing and was worth a fifth of this.
   - kind: status_chance_bonus
-    UpgradeType: 365
+    UpgradeType: 367
     OperationType: STACKING_MULTIPLY
     Value: 0.22499999
     FusionPowerStep: 0.0

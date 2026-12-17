@@ -233,6 +233,7 @@ pub struct Resolved {
     /// The arcanes that arm a buff on a WEAPON (Arcane Fury), which only that
     /// weapon's fight can run.
     pub weapon_buffs: Vec<crate::model::WielderBuff>,
+    pub hit_arcanes: crate::data::tenno::HitArcanes,
     /// Set ids of the legally seated Warframe cards, one entry per card.
     pub mod_sets: Vec<String>,
     /// Summed knockdown/stagger block probability (`0.0..=1.0`).
@@ -451,6 +452,7 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
     // `(from, per_armor, cap)`, spent once finished Armor is known (Arcane Battery).
     let mut per_armor: Vec<(String, f64, f64)> = Vec::new();
     let mut cast_arcanes = crate::model::CastArcanes::default();
+    let mut hit_arcanes = crate::data::tenno::HitArcanes::default();
     let mut weapon_buffs: Vec<crate::model::WielderBuff> = Vec::new();
     for p in b.arcanes.iter().take(2) {
         let Some(a) = arcane_by_id(&p.id) else {
@@ -514,6 +516,12 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                         text: "paid to a cast in the simulator's action list, after an Operator ability".into(),
                         kind: AdmissionKind::OutOfScope,
                     });
+                }
+                FrameEffect::Arcane(ArcaneRule::InfiniteAmmoOnPistolWeakpointKill { chance, duration }) => {
+                    hit_arcanes.pistol_ammo = Some((ranked_hit_value(*chance, rank), *duration));
+                }
+                FrameEffect::Arcane(ArcaneRule::RegenOnAbilitySlash { fraction, duration }) => {
+                    hit_arcanes.ability_regen = Some((ranked_hit_value(*fraction, rank), *duration));
                 }
                 FrameEffect::Arcane(ArcaneRule::WeaponBuff { slot, trigger, grant, chance, duration, per_stack }) => {
                     weapon_buffs.push(crate::model::WielderBuff {
@@ -875,6 +883,7 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
         augments,
         cast_arcanes,
         weapon_buffs,
+        hit_arcanes,
         mod_sets,
         knockdown_resistance,
         knockdown_recovery_bonus,

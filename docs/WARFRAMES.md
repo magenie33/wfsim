@@ -268,6 +268,18 @@ Valkyrs, run by `engine::data::rage`:
 - The `valkyr_rage` buff card opens the meter at a percent, and its lock holds
   the meter there.
 
+### Critical chance from confused enemies
+
+Nyx and Nyx Prime declare `confusion_crit: true`. In `JadePassive.lua`,
+`AddUpgrades` samples nearby enemies every 0.5 seconds. Each enemy with
+live Radiation contributes 40% relative critical chance up to 200% across
+five enemies. Multiple Radiation stacks on one enemy count once. The fight
+uses the standard 50 m Affinity Range from the player and samples opening
+conditions at time zero. A hit causing Radiation first contributes at the
+next sample. The bonus enters `WEAPON_CRIT_CHANCE` once for the active
+primary or secondary, including when only one firearm is equipped. It
+does not scale with Ability Strength.
+
 ## A weapon's wielder
 
 **A WEAPON IS ALWAYS HELD BY SOMEBODY, AND A WEAPON BUILD SAYS WHO.** The
@@ -392,3 +404,21 @@ it `omni`.
 4. `python scripts/gen_assets.py --write`, then the zh names
    (`scripts/de_i18n.py fill --section warframe_mods`), then
    `python scripts/fetch_images.py`.
+
+## Arcanes triggered by weapon damage
+
+- **Arcane Pistoleer** uses `AmmoEfficiencyOnPistolHeadshot` and
+  `OnPistolWeakPointKillNoJetPistolCondition`. A direct pistol kill on
+  a weak point of at least 1.5× rolls 10% per rank step, from 10% to
+  60%. The excluded source type is marked `excludes_pistoleer`. The
+  12 s window cannot trigger again while active. Its SET_MAX 0 applies
+  to ammo consumption and leaves the magazine and reserve unchanged.
+- **Arcane Excision** uses `HealthRegenOnAbilitySlash`. A Slash component
+  on an exalted weapon hit grants six seconds of regeneration, including
+  when no Bleed is rolled. The native rank step is 0.02 of maximum
+  health each second. R83 `regen.json` uses float32 rate, frame delta and
+  fractional carry. At rank five, a 100-health frame with room to heal
+  restores 71 whole units over six seconds at 60 Hz. The fight shares
+  the carry with finisher regeneration and apportions simultaneous healing
+  by rate. The report records the ability share in
+  `incoming_damage.ability_health_restored`.

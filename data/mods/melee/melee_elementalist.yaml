@@ -10,7 +10,7 @@ description: "+X% Status Damage\n+X% Heavy Attack Wind Up Speed"
 # Rank 0: +15% Status Damage / +10% Heavy Attack Wind Up Speed
 effects:
   - kind: status_damage_bonus
-    UpgradeType: 367
+    UpgradeType: 371
     OperationType: STACKING_MULTIPLY
     Value: 0.15000001
     FusionPowerStep: 0.0

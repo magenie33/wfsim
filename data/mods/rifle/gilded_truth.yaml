@@ -26,7 +26,7 @@ effects:
   # Truth Mod giving higher fire rate than intended, now gives up to 80% when
   # fully maxed". The rank table's 20/40/60/80 is the settled answer.
   - kind: fire_rate_bonus
-    UpgradeType: 277
+    UpgradeType: 278
     OperationType: STACKING_MULTIPLY
     Value: 0.2
     FusionPowerStep: 0.0

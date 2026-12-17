@@ -247,6 +247,8 @@ impl TargetState {
             raw: left,
             effective: left,
             health: self.health,
+            generation: self.generation,
+            callback_shield: self.shield,
             ..Default::default()
         };
         let mut breakdown = watching(rec);
@@ -341,6 +343,7 @@ impl TargetState {
             rules,
             led,
             None,
+            None,
         );
         if rules.strip_armor > 0. && result.effective > 0. && !result.killed {
             self.strip_base_armor(p, rules.strip_armor);
@@ -375,11 +378,23 @@ impl TargetState {
             rules,
             led,
             Some(by_type),
+            None,
         );
         if rules.strip_armor > 0. && result.effective > 0. && !result.killed {
             self.strip_base_armor(p, rules.strip_armor);
         }
         result
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn apply_drain(&mut self, health: f32, shield: f32, at: f64, p: &Foe,
+        mit: &Mitigation, owner: Seat, led: Option<&mut Breakdown>) -> Settled {
+        let base = health + shield;
+        if base <= 0.0 { return Settled::default(); }
+        let rules = WeaponDamageRules { owner, ..1.0.into() };
+        // R83 matrix.json: component 20 enters the recipient's ordinary NPC armor branch.
+        self.apply_inner(f64::from(base), TypeShares::default(), false, at, p, false,
+            mit, rules, led, None, Some(f64::from(health / base)))
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -402,6 +417,7 @@ impl TargetState {
         // 999 runs of a thousand that are never replayed.
         led: Option<&mut Breakdown>,
         mut by_type: Option<&mut DamageVector>,
+        drain_health_share: Option<f64>,
     ) -> Settled {
         let overguard_multiplier = rules.overguard;
         self.advance_shield(p, now);
@@ -477,6 +493,7 @@ impl TargetState {
         let mut health_factor = 1.;
         let mut overflow_fraction = 1.;
         let mut shield_part = 0.0f64;
+        let mut callback_shield = 0.0;
         let mut health_part = 0.0f64;
         let mut og_part = 0.0f64;
         let mut led_armor_effective = 0.0f64;
@@ -589,6 +606,7 @@ impl TargetState {
                 // the whole hit — `0.05 × 160` would be 8 and the pop-up read 2.
                 let unscaled = rest * mit.disrupt_amp;
                 let to_shield = attenuate(1, unscaled);
+                callback_shield = to_shield;
                 if unscaled > 0. { shield_factor = to_shield / unscaled; }
                 if to_shield > self.shield {
                     // …AND A WEAKPOINT HIT IGNORES IT COMPLETELY: *"Any
@@ -627,6 +645,11 @@ impl TargetState {
                 health_part += rest;
             }
             health_part += toxin;
+            // R79 layer 0 discards DT_SHIELD_DRAIN. Both components reach the other pools.
+            if let Some(share) = drain_health_share {
+                health_part *= share;
+                leak_part *= share;
+            }
             // Health mitigation: virus amp + (live) armor.
             let before = health_part;
             if health_part > 0.0 {
@@ -657,7 +680,9 @@ impl TargetState {
                         mitigated);
                 }
                 // THE 1-DAMAGE FLOOR, armoured or not — see below.
-                health_part = mitigated.max(1.0);
+                health_part = if drain_health_share.is_some() {
+                    f64::from((mitigated as f32 + 0.5).floor())
+                } else { mitigated.max(1.0) };
                 if fixed.is_some() {
                     let full = health_part / overflow_fraction;
                     let result = (attenuate(0, full) * overflow_fraction).round();
@@ -810,6 +835,9 @@ impl TargetState {
             overkill: 0.0,
             spilled: 0.0,
             health: health_part,
+            generation: self.generation,
+            callback_shield: (callback_shield * atten).max(shield_part),
+            callback_origin: None,
             virus_stack_health: f64::from(mit.virus_stacks) * health_part,
             armor_left_health: mit.armor_multiplier * health_part,
             broken: None,

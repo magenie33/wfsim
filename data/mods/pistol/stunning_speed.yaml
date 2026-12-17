@@ -9,13 +9,13 @@ description: "+X% Reload Speed\n+X% Status Chance"
 
 effects:
   - kind: reload_speed_bonus
-    UpgradeType: 389
+    UpgradeType: 393
     OperationType: STACKING_MULTIPLY
     Value: 0.1
     FusionPowerStep: 0.0
     FusionPowerCurve: QC_LINEAR
   - kind: status_chance_bonus
-    UpgradeType: 365
+    UpgradeType: 367
     OperationType: STACKING_MULTIPLY
     Value: 0.075000003
     FusionPowerStep: 0.0

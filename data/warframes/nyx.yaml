@@ -11,7 +11,7 @@ polarities: [madurai, naramon]
 aura_polarity: naramon
 
 passive: "Nyx gains +40% Critical Chance on Primary and Secondary weapons per confused enemy within Affinity Range, up to +200%."
-passive_unmodelled: weapon
+confusion_crit: true
 abilities: [mind_control, psychic_bolts, chaos, absorb]
 
 source:

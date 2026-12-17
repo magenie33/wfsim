@@ -14,7 +14,8 @@ pub(super) struct Wielder {
     unmodded: [f64; 4],
     rank_zero_energy: f64,
     updated_at: f64,
-    regen: Option<FinisherRegen>,
+    regen: Option<HealthRegen>,
+    ability_restored: f64,
     regen_fraction: f32,
     regen_restored: f64,
     regen_overheal: f64,
@@ -29,8 +30,10 @@ pub(super) struct Wielder {
     bonus: Option<(Attribute, f64, f64)>,
 }
 
-struct FinisherRegen {
+struct HealthRegen {
     rate: f32,
+    ability_fraction: f32,
+    ability_end: f64,
     timers: [f32; 2],
     frame_seconds: f64,
     next_frame: u64,
@@ -38,6 +41,14 @@ struct FinisherRegen {
 
 #[wfsim_gas_macro::metered]
 impl ArcRuntime {
+    pub(super) fn ability_slash_hit(&mut self, active: &FightParams, at: f64) {
+        if active.summoned_by.is_none() { return; }
+        if let Some((fraction, duration)) = active.tenno.hit_arcanes.ability_regen {
+            let dt = active.scene_3d.as_ref().map_or(1. / 60., |s| s.input().frame_seconds);
+            self.wielder_at(&active.tenno, at).start_ability_regen(fraction, duration, dt);
+        }
+    }
+
     pub(super) fn wielder_at(&mut self, tenno: &Tenno, at: f64) -> &mut Wielder {
         let state = self.wielder.get_or_insert_with(|| {
             let frame = crate::data::warframes::warframe(&tenno.id);
@@ -50,6 +61,7 @@ impl ArcRuntime {
                     }),
                 updated_at: 0.,
                 regen: None,
+                ability_restored: 0.,
                 regen_fraction: 0.,
                 regen_restored: 0.,
                 regen_overheal: 0.,
@@ -91,7 +103,10 @@ impl Wielder {
         if let Some(mut regen) = self.regen.take() {
             let last = (at / regen.frame_seconds + 1e-9).floor() as u64;
             let dt = regen.frame_seconds as f32;
-            while regen.next_frame <= last && regen.timers.iter().any(|&t| t > 0.) {
+            while regen.next_frame <= last {
+                let frame = regen.next_frame as f64 * regen.frame_seconds;
+                let ability = frame <= regen.ability_end && regen.ability_fraction > 0.;
+                if !ability && !regen.timers.iter().any(|&t| t > 0.) { break; }
                 let mut rate = 0.;
                 for timer in &mut regen.timers {
                     if *timer > 0. {
@@ -99,6 +114,11 @@ impl Wielder {
                         *timer -= dt;
                     }
                 }
+                // R83 regen.json: multiply the f32 maximum and rate before the frame step.
+                let ability_rate = if ability {
+                    self.capacity(Attribute::Health) as f32 * regen.ability_fraction
+                } else { 0. };
+                rate += ability_rate;
                 let missing = self.missing_health();
                 if missing > 0. {
                     self.regen_fraction += rate * dt;
@@ -106,14 +126,16 @@ impl Wielder {
                     self.regen_fraction -= whole;
                     let applied = f64::from(whole).min(missing);
                     self.health += applied;
-                    self.regen_restored += applied;
+                    let from_ability = if rate > 0. { applied * f64::from(ability_rate / rate) } else { 0. };
+                    self.ability_restored += from_ability;
+                    self.regen_restored += applied - from_ability;
                     self.regen_overheal += f64::from(whole) - applied;
                 } else {
                     self.regen_overheal += f64::from(rate) * regen.frame_seconds;
                 }
                 regen.next_frame += 1;
             }
-            if regen.timers.iter().any(|&t| t > 0.) {
+            if regen.ability_end > at || regen.timers.iter().any(|&t| t > 0.) {
                 self.regen = Some(regen);
             }
         }
@@ -150,12 +172,25 @@ impl Wielder {
         crate::rules::geometry::Vec3(travel.velocity_mps.0.map(|v| v * elapsed))
     }
 
+    fn regen_at(&mut self, dt: f64) -> &mut HealthRegen {
+        let next_frame = (self.updated_at / dt + 1e-9).floor() as u64 + 1;
+        self.regen.get_or_insert(HealthRegen {
+            rate: 0., timers: [0.; 2], frame_seconds: dt, next_frame,
+            ability_fraction: 0., ability_end: 0.,
+        })
+    }
+
     pub(super) fn start_finisher_regen(&mut self, rate: f64, duration: f64, dt: f64, condition: usize) {
-        let regen = self.regen.get_or_insert_with(|| FinisherRegen {
-            rate: rate as f32, timers: [0.; 2], frame_seconds: dt,
-            next_frame: (self.updated_at / dt + 1e-9).floor() as u64 + 1,
-        });
+        let regen = self.regen_at(dt);
+        regen.rate = rate as f32;
         regen.timers[condition] = duration as f32;
+    }
+
+    fn start_ability_regen(&mut self, fraction: f32, duration: f64, dt: f64) {
+        let end = self.updated_at + duration;
+        let regen = self.regen_at(dt);
+        regen.ability_fraction = fraction;
+        regen.ability_end = end;
     }
 
     pub(super) fn start_incarnon_motion(&mut self, sprint: f64, parkour: f64, until: f64) {
@@ -163,6 +198,7 @@ impl Wielder {
     }
 
     pub(super) fn settle_regen(&mut self, totals: &mut IncomingDamage) {
+        totals.ability_health_restored += std::mem::take(&mut self.ability_restored);
         totals.melee_health_restored += std::mem::take(&mut self.regen_restored);
         totals.overhealing += std::mem::take(&mut self.regen_overheal);
     }
@@ -267,6 +303,34 @@ mod tests {
     use super::*;
     use crate::data::{syndicates, tenno::default_tenno};
     use crate::model::TennoStat;
+
+    #[test]
+    fn ability_regen_tracks_all_rank_and_frame_controls() {
+        // R83 regen.json uses six seconds of updates with space for every whole unit.
+        for (maximum, hz, expected) in [
+            (100., 4., [12, 24, 36, 48, 59, 71]),
+            (100., 30., [12, 24, 36, 48, 59, 71]),
+            (100., 60., [12, 24, 36, 48, 59, 71]),
+            (300., 4., [36, 72, 108, 144, 179, 215]),
+            (300., 30., [36, 72, 108, 144, 180, 215]),
+            (300., 60., [36, 72, 108, 144, 180, 215]),
+            (1000., 4., [120, 240, 360, 480, 599, 719]),
+            (1000., 30., [120, 240, 360, 480, 599, 720]),
+            (1000., 60., [120, 240, 360, 480, 599, 720]),
+        ] {
+            for (rank, units) in expected.into_iter().enumerate() {
+                let mut runtime = ArcRuntime::default();
+                let state = runtime.wielder_at(default_tenno(), 0.);
+                state.base_health = maximum;
+                state.health = 1.;
+                let fraction = crate::fight::tests::frame_hit_arcanes(rank as u32)
+                    .ability_regen.unwrap().0;
+                state.start_ability_regen(fraction, 6., 1. / hz);
+                state.expire(7.);
+                assert_eq!(state.ability_restored, f64::from(units), "{maximum} {hz} {rank}");
+            }
+        }
+    }
 
     #[test]
     fn finisher_regen_frame_thresholds_and_independent_refresh() {

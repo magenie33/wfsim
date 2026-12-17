@@ -56,6 +56,19 @@ pub struct WeaponAt {
     pub gauge: Option<(u32, u32)>,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct DamageCallback {
+    pub generation: u32,
+    pub at: f64,
+    pub seat: Seat,
+    pub body: usize,
+    pub origin: Origin,
+    pub radial: bool,
+    pub point: Option<[f32; 3]>,
+    pub health: f32,
+    pub shield: f32,
+}
+
 /// WHY THIS ROW EXISTS — what brought this damage instance into being.
 ///
 /// The question a reader asks first of a stream with several numbers at one
@@ -102,6 +115,8 @@ pub enum Origin {
     Status,
     /// Magnetic's independent Electricity hit when Shield or Overguard breaks.
     MagneticBreak,
+    Takedown,
+    DamageLink,
     /// A DEPLOYED ORB'S strike, or its detonation — an entity acting from
     /// wherever it has drifted to, on a clock of its own.
     ///
@@ -152,6 +167,8 @@ impl Origin {
             Origin::Splash => "splash",
             Origin::Status => "status",
             Origin::MagneticBreak => "magnetic_break",
+            Origin::Takedown => "takedown",
+            Origin::DamageLink => "damage_link",
             Origin::Orb => "orb",
             Origin::Field => "field",
             Origin::ExtraHit => "extra_hit",
@@ -807,6 +824,8 @@ impl MeleeMotion {
 /// case be answered entire and the extreme case be answered at all.
 #[derive(Debug, Clone, Default)]
 pub struct Record {
+    /// Layer callbacks run independently of the visible log and its time window.
+    pub(crate) damage_callbacks: Option<Vec<DamageCallback>>,
     // Independent of event logging. Replays need poses even when the log is off.
     pub(crate) melee_motion: Option<Box<MeleeMotion>>,
     on: bool,

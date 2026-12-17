@@ -6,6 +6,14 @@
 # localized strings in descriptions.yaml, whole sentences at a time.
 
 ui:
+  "Ability health regeneration": "技能触发的生命恢复量"
+  "a pistol weak-point kill can grant infinite ammo": "手枪命中弱点击杀时有几率获得无限弹药"
+  "Slash damage from an exalted weapon restores health over time": "显赫武器造成切割伤害时持续恢复生命值"
+  "Takedown": "围剿"
+  "Damage Link": "伤害链接"
+  "damage link": "伤害链接"
+  "takedown": "围剿"
+  "Health and shield damage shared with each linked enemy. Repeated hits from the same explosion count once.": "每个被连接的敌人都会受到分摊的生命和护盾伤害。同一次爆炸多次命中只计一次。"
   "This device is paused. Its settled points and counts are kept.": "这台设备已暂停接单。已结算的积分和累计次数都会保留。"
   "The official pool holds {n} points.": "官方公共池共有 {n} 积分。"
   "Linked devices can work on different tasks but cannot verify each other. Rechecks never reduce earned points or lifetime counts.": "关联设备可以同时计算不同任务，但不能互相验算。复核不会扣除已获得的积分，也不会减少累计次数。"
@@ -44,7 +52,6 @@ ui:
   "Each build shows who calculated and verified its latest result. Recalculation keeps your points and lifetime counts.": "配装展示最近一次有效成绩的计算者和验算者。重新计算后，署名会随成绩更新，你已获得的积分和累计次数都会保留。"
   "Pause quick calc": "暂停快速计算"
   "Resume quick calc": "继续快速计算"
-  "uncapped live AddTimedUpgrade multi-stacking bug (capped at one +200% buff here)": "当前游戏内 AddTimedUpgrade 无上限叠层 Bug（此处按单层 +200% 上限计算）"
   "Requires at least N qualifying pellets within a single shot AND triggers only every N qualifying pellet passes (two-stage multi-hit threshold, where N = 8 - rank).": "单发内需至少 N 颗达标弹丸命中，且每累计通过 N 次阈值才触发一次（双阶段多弹丸判定，N = 8 - 等级）。"
   "Card description states a 4s to 24s duration across ranks, but the live game does not scale duration with rank and expires the Critical Chance buff after 4s at all ranks.": "卡面描述写为随等级持续 4 至 24 秒，但当前游戏内持续时间不随等级成长，所有等级均在 4 秒后结束暴击率增益。"
   "The last beam tick and an empty reload grenade apply the bonus to hit damage and status damage.": "光束最后一跳和空仓换弹手雷的命中伤害及异常伤害均享受加成。"

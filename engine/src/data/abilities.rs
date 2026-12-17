@@ -137,6 +137,8 @@ pub enum AbilityEffect {
     /// Arcane Glacier: additive weapon Condition Overload damage bonus against
     /// targets currently afflicted by Cold status.
     ColdVictimConditionOverload(f64),
+    /// BryskoHound.lua health and shield contribution fraction.
+    Takedown(f64),
     /// Additive weapon multishot bonus (`WEAPON_FIRE_ITERATIONS` `STACKING_MULTIPLY`),
     /// optionally doubled on a named summoned Exalted weapon (Brysko's Blood Gambit on Corecracker).
     Multishot {
@@ -489,6 +491,7 @@ pub fn all() -> &'static [AbilityDef] {
                         "fire_rate" => AbilityEffect::FireRate(v),
                         "base_damage" => AbilityEffect::BaseDamage(v),
                         "cold_victim_condition_overload" => AbilityEffect::ColdVictimConditionOverload(v),
+                        "takedown" => AbilityEffect::Takedown(v),
                         "multishot" => AbilityEffect::Multishot {
                             bonus: v,
                             doubled_on_summoned_by: ef.doubled_on_summoned_by.map(leak),
@@ -700,6 +703,7 @@ pub fn resolve(
                 AbilityEffect::AdditiveAmmoEfficiency(v) => AbilityEffect::AdditiveAmmoEfficiency(scale(v)),
                 AbilityEffect::MarkedHeadshotMultiplier(v) => AbilityEffect::MarkedHeadshotMultiplier(v),
                 AbilityEffect::ColdVictimConditionOverload(v) => AbilityEffect::ColdVictimConditionOverload(scale(v)),
+                AbilityEffect::Takedown(v) => AbilityEffect::Takedown(scale(v).min(1.0)),
                 AbilityEffect::Multishot { bonus, doubled_on_summoned_by } => AbilityEffect::Multishot {
                     bonus: scale(bonus),
                     doubled_on_summoned_by,

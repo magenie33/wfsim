@@ -18,7 +18,7 @@ exclusive_to:
 description: "+X% Projectile Speed\n+X 'Entropy'"
 effects:
 - kind: projectile_speed_bonus
-  UpgradeType: 380
+  UpgradeType: 384
   OperationType: STACKING_MULTIPLY
   Value: 0.34999999
   FusionPowerStep: 0.0
