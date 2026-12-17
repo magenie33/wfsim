@@ -12,7 +12,7 @@
 import { readFileSync } from "node:fs";
 import { BADGES, badgesArchiveOn, closedDay, closedWindow, ledgerThrough, periodStanding, rankBadge,
   settleBadges, settleContribution, settleDays, settlePeriod } from "../worker/badges.js";
-import { contributionRoute } from "../worker/contribution.js";
+import { contributionRoute, ranked } from "../worker/contribution.js";
 import { testDb } from "./pg/test_db.mjs";
 
 let failures = 0;
@@ -240,6 +240,51 @@ check("a run that missed a week settle both closed weeks",
   JSON.stringify(catchUp.week));
 check("…and the missed week's champion is the account that only worked in it",
   (await A.get("SELECT account FROM record_badge_awards a JOIN record_badge_periods p ON p.id = a.period_id WHERE p.starts_at = '2026-06-15T00:00:00.000Z' AND a.badge_id = 'weekly_champion'")).account === "w01");
+
+// TWO CLOSED WEEKS AT THE LAST BADGE'S BOUNDARY: first the two accounts around
+// rank twenty hold the same whole points but one did more work, so the places
+// differ and only the twentieth earns the badge; then their work is equal, so
+// the place is shared and both earn it. The board's rule (`ranked`) and the
+// settlement's (`periodStanding`) must name the same rows in both weeks.
+for (let i = 1; i <= 19; i++) {
+  const id = `b${String(i).padStart(2, "0")}`;
+  await newAccount(id); await newDevice(`v${id}`, id);
+  await newWork(`v${id}`, "2026-07-07T00", 2_000 - i * 100);
+  await newWork(`v${id}`, "2026-07-14T00", 2_000 - i * 100);
+}
+for (const [id, work] of [["edge0", 1.5], ["edge1", 1.4]]) {
+  await newAccount(id); await newDevice(`v${id}`, id);
+  await newWork(`v${id}`, "2026-07-07T00", work);
+  await newWork(`v${id}`, "2026-07-14T00", 1.4);
+}
+const liveRows = (edge) => [
+  ...Array.from({ length: 19 }, (_, i) => ({ key: `b${String(i + 1).padStart(2, "0")}`,
+    points: 1_900 - i * 100, _week: (1_900 - i * 100) * POINT })),
+  { key: "edge0", points: 1, _week: edge[0] }, { key: "edge1", points: 1, _week: edge[1] },
+];
+const places = (rows) => Object.fromEntries(rows.map((r) => [r.key ?? r.account, r.rank]));
+await setThrough("2026-07-14T01:00:00.000Z");
+const caseA = await settlePeriod(env, "week", Date.parse("2026-07-14T02:00:00.000Z"));
+const caseAStored = JSON.parse((await A.get(
+  "SELECT rankings::text AS r FROM record_badge_periods WHERE kind = 'week' ORDER BY starts_at DESC LIMIT 1")).r);
+check("equal whole points, more work takes the place ahead: rank twenty one earns nothing",
+  caseA.settled === true && caseA.awards === 20
+  && places(caseAStored).edge0 === 20 && places(caseAStored).edge1 === 21
+  && places(ranked(liveRows([1_500_000_000, 1_400_000_000]), "week")).edge0 === 20
+  && places(ranked(liveRows([1_500_000_000, 1_400_000_000]), "week")).edge1 === 21
+  && rankBadge("week", 20) === "weekly_top20" && rankBadge("week", 21) === null,
+  JSON.stringify({ caseA, stored: caseAStored.filter((r) => r.account.startsWith("edge")) }));
+await setThrough("2026-07-21T01:00:00.000Z");
+const caseB = await settlePeriod(env, "week", Date.parse("2026-07-21T02:00:00.000Z"));
+const caseBStored = JSON.parse((await A.get(
+  "SELECT rankings::text AS r FROM record_badge_periods WHERE kind = 'week' ORDER BY starts_at DESC LIMIT 1")).r);
+check("...equal exact work shares rank twenty and both earn the last badge",
+  caseB.settled === true && caseB.awards === 21
+  && places(caseBStored).edge0 === 20 && places(caseBStored).edge1 === 20
+  && places(ranked(liveRows([1_400_000_000, 1_400_000_000]), "week")).edge0 === 20
+  && places(ranked(liveRows([1_400_000_000, 1_400_000_000]), "week")).edge1 === 20
+  && rankBadge("week", 20) === "weekly_top20",
+  JSON.stringify({ caseB, stored: caseBStored.filter((r) => r.account.startsWith("edge")) }));
 
 const pass = await settleBadges(env, NOW + 2 * H);
 check("the cron's whole pass settles the days, the long-term badges and each period once",

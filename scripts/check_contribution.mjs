@@ -117,7 +117,7 @@ await library.run("DELETE FROM relation_task_consumers WHERE question LIKE 'held
 await library.run("UPDATE state_compute_work SET lease = NULL, lease_until = NULL, leased_to = NULL WHERE id LIKE 'held%'");
 check("an account is on the ranking once it claims a device, ANONYMOUS and not yet asked",
   a.named === false && a.decided === false && JSON.stringify((await ranking()).map(({ key, ...e }) => e)) === JSON.stringify([{ name: null, points: 8, recent: 5, week: 2, last_week: 3,
-    contributor_rank: { rank: 0, xp: 0, xp_at_rank: 0, xp_at_next: 2500 } }]),
+    contributor_rank: { rank: 0, xp: 0, xp_at_rank: 0, xp_at_next: 2500 }, rank: 1 }]),
   JSON.stringify(await ranking()));
 
 check("a device claimed takes what it earned unclaimed, and the browser's own count is empty after",
