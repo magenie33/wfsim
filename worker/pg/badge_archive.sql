@@ -73,3 +73,9 @@ CREATE TABLE IF NOT EXISTS record_contribution_days (
   PRIMARY KEY (account, day)
 );
 CREATE INDEX IF NOT EXISTS contribution_days_by_day ON record_contribution_days (day);
+
+-- One cursor for the daily pass, including days with no credited account.
+CREATE TABLE IF NOT EXISTS state_badge_day_progress (
+  singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (singleton),
+  day TEXT COLLATE "C" NOT NULL
+);

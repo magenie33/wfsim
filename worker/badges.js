@@ -227,27 +227,26 @@ export async function settlePeriod(env, kind, now = Date.now()) {
   return settleWindow(env, kind, window, now);
 }
 
-/// THE DAYS AN ACCOUNT SETTLED POINTS IN are what the long-term badges count, so
-/// one run writes every UTC day after the last one it recorded up to the previous
-/// day, once the ledger's ingest has reached it. A day nobody contributed in has
-/// no row and is read again on the next pass; the read is one indexed scan of a
-/// window smaller than a day.
+/// THE DAILY CURSOR covers every completed UTC day, even when nobody earned
+/// work. A failed pass can revisit days safely because each day writes once.
 export async function settleDays(env, now = Date.now()) {
   if (!env.ACCOUNTS || !env.LIBRARY) return 0;
   const yesterday = closedDay(now);
   const through = await ledgerThrough(env);
   if (!through || through < yesterday.ends_at) return 0;
   const A = env.ACCOUNTS;
-  const last = await A.prepare("SELECT MAX(day) AS day FROM record_contribution_days").first();
-  let start = last && last.day ? Date.parse(last.day + "T00:00:00.000Z") + DAY_MS : Date.parse(yesterday.starts_at);
-  if (start > Date.parse(yesterday.starts_at)) start = Date.parse(yesterday.starts_at);
-  // A PASS SETTLES CATCH-UP BOUNDED: every day costs a few statements, and a
-  // Worker invocation cannot make an unbounded number of them. A day left over
-  // is settled by the next tick, starting from the same cursor.
-  let written = 0, days = 0;
-  for (let at = start; at <= Date.parse(yesterday.starts_at) && days < MAX_DAYS_PER_PASS; at += DAY_MS, days++) {
-    written += await settleDayAt(env, at, now);
-  }
+  const last = await A.prepare("SELECT day FROM state_badge_day_progress WHERE singleton").first();
+  const end = Date.parse(yesterday.starts_at);
+  const start = last ? Date.parse(last.day + "T00:00:00.000Z") + DAY_MS : end;
+  if (start > end) return 0;
+  const stop = Math.min(end, start + (MAX_DAYS_PER_PASS - 1) * DAY_MS);
+  let written = 0;
+  for (let at = start; at <= stop; at += DAY_MS) written += await settleDayAt(env, at, now);
+  await A.prepare(
+    `INSERT INTO state_badge_day_progress (day) VALUES (?1)
+     ON CONFLICT (singleton) DO UPDATE SET day = excluded.day
+     WHERE state_badge_day_progress.day < excluded.day`,
+  ).bind(iso(stop).slice(0, 10)).run();
   return written;
 }
 

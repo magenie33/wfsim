@@ -1503,7 +1503,8 @@ feeds the board back.
   from, and an interrupted settlement resumes from it.
 - **CADENCE**: the 10-minute watchdog pass settles closed days, the long-term
   badges their days reach, and each closed week and month, bounded per pass and
-  resumable. Flag `BADGES_ARCHIVE=1` turns it on; the board itself never needs
+  resumable. The daily cursor advances across empty days without awarding
+  them to any account. Flag `BADGES_ARCHIVE=1` turns it on. The board never needs
   it.
 - **LONG-TERM TRACK STARTS AT ENABLEMENT**: contributed days are archived from
   the day the flag is turned on, so an account's count starts at nought then;

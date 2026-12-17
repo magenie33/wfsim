@@ -237,6 +237,15 @@ check("…and a second pass writes it no more",
   && (await A.get("SELECT COUNT(*) AS n FROM record_contribution_days")).n === 23);
 check("no long-term badge before seven contributed days", (await settleContribution(env, NOW)) === 0);
 
+await newWork("vw01", "2026-06-20T00", 1);
+const afterGap = Date.parse("2026-06-21T02:00:00.000Z");
+await setThrough("2026-06-21T01:00:00.000Z");
+await settleDays(env, Date.parse("2026-06-13T02:00:00.000Z"));
+check("a full pass of empty days advances to the next credited day without granting empty days",
+  await settleDays(env, afterGap) === 0 && await settleDays(env, afterGap) === 1
+  && (await A.get("SELECT COUNT(*) AS n FROM record_contribution_days WHERE day > '2026-06-12'")).n === 1
+  && (await A.get("SELECT points FROM record_contribution_days WHERE day = '2026-06-20'")).points === 1);
+
 const setDays = async (id, n) => {
   await A.run("DELETE FROM record_contribution_days WHERE account = ?", id);
   const rows = Array.from({ length: n }, (_, i) => ({
