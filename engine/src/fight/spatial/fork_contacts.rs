@@ -2,7 +2,7 @@
 use super::{beam::ForkedDirect, FightParams};
 use crate::model::BeamSpreadMode;
 use crate::scene::{FireOrigin, Impact, Scene};
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) struct Key {
@@ -57,7 +57,7 @@ struct Row {
 /// Ordered physical contacts for repeated deterministic fans within one fight.
 pub(in crate::fight) struct ForkContacts<'p> {
     active: &'p FightParams,
-    scene: Arc<Scene>,
+    scene: Weak<Scene>,
     rows: [Option<Row>; 8],
 }
 
@@ -67,7 +67,7 @@ impl<'p> ForkContacts<'p> {
         held: &'a Option<Box<Self>>, active: &FightParams, scene: &Arc<Scene>, key: Key,
     ) -> Option<&'a [(Impact, u32)]> {
         let held = held.as_ref()?;
-        if !std::ptr::eq(held.active, active) || !Arc::ptr_eq(&held.scene, scene) {
+        if !std::ptr::eq(held.active, active) || held.scene.as_ptr() != Arc::as_ptr(scene) {
             return None;
         }
         let row = held.rows[key.slot()].as_ref()?;
@@ -78,8 +78,8 @@ impl<'p> ForkContacts<'p> {
         held: &mut Option<Box<Self>>, active: &'p FightParams, scene: &Arc<Scene>,
         key: Key, direct: &[ForkedDirect],
     ) {
-        if held.as_ref().is_none_or(|h| !std::ptr::eq(h.active, active) || !Arc::ptr_eq(&h.scene, scene)) {
-            *held = Some(Box::new(Self { active, scene: Arc::clone(scene), rows: Default::default() }));
+        if held.as_ref().is_none_or(|h| !std::ptr::eq(h.active, active) || h.scene.as_ptr() != Arc::as_ptr(scene)) {
+            *held = Some(Box::new(Self { active, scene: Arc::downgrade(scene), rows: Default::default() }));
         }
         let slot = &mut held.as_mut().unwrap().rows[key.slot()];
         let row = slot.get_or_insert_with(|| Row { key, direct: Vec::new() });

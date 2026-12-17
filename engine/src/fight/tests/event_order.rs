@@ -459,8 +459,9 @@ fn simultaneous_pulses_use_each_owners_faction() {
     let (fight, a) = open(&p, Seat::WIELDER, &mut rng, &rec, &None);
     let (_, b) = open(&other, Seat(1), &mut rng, &rec, &None);
     let mut bodies = fight.bodies;
+    PendingEvents::bind(&mut bodies);
     for owner in [Seat(0), Seat(1)] {
-        bodies[1].debuffs.radial_ticks.push(RadialTick {
+        bodies[1].debuffs.queue_radial_tick(RadialTick {
             owner,
             dtype: Electricity,
             at: 0.25,

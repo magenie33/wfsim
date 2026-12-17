@@ -17,6 +17,7 @@ pub(crate) use attachment::FireState;
 pub use attachment::FireOrigin;
 
 #[derive(Debug, Clone)]
+#[cfg_attr(test, derive(PartialEq))]
 struct SceneSoA {
     scene_low: [f32; 3],
     scene_high: [f32; 3],
@@ -71,7 +72,7 @@ fn pad_up_4ulp(v: f64) -> f32 {
 
 #[wfsim_gas_macro::metered]
 impl SceneSoA {
-    fn build(bodies: &[Body]) -> Self {
+    fn build(bodies: &[Body], reuse: Option<&[PoseSource<'_>]>) -> Self {
         let n = bodies.len();
         let padded = (n + 7) & !7;
         let mut actor_min_x = vec![f32::INFINITY; padded];
@@ -94,6 +95,26 @@ impl SceneSoA {
         let mut s_hi = [f32::NEG_INFINITY; 3];
 
         for (i, b) in bodies.iter().enumerate() {
+            body_proxy_base.push(proxy_min_x.len() as u32);
+            if let Some(PoseSource::Exact(source)) = reuse.map(|rows| rows[i]) {
+                // A retained body keeps the same proxy slots and padded bounds.
+                let s = &source.soa;
+                actor_min_x[i] = s.actor_min_x[i];
+                actor_min_y[i] = s.actor_min_y[i];
+                actor_min_z[i] = s.actor_min_z[i];
+                actor_max_x[i] = s.actor_max_x[i];
+                actor_max_y[i] = s.actor_max_y[i];
+                actor_max_z[i] = s.actor_max_z[i];
+                let start = s.body_proxy_base[i] as usize;
+                let end = start + b.proxies.len();
+                proxy_min_x.extend_from_slice(&s.proxy_min_x[start..end]);
+                proxy_min_y.extend_from_slice(&s.proxy_min_y[start..end]);
+                proxy_min_z.extend_from_slice(&s.proxy_min_z[start..end]);
+                proxy_max_x.extend_from_slice(&s.proxy_max_x[start..end]);
+                proxy_max_y.extend_from_slice(&s.proxy_max_y[start..end]);
+                proxy_max_z.extend_from_slice(&s.proxy_max_z[start..end]);
+                continue;
+            }
             let (mut blo, mut bhi) = (b.low, b.high);
             if let Some(rp) = &b.radial_proxy {
                 for ax in 0..3 {
@@ -113,15 +134,7 @@ impl SceneSoA {
             actor_max_x[i] = hx;
             actor_max_y[i] = hy;
             actor_max_z[i] = hz;
-            s_lo[0] = s_lo[0].min(lx);
-            s_lo[1] = s_lo[1].min(ly);
-            s_lo[2] = s_lo[2].min(lz);
-            s_hi[0] = s_hi[0].max(hx);
-            s_hi[1] = s_hi[1].max(hy);
-            s_hi[2] = s_hi[2].max(hz);
-
-            body_proxy_base.push(proxy_min_x.len() as u32);
-            for p in &b.proxies {
+            for p in b.proxies.iter() {
                 proxy_min_x.push(pad_down_4ulp(p.collider.low.0[0]));
                 proxy_min_y.push(pad_down_4ulp(p.collider.low.0[1]));
                 proxy_min_z.push(pad_down_4ulp(p.collider.low.0[2]));
@@ -131,6 +144,14 @@ impl SceneSoA {
             }
         }
 
+        for i in 0..n {
+            s_lo[0] = s_lo[0].min(actor_min_x[i]);
+            s_lo[1] = s_lo[1].min(actor_min_y[i]);
+            s_lo[2] = s_lo[2].min(actor_min_z[i]);
+            s_hi[0] = s_hi[0].max(actor_max_x[i]);
+            s_hi[1] = s_hi[1].max(actor_max_y[i]);
+            s_hi[2] = s_hi[2].max(actor_max_z[i]);
+        }
         Self {
             scene_low: s_lo,
             scene_high: s_hi,
@@ -221,13 +242,20 @@ struct CcPoseGeometry {
     max_32: [f32; 3],
 }
 
+#[derive(Clone, Copy)]
+enum PoseSource<'a> {
+    Exact(&'a Scene),
+    Translated(&'a Body),
+    Fresh,
+}
+
 #[derive(Debug, Clone)]
 struct Body {
     world: Affine,
-    proxies: Vec<Prepared>,
+    proxies: std::sync::Arc<[Prepared]>,
     head_ray_mask: u32,
     radial_bounds: Option<radial_bounds::RadialBounds>,
-    melee_proxies: Vec<crate::rules::geometry::EnemyProxyShape>,
+    melee_proxies: std::sync::OnceLock<std::sync::Arc<[crate::rules::geometry::EnemyProxyShape]>>,
     melee_contact_r: f64,
     radial_proxy: Option<Collider>,
     can_lift_og0: bool,
@@ -243,10 +271,48 @@ struct Body {
 }
 
 #[wfsim_gas_macro::metered]
+impl Prepared {
+    fn sweep_shape(&self) -> crate::rules::geometry::EnemyProxyShape {
+        let Self { proxy, collider, .. } = self;
+        let (seg_a, seg_b, world_radius) = match proxy.shape {
+            Shape::Box { half_extents: [hx, hy, hz] } => (
+                proxy.world.point(Vec3([0., -hy, 0.])),
+                proxy.world.point(Vec3([0., hy, 0.])),
+                crate::rules::math::Portable::hypot_portable(hx, hz) * collider.scale,
+            ),
+            _ => {
+                let (r, half) = proxy.shape.radius_and_half_height();
+                (
+                    proxy.world.point(Vec3([0., -half, 0.])),
+                    proxy.world.point(Vec3([0., half, 0.])),
+                    r * collider.scale,
+                )
+            }
+        };
+        crate::rules::geometry::EnemyProxyShape {
+            cache_index: proxy.cache_index,
+            part: proxy.part,
+            shape: proxy.shape,
+            inv_world: collider.inverse,
+            seg_a,
+            seg_b,
+            world_radius,
+            ray_enabled: proxy.ray_enabled,
+        }
+    }
+}
+
+#[wfsim_gas_macro::metered]
 impl Body {
+    fn sweep_shapes(&self) -> &[crate::rules::geometry::EnemyProxyShape] {
+        self.melee_proxies.get_or_init(|| {
+            self.proxies.iter().map(Prepared::sweep_shape).collect::<Vec<_>>().into()
+        })
+    }
+
     fn distance(&self, point: Vec3) -> f64 {
         let mut best = f64::INFINITY;
-        for p in &self.proxies {
+        for p in self.proxies.iter() {
             if p.proxy.ray_enabled {
                 best = best.min(p.collider.distance(point));
                 if best == 0.0 { break; }
@@ -544,6 +610,27 @@ impl Collider {
     fn new(shape: Shape, world: Affine) -> Result<Self, String> {
         let scale = uniform_scale(world)?;
         let inverse = world.inverse().ok_or("singular model transform")?;
+        Self::from_frame(shape, world, scale, inverse)
+    }
+
+    fn translated(base: &Prepared, parent: Affine, local: Affine) -> Result<(Affine, Self), String> {
+        // Translation leaves the linear blocks of the composed frame and its inverse intact.
+        // Recompute both origins in compose/inverse order to avoid accumulating roundoff.
+        let translation = parent.point(Vec3([local.0[3], local.0[7], local.0[11]]));
+        if !translation.0.iter().all(|v| v.is_finite()) {
+            return Err("nonfinite scene transform".into());
+        }
+        let mut world = base.proxy.world;
+        let mut inverse = base.collider.inverse;
+        let back = inverse.direction(translation);
+        for k in 0..3 {
+            world.0[k * 4 + 3] = translation.0[k];
+            inverse.0[k * 4 + 3] = -back.0[k];
+        }
+        Ok((world, Self::from_frame(base.proxy.shape, world, base.collider.scale, inverse)?))
+    }
+
+    fn from_frame(shape: Shape, world: Affine, scale: f64, inverse: Affine) -> Result<Self, String> {
         let (low, high) = match shape {
             Shape::Box { half_extents } => {
                 if !half_extents.iter().all(|&h| h.is_finite() && h > 0.) {
@@ -700,10 +787,45 @@ impl Scene {
     }
 
     fn prepare(input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>) -> Result<Self, String> {
-        Self::prepare_internal(input, count, head_center, aim, 128, None)
+        Self::prepare_internal(input, count, head_center, aim, 128, None, false)
     }
 
-    fn prepare_internal(mut input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>, proxy_limit: usize, reuse: Option<&[Option<&Body>]>) -> Result<Self, String> {
+    fn validate_frames(input: &Scene3d) -> Result<(), String> {
+        for m in std::iter::once(&input.player.world)
+            .chain(input.player.bones.iter())
+            .chain([&input.player.muzzle.local, &input.camera.local])
+        {
+            uniform_scale(*m)?;
+        }
+        for (world, c) in std::iter::once((input.player.world, input.player.controller))
+            .chain(input.enemies.iter().map(|e| (e.world, e.controller)))
+        {
+            let scale = uniform_scale(world)?;
+            if (scale / f64::from(c.scale) - 1.).abs() > 0.0001 {
+                return Err("controller and avatar world scale must agree".into());
+            }
+        }
+        for c in std::iter::once(input.player.controller)
+            .chain(input.enemies.iter().map(|b| b.controller))
+        {
+            if ![c.height, c.radius, c.skin, c.scale]
+                .iter()
+                .all(|v| v.is_finite())
+                || c.height <= 0.
+                || c.radius <= 0.
+                || c.skin < 0.
+                || c.scale <= 0.
+            {
+                return Err("invalid scene_3d controller dimensions".into());
+            }
+        }
+        Ok(())
+    }
+
+    fn prepare_internal(
+        mut input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>,
+        proxy_limit: usize, reuse: Option<&[PoseSource<'_>]>, seek_exposed_weakpoint: bool,
+    ) -> Result<Self, String> {
         if input.health_orbs.iter().any(|orb| orb.position.0.iter().any(|n| !n.is_finite()) ||
             !orb.at.is_finite() || orb.at<0. || !orb.health.is_finite() || orb.health<=0.) {
             return Err("health_orbs requires finite positions, nonnegative times and positive healing".into());
@@ -771,33 +893,12 @@ impl Scene {
         {
             return Err("scene_3d needs finite reference state and 1..4096 player bones".into());
         }
-        for m in std::iter::once(&input.player.world)
-            .chain(input.player.bones.iter())
-            .chain([&input.player.muzzle.local, &input.camera.local])
-        {
-            uniform_scale(*m)?;
-        }
-        for (world, c) in std::iter::once((input.player.world, input.player.controller))
-            .chain(input.enemies.iter().map(|e| (e.world, e.controller)))
-        {
-            let scale = uniform_scale(world)?;
-            if (scale / f64::from(c.scale) - 1.).abs() > 0.0001 {
-                return Err("controller and avatar world scale must agree".into());
-            }
-        }
-        for c in std::iter::once(input.player.controller)
-            .chain(input.enemies.iter().map(|b| b.controller))
-        {
-            if ![c.height, c.radius, c.skin, c.scale]
-                .iter()
-                .all(|v| v.is_finite())
-                || c.height <= 0.
-                || c.radius <= 0.
-                || c.skin < 0.
-                || c.scale <= 0.
-            {
-                return Err("invalid scene_3d controller dimensions".into());
-            }
+        // A pose update only translates enemies and replaces their local proxies.
+        // The player and controller frames have already passed validation.
+        if reuse.is_none() {
+            Self::validate_frames(&input)?;
+        } else if input.enemies.iter().any(|e| !e.world.0.iter().all(|v| v.is_finite())) {
+            return Err("nonfinite scene transform".into());
         }
         let root = input.player.world.point(Vec3([0.; 3]));
         if !matches!(input.placement, Placement::Supplied) {
@@ -862,12 +963,16 @@ impl Scene {
             .transpose()?;
         let player_radius_m = f64::from(controller_radius(input.player.controller));
         let player_skin_m = f64::from(input.player.controller.skin);
-        let mut bodies = Vec::new();
+        let mut bodies = Vec::with_capacity(count);
         for (index, body) in input.enemies.iter().enumerate() {
-            if let Some(prepared) = reuse.and_then(|sources| sources[index]) {
-                bodies.push(prepared.clone());
-                continue;
-            }
+            let translated = match reuse.map(|sources| sources[index]) {
+                Some(PoseSource::Exact(scene)) => {
+                    bodies.push(scene.bodies[index].clone());
+                    continue;
+                }
+                Some(PoseSource::Translated(base)) => Some(base),
+                _ => None,
+            };
             if !body
                 .candidate_anchor
                 .0
@@ -881,41 +986,21 @@ impl Scene {
                 return Err("scene body needs 1..128 posed proxies".into());
             }
             let (mut low, mut high) = (Vec3([f64::INFINITY; 3]), Vec3([f64::NEG_INFINITY; 3]));
-            let mut proxies = Vec::new();
-            let mut melee_proxies = Vec::with_capacity(body.proxies.len());
-            for source in &body.proxies {
+            let mut proxies = Vec::with_capacity(body.proxies.len());
+            for (slot, source) in body.proxies.iter().enumerate() {
                 let mut proxy = source.clone();
-                proxy.world = body.world.compose(source.world);
-                let collider = Collider::new(proxy.shape, proxy.world)?;
+                let collider = if let Some(base) = translated {
+                    let (world, collider) = Collider::translated(&base.proxies[slot], body.world, source.world)?;
+                    proxy.world = world;
+                    collider
+                } else {
+                    proxy.world = body.world.compose(source.world);
+                    Collider::new(proxy.shape, proxy.world)?
+                };
                 for i in 0..3 {
                     low.0[i] = low.0[i].min(collider.low.0[i]);
                     high.0[i] = high.0[i].max(collider.high.0[i]);
                 }
-                let (seg_a, seg_b, world_radius) = match proxy.shape {
-                    Shape::Box { half_extents: [hx, hy, hz] } => (
-                        proxy.world.point(Vec3([0., -hy, 0.])),
-                        proxy.world.point(Vec3([0., hy, 0.])),
-                        crate::rules::math::Portable::hypot_portable(hx, hz) * collider.scale,
-                    ),
-                    _ => {
-                        let (r, half) = proxy.shape.radius_and_half_height();
-                        (
-                            proxy.world.point(Vec3([0., -half, 0.])),
-                            proxy.world.point(Vec3([0., half, 0.])),
-                            r * collider.scale,
-                        )
-                    }
-                };
-                melee_proxies.push(crate::rules::geometry::EnemyProxyShape {
-                    cache_index: proxy.cache_index,
-                    part: proxy.part,
-                    shape: proxy.shape,
-                    inv_world: collider.inverse,
-                    seg_a,
-                    seg_b,
-                    world_radius,
-                    ray_enabled: proxy.ray_enabled,
-                });
                 let center = proxy.world.point(Vec3([0.; 3]));
                 proxies.push(Prepared { proxy, collider, center });
             }
@@ -939,6 +1024,10 @@ impl Scene {
                 .filter(|p| p.proxy.ray_enabled && p.proxy.part != 1)
                 .min_by(|a, b| a.center.minus(posed).length().total_cmp(&b.center.minus(posed).length()))
                 .map_or((0, posed), |p| (p.proxy.cache_index, p.center));
+            let melee_proxies = std::sync::OnceLock::new();
+            if reuse.is_none() {
+                let _ = melee_proxies.set(proxies.iter().map(Prepared::sweep_shape).collect::<Vec<_>>().into());
+            }
             bodies.push(Body {
                 world: body.world,
                 radial_bounds: radial_bounds::RadialBounds::prepare(&proxies),
@@ -946,7 +1035,7 @@ impl Scene {
                     proxies.iter().enumerate().filter(|(_, p)| p.proxy.ray_enabled && p.proxy.part == 1)
                         .fold(0, |mask, (slot, _)| mask | (1 << slot))
                 },
-                proxies,
+                proxies: proxies.into(),
                 melee_proxies,
                 melee_contact_r,
                 radial_proxy,
@@ -981,17 +1070,22 @@ impl Scene {
                 return Err("invalid floor aim or missing aim proxy".into());
             }
         }
-        let bounds = BoundsNode::build(&bodies);
-        let soa = SceneSoA::build(&bodies);
+        let bounds = if reuse.is_some() && count <= 64 { Vec::new() } else { BoundsNode::build(&bodies) };
+        let soa = SceneSoA::build(&bodies, reuse);
         let fire_pos = equipped_fire
             .as_ref()
             .and_then(attachment::PreparedFire::primary_position)
             .unwrap_or(muzzle);
         let (reticles, avatar_up) = Self::prepare_reticles(
-            &input, camera, fire_pos, &bodies, &bounds, Some(&soa), head_center, aim, false,
+            &input, camera, fire_pos, &bodies, &bounds, Some(&soa), head_center, aim, seek_exposed_weakpoint,
         );
         let melee_gap = Self::melee_reach(&input, root, &bodies, aim);
-        let slam_distance = bodies.iter().map(|body| body.radial_distance(root)).collect();
+        let slam_distance = bodies.iter().enumerate().map(|(i, body)| {
+            match reuse.map(|sources| sources[i]) {
+                Some(PoseSource::Exact(scene)) => scene.slam_distance[i],
+                _ => body.radial_distance(root),
+            }
+        }).collect();
         let aim_pt = aim.map_or(bodies[0].root, |a| {
             a.at.map_or(bodies[a.actor].root, |at| Vec3([at.x, root.0[1], at.y]))
         });
@@ -1146,7 +1240,11 @@ impl Scene {
     }
 
     pub fn with_offsets_and_poses(&self, offsets: &[Vec3], poses: &[u8]) -> Option<Self> {
-        self.update_pose(offsets, poses, None)
+        let scene = self.update_pose(offsets, poses, None)?;
+        for body in &scene.bodies {
+            body.sweep_shapes();
+        }
+        Some(scene)
     }
 
     pub(crate) fn update_pose(
@@ -1155,63 +1253,99 @@ impl Scene {
         poses: &[u8],
         previous: Option<(&Self, &[Vec3], &[u8])>,
     ) -> Option<Self> {
-        let mut input = self.input.clone();
+        self.prepare_pose(offsets, poses, previous, None)
+    }
+
+    /// Consume an exclusive cached pose. Prepared geometry remains readable
+    /// after moving out the model list, including when preparation fails.
+    pub(crate) fn recycle_pose(
+        &self, offsets: &[Vec3], poses: &[u8], prior: &mut Self, shifts: &[Vec3], states: &[u8],
+    ) -> Option<Self> {
+        let enemies = std::mem::take(&mut prior.input.enemies);
+        let mut input = prior.input.clone();
+        input.enemies = enemies;
+        self.prepare_pose(offsets, poses, Some((prior, shifts, states)), Some(input))
+    }
+
+    fn prepare_pose(
+        &self, offsets: &[Vec3], poses: &[u8], previous: Option<(&Self, &[Vec3], &[u8])>,
+        recycled: Option<Scene3d>,
+    ) -> Option<Self> {
+        let recycling = recycled.is_some();
+        let mut input = recycled.unwrap_or_else(|| self.input.clone());
         input.placement = Placement::Supplied;
-        let mut unchanged = Vec::with_capacity(input.enemies.len());
+        let mut sources = Vec::with_capacity(input.enemies.len());
         for (bi, body) in input.enemies.iter_mut().enumerate() {
             let st = poses.get(bi).copied().unwrap_or(0);
+            if let Some((prior, shifts, states)) = previous.filter(|_| recycling) {
+                if shifts.get(bi) == offsets.get(bi) && states.get(bi) == poses.get(bi) {
+                    sources.push(PoseSource::Exact(prior));
+                    continue;
+                }
+                let original = &self.input.enemies[bi];
+                body.world = original.world;
+                if states.get(bi) != Some(&st) && states.get(bi).is_some_and(|s| matches!(*s, 1..=5)) {
+                    for (proxy, base) in body.proxies.iter_mut().zip(&original.proxies) {
+                        proxy.world = base.world;
+                    }
+                }
+            }
             if st == 0 && offsets.get(bi).is_none_or(|v| v.0 == [0.; 3]) {
-                unchanged.push(Some(&self.bodies[bi]));
+                sources.push(PoseSource::Exact(self));
                 continue;
             }
-            if let Some((prior, shifts, states)) = previous {
+            if let Some((prior, shifts, states)) = previous.filter(|_| !recycling) {
                 if shifts.get(bi) == offsets.get(bi) && states.get(bi) == poses.get(bi) {
                     body.clone_from(&prior.input.enemies[bi]);
-                    unchanged.push(Some(&prior.bodies[bi]));
+                    sources.push(PoseSource::Exact(prior));
                     continue;
                 }
             }
-            unchanged.push(None);
             if let Some(offset) = offsets.get(bi) {
                 for (axis, delta) in offset.0.into_iter().enumerate() {
                     body.world.0[axis * 4 + 3] += delta;
                 }
             }
-            if matches!(st, 1..=5) {
-                if let Some(pidx) = self.bodies.get(bi).and_then(|b| b.pose_idx) {
-                    if let Some(locals) = crate::data::unified_3d::enemy_reaction_pose_proxies(
-                        pidx,
-                        st,
-                        &self.input.enemies[bi].proxies,
-                    ) {
-                        if locals.len() == body.proxies.len() {
-                            for (proxy, local_mat) in body.proxies.iter_mut().zip(locals) {
-                                proxy.world = local_mat;
-                            }
-                        }
+            if !matches!(st, 1..=5) {
+                sources.push(PoseSource::Translated(&self.bodies[bi]));
+                continue;
+            }
+            if let Some((prior, _, states)) = previous {
+                if states.get(bi) == Some(&st) {
+                    if !recycling {
+                        body.proxies.clone_from_slice(&prior.input.enemies[bi].proxies);
                     }
+                    sources.push(PoseSource::Translated(&prior.bodies[bi]));
+                    continue;
+                }
+            }
+            sources.push(PoseSource::Fresh);
+            let Some(pidx) = self.bodies[bi].pose_idx else { continue };
+            let Some(locals) = crate::data::unified_3d::enemy_reaction_pose_proxies(
+                pidx, st, &self.input.enemies[bi].proxies,
+            ) else { continue };
+            if locals.len() == body.proxies.len() {
+                for (proxy, local_mat) in body.proxies.iter_mut().zip(locals) {
+                    proxy.world = local_mat;
                 }
             }
         }
-        self.rebuild_reusing(input, Some(&unchanged))
+        self.rebuild_reusing(input, Some(&sources))
     }
 
     fn rebuild_pose(&self, input: Scene3d) -> Option<Self> {
         self.rebuild_reusing(input, None)
     }
 
-    fn rebuild_reusing(&self, input: Scene3d, unchanged: Option<&[Option<&Body>]>) -> Option<Self> {
+    fn rebuild_reusing(&self, input: Scene3d, sources: Option<&[PoseSource<'_>]>) -> Option<Self> {
         let mut scene = Self::prepare_internal(input, self.bodies.len(), self.head_center, self.floor_aim,
-            128 + crate::formation::MAX_COMBATANTS, unchanged).ok()?;
+            128 + crate::formation::MAX_COMBATANTS, sources, self.weakpoint_aim.is_some_and(|w| w > 0.)).ok()?;
         scene.room_origin = self.room_origin;
         scene.reference_fallback = self.reference_fallback;
         scene.weakpoint_aim = self.weakpoint_aim;
         scene.miss_chance = self.miss_chance;
         scene.aim_regime_default = self.aim_regime_default;
         scene.aim_regime_by_form.clone_from(&self.aim_regime_by_form);
-        if scene.weakpoint_aim.is_some_and(|w| w > 0.0) {
-            scene.refresh_weakpoint_reticle();
-        }
         Some(scene)
     }
 
@@ -1548,6 +1682,17 @@ impl Scene {
             return;
         }
 
+        // Small transient poses take the contiguous path above. An unbounded
+        // query still needs the same tree traversal and ordering.
+        let deferred;
+        let bounds = if bounds.is_empty() && (8..=64).contains(&bodies.len()) && soa.is_some()
+            && !bounded_seg && (ray.width >= 0. || ray.width.is_nan())
+        {
+            deferred = BoundsNode::build(bodies);
+            &deferred[..]
+        } else {
+            bounds
+        };
         if bounds.is_empty() || ray.width < 0. {
             for index in 0..bodies.len() {
                 body(index, None);
@@ -1762,6 +1907,17 @@ impl Scene {
 
     pub fn distance_to_body(&self, point: Vec3, index: usize) -> f64 {
         self.bodies[index].distance(point)
+    }
+
+    /// A disjoint certified box can reject a moving target in its local frame.
+    /// Otherwise keep the exact surface distance, including at the radius.
+    pub(crate) fn distance_if_near(&self, point: Vec3, index: usize, radius: f64) -> f64 {
+        let body = &self.bodies[index];
+        let query = radial_bounds::RadialBounds::query(point, radius);
+        if query.zip(body.radial_bounds).is_some_and(|(q, b)| !q.overlaps(b)) {
+            return f64::INFINITY;
+        }
+        body.distance(point)
     }
 
     /// Exact distances on eligible bodies which may intersect the blast.
@@ -2852,7 +3008,7 @@ impl Scene {
                     continue;
                 }
                 if let Some((proxy_idx, part, pt, dist)) =
-                    evaluate_query_against_proxies(q, &body.melee_proxies, profile.direct_contact)
+                    evaluate_query_against_proxies(q, body.sweep_shapes(), profile.direct_contact)
                 {
                     step_hits.push(MeleeSweepHit {
                         body: bi,

@@ -72,7 +72,7 @@ mod tests {
         let mut scene = Scene::new(input, 9).unwrap();
         assert!(scene.bodies[0].radial_bounds.is_none());
         assert!(scene.bodies[1].radial_bounds.is_some());
-        for proxy in &mut scene.bodies[2].proxies {
+        for proxy in std::sync::Arc::make_mut(&mut scene.bodies[2].proxies) {
             proxy.proxy.ray_enabled = false;
         }
         scene.bodies[2].radial_bounds = RadialBounds::prepare(&scene.bodies[2].proxies);

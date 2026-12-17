@@ -57,6 +57,13 @@ fn blast_broad_phase_keeps_every_exact_distance_inside_the_radius() {
             let actual: Vec<_> = s.radial_distances(pt, radius, &eligible).filter(|(_, v)| *v < radius)
                 .map(|(i, v)| (i, v.to_bits())).collect();
             assert_eq!(actual, expected, "{pt:?} with radius {radius}");
+            for &(body, exact) in &distances {
+                let screened = s.distance_if_near(pt, body, radius);
+                assert_eq!(screened <= radius, exact <= radius);
+                if exact <= radius {
+                    assert_eq!(screened.to_bits(), exact.to_bits());
+                }
+            }
         }
     }
 }
@@ -660,6 +667,35 @@ fn transient_pose_matches_full_rebuild_for_unchanged_and_moved_targets() {
 }
 
 #[test]
+fn translated_proxy_frames_match_full_composition_bit_for_bit() {
+    let mut input = scene(1, 3, false).input;
+    input.placement = Placement::Supplied;
+    let b = &mut input.enemies[0];
+    b.controller.scale = 1.25;
+    b.world = Affine([0.75, 0., -1., 0.1, 0., 1.25, 0., 0.125, 1., 0., 0.75, 12.]);
+    b.proxies[0].shape = Shape::Box { half_extents: [0.13, 0.46, 0.3] };
+    let base = Scene::new(input, 9).unwrap();
+    let mut prior = base.clone();
+    let mut previous = [Vec3([0.; 3])];
+    let mut states = [0];
+    for (dx, pose) in [(1e7, 0), (0.125, 0), (0.1, 3), (0.75, 3), (-2.3, 3), (0.7, 1), (-1e-9, 0)] {
+        let offsets = [Vec3([dx, -0.25, 0.2])];
+        let next = base.update_pose(&offsets, &[pose], Some((&prior, &previous, &states))).unwrap();
+        let full = base.rebuild_pose(next.input.clone()).unwrap();
+        for (a, b) in next.bodies[0].proxies.iter().zip(full.bodies[0].proxies.iter()) {
+            assert_eq!(a.proxy.world.0.map(f64::to_bits), b.proxy.world.0.map(f64::to_bits));
+            assert_eq!(a.collider.inverse.0.map(f64::to_bits), b.collider.inverse.0.map(f64::to_bits));
+            assert_eq!(a.collider.low.0.map(f64::to_bits), b.collider.low.0.map(f64::to_bits));
+            assert_eq!(a.collider.high.0.map(f64::to_bits), b.collider.high.0.map(f64::to_bits));
+        }
+        prior = next;
+        previous = offsets;
+        states = [pose];
+    }
+    assert!(base.with_offsets_and_poses(&[Vec3([f64::INFINITY, 0., 0.])], &[]).is_none());
+}
+
+#[test]
 fn consecutive_poses_keep_only_matching_transforms() {
     let base = scene(1, 5, false);
     let mut offsets = [Vec3([0.; 3]); 25];
@@ -679,5 +715,129 @@ fn consecutive_poses_keep_only_matching_transforms() {
         assert_eq!(second.input.enemies[i].world.0, fresh.input.enemies[i].world.0);
         assert_eq!(second.bodies[i].low.0, fresh.bodies[i].low.0);
         assert_eq!(second.bodies[i].high.0, fresh.bodies[i].high.0);
+    }
+}
+
+#[test]
+fn pose_updates_match_fresh_bounds_aim_and_contact_order() {
+    for rows in [1, 3, 5, 9] {
+        let base = scene(1, rows, false).with_shooting_policy(Some(0.5), 0.);
+        let n = base.body_count();
+        let mut offsets = vec![Vec3([0.; 3]); n];
+        let mut poses = vec![0; n];
+        let mut previous = base.clone();
+        for step in 1..=5 {
+            let mut next = offsets.clone();
+            let mut states = poses.clone();
+            next[step % n] = Vec3([step as f64 * 0.35, 0., -0.1]);
+            next[(step + 2) % n] = Vec3([0.; 3]);
+            states[step % n] = step as u8;
+            let moved = base.update_pose(&next, &states, Some((&previous, &offsets, &poses))).unwrap();
+            let full = Scene::new(moved.input.clone(), n).unwrap().with_shooting_policy(Some(0.5), 0.);
+            assert_eq!(moved.melee_gap, full.melee_gap);
+            assert_eq!(moved.slam_distance, full.slam_distance);
+            assert_eq!(moved.soa, full.soa);
+            for head in [false, true] {
+                let fire = |s: &Scene| serde_json::to_value(s.launch_flight(head, 0., 0., &vec![true; n], None)).unwrap();
+                assert_eq!(fire(&moved), fire(&full));
+            }
+            for maximum in [10., 1.0e6, 1.0e6 + 1., f64::INFINITY] {
+                let ray = Ray::plain(moved.camera(), moved.reticles[1].direction, maximum, 0.15);
+                let contacts = |s: &Scene| {
+                    let mut hits = Vec::new();
+                    Scene::visit_hits(&s.bodies, &s.bounds, Some(&s.soa), ray, |_| true, |h| {
+                        hits.push((h.body, h.proxy, h.part, h.enter.to_bits(), h.exit.to_bits()));
+                    });
+                    hits
+                };
+                assert_eq!(contacts(&moved), contacts(&full));
+            }
+            (previous, offsets, poses) = (moved, next, states);
+        }
+        assert!(base.with_offsets(&[Vec3([f64::INFINITY, 0., 0.])]).is_none());
+    }
+}
+
+#[test]
+fn transient_pose_preserves_tagged_contacts_across_traversal_limits() {
+    for n in [1usize, 7, 8, 64, 65] {
+        let mut input = scene(1, 9, false).input;
+        input.enemies.truncate(n);
+        input.ballistic_target_velocities_mps.truncate(n);
+        input.inkblot_hits.retain(|h| h.body < n);
+        input.placement = crate::model::Placement::Supplied;
+        let base = Scene::new(input, n).unwrap().with_shooting_policy(Some(1.), 0.);
+        let posed = base.with_offsets(&[Vec3([0.25, 0., -0.25])]).unwrap();
+        let full = Scene::new(posed.input.clone(), n).unwrap().with_shooting_policy(Some(1.), 0.);
+        drop(base);
+        let head = full.body_part_origin(0, 1);
+        let dir = head.minus(full.camera()).normalized().unwrap();
+        for width in [-0.01, -0.0, 0.15] {
+            for max in [1e6, 1e6 + 1., f64::INFINITY] {
+                let ray = Ray::plain(full.camera(), dir, max, width);
+                for retained in [[0, 0], [u64::MAX, 0], [0, u64::MAX]] {
+                    let contacts = |s: &Scene| {
+                        let mut out = Vec::new();
+                        Scene::visit_ray::<true>(
+                            &s.bodies, &s.bounds, Some(&s.soa), ray, None, retained,
+                            |i| i == 0 || i % 2 == 1,
+                            |i, h| out.push((i, h.map(|v| {
+                                (v.proxy, v.part, v.enter.to_bits(), v.exit.to_bits())
+                            }))),
+                        );
+                        out
+                    };
+                    let expected = contacts(&full);
+                    if width > 0. && retained == [0, 0] { assert!(!expected.is_empty()); }
+                    assert_eq!(contacts(&posed), expected, "n={n} max={max} w={width}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn recycled_scene_matches_every_fresh_pose() {
+    for rows in [1, 3, 5, 9] {
+        let base = scene(1, rows, false).with_shooting_policy(Some(0.5), 0.);
+        let n = base.body_count();
+        let mut shifts = vec![Vec3([0.; 3]); n];
+        let mut poses = vec![0; n];
+        let mut prior = base.with_offsets_and_poses(&shifts, &poses).unwrap();
+        for step in 0..24 {
+            let mut next = shifts.clone();
+            let mut states = poses.clone();
+            for i in 0..n {
+                if (i + step) % 3 == 2 { continue; }
+                if i % 3 != 1 {
+                    states[i] = [3, 3, 4, 1, 2, 0, 5, 7][(step + i) % 8];
+                }
+                next[i] = if (step + i) % 5 == 0 {
+                    Vec3([0.; 3])
+                } else {
+                    Vec3([0.1 * step as f64, -0.375, i as f64 * 0.125])
+                };
+            }
+            let fresh = base.with_offsets_and_poses(&next, &states).unwrap();
+            let moved = base.recycle_pose(&next, &states, &mut prior, &shifts, &poses).unwrap();
+            assert_eq!(moved.soa, fresh.soa);
+            assert_eq!(moved.slam_distance, fresh.slam_distance);
+            assert_eq!(moved.melee_gap, fresh.melee_gap);
+            for (i, (a, b)) in moved.bodies.iter().zip(&fresh.bodies).enumerate() {
+                assert_eq!(a.world.0.map(f64::to_bits), b.world.0.map(f64::to_bits));
+                for (p, q) in moved.input.enemies[i].proxies.iter().zip(&fresh.input.enemies[i].proxies) {
+                    assert_eq!(p.world.0.map(f64::to_bits), q.world.0.map(f64::to_bits));
+                }
+                for (p, q) in a.proxies.iter().zip(b.proxies.iter()) {
+                    assert_eq!(p.proxy.world.0.map(f64::to_bits), q.proxy.world.0.map(f64::to_bits));
+                    assert_eq!(p.collider.inverse.0.map(f64::to_bits), q.collider.inverse.0.map(f64::to_bits));
+                    assert_eq!(p.collider.low.0.map(f64::to_bits), q.collider.low.0.map(f64::to_bits));
+                    assert_eq!(p.collider.high.0.map(f64::to_bits), q.collider.high.0.map(f64::to_bits));
+                }
+            }
+            prior = moved;
+            shifts = next;
+            poses = states;
+        }
     }
 }

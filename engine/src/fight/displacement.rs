@@ -143,8 +143,16 @@ pub(super) fn posed(
     if let Some(saved) = previous.filter(|s| s.offsets == offsets && s.poses == poses) {
         return saved.moved.clone();
     }
-    let geometry = previous.map(|s| (s.moved.as_ref(), s.offsets.as_slice(), s.poses.as_slice()));
-    let Some(scene) = base.update_pose(&offsets, &poses, geometry) else {
+    let saved = cache.take().filter(|s| Arc::ptr_eq(&s.base, &base));
+    let updated = if let Some(s) = saved {
+        match Arc::try_unwrap(s.moved) {
+            Ok(mut prior) => base.recycle_pose(&offsets, &poses, &mut prior, &s.offsets, &s.poses),
+            Err(prior) => base.update_pose(&offsets, &poses, Some((&prior, &s.offsets, &s.poses))),
+        }
+    } else {
+        base.update_pose(&offsets, &poses, None)
+    };
+    let Some(scene) = updated else {
         return base;
     };
     let moved = Arc::new(scene);

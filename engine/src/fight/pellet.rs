@@ -3503,7 +3503,7 @@ pub(super) fn settle_pellet(
                 {
                     last.2 += killing_toxin;
                 } else if bodies[body_index].debuffs.spinnerex_hit_at.is_some() || direct {
-                    bodies[body_index].debuffs.pending_toxin_bursts.push((seat, t, killing_toxin));
+                    bodies[body_index].debuffs.queue_toxin_burst((seat, t, killing_toxin));
                 }
             }
             log_this_pellet!(Vec::new());

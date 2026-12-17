@@ -605,7 +605,7 @@ pub(super) fn deliver_proliferation(
                             if dbf.blast.len() >= TEN_STACK_CAP {
                                 let fired = std::mem::take(&mut dbf.blast);
                                 let sum_proc_base: f64 = fired.iter().map(|b| b.proc_base).sum();
-                                dbf.area_hit.push(AreaHit {
+                                dbf.queue_area_hit(AreaHit {
                                     at,
                                     owner,
                                     damage: sum_proc_base * BLAST_AOE_COEFFICIENT,

@@ -2,7 +2,7 @@
 use super::chain_order::ChainOrder;
 use crate::rules::geometry::Vec3;
 use crate::scene::Scene;
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 const ENDPOINT_SLOTS: usize = 8;
 const NODE_SLOTS: usize = 16;
@@ -43,7 +43,7 @@ struct Rows {
 /// One combatant's beam geometry queries against its currently bound scene.
 #[derive(Default)]
 pub(in crate::fight) struct RadiusCache {
-    scene: Option<Arc<Scene>>,
+    scene: Option<Weak<Scene>>,
     rows: Option<Box<Rows>>,
     chain_order: ChainOrder,
 }
@@ -51,10 +51,10 @@ pub(in crate::fight) struct RadiusCache {
 #[wfsim_gas_macro::metered]
 impl RadiusCache {
     pub(in crate::fight::spatial) fn bind_scene(&mut self, scene: &Arc<Scene>) {
-        if self.scene.as_ref().is_some_and(|previous| Arc::ptr_eq(previous, scene)) {
+        if self.scene.as_ref().is_some_and(|previous| previous.as_ptr() == Arc::as_ptr(scene)) {
             return;
         }
-        self.scene = Some(Arc::clone(scene));
+        self.scene = Some(Arc::downgrade(scene));
         self.rows = None;
         self.chain_order = ChainOrder::default();
     }
@@ -62,7 +62,7 @@ impl RadiusCache {
     pub(super) fn chain_row(
         &mut self, scene: &Scene, root: usize, bodies: usize, reach_sq: f64,
     ) -> Option<&[(f64, usize)]> {
-        if !reach_sq.is_finite() || !self.scene.as_deref().is_some_and(|bound| std::ptr::eq(bound, scene)) {
+        if !reach_sq.is_finite() || !self.scene.as_ref().is_some_and(|bound| std::ptr::eq(bound.as_ptr(), scene)) {
             return None;
         }
         self.chain_order.row(scene, root, bodies)

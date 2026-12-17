@@ -1104,7 +1104,7 @@ impl Scene {
                 continue;
             }
             if let Some((proxy_idx, part, pt, dist)) =
-                evaluate_query_against_proxies(&query, &body.melee_proxies, false)
+                evaluate_query_against_proxies(&query, body.sweep_shapes(), false)
             {
                 hits.push(MeleeSweepHit {
                     body: bi,

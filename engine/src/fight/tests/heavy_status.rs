@@ -159,3 +159,116 @@ fn harmony_heavy_cashes_its_own_proc_before_the_next_attack() {
     let without = run_once(&p, &mut Rng::new(7));
     assert!(with.total_damage() > without.total_damage(), "cashout={}, plain={}", with.total_damage(), without.total_damage());
 }
+
+#[test]
+fn ledger_specialization_preserves_all_four_paths() {
+    for (og, shield, capped) in [
+        (0.0, 0.0, false),
+        (0.0, 100.0, false),
+        (50.0, 100.0, false),
+        (50.0, 100.0, true),
+    ] {
+        let mut p = FightParams::default();
+        p.foe.base_health = 1000.0;
+        p.foe.base_armor = 2700.0;
+        p.foe.base_overguard = og;
+        p.foe.base_shield = shield;
+
+        if capped {
+            p.foe.attenuation =
+                Some(crate::target::Attenuation::Budget {
+                    instance_fraction: 0.1,
+                    dps_fraction: 1.0,
+                });
+        }
+
+        let damage = DamageVector::new()
+            .with(DamageType::Heat, 100.0)
+            .with(DamageType::Toxin, 100.0)
+            .with(DamageType::Cinematic, 100.0);
+
+        let mit = DebuffState::default()
+            .mitigation(0.0, 1.0, 0.0, 0.0);
+
+        let mut a = TargetState::spawn(&p.foe, p.target_at);
+        let mut b = a.clone();
+        let mut c = a.clone();
+        let mut d = a.clone();
+
+        let mut lb = Breakdown::default();
+        let mut ld = Breakdown::default();
+        let mut vc = DamageVector::new();
+        let mut vd = DamageVector::new();
+
+        for raw in [
+            -1.0_f64, 0.0, 0.5, 1.0,
+            100.0_f64.next_down(),
+            100.0,
+            100.0_f64.next_up(),
+            300.0, 10000.0,
+        ] {
+            let sa = a.apply(
+                raw, TypeShares::of(&damage), false, 0.0,
+                &p.foe, false, &mit, 1.0, None,
+            );
+            let sb = b.apply(
+                raw, TypeShares::of(&damage), false, 0.0,
+                &p.foe, false, &mit, 1.0, Some(&mut lb),
+            );
+            let sc = c.apply_with_types(
+                raw, TypeShares::of(&damage), false, 0.0,
+                &p.foe, false, &mit, 1.0, None, &mut vc,
+            );
+            let sd = d.apply_with_types(
+                raw, TypeShares::of(&damage), false, 0.0,
+                &p.foe, false, &mit, 1.0,
+                Some(&mut ld), &mut vd,
+            );
+
+            for s in [sb, sc, sd] {
+                assert_eq!(sa, s);
+                assert_eq!(
+                    [
+                        sa.raw, sa.effective, sa.health,
+                        sa.overkill, sa.spilled,
+                        sa.virus_stack_health,
+                        sa.armor_left_health,
+                    ].map(f64::to_bits),
+                    [
+                        s.raw, s.effective, s.health,
+                        s.overkill, s.spilled,
+                        s.virus_stack_health,
+                        s.armor_left_health,
+                    ].map(f64::to_bits),
+                );
+            }
+
+            for other in [&b, &c, &d] {
+                assert_eq!(
+                    [
+                        a.overguard, a.shield, a.health,
+                        a.gate_until, a.scaled_armor,
+                        a.atten_window_damage,
+                    ].map(f64::to_bits),
+                    [
+                        other.overguard, other.shield,
+                        other.health, other.gate_until,
+                        other.scaled_armor,
+                        other.atten_window_damage,
+                    ].map(f64::to_bits),
+                );
+                assert_eq!(a.generation, other.generation);
+            }
+
+            assert_eq!(lb, ld);
+
+            for ty in DamageType::ALL {
+                assert_eq!(
+                    vc.get(ty).to_bits(),
+                    vd.get(ty).to_bits(),
+                    "type={ty:?} raw={raw}",
+                );
+            }
+        }
+    }
+}

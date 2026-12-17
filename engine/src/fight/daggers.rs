@@ -147,6 +147,7 @@ pub(super) fn make_toxin_bursts(
     bodies: &mut [Body],
     live: &mut Vec<Entity>,
 ) {
+    if !PendingEvents::take_toxin(bodies) { return; }
     let tdb = params
         .bespoke
         .as_deref()
@@ -180,7 +181,7 @@ pub(super) fn make_toxin_bursts(
                 }
             }
         }
+        if !remaining.is_empty() { body.debuffs.mark_toxin_pending(); }
         body.debuffs.pending_toxin_bursts = remaining;
     }
 }
-
