@@ -1041,7 +1041,7 @@ export async function contributionRoute(request, env, path) {
     const name = (q.get("name") || "").trim();
     if (name) return person(request, env, name);
     const limit = Math.min(MOST, Math.max(1, parseInt(q.get("limit"), 10) || PAGE));
-    return ranking(request, env, q.get("period"), limit, me);
+    return ranking(request, env, q.get("period") || "all", limit, me);
   }
   if (path === "/api/badges") {
     if (request.method !== "GET") return no("method", 405);

@@ -611,6 +611,12 @@ check("the endpoint reads a current file back rather than working the ranking ou
 check("...and works it out again past two periods, or from another day's file",
   await served(marked({ at: new Date(Date.now() - 21 * 60_000).toISOString() })) !== 424242
   && await served(marked({ day: "2000-01-01" })) !== 424242);
+const samePoints = [{ key: "z", points: 1, rank: 1 }, { key: "a", points: 1, rank: 2 }];
+await served({ ...file, rankings: { ...file.rankings, all: samePoints } });
+const defaultRows = await ranking(ed, "?limit=2"), allRows = await ranking(ed, "?period=all&limit=2");
+check("the signed-in default and explicit all-time lists preserve distinct places on equal displayed points",
+  [defaultRows, allRows].every((rows) => JSON.stringify(rows) === JSON.stringify(samePoints)),
+  JSON.stringify({ defaultRows, allRows }));
 await served(file);
 check("...a signed-in reader still finds their own row marked, to them alone",
   (await ranking(ed)).filter((e) => e.you).length === 1 && (await ranking()).every((e) => !e.you));
