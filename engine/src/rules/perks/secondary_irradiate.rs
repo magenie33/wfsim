@@ -5,6 +5,9 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HitClass { Ordinary, Radial, Script, Dot }
 
+/// RadialDamageOnMaxRadStackHit.lua P3/P4 require the sentinel after the 33 proc slots.
+pub const NO_SOURCE_PROC: u8 = 33;
+
 #[derive(Debug, Clone, Copy)]
 pub struct Source {
     pub weapon_type: u64,
@@ -14,7 +17,7 @@ pub struct Source {
 
 #[wfsim_gas_macro::metered]
 impl Source {
-    fn accepted(self) -> bool { self.source_proc_type == 30 && !self.arcane_intermediate }
+    fn accepted(self) -> bool { self.source_proc_type == NO_SOURCE_PROC && !self.arcane_intermediate }
 }
 
 /// The keyed OnDamaged callable belongs to the victim, shared by source owners.
