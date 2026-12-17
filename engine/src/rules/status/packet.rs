@@ -69,6 +69,7 @@ impl ProcType {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ProcCounters([u8; 33]);
 
+#[wfsim_gas_macro::metered]
 impl Default for ProcCounters {
     fn default() -> Self { Self([0; 33]) }
 }

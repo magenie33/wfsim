@@ -98,6 +98,7 @@ fn integer_conversion_preserves_sentinel_and_negative_floor() {
 }
 
 #[test]
+#[wfsim_gas_macro::metered]
 fn ammo_ceiling_beats_lower_bounds_but_explicit_set_wins() {
     use OperationType::{SET, SET_MAX, SET_MIN};
     for first in [true, false] {

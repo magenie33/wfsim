@@ -90,6 +90,7 @@ fn conditional_state_blocks_reproc_until_cooldown_expires() {
 }
 
 #[test]
+#[wfsim_gas_macro::metered]
 fn encumber_uses_the_native_candidate_draw_before_origin_filtering() {
     // R83 extra.json, candidates Electricity, Toxin and Gas.
     let toxin = ProcType::new(6).unwrap();

@@ -47,6 +47,7 @@ impl Faction {
     }
 }
 
+#[wfsim_gas_macro::metered]
 impl std::fmt::Display for Faction {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

@@ -64,6 +64,7 @@ pub(super) struct Hound {
     cast: Option<Cast>,
 }
 
+#[wfsim_gas_macro::metered]
 fn effect(a: &ActiveAbility) -> Option<f32> {
     a.effects.iter().find_map(|e| match e {
         AbilityEffect::Takedown(v) => Some(*v as f32),
