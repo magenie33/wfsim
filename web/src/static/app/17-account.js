@@ -644,11 +644,7 @@ function contributorShown(c) {
 }
 const contributorsOrdered = () => (contributorsState || []).map((c, i) => ({ c, i, v: contributorShown(c) }))
   .sort((x, y) => y.v - x.v || x.i - y.i);
-
-/// THE ROW'S PLACE comes from the server: it ranks on the exact work behind the
-/// whole points, so two rows showing the same points may hold different places
-/// (and equal work shares one). A row answered without a place keeps its order
-/// in the list, which is what an older answer can carry.
+/// THE ROW'S PLACE is the server's exact-work order, or the list position on an older answer.
 const contributorRankOf = (c, at) => (Number.isFinite(c.rank) ? c.rank : at + 1);
 function contributorRowInner(c, at, shown, linked = true) {
   const who = publicIdentityName(c, linked);
