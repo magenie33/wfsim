@@ -268,6 +268,18 @@ Valkyrs, run by `engine::data::rage`:
 - The `valkyr_rage` buff card opens the meter at a percent, and its lock holds
   the meter there.
 
+### Critical chance from confused enemies
+
+Nyx and Nyx Prime declare `confusion_crit: true`. In `JadePassive.lua`,
+`AddUpgrades` samples nearby enemies every 0.5 seconds. Each enemy with
+live Radiation contributes 40% relative critical chance up to 200% across
+five enemies. Multiple Radiation stacks on one enemy count once. The fight
+uses the standard 50 m Affinity Range from the player and samples opening
+conditions at time zero. A hit causing Radiation first contributes at the
+next sample. The bonus enters `WEAPON_CRIT_CHANCE` once for the active
+primary or secondary, including when only one firearm is equipped. It
+does not scale with Ability Strength.
+
 ## A weapon's wielder
 
 **A WEAPON IS ALWAYS HELD BY SOMEBODY, AND A WEAPON BUILD SAYS WHO.** The

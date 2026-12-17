@@ -98,10 +98,12 @@ pub(super) struct ArcRuntime {
     /// THE WIELDER'S RAGE, when the wielder has one. Here because every path
     /// that reads the live base-damage bucket already carries this runtime.
     pub(super) rage: Option<crate::data::rage::Rage>,
+    pub(super) confusion_crit: Option<f64>,
     /// Primary Darkshot active expiry timestamp.
     pub(super) darkshot_until: f64,
     /// Shotgun Chipflip per-shot and cumulative multi-hit counters + buff windows.
     pub(super) chipflip_instance: u64,
+    chipflip_window_start: [f64; 2],
     pub(super) chipflip_shot_wp_hits: u32,
     pub(super) chipflip_shot_non_wp_hits: u32,
     pub(super) chipflip_wp_passes: u32,
@@ -200,6 +202,7 @@ impl ArcRuntime {
     }
 
     pub(super) fn init(params: &FightParams) -> Self {
+        let frame = crate::data::warframes::warframe(&params.tenno.id);
         let (plated_round_bonus, plated_round_until) =
             if params.arcane.plated_round_duration == crate::model::NO_TIMEOUT {
                 let mag = match params.cycle.as_ref() {
@@ -265,18 +268,20 @@ impl ArcRuntime {
             instance: 0,
             blast_pops: Vec::new(),
             rage: (params.rage_open != Some((-1.0, false)))
-                .then(|| crate::data::warframes::warframe(&params.tenno.id).and_then(|f| f.rage))
+                .then(|| frame.and_then(|f| f.rage))
                 .flatten()
                 .map(|s| {
                     let (start, held) = params.rage_open.unwrap_or((0.0, false));
                 crate::data::rage::Rage::new(s, start, held)
             }),
+            confusion_crit: frame.is_some_and(|f| f.confusion_crit).then_some(0.0),
             darkshot_until: if params.arcane.darkshot_duration == crate::model::NO_TIMEOUT {
                 crate::model::NO_TIMEOUT
             } else {
                 0.0
             },
             chipflip_instance: 0,
+            chipflip_window_start: [0.0; 2],
             chipflip_shot_wp_hits: 0,
             chipflip_shot_non_wp_hits: 0,
             chipflip_wp_passes: 0,
@@ -367,24 +372,34 @@ impl ArcRuntime {
             self.chipflip_shot_wp_hits = 0;
             self.chipflip_shot_non_wp_hits = 0;
         }
-        if is_weak_point {
-            self.chipflip_shot_wp_hits += 1;
-            if self.chipflip_shot_wp_hits >= n {
-                self.chipflip_wp_passes += 1;
-                if self.chipflip_wp_passes >= n {
-                    self.chipflip_wp_passes = 0;
-                    self.chipflip_non_wp_sc_until = t + params.arcane.chipflip_duration;
-                }
-            }
+        // ShotgunMultiPelletHit.lua, MatchAttackEvent: a fixed window per condition.
+        // FIRE_WEAPON clears pellet streaks. UpgradeOnMultiHitThreshold.lua keeps passes.
+        let (hits, passes, until) = if is_weak_point {
+            (&mut self.chipflip_shot_wp_hits, &mut self.chipflip_wp_passes, &mut self.chipflip_non_wp_sc_until)
         } else {
-            self.chipflip_shot_non_wp_hits += 1;
-            if self.chipflip_shot_non_wp_hits >= n {
-                self.chipflip_non_wp_passes += 1;
-                if self.chipflip_non_wp_passes >= n {
-                    self.chipflip_non_wp_passes = 0;
-                    self.chipflip_wp_dmg_until = t + params.arcane.chipflip_duration;
-                }
+            (&mut self.chipflip_shot_non_wp_hits, &mut self.chipflip_non_wp_passes, &mut self.chipflip_wp_dmg_until)
+        };
+        let start = &mut self.chipflip_window_start[usize::from(is_weak_point)];
+        if *hits == 0 || t - *start > 0.25 {
+            *start = t;
+            *hits = 0;
+        }
+        *hits += 1;
+        if *hits >= n {
+            *passes += 1;
+            if *passes >= n {
+                *passes = 0;
+                *until = t + params.arcane.chipflip_duration;
             }
+        }
+    }
+
+    #[inline]
+    pub(super) fn chipflip_weakpoint_bonus(&self, params: &FightParams, active: &FightParams, t: f64) -> f64 {
+        if t < self.chipflip_wp_dmg_until && active.headshot_multiplier.is_none() {
+            params.arcane.chipflip_bonus
+        } else {
+            0.0
         }
     }
 

@@ -159,6 +159,9 @@ pub struct Settled {
     /// so counting them would move the average with the fight's armour rather
     /// than with its Viral.
     pub health: f64,
+    pub(crate) generation: u32,
+    pub(crate) callback_shield: f64,
+    pub(crate) callback_origin: Option<[f32; 3]>,
     /// …AND THAT DAMAGE TIMES THE STACKS IN FORCE BEHIND IT. Summed over the
     /// engagement and divided by `health`, this is the average Viral pile
     /// every point of health damage was dealt through — over every body and

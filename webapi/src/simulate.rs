@@ -940,6 +940,7 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
     let mut sources: Vec<(String, f64, Option<Value>)> = vec![
         ("magnetic break".to_string(), status_damage.magnetic_break,
             Some(json!([{ "type": "Electricity", "dmg": status_damage.magnetic_break }]))),
+        ("Takedown".to_string(), status_damage.takedown, None),
         ("External status".to_string(), status_damage.external, None),
         ("direct".to_string(), status_damage.direct, by_type(&status_damage.direct_by_type)),
         ("radial".to_string(), status_damage.radial, by_type(&status_damage.radial_by_type)),
@@ -1076,6 +1077,7 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
         let last = rep.frames.last().cloned().unwrap_or_default();
         let pick = |f: &wfsim_engine::fight::Frame, k: &str| -> (f64, [f64; wfsim_engine::rules::damage::DamageType::ALL.len()]) {
             match k {
+                "Takedown" => (f.sources.takedown, [0.; wfsim_engine::rules::damage::DamageType::ALL.len()]),
                 "External status" => (f.sources.external, [0.; wfsim_engine::rules::damage::DamageType::ALL.len()]),
                 "direct" => (f.sources.direct, f.sources.direct_by_type),
                 "radial" => (f.sources.radial, f.sources.radial_by_type),
@@ -1573,6 +1575,31 @@ mod asset_tests {
         assert_eq!(simulate_json(&bad), refusal);
         assert_eq!(PreparedSimulationReport::new(bad.clone()).err(), Some(refusal));
         assert_eq!(simulate_merged_json(&bad, &[json!(null)]), simulate_merged_json(&body, &[json!(null)]));
+    }
+
+    #[test]
+    fn takedown_reaches_the_report_replay_and_combat_record() {
+        let req = json!({
+            "weapon": "braton", "mods": [], "enemy": "corrupted_heavy_gunner",
+            "level": 200, "eximus": false, "duration": 3.0, "runs": 1, "seed": 17, "replay": true,
+            "abilities": [{"id":"takedown","secs":null,"strength":2.6}]
+        });
+        let mut guarded = req.clone();
+        guarded["eximus"] = json!(true);
+        let og = simulate_json(&guarded);
+        assert!(!og["damage_sources"].as_array().unwrap().iter().any(|s| s["source"] == "Takedown"));
+        let report = simulate_json(&req);
+        assert!(report.get("error").is_none(), "{report}");
+        let packet = report["damage_sources"].as_array().unwrap().iter()
+            .find(|s| s["source"] == "Takedown").expect("a beam reached the original contributor");
+        let damage = packet["dmg"].as_f64().unwrap();
+        assert!(damage > 0.);
+        let series = report["replay"]["sources"].as_array().unwrap().iter()
+            .find(|s| s["source"] == "Takedown").unwrap();
+        assert_eq!(series["dmg"].as_array().unwrap().last().unwrap().as_f64(), Some(damage.round()));
+        let log = crate::log::log_json(&req);
+        assert!(log["events"].as_array().unwrap().iter()
+            .any(|e| e["origin"] == "takedown" && e["type"] == "health_drain"));
     }
 
     #[test]

@@ -27,10 +27,16 @@ weak-point classification (M100).
 
 ## Formula and normalization
 
-The Magnetic break pool preparation uses `0.005` per stack in binary32:
+Client `2026.12.15.13.05` defines `ShieldBreakPercentMaxShield` as
+`0x3a03126f` and `OverguardBreakPercentMaxOverguard` as `0x3ba3d70a` on
+`/Lotus/Types/Enemies/BaseInjuryHandlers/BaseMagneticDamageProc`.
+Use zero for an unbroken pool and binary32 for each operation.
 
 ```
-Q = trunc_i32(f32(f32(maximum_pool * f32(0.005)) * current_Magnetic_count))
+n = min(current_Magnetic_count, 10)
+shield = f32(f32(maximum_shield * f32(0.0005)) * n)
+overguard = f32(f32(maximum_overguard * f32(0.005)) * n)
+Q = trunc_i32(f32(shield + overguard))
 ```
 
 With weapon base weak-point bonus `W`, target proxy weak-point multiplier `V`
@@ -63,6 +69,10 @@ unconfirmed. The pool/proxy normalization above reproduces both controls
 without adjusting target stats or fitting a universal multiplier.
 
 ## Shield maximum and cross-level controls (owner, 2026-11-13)
+
+These measurements use the 0.005 Shield coefficient. At level 100 the
+0.0005 client coefficient predicts Q = 95 and an ordinary tick of 95.5
+(displayed as 96). This prediction awaits an in-game measurement.
 
 Setup: regular Corrupted Crewman, Steel Path, Kuva Nukor, Lavos +200% Magnetic,
 10 Magnetic at Shield break. The owner confirms every tick is 958 at level 100.

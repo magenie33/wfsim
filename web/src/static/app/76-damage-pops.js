@@ -623,7 +623,7 @@ function renderResults(r, testedAt, build, context) {
   // Bucket rows are named; a status row is named by its damage type. `field`
   // and `radial` fell through to `DT()`, which knows damage types only, so
   // they printed their raw wire key in every language.
-  const SRC_LABEL = { direct: "Direct hits", radial: "Radial (AoE)",
+  const SRC_LABEL = { Takedown: "Takedown", direct: "Direct hits", radial: "Radial (AoE)",
     field: "Lingering field", arcane: "Arcane (on status)",
     syndicate: "Syndicate radial", "extra hit": "Extra hit (ability)",
     "External status": "External status", "magnetic break": "Magnetic break" };

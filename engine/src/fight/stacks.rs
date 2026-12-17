@@ -236,6 +236,7 @@ pub(super) fn push_break_proc(
     let mb_live = parent.scalar.base() as f64;
     let mit = debuffs.mitigation(now, params.status_duration_multiplier,
         params.armor_strip_per_puncture, params.squad.enemy_armor_multiplier);
+    parent.evaluate_default_procs(false);
     let forced: Vec<_> = parent.procs.types().collect();
     let procs = crate::rules::status::procs_for_hit(&forced,
         0.0, &DamageVector::new(), foe.proc_handlers(), rng);

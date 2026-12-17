@@ -332,6 +332,44 @@ turn it up.
 keep their uniform data and resolve to a no-op until the generic interpreter
 below lands. Replaces the old ad-hoc `stacking_buff` / `on_headshot_*` kinds.
 
+### Takedown
+
+`BryskoHound.lua` (R79, protos 6, 9, 11, 12 and 13) sets the max-rank
+contribution to half the caster's Ability Strength, capped at one. The
+affected set uses the card's range scaled by Ability Range. The window
+comes from the ability pick or its live cast. OnDamaged reads each
+calculated health and shield amount separately, including lethal overkill.
+Overguard contributes neither. Other casters, damage links and Takedown's
+own packets cannot feed the buffer.
+
+Trace, projectile and DoT callbacks accumulate individually. A melee hit
+shares a group with any accepted melee or radial hit by the same caster and
+source object in the preceding 0.5 s. A radial hit also requires origins
+less than 0.1 m apart in float32 XYZ. The first accepted hit supplies the
+amount, and rejected hits do not extend the window. History survives a flush.
+
+The first continuing frame strictly over one second after the reference
+flushes both channels into one shared packet. Each surviving member,
+including the contributor, receives the full packet after a 0.1 to 0.35 s
+beam delay. A contributor's death preserves its accumulated damage. A
+replacement body cannot inherit membership. Beams read the shared packet
+at delivery and cleanup clears it. Shield drain cannot damage health,
+and health drain goes through health mitigation. Neither channel rolls
+intrinsic status. See `UNMODELLED.md` for scene and scheduling limits.
+
+### Shotgun Chipflip
+
+`ShotgunMultiPelletHit.lua` counts weak-point and other pellets separately.
+Each condition starts its own 0.25 s window on its first hit. A hit exactly
+at the boundary still counts. A new shot clears both streaks, and a late
+pellet starts a fresh window for its condition. A shot shares one identity
+across different 3D arrival times. The ranked conditions exclude script,
+link and DoT hits. `UpgradeOnMultiHitThreshold.lua` accumulates qualifying
+trace and projectile passes across shots. The rank threshold applies at
+both stages. A weak-point streak grants flat status chance on other hits,
+and the opposite streak grants weak-point damage. Each simulated bonus
+refreshes one window, including on eligible ricochets.
+
 ## Activation policy: what a buff is worth at t = 0
 
 A conditional/stacking buff can be evaluated under three policies

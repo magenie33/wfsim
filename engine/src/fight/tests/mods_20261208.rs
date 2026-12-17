@@ -1032,3 +1032,65 @@ fn biting_frost_bell_ringer_tek_gravity_and_devastating_mercy_cc_ecosystem() {
     assert!(kd_bodies[2].debuffs.knockdown.is_none(), "Overguard blocks Devastating Mercy knockdown");
     assert!(kd_bodies[3].debuffs.knockdown.is_none(), "9.0 m neighbour outside 6 m radius");
 }
+
+fn chipflip_max_rank() -> ArcaneFx {
+    crate::data::arcanes::for_slot("primary", "shotgun_chipflip").unwrap()
+        .fx(5, StackPolicy::Emergent, &[], default_tenno())
+}
+
+#[test]
+fn chipflip_streaks_have_separate_fixed_windows_and_keep_passes_between_shots() {
+    let p = FightParams { arcane: chipflip_max_rank(), ..FightParams::default() };
+    let mut rt = ArcRuntime::init(&p);
+    for t in [0.0, 0.125, 0.25] {
+        rt.note_chipflip_pellet(&p, 1, true, t);
+        if t > 0.0 { rt.note_chipflip_pellet(&p, 1, false, t); }
+    }
+    assert_eq!(rt.chipflip_wp_passes, 1);
+    rt.note_chipflip_pellet(&p, 1, true, 0.251);
+    rt.note_chipflip_pellet(&p, 1, false, 0.251);
+    assert_eq!((rt.chipflip_shot_wp_hits, rt.chipflip_shot_non_wp_hits), (1, 3));
+    assert_eq!((rt.chipflip_wp_passes, rt.chipflip_non_wp_passes), (1, 1));
+    for t in [0.3, 0.31] {
+        rt.note_chipflip_pellet(&p, 2, true, t);
+    }
+    assert_eq!(rt.chipflip_wp_passes, 1);
+    assert_eq!(rt.chipflip_shot_non_wp_hits, 0);
+    for t in [0.32, 0.375] {
+        rt.note_chipflip_pellet(&p, 2, true, t);
+    }
+    assert_eq!(rt.chipflip_non_wp_sc_until, 4.375);
+    assert_eq!(rt.chipflip_wp_dmg_until, 0.0);
+}
+
+#[test]
+fn chipflip_cross_bonuses_reach_ricochets() {
+    let weapon = WeaponBase::from_data("boar_prime", false, &[]);
+    let panel = resolve(&weapon, &[], StackPolicy::Emergent);
+    let mut arena = crate::arena::Arena::training(0.1);
+    arena.others.push(FoeSpec {
+        id: "bounce".into(), params: Foe::training_dummy(), body_parts: BodyPart::humanoid(),
+        at: Vec2::new(1.0, arena.target_at.y),
+    });
+    let run = |aim_head: bool, enabled: bool| {
+        let mut p = FightParams::from_panel(&panel, &arena, &chipflip_max_rank());
+        if !enabled { p.arcane = ArcaneFx::none(); }
+        p.body_parts = if aim_head { all_head() } else { mono_body(1.0) };
+        p.ricochet = Some(crate::model::Ricochet {
+            reflects_from_surfaces: false, walls_only: false, weakpoint_only: false,
+            bounces: 1, chance: 1.0, damage_scale: 1.0, range_m: 6.0,
+            headshot_chance: if aim_head { 0.0 } else { 1.0 },
+        });
+        p.spread = None;
+        p.base_crit_chance = 0.0;
+        p.status_chance = 0.0;
+        let r = run_seed(&p, 41);
+        assert_eq!(r.shots, 1);
+        (r.taken.by_body().0[1], r.procs)
+    };
+    let (base, _) = run(false, false);
+    assert!(base > 0.0);
+    assert!(run(false, true).0 > base);
+    assert_eq!(run(true, false).1, 0);
+    assert!(run(true, true).1 > 0);
+}

@@ -33,7 +33,7 @@ const wfEntryStrength = (p, s = sim) =>
 // `data::abilities::at_strength`. Abilities with `scales_with_strength: false`
 // (such as Energized Munitions' flat 75% ammo efficiency) stay unscaled.
 const wfEntryValue = (a, p = null, s = sim) =>
-  a.value * (a.scales_with_strength === false ? 1 : wfEntryStrength(p, s));
+  Math.min(a.kind === "takedown" ? 1 : Infinity, a.value * (a.scales_with_strength === false ? 1 : wfEntryStrength(p, s)));
 
 const wfEntryElement = (a, p = null) => (p && p.element) || a.element;
 
@@ -104,6 +104,7 @@ function wfGrantLabel(g, a, p = null, s = sim) {
     return `+${pct}% ${wfElementName(el)}`;
   }
   if (g.kind === "fire_rate") return `+${pct}% ${tr("Fire Rate")}`;
+  if (g.kind === "takedown") return Math.min(100, pct) + "%";
   if (g.kind === "multishot") return `+${pct}% ${tr("Multishot")}`;
   return `+${pct}%`;
 }
@@ -157,6 +158,9 @@ function wfEffectLine(a) {
   // the percentage reads.
   if (a.kind === "fire_rate") {
     return tr("attack speed, in the same sum a fire-rate mod is in — it buys attacks rather than damage, so what it is worth is whatever more attacks are worth in this fight");
+  }
+  if (a.kind === "takedown") {
+    return tr("Health and shield damage shared with each linked enemy. Repeated hits from the same explosion count once.");
   }
   if (a.kind === "multishot") {
     return tr("multishot, in the same sum a multishot mod is in — adds extra projectiles per shot (or damage on fixed-volley firearms), doubled on Corecracker");

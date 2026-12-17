@@ -17,7 +17,7 @@ pub(crate) const ORDINARY_DAMAGE_TYPES: [crate::rules::damage::DamageType; 13] =
 impl ProcType {
     #[inline]
     pub fn new(value: u8) -> Option<Self> {
-        if value < 30 { Some(Self(value)) } else { None }
+        if value < 33 { Some(Self(value)) } else { None }
     }
     #[inline]
     pub fn index(self) -> usize { self.0 as usize }
@@ -26,7 +26,15 @@ impl ProcType {
 
     #[inline]
     pub fn damage_type(self) -> Option<crate::rules::damage::DamageType> {
-        ORDINARY_DAMAGE_TYPES.get(self.index()).copied()
+        use crate::rules::damage::DamageType::*;
+        match self.id() {
+            13 => Some(Void),
+            14 => Some(Tau),
+            15 => Some(TauImpact),
+            16 => Some(TauPuncture),
+            17 => Some(TauSlash),
+            _ => ORDINARY_DAMAGE_TYPES.get(self.index()).copied(),
+        }
     }
 
     #[inline]
@@ -46,6 +54,11 @@ impl ProcType {
             Magnetic => 10,
             Viral => 11,
             Corrosive => 12,
+            Void => 13,
+            Tau => 14,
+            TauImpact => 15,
+            TauPuncture => 16,
+            TauSlash => 17,
             _ => return None,
         };
         Some(Self(id))
@@ -53,15 +66,19 @@ impl ProcType {
 }
 
 /// Native DamageData's byte counters saturate; script forced setters coalesce.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct ProcCounters([u8; 30]);
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ProcCounters([u8; 33]);
+
+impl Default for ProcCounters {
+    fn default() -> Self { Self([0; 33]) }
+}
 
 #[wfsim_gas_macro::metered]
 impl ProcCounters {
     pub const ORDINARY_MASK: u32 = 0x1fff;
 
-    pub fn from_bytes(counters: [u8; 30]) -> Self { Self(counters) }
-    pub fn bytes(&self) -> &[u8; 30] { &self.0 }
+    pub fn from_bytes(counters: [u8; 33]) -> Self { Self(counters) }
+    pub fn bytes(&self) -> &[u8; 33] { &self.0 }
 
     pub fn from_types(types: impl IntoIterator<Item = crate::rules::damage::DamageType>) -> Self {
         let mut counters = Self::default();
@@ -88,15 +105,20 @@ impl ProcCounters {
         }
         result
     }
+    /// R78, ece244. Clear the entire matching counter after selection, including forced counts.
+    pub fn reject_origin(&mut self, origin: ProcType) {
+        self.0[origin.index()] = 0;
+    }
+
     pub fn count(&self, kind: ProcType) -> u8 { self.0[kind.index()] }
     pub fn add(&mut self, kind: ProcType, count: u8) {
         self.0[kind.index()] = self.0[kind.index()].saturating_add(count);
     }
     pub fn set_forced(&mut self, kind: ProcType) { self.0[kind.index()] = 1; }
-    pub fn mask(&self) -> u32 {
-        let mut mask = 0u32;
+    pub fn mask(&self) -> u64 {
+        let mut mask = 0u64;
         for (i, &count) in self.0.iter().enumerate() {
-            mask |= u32::from(count > 0) << i;
+            mask |= u64::from(count > 0) << i;
         }
         mask
     }
@@ -108,7 +130,7 @@ impl ProcCounters {
     pub fn encumber(&mut self, chance: f32, valid_double_procs: u32,
         random: &mut crate::rules::rng::NativeRng) -> bool
     {
-        if self.mask() & valid_double_procs == 0 || chance <= 0.0 { return false; }
+        if self.mask() & u64::from(valid_double_procs) == 0 || chance <= 0.0 { return false; }
         let mut candidates = [0_u8; 30];
         let mut length = 0;
         for kind in 0..30 {

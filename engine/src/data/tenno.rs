@@ -115,6 +115,8 @@ pub struct Tenno {
     /// Ability Duration"* (W`Eternal_War`).
     #[serde(default = "full_strength")]
     pub ability_duration: f64,
+    #[serde(default = "full_strength")]
+    pub ability_range: f64,
     /// THE AUGMENTS THE WIELDER'S BUILD SEATS, by mod id — `Resolved::augments`.
     /// An ability reads it to know whether the frame casting it carries its
     /// card; empty on a wielder with no build, which is what the board scores.

@@ -821,7 +821,7 @@ fn radial_only(radial: crate::build::loadout::ResolvedRadial) -> FightParams {
     }
 }
 
-fn radial_of(status_chance: f64, crit_chance: f64) -> crate::build::loadout::ResolvedRadial {
+pub(super) fn radial_of(status_chance: f64, crit_chance: f64) -> crate::build::loadout::ResolvedRadial {
     let mut damage = DamageVector::default();
     damage.set(DamageType::Heat, 300.0);
     crate::build::loadout::ResolvedRadial {

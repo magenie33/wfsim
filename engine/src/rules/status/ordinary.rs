@@ -5,7 +5,7 @@ use super::{ProcCounters, ProcType};
 use crate::rules::rng::NativeRng;
 
 /// Native damage-component indices, independent of the proc-id namespace.
-pub type DamageComponents = [f32; 20];
+pub type DamageComponents = [f32; 23];
 
 /// Selected evaluator parameters; serialized Chance is not a weight input.
 #[allow(non_snake_case)]
@@ -13,23 +13,24 @@ pub type DamageComponents = [f32; 20];
 pub struct ProcEvaluator {
     pub DamageTypes: u32,
     pub WeightMultiplier: f32,
+    pub CanActivateFromOwnProc: bool,
 }
 
 #[wfsim_gas_macro::metered]
 impl ProcEvaluator {
     pub fn selects(&self, component: usize) -> bool {
-        component < 20 && self.component_mask() & (1 << component) != 0
+        component < 23 && self.component_mask() & (1 << component) != 0
     }
 
     fn component_mask(&self) -> u32 {
-        let mut mask = self.DamageTypes & 0xfffff;
-        for (selector, group) in [(21, 0x7), (23, 0x78), (24, 0x1f80), (25, 0xfffff)] {
+        let mut mask = self.DamageTypes & 0x7fffff;
+        for (selector, group) in [(24, 0x7), (26, 0x78), (27, 0x1f80), (29, 0x7fffff)] {
             if self.DamageTypes & (1 << selector) != 0 { mask |= group; }
         }
         mask
     }
 
-    /// 130de40: positive components, ascending indices, separate binary32 sum/mul.
+    /// 860c70: positive components, ascending indices, separate binary32 sum/mul.
     pub fn weight(&self, components: &DamageComponents) -> f32 {
         let mut sum = 0.0_f32;
         let mut mask = self.component_mask();
@@ -43,7 +44,7 @@ impl ProcEvaluator {
     }
 }
 
-/// 185c310: an absent handler is empty; multiple evaluators take their maximum.
+/// 1334500: an absent handler is empty; multiple evaluators take their maximum.
 #[wfsim_gas_macro::metered]
 pub fn handler_weight(evaluators: &[ProcEvaluator], components: &DamageComponents) -> f32 {
     let mut maximum = 0.0_f32;
@@ -113,21 +114,21 @@ impl<const N: usize> Cdf<N> {
 /// A packet owns its table for the duration of its hit.
 #[cfg(test)]
 #[wfsim_gas_macro::metered]
-pub(super) fn sample<const N: usize>(chance: f32, skip_byte_0x241: u8,
+pub(super) fn sample<const N: usize>(chance: f32, bypass: u8,
     evaluate: impl FnOnce() -> [f32; N], random: impl FnMut() -> f32,
     selected: impl FnMut(Option<usize>))
 {
-    if skip_byte_0x241 != 0 { return; }
+    if bypass != 0 { return; }
     Cdf::<N>::empty().sample(chance, |cdf| cdf.build(&evaluate()), random, selected);
 }
 
-/// 310c60 core: no NumHits scaling or final-immunity filtering occurs here.
+/// ecde10 core: no NumHits scaling or final-immunity filtering occurs here.
 #[wfsim_gas_macro::metered]
-pub fn generate(chance: f32, skip_byte_0x241: u8, components: &DamageComponents,
-    handlers: &[&[ProcEvaluator]; 30], counters: &mut ProcCounters, rng: &mut NativeRng)
+pub fn generate(chance: f32, bypass: u8, components: &DamageComponents,
+    handlers: &[&[ProcEvaluator]; 33], counters: &mut ProcCounters, rng: &mut NativeRng)
 {
-    if skip_byte_0x241 != 0 || chance <= 0.0 { return; }
-    let mut entries = [(0usize, 0.0_f32); 30];
+    if bypass != 0 || chance <= 0.0 { return; }
+    let mut entries = [(0usize, 0.0_f32); 33];
     let mut len = 0usize;
     let mut total = 0.0_f32;
     let mut built = false;
@@ -153,6 +154,22 @@ pub fn generate(chance: f32, skip_byte_0x241: u8, components: &DamageComponents,
             }
         }
         remaining -= 1.0_f32;
+    }
+}
+
+/// R78, 11700e0 and ece24f. Each evaluator can accept independently.
+/// An empty evaluator list retains the incoming counter.
+#[wfsim_gas_macro::metered]
+pub fn generate_with_origin(chance: f32, bypass: bool, components: &DamageComponents,
+    handlers: &[&[ProcEvaluator]; 33], counters: &mut ProcCounters, origin: Option<ProcType>, rng: &mut NativeRng)
+{
+    if bypass { return; }
+    generate(chance, 0, components, handlers, counters, rng);
+    if let Some(kind) = origin {
+        let evaluators = handlers[kind.index()];
+        if !evaluators.is_empty() && !evaluators.iter().any(|e| e.CanActivateFromOwnProc) {
+            counters.reject_origin(kind);
+        }
     }
 }
 
