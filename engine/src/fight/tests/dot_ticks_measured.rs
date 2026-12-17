@@ -481,18 +481,21 @@ fn shared_dot_clock_keeps_the_first_live_slot_and_counts_one_type() {
 }
 
 #[test]
-fn near_clocks_keep_the_queue_deduplication_boundary() {
-    let dot = tagged_dot(1, DamageType::Electricity);
+fn a_future_radial_stack_cannot_hide_the_next_tick() {
+    let dot = Dot { next_tick: 43.0, ..tagged_dot(1, DamageType::Electricity) };
     let mut state = DebuffState::default();
-    state.push_dot(Dot { next_tick: 5e-10, ..dot });
+    state.push_dot(Dot { next_tick: dot.next_tick.next_up(), ..dot });
     state.push_dot(Dot { cause: 2, ..dot });
     assert!(!state.dots_share_clock);
     let mut q = std::collections::BinaryHeap::new();
-    state.refill_tick_queue(&mut q, 1e-10);
-    assert!(q.is_empty(), "the first slot deduplicates the group before the due-time check");
-    let scanned = state.scan_next(1e-10).unwrap();
+    let until = dot.next_tick.next_up();
+    state.refill_tick_queue(&mut q, until);
+    let scanned = state.scan_next(until).unwrap();
     assert_eq!(scanned.index, 1);
-    assert_eq!(scanned.t.to_bits(), dot.next_tick.to_bits());
+    assert_eq!(q.pop().map(|k| k.0), Some(scanned));
+    state.invalidate_dot_types();
+    state.refill_tick_queue(&mut q, until);
+    assert_eq!(q.pop().map(|k| k.0), Some(scanned));
 }
 
 #[test]
@@ -917,7 +920,7 @@ fn hit_procs_spills_past_inline_capacity_without_reordering() {
 }
 
 #[test]
-fn future_groups_preserve_the_eight_group_deduplication_cap() {
+fn the_earliest_radial_tick_wins_even_with_eight_future_groups() {
     use DamageType::{Electricity, Gas};
     let mut state = DebuffState::default();
     for k in 0..8u32 {

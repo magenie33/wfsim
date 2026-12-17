@@ -220,6 +220,24 @@ fn native_provenance_matches_the_group_scan_and_record() {
 }
 
 #[test]
+fn a_single_phase_stays_current_when_the_dot_ring_overflows() {
+    let mut q = Probe::new();
+    q.body.state.health = 1e12;
+    q.electric(false, 0.0);
+    let dot = Dot { next_tick: 2.0, ..q.body.debuffs.dots[0] };
+    q.body.debuffs.push_dot(dot);
+    q.tick(1.5);
+    // The two clocks now agree. Overflow the ring and advance that single phase.
+    for _ in 0..32 {
+        q.body.debuffs.push_dot(dot);
+    }
+    q.tick(2.5);
+    q.body.debuffs.push_dot(Dot { next_tick: 3.0, ..dot });
+    q.tick(3.5);
+    assert!(q.body.debuffs.active_dots().all(|d| d.next_tick == 4.0));
+}
+
+#[test]
 fn multi_phase_dot_clocks_and_uncapped_batches_match_full_queue() {
     for recorded in [false, true] {
         let setup = |use_fast: bool| {
