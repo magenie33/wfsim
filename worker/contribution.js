@@ -519,16 +519,17 @@ const exactWork = (e, key) => {
   return typeof w === "string" && typeof e[w] === "number" ? raw : Number(raw || 0) * WORK_PER_POINT;
 };
 const publicRow = (e, rank) => { const { _work, _recent, _week, _last, ...row } = e; return { ...row, rank }; };
-/// ONE RANKING, the only place the rule is written: a row with a whole point is
-/// admitted, the exact work orders it, equal work shares a place (1, 1, 3), and
-/// the row's id only keeps otherwise equal rows in one order. `project` decides
-/// what a row carries — the public file keeps no work, the archive keeps what a
-/// settlement needs.
-export function ranked(list, key = "points", { work = null, id = null, project = publicRow } = {}) {
+/// ONE RANKING, the only place the rule is written: a row with at least `minimum`
+/// work is admitted (a whole point unless asked otherwise), the exact work orders
+/// it, equal work shares a place (1, 1, 3), and the row's id only keeps otherwise
+/// equal rows in one order. `project` decides what a row carries — the public file
+/// keeps no work, the archive keeps what a settlement needs.
+export function ranked(list, key = "points",
+  { work = null, id = null, project = publicRow, minimum = WORK_PER_POINT } = {}) {
   const of = work || ((e) => exactWork(e, key));
   const keyOf = id || ((e) => e.key);
   const rows = list.map((e) => ({ e, w: Number(of(e)) || 0 }))
-    .filter((r) => Math.floor(r.w / WORK_PER_POINT) > 0)
+    .filter((r) => r.w >= minimum)
     .sort((x, y) => y.w - x.w || (keyOf(x.e) < keyOf(y.e) ? -1 : keyOf(x.e) > keyOf(y.e) ? 1 : 0));
   let rank = 0, previous = null;
   return rows.map((r, i) => {
@@ -560,12 +561,15 @@ async function computingNow(env) {
 /// their points and place on each ranking.
 async function person(request, env, name) {
   // READ OFF THE RANKING'S OWN MINUTE (`kept`), where only a named row carries a name.
-  const { everyone, computing, rankings } = await kept(request, env);
-  const hit = everyone.filter((e) => e.name === name).sort((x, y) => y.points - x.points)[0];
+  const { everyone, computing, rankings, day } = await kept(request, env);
+  // A named account with no whole point is not on the ranking, but it still has a
+  // row: fall back to the unfiltered standing so the page can read a zero.
+  const hit = everyone.filter((e) => e.name === name).sort((x, y) => y.points - x.points)[0]
+    || (await standings(env, day)).filter((e) => e.named && e.name === name).sort((x, y) => y.points - x.points)[0];
   if (!hit) return json({ ok: true, computing, person: null });
   const ranks = Object.fromEntries(Object.entries(PERIODS).map(([period]) => [period, placeIn(rankings, everyone, period, hit.key)]));
   return json({ ok: true, computing, person: { name: hit.name, points: hit.points,
-    recent: hit.recent, week: hit.week, ranks, contributor_rank: hit.contributor_rank, ...(hit.volunteer ? { volunteer: true } : {}),
+    recent: hit.recent, week: hit.week, ranks, contributor_rank: hit.contributor_rank ?? contributorRank(hit.points), ...(hit.volunteer ? { volunteer: true } : {}),
     ...(hit.developer_honors ? { developer_honors: hit.developer_honors } : {}), ...(hit.mark ? { mark: hit.mark } : {}) } });
 }
 

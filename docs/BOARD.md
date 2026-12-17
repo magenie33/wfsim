@@ -1482,6 +1482,37 @@ Queue admission does not create Merit priority holds. Existing holds retain
 their settlement and refund records. Queue zones and FIFO determine execution
 order; account status does not move a computation ahead of its zone.
 
+## Contributor badges
+
+A closed week or month is archived from the hourly credit ledger into
+`worker/pg/badge_archive.sql` (the accounts database), and the badges its
+ranking earned are granted once. The archive is read-only history: it never
+feeds the board back.
+
+- **THE SAME RULE AS THE PAGE**: both call `ranked` (`worker/contribution.js`),
+  so a row shows whole points, ranks on the exact work behind them, and only
+  equal work shares an earlier place (1, 1, 3). A refused device's credited
+  hours count; a refusal is momentary and credit is permanent.
+- **ONE TIER PER ACCOUNT AND PERIOD**: the award's partial unique index
+  `(account, period_id) WHERE period_id IS NOT NULL` is the guarantee, and the
+  long-term rows have their own index.
+- **SETTLEMENT WAITS ON THE LEDGER**: a window settles only once the credit
+  pipeline's sweep (`state_factory_progress.through`) has passed its end and no
+  answer decided before that instant still waits for credit, so a late credit
+  cannot move a closed table. A settled period keeps the ranking it was settled
+  from, and an interrupted settlement resumes from it.
+- **CADENCE**: the 10-minute watchdog pass settles closed days, the long-term
+  badges their days reach, and each closed week and month, bounded per pass and
+  resumable. Flag `BADGES_ARCHIVE=1` turns it on; the board itself never needs
+  it.
+- **LONG-TERM TRACK STARTS AT ENABLEMENT**: contributed days are archived from
+  the day the flag is turned on, so an account's count starts at nought then;
+  the ledger's earlier hours are not backfilled. 7, 30, 90, 180 and 365 days
+  grant their badge once, and each further whole year a star.
+- **THE CATALOGUE IS PUBLIC**: `GET /api/badges` returns the frozen ids, names
+  and drawing fields (`worker/badges.js` `BADGES`); a badge's id is the wire
+  name and never changes.
+
 ## Compute orders
 
 **EVERY OWED ROW IS A QUESTION, AND THE MACHINES WITH THE SITE OPEN ANSWER

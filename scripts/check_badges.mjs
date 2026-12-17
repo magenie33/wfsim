@@ -7,7 +7,8 @@
 // grants nothing and a settlement that stopped part way resumes from its frozen
 // table; each UTC day settles its accounts' positive points once; crossing 7, 30,
 // 90, 180 or 365 contributed days grants the matching long-term badge and each
-// further whole year a star; a refused device counts for nobody.
+// further whole year a star; a day with a fraction of a point still counts, and a
+// refused device's credited hours still settle as the live board counts them.
 //   node scripts/check_badges.mjs
 import { readFileSync } from "node:fs";
 import { BADGES, badgesArchiveOn, closedDay, closedWindow, ledgerThrough, periodStanding, rankBadge,
@@ -51,13 +52,17 @@ for (const [id, points] of [["m1", 900], ["m2", 800], ["m3", 700]]) {
 }
 // BEFORE THE CLOSED MONTH.
 await newAccount("april"); await newDevice("vapril", "april"); await newWork("vapril", "2026-04-15T00", 9_999);
-// A REFUSED CLIENT AND ONE NOBODY HELD.
+// A REFUSED CLIENT, ONE NOBODY HELD, AND ONE A FRACTION OF A POINT SHORT OF A
+// WHOLE DAY'S POINT: the refusal is momentary and credit is permanent, so the
+// refused device's work still counts; the fractional day is not a ranking row but
+// is still a contributed day.
 await newAccount("refused");
 await L.run("INSERT INTO entity_compute_devices (id, seen, banned) VALUES ('vrefused', '2026-01-01', 1)");
 await A.run("INSERT INTO record_compute_device_ownership_intervals (verifier, account, from_hour, until_hour) VALUES ('vrefused', 'refused', '', NULL)");
-await newWork("vrefused", "2026-06-09T00", 100_000);
+await newWork("vrefused", "2026-06-09T00", 50);
 await L.run("INSERT INTO entity_compute_devices (id, seen) VALUES ('vfree', '2026-01-01')");
 await newWork("vfree", "2026-06-09T00", 100_000);
+await newAccount("frac"); await newDevice("vfrac", "frac"); await newWork("vfrac", "2026-06-09T00", 0.4);
 // A TIE ON THE EXACT WORK: tie_c is a fraction of a point ahead, so it ranks first
 // and the two accounts with equal work share the rank after it.
 for (const [id, points] of [["tie_b", 500], ["tie_a", 500], ["tie_c", 500.9]]) {
@@ -151,13 +156,16 @@ const settled = await settlePeriod(env, "week", NOW);
 const storedRow = await A.get("SELECT rankings::text AS r, ledger_through FROM record_badge_periods WHERE kind = 'week'");
 const stored = JSON.parse(storedRow.r);
 check("the closed week is archived with its final table",
-  settled.settled === true && settled.already !== true && settled.rows === 21 && stored.length === 21,
+  settled.settled === true && settled.already !== true && settled.rows === 22 && stored.length === 22,
   JSON.stringify(settled));
 check("…frozen at the ingest instant that settled it", storedRow.ledger_through === "2026-06-15T01:00:00.000Z");
 check("…with each rank and the points inside its window only",
-  stored.map((r) => r.account).join() === week.join() && stored[0].points === 2_100 && stored[20].points === 100
+  stored.slice(0, 21).map((r) => r.account).join() === week.join() && stored[0].points === 2_100 && stored[20].points === 100
   && stored.every((r, i) => r.rank === i + 1), JSON.stringify([stored[0], stored[20]]));
-check("…and a refused device earns nothing", !stored.some((r) => r.account === "refused"));
+check("…and a refused device's credited hours still count, as on the board",
+  stored[21].account === "refused" && stored[21].rank === 22 && stored[21].points === 50);
+check("…while the fractional day ranks nowhere: a ranking needs a whole point",
+  !stored.some((r) => r.account === "frac"));
 
 const awarded = await A.all(
   "SELECT a.account, a.badge_id, a.rank FROM record_badge_awards a JOIN record_badge_periods p ON p.id = a.period_id WHERE p.kind = 'week' ORDER BY a.account");
@@ -201,6 +209,8 @@ check("an interrupted settlement resumes from the frozen table and grants the mi
   && (await A.get("SELECT COUNT(*) AS n FROM record_badge_awards WHERE period_id = ?", weekPeriod.id)).n === 20
   && (await A.get("SELECT badge_id FROM record_badge_awards WHERE account = 'w01' AND period_id = ?", weekPeriod.id)).badge_id === "weekly_champion",
   JSON.stringify(resumed));
+check("…and the credit that landed inside the closed week never moved its table",
+  JSON.stringify(JSON.parse((await A.get("SELECT rankings::text AS r FROM record_badge_periods WHERE kind = 'week'")).r)) === JSON.stringify(stored));
 
 const month = await settlePeriod(env, "month", NOW);
 const monthStored = JSON.parse((await A.get("SELECT rankings::text AS r FROM record_badge_periods WHERE kind = 'month'")).r);
@@ -217,13 +227,14 @@ check("a day is not settled before the ledger's ingest passes its end",
   (await settleDays(env, Date.parse("2026-06-10T02:00:00.000Z"))) === 0
   && (await A.get("SELECT COUNT(*) AS n FROM record_contribution_days")).n === 0);
 await setThrough("2026-06-15T01:00:00.000Z");
-check("the previous UTC day settles each account's positive points once",
-  (await settleDays(env, Date.parse("2026-06-10T02:00:00.000Z"))) === 21
+check("the previous UTC day settles each account's positive work once",
+  (await settleDays(env, Date.parse("2026-06-10T02:00:00.000Z"))) === 23
   && (await A.get("SELECT points FROM record_contribution_days WHERE account = 'w01' AND day = '2026-06-09'")).points === 2_100
-  && (await A.get("SELECT COUNT(*) AS n FROM record_contribution_days")).n === 21);
+  && (await A.get("SELECT points FROM record_contribution_days WHERE account = 'frac' AND day = '2026-06-09'")).points === 0
+  && (await A.get("SELECT COUNT(*) AS n FROM record_contribution_days")).n === 23);
 check("…and a second pass writes it no more",
   (await settleDays(env, Date.parse("2026-06-10T02:00:00.000Z"))) === 0
-  && (await A.get("SELECT COUNT(*) AS n FROM record_contribution_days")).n === 21);
+  && (await A.get("SELECT COUNT(*) AS n FROM record_contribution_days")).n === 23);
 check("no long-term badge before seven contributed days", (await settleContribution(env, NOW)) === 0);
 
 const setDays = async (id, n) => {

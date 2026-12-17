@@ -1878,19 +1878,22 @@ missing capacity. The pure calculation fixtures run through this check too.
 ## `check_badges`
 
 Plain node on PGlite (`worker/pg/*.sql`) over the credit ledger's own
-progress. A closed week or month ranks by whole points with a tenth of a point
-separating equals, so equal scores share the earlier rank and a prize list can
-grow past twenty rows; nothing settles while the credit ledger has not reached
-the window's end, and each settled period keeps the ranking it was settled
-from. An interrupted settlement resumes from that frozen table and grants only
-the missing award; a period holds one tier per account with its settled time,
-and settling it again grants nothing. A run that missed cron settles every
-closed period since the last one, and the long-term badge counts the days
-archived, a star for each whole year after the first. The catalogue keeps its
-frozen wire ids and every one of the first twenty ranks of both periods earns
-the badge the catalogue names for it; `GET /api/badges` returns that catalogue.
-It failed with a tie ranked separately, with a lost week skipped by the
-catch-up, and with a second tier granted in one period.
+progress. A closed week or month shows whole points but ranks on the exact work
+behind them, so only equal work shares the earlier rank (1, 1, 3) and a prize
+list can grow past twenty rows; a refused device's credited hours still count,
+as the live board counts them. Nothing settles while the credit ledger has not
+reached the window's end, nor while an answer decided before it waits for
+credit. Each settled period keeps the ranking it was settled from, an
+interrupted settlement resumes from that frozen table and grants only the
+missing award, and a period holds one tier per account with its settled time.
+A missed week or month is settled by the next run, a bounded number per pass;
+the long-term badge counts archived contributed days (a day with a fraction of
+a point still counts), a star for each whole year after the first. The
+catalogue keeps its frozen wire ids and every one of the first twenty ranks of
+both periods earns the badge the catalogue names for it; `GET /api/badges`
+returns that catalogue. It failed with a tie ranked separately, with a lost
+week skipped by the catch-up, with a second tier granted in one period, with
+the pending-credit gate removed, and with the frozen table recomputed.
 
 ## `check_folds`
 
