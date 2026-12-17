@@ -16,7 +16,7 @@ effects:
     rank0: 0.06
     rankMax: 0.66
   - kind: reload_speed_bonus
-    UpgradeType: 389
+    UpgradeType: 393
     OperationType: STACKING_MULTIPLY
     Value: -0.029999999
     FusionPowerStep: 0.0

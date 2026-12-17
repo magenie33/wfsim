@@ -9,7 +9,7 @@ description: "+X% Reload Speed\n+X Punch Through"
 
 effects:
   - kind: reload_speed_bonus
-    UpgradeType: 389
+    UpgradeType: 393
     OperationType: STACKING_MULTIPLY
     Value: 0.025
     FusionPowerStep: 0.0

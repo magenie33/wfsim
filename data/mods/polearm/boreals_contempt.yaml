@@ -11,7 +11,7 @@ effects:
   rank0: 0.15000001
   rankMax: 0.90000006
 - kind: status_damage_bonus
-  UpgradeType: 367
+  UpgradeType: 371
   OperationType: STACKING_MULTIPLY
   Value: 0.1
   FusionPowerStep: 0.0

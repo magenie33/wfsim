@@ -11,7 +11,7 @@ description: "+X% Attack Speed"
 # Rank 0: +5% Attack Speed
 effects:
   - kind: fire_rate_bonus
-    UpgradeType: 277
+    UpgradeType: 278
     OperationType: STACKING_MULTIPLY
     Value: 0.050000001
     FusionPowerStep: 0.0

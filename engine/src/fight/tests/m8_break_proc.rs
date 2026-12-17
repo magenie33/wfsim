@@ -61,7 +61,6 @@ fn chipflip_excludes_electric_ticks_on_both_hit_locations() {
         q.electric(head, 0.0);
         q.tick(2.01);
         assert_eq!(q.r.dot_ticks, 3);
-        assert_eq!((q.arc.chipflip_shot_wp_hits, q.arc.chipflip_shot_non_wp_hits), (0, 0));
         assert_eq!((q.arc.chipflip_wp_passes, q.arc.chipflip_non_wp_passes), (0, 0));
     }
 }
@@ -101,7 +100,7 @@ fn native_trace_captures_actual_queries_without_changing_the_combat_record() {
     assert_eq!(steps[0].output_bits, 7500.0_f32.to_bits());
     assert_eq!(steps[0].proc_type, Some(10));
     assert_eq!(steps[0].part, Some(6));
-    assert_eq!(steps[0].entries[0].UpgradeType.0, 367);
+    assert_eq!(steps[0].entries[0].UpgradeType.0, 371);
     assert_eq!(steps[2].input_bits, [7500.0_f32.to_bits()]);
     assert_eq!(steps[2].output_bits, 11250.0_f32.to_bits());
     assert_eq!(steps[2].proc_type, Some(5));

@@ -17,7 +17,9 @@ fn operation_combinations_preserve_ordering_and_rounding() {
     assert_eq!(overridden.value(true), 42.0);
 
     assert_eq!(UpgradeType::AVATAR_SHIELD_MAX.0, 140);
-    assert_eq!(UpgradeType::WEAPON_PROC_ON_PROC_CHANCE.0, 369);
+    assert_eq!(UpgradeType::WEAPON_PROC_CHANCE_BONUS_NON_WEAKPOINT.0, 369);
+    assert_eq!(UpgradeType::WEAPON_PROC_CHANCE_BONUS_WEAKPOINT.0, 370);
+    assert_eq!(UpgradeType::WEAPON_PROC_ON_PROC_CHANCE.0, 373);
 }
 
 #[test]
@@ -93,4 +95,18 @@ fn integer_conversion_preserves_sentinel_and_negative_floor() {
     assert_eq!(round_integer(2147483648.0), 2147483648.0);
     assert_eq!(round_integer(f32::INFINITY), f32::INFINITY);
     assert!(round_integer(f32::NAN).is_nan());
+}
+
+#[test]
+fn ammo_ceiling_beats_lower_bounds_but_explicit_set_wins() {
+    use OperationType::{SET, SET_MAX, SET_MIN};
+    for first in [true, false] {
+        for (op, expected) in [(SET_MIN, 0.), (SET, 1.)] {
+            let mut acc = Accumulator::default();
+            if first { acc.push(SET_MAX, 0.); }
+            acc.push(op, 1.);
+            if !first { acc.push(SET_MAX, 0.); }
+            assert_eq!(acc.apply(0.5, false), expected);
+        }
+    }
 }

@@ -9,13 +9,13 @@ description: "+X% Status Damage\n+X% Reload Speed"
 
 effects:
   - kind: status_damage_bonus   # double-dips on some payloads (Magnetic break-proc x3.61)
-    UpgradeType: 367
+    UpgradeType: 371
     OperationType: STACKING_MULTIPLY
     Value: 0.15000001
     FusionPowerStep: 0.0
     FusionPowerCurve: QC_LINEAR
   - kind: reload_speed_bonus
-    UpgradeType: 389
+    UpgradeType: 393
     OperationType: STACKING_MULTIPLY
     Value: 0.1
     FusionPowerStep: 0.0

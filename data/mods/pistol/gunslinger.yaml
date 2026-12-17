@@ -11,7 +11,7 @@ description: "+X% Fire Rate"
 # table (fusionLimit 5).
 effects:
   - kind: fire_rate_bonus
-    UpgradeType: 277
+    UpgradeType: 278
     OperationType: STACKING_MULTIPLY
     Value: 0.12
     FusionPowerStep: 0.0

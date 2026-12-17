@@ -10,7 +10,7 @@ description: "+X% Status Damage\nOn Melee Kill:\n+X% Status Chance for 20s. Stac
 # Rank 0: +7.3% Status Damage / On Melee Kill:\n+2.7% Status Chance for 20s. Stacks up to 4x.
 effects:
   - kind: status_damage_bonus
-    UpgradeType: 367
+    UpgradeType: 371
     OperationType: STACKING_MULTIPLY
     Value: 0.072719999
     FusionPowerStep: 0.0

@@ -9,7 +9,7 @@ description: "+X% Fire Rate\n+X% Revive Speed"
 
 effects:
   - kind: fire_rate_bonus
-    UpgradeType: 277
+    UpgradeType: 278
     OperationType: STACKING_MULTIPLY
     Value: 0.141
     FusionPowerStep: 0.0

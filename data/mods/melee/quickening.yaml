@@ -11,7 +11,7 @@ description: "+X% Attack Speed\n+X% Combo Count Chance"
 # Rank 0: +10% Attack Speed / +5% Combo Count Chance
 effects:
   - kind: fire_rate_bonus
-    UpgradeType: 277
+    UpgradeType: 278
     OperationType: STACKING_MULTIPLY
     Value: 0.1
     FusionPowerStep: 0.0

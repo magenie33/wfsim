@@ -10,7 +10,7 @@ exclusive_to: [marelok, vaykor_marelok]
 
 effects:
   - kind: multishot_bonus
-    UpgradeType: 276
+    UpgradeType: 277
     OperationType: STACKING_MULTIPLY
     Value: 2
     FusionPowerStep: 0.0

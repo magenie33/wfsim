@@ -9,7 +9,7 @@ description: "+X% Multishot\n+X% Dodge Speed"
 
 effects:
   - kind: multishot_bonus
-    UpgradeType: 276
+    UpgradeType: 277
     OperationType: STACKING_MULTIPLY
     Value: 0.1825
     FusionPowerStep: 0.0
