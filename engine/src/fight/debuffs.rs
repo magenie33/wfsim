@@ -464,7 +464,9 @@ impl ConsolidatedClock {
 
     #[inline]
     pub(super) fn active_phase_for(&self, now: f64, key_idx: usize) -> Option<(usize, usize, usize)> {
-        if self.phases_invalid || self.phases_len <= 1 {
+        // Previously split clocks can coincide when the ring overflows. Advance
+        // that lone phase too, or the next stack will split off at a stale time.
+        if self.phases_invalid {
             return None;
         }
         let len = self.phases_len as usize;
