@@ -92,12 +92,12 @@ impl DebuffState {
             && (self.live_dot_counts[1] == 0
                 || self.consolidated_clocks[0].shared
                 || self.dot_rings[1].exact
-                || (!self.consolidated_clocks[0].phases_invalid && self.consolidated_clocks[0].phases_len > 1))
+                || (!self.consolidated_clocks[0].phases_invalid && self.consolidated_clocks[0].phases_len > 0))
             && (self.live_dot_counts[2] == 0 || self.dot_rings[2].exact)
             && (self.live_dot_counts[3] == 0
                 || self.consolidated_clocks[1].shared
                 || self.dot_rings[3].exact
-                || (!self.consolidated_clocks[1].phases_invalid && self.consolidated_clocks[1].phases_len > 1))
+                || (!self.consolidated_clocks[1].phases_invalid && self.consolidated_clocks[1].phases_len > 0))
     }
 
     #[inline]
@@ -311,6 +311,8 @@ impl DebuffState {
 
     /// Every event this state has pending before `until`, into a queue the
     /// caller owns — see [`Self::tick_q`] for why it is not returned.
+    /// Only equal times share a queue key. A later tick within the damage
+    /// grouping tolerance can fall outside this exclusive time window.
     /// Returns a lower bound on the earliest unqueued live DoT `next_tick`.
     pub(super) fn refill_tick_queue(
         &self,
@@ -426,36 +428,21 @@ impl DebuffState {
                 let d = &self.dots[idx as usize];
                 let nt = d.next_tick;
                 if nt >= until {
-                    if nt < unqueued_due {
-                        unqueued_due = nt;
-                    }
-                    if n == groups.len() {
-                        continue;
-                    }
+                    unqueued_due = unqueued_due.min(nt);
+                    continue;
                 }
-                let mut matched_at = None;
-                for g in &groups[..n] {
-                    if g.0 == d.dtype && g.2 == d.native_group && (g.1 - nt).abs() < 1e-9 {
-                        matched_at = Some(g.1);
-                        break;
-                    }
-                }
-                if let Some(at) = matched_at {
-                    if at >= until && nt < unqueued_due {
-                        unqueued_due = nt;
-                    }
+                let group = (d.dtype, nt, d.native_group);
+                if groups[..n].contains(&group) {
                     continue;
                 }
                 if n < groups.len() {
-                    groups[n] = (d.dtype, nt, d.native_group);
+                    groups[n] = group;
                     n += 1;
-                } else if nt < until && (!self.dot_rings[1].exact || !self.dot_rings[3].exact) {
+                } else if !self.dot_rings[1].exact || !self.dot_rings[3].exact {
                     overflowed_phases = true;
                     break;
                 }
-                if nt < until {
-                    q.push(std::cmp::Reverse(TickKey { t: nt, class: 0, index: idx }));
-                }
+                q.push(std::cmp::Reverse(TickKey { t: nt, class: 0, index: idx }));
             }
             if overflowed_phases {
                 return self.refill_tick_queue_slow(q, until);
@@ -503,52 +490,31 @@ impl DebuffState {
         let mut unqueued_due = f64::INFINITY;
         let mut groups = [(DamageType::Impact, 0.0f64, None); 8];
         let mut n = 0usize;
-        let mut last_hit: Option<(DamageType, u64, Option<std::num::NonZeroU16>)> = None;
+        let mut last_hit = None;
         for (i, d) in self.dots.iter().enumerate() {
             if d.ticks_left == 0 {
                 continue;
             }
             let nt = d.next_tick;
             if nt >= until {
-                if nt < unqueued_due {
-                    unqueued_due = nt;
-                }
-                if n == groups.len() {
-                    continue;
-                }
+                unqueued_due = unqueued_due.min(nt);
+                continue;
             }
             if consolidated(d.dtype) {
-                let bits = nt.to_bits();
-                if last_hit == Some((d.dtype, bits, d.native_group)) {
+                let group = (d.dtype, nt, d.native_group);
+                if last_hit == Some(group) {
                     continue;
                 }
-                let mut matched_at = None;
-                for g in &groups[..n] {
-                    if g.0 == d.dtype && g.2 == d.native_group && (g.1 - nt).abs() < 1e-9 {
-                        matched_at = Some(g.1);
-                        break;
-                    }
-                }
-                if let Some(at) = matched_at {
-                    if nt.is_finite() {
-                        last_hit = Some((d.dtype, bits, d.native_group));
-                    }
-                    if at >= until && nt < unqueued_due {
-                        unqueued_due = nt;
-                    }
+                last_hit = Some(group);
+                if groups[..n].contains(&group) {
                     continue;
                 }
                 if n < groups.len() {
-                    groups[n] = (d.dtype, nt, d.native_group);
+                    groups[n] = group;
                     n += 1;
-                    if nt.is_finite() {
-                        last_hit = Some((d.dtype, bits, d.native_group));
-                    }
                 }
             }
-            if nt < until {
-                q.push(std::cmp::Reverse(TickKey { t: nt, class: 0, index: i as u32 }));
-            }
+            q.push(std::cmp::Reverse(TickKey { t: nt, class: 0, index: i as u32 }));
         }
         if let Some(h) = &self.heat {
             if h.next_tick <= h.expiry && h.next_tick < until {
