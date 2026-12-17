@@ -56,7 +56,7 @@ import { contributorAccounts, contributorMarks, publicContributorIdentity } from
 import {currentStatistics,statisticsExpiresAt} from './statistics_clock.js';
 
 /// Work is counted in billionths of a point (engine/src/fight/gas.rs prices it).
-const WORK_PER_POINT = 1e9;
+export const WORK_PER_POINT = 1e9;
 /// THE SHORT RANKINGS ARE CALENDAR PERIODS IN UTC: the week from Monday 00:00, the
 /// month from the 1st, so each opens with everyone at nought and a race to the
 /// end of it. A rolling window never restarts, so nobody ever starts level. The
@@ -510,23 +510,32 @@ export async function standings(env, day = keyDay()) {
 }
 /// THE WORK BEHIND A ROW, which every place is ordered on: the table shows
 /// whole points, and equal points are not a tie. A row read back from the
-/// published file carries its `rank` and no work.
+/// published file carries whole points and no work, so its points are taken as
+/// whole; the same goes for a file written before places were published.
 const WORK_COLUMN = { all: "_work", points: "_work", recent: "_recent", week: "_week", last_week: "_last" };
 const rawWork = (e, key) => { const w = WORK_COLUMN[key]; return typeof w === "string" && typeof e[w] === "number" ? e[w] : e[key]; };
+const exactWork = (e, key) => {
+  const w = WORK_COLUMN[key], raw = rawWork(e, key);
+  return typeof w === "string" && typeof e[w] === "number" ? raw : Number(raw || 0) * WORK_PER_POINT;
+};
 const publicRow = (e, rank) => { const { _work, _recent, _week, _last, ...row } = e; return { ...row, rank }; };
-/// ONE RANKING: the exact work orders it, equal work shares a place (1, 1, 3),
-/// and the row key only keeps otherwise equal rows in one order. The rows leave
-/// without their work, so no answer can show it.
-export function ranked(list, key = "points") {
-  const rows = list.filter((e) => rawWork(e, key) > 0)
-    .sort((x, y) => rawWork(y, key) - rawWork(x, key) || (x.key < y.key ? -1 : 1));
-  const out = [];
-  let rank = 0;
-  rows.forEach((e, i) => {
-    if (i === 0 || rawWork(e, key) !== rawWork(rows[i - 1], key)) rank = i + 1;
-    out.push(publicRow(e, rank));
+/// ONE RANKING, the only place the rule is written: a row with a whole point is
+/// admitted, the exact work orders it, equal work shares a place (1, 1, 3), and
+/// the row's id only keeps otherwise equal rows in one order. `project` decides
+/// what a row carries — the public file keeps no work, the archive keeps what a
+/// settlement needs.
+export function ranked(list, key = "points", { work = null, id = null, project = publicRow } = {}) {
+  const of = work || ((e) => exactWork(e, key));
+  const keyOf = id || ((e) => e.key);
+  const rows = list.map((e) => ({ e, w: Number(of(e)) || 0 }))
+    .filter((r) => Math.floor(r.w / WORK_PER_POINT) > 0)
+    .sort((x, y) => y.w - x.w || (keyOf(x.e) < keyOf(y.e) ? -1 : keyOf(x.e) > keyOf(y.e) ? 1 : 0));
+  let rank = 0, previous = null;
+  return rows.map((r, i) => {
+    if (previous === null || r.w !== previous) rank = i + 1;
+    previous = r.w;
+    return project(r.e, rank);
   });
-  return out;
 }
 /// ONE ROW'S PLACE ON A PERIOD: the shared ranking when it has one, else the
 /// same rule worked out here (a file from before places were published).

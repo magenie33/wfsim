@@ -80,6 +80,7 @@ const out = JSON.parse(await evaluate(`(async () => {
   o.expectedHomeFacts = [123];
   BOARD_META = oldBoard; renderHomeFacts();
   const row = (key, points, week) => ({ key, name: null, points, recent: points, week });
+  const placed = (rank, key, points) => ({ key, name: null, points, recent: points, week: 0, rank });
   const ranking = (day) => ({ ok: true, v: 1, at: ago(60_000), day, computing: 4, pool: null,
     rankings: { all: [row("k1", 9, 0), row("k2", 5, 5), row("k3", 2, 1)], recent: [row("k2", 5, 5), row("k3", 2, 1)], week: [row("k2", 5, 5), row("k3", 2, 1)] } });
   const ranked = async (file, period = "week", limit = 1) => {
@@ -97,6 +98,23 @@ const out = JSON.parse(await evaluate(`(async () => {
   accountState.account = BREAK === "signedin" ? null : { id: "x", username: "u" };
   o.signedIn = await ranked(ranking(today));
   accountState.account = null;
+  // THE ROW SHOWS THE SERVER'S PLACE, not its order in the list: two rows on the
+  // same points hold one place (both 20) and the next takes 22; a file written
+  // before places were published falls back to the list's order, and a file with
+  // no places at all is passed over for the worker.
+  const places = async (file) => {
+    window.__stats.contributors = file; window.__calls.length = 0;
+    accountState.account = null;
+    contributorsPeriod = "all"; contributorsLimit = 3; contributorsState = []; contributorsLoading = false;
+    await contributorsLoad();
+    await new Promise((r) => setTimeout(r, 50));
+    return [...document.querySelectorAll(".rank-list li[data-key] .rank-n")].map((n) => n.textContent);
+  };
+  nav("/contributors");
+  await new Promise((r) => setTimeout(r, 300));
+  o.tied = await places({ ...ranking(today), rankings: { all: [placed(20, "a", 200), placed(20, "b", 200), placed(22, "c", 100)], recent: [], week: [] } });
+  o.oldRows = await places({ ...ranking(today), rankings: { all: [row("k1", 9, 0), row("k2", 5, 5), row("k3", 2, 1)], recent: [], week: [] } });
+  o.noPlaces = await ranked({ ok: true, v: 1, at: ago(60_000), day: today, computing: 0, pool: null });
   // A TAB CHOSEN WHILE A LOAD IS IN FLIGHT is loaded once that one lands.
   window.__stats.contributors = ranking(today); window.__slow = 400;
   contributorsPeriod = "week"; contributorsLimit = 10; contributorsState = []; contributorsLoading = false;
@@ -141,6 +159,12 @@ check("...a file of another day, or none, is passed over for the worker",
   && JSON.stringify(out.noFile?.keys) === JSON.stringify(["from-worker"]) && only(out.noFile, "file:contributors", "api:contributors"), said);
 check("signed in, the worker is asked, for the reader's own row, and the file is never read",
   JSON.stringify(out.signedIn?.keys) === JSON.stringify(["from-worker"]) && only(out.signedIn, "api:contributors"), said);
+
+check("the ranking shows the server's places: two rows on the same points at 20, the next at 22",
+  JSON.stringify(out.tied) === JSON.stringify(["20", "20", "22"]), said);
+check("a file from before places were published shows its order, and one without places asks the worker",
+  JSON.stringify(out.oldRows) === JSON.stringify(["1", "2", "3"])
+  && JSON.stringify(out.noPlaces?.keys) === JSON.stringify(["from-worker"]), said);
 
 check("a tab chosen while a load is in flight is loaded when that one lands, not left empty",
   JSON.stringify(out.tab?.keys) === JSON.stringify(["k1", "k2", "k3"]) && out.tab.loading === false, said);

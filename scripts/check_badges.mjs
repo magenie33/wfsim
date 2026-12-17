@@ -69,6 +69,12 @@ for (const [id, points] of [["tie_x", 700], ["tie_y", 700], ["tie_z", 600]]) {
   await newAccount(id); await newDevice(`v${id}`, id);
   await newWork(`v${id}`, "2026-01-05T00", points);
 }
+// A FRACTION OF A POINT AND EXACTLY ONE: only a whole point admits an account,
+// and it is admitted on both sides (the live ranking and the settlement).
+for (const [id, points] of [["sub", 0.5], ["subb", 0.999], ["one", 1]]) {
+  await newAccount(id); await newDevice(`v${id}`, id);
+  await newWork(`v${id}`, "2026-02-02T00", points);
+}
 
 check("the archive is off unless the worker sets BADGES_ARCHIVE=1",
   !badgesArchiveOn({}) && badgesArchiveOn({ BADGES_ARCHIVE: "1" }));
@@ -113,6 +119,13 @@ check("equal work shares a rank and a fraction ahead takes the one before it",
 check("two tied at the top share rank 1 and the account a point behind takes rank 3",
   (await periodStanding(env, "2026-01-05T00:00:00.000Z", "2026-01-06T00:00:00.000Z"))
     .map((r) => `${r.account}:${r.rank}`).join() === "tie_x:1,tie_y:1,tie_z:3");
+const liveSub = ranked([{ key: "sub", points: 0, _work: 0.5 * POINT }, { key: "subb", points: 0, _work: 0.999 * POINT },
+  { key: "one", points: 1, _work: POINT }]);
+check("a fraction of a point is admitted by neither the live ranking nor the settlement",
+  (await periodStanding(env, "2026-02-02T00:00:00.000Z", "2026-02-03T00:00:00.000Z"))
+    .map((r) => `${r.account}:${r.rank}`).join() === "one:1"
+  && liveSub.map((r) => `${r.key}:${r.rank}`).join() === "one:1"
+  && !liveSub[0]._work, JSON.stringify(liveSub));
 
 // NO INGEST PROGRESS, NO SETTLEMENT: the ledger's sweep has not passed the window.
 await setThrough("2026-06-14T12:00:00.000Z");
@@ -285,6 +298,12 @@ check("...equal exact work shares rank twenty and both earn the last badge",
   && places(ranked(liveRows([1_400_000_000, 1_400_000_000]), "week")).edge1 === 20
   && rankBadge("week", 20) === "weekly_top20",
   JSON.stringify({ caseB, stored: caseBStored.filter((r) => r.account.startsWith("edge")) }));
+
+// A FILE FROM BEFORE PLACES WERE PUBLISHED carries whole points and no work, and
+// no place: the same rule places it on those points, equal points sharing one.
+check("a file from before places were published ranks on its whole points",
+  ranked([{ key: "lg1", points: 2 }, { key: "lg2", points: 5 }, { key: "lg3", points: 2 }])
+    .map((r) => `${r.key}:${r.rank}`).join() === "lg2:1,lg1:2,lg3:2");
 
 const pass = await settleBadges(env, NOW + 2 * H);
 check("the cron's whole pass settles the days, the long-term badges and each period once",

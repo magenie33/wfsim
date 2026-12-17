@@ -9,7 +9,7 @@
 // database's own keys: a period with `settled_at`, one award per account and
 // period, and a day with its row are written once, so a repeated settlement — or
 // one that stopped part way — grants nothing twice.
-import { periodStarts } from "./contribution.js";
+import { periodStarts, ranked, WORK_PER_POINT } from "./contribution.js";
 import { iso } from "./instant.js";
 
 /// THE ARCHIVE'S SWITCH: the owner sets `BADGES_ARCHIVE=1` on the worker, and a
@@ -17,8 +17,6 @@ import { iso } from "./instant.js";
 export const badgesArchiveOn = (env) => env.BADGES_ARCHIVE === "1";
 
 const DAY_MS = 86_400_000, WEEK_MS = 7 * DAY_MS;
-/// Work is counted in billionths of a point (engine/src/fight/gas.rs prices it).
-const WORK_PER_POINT = 1e9;
 /// THE CATALOG: the badges the site publishes, and the only place their ids,
 /// English names and thresholds are written. A ranking badge names the ranks of
 /// its period it covers and is granted as it stands; the long-term one names the
@@ -144,21 +142,17 @@ export async function periodStanding(env, from, until) {
          AND h.hour >= s.f COLLATE "C" AND h.hour < s.u COLLATE "C"
       GROUP BY s.a`,
   ).bind(JSON.stringify(rows)).all();
-  const table = [];
-  for (const r of results) {
+  // THE SAME RANKING THE PAGE SHOWS, projected to the archive's own row: the
+  // whole point admits the account, the exact work places it, and equal work
+  // shares the place.
+  return ranked(results.map((r) => {
     const work = Number(r.work || 0);
-    const points = Math.floor(work / WORK_PER_POINT);
-    if (points > 0) table.push({ account: r.account, rank: 0, points, work });
-  }
-  table.sort((x, y) => y.work - x.work || (x.account < y.account ? -1 : 1));
-  let rank = 0, previous = null;
-  table.forEach((r, i) => {
-    if (previous === null || r.work < previous) rank = i + 1;
-    r.rank = rank;
-    previous = r.work;
+    return { account: r.account, work, points: Math.floor(work / WORK_PER_POINT) };
+  }), "points", {
+    work: (r) => r.work,
+    id: (r) => r.account,
+    project: (r, rank) => ({ account: r.account, rank, points: r.points }),
   });
-  for (const r of table) delete r.work;
-  return table;
 }
 
 /// ONE PERIOD SETTLED: the ranking archived, each account whose rank reaches the
