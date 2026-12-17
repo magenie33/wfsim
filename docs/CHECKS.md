@@ -1875,6 +1875,23 @@ Clearance checks cover weighted verb costs, current-engine sample isolation,
 whole-day capacity scenarios, retained snapshot identity, partial pricing and
 missing capacity. The pure calculation fixtures run through this check too.
 
+## `check_badges`
+
+Plain node on PGlite (`worker/pg/*.sql`) over the credit ledger's own
+progress. A closed week or month ranks by whole points with a tenth of a point
+separating equals, so equal scores share the earlier rank and a prize list can
+grow past twenty rows; nothing settles while the credit ledger has not reached
+the window's end, and each settled period keeps the ranking it was settled
+from. An interrupted settlement resumes from that frozen table and grants only
+the missing award; a period holds one tier per account with its settled time,
+and settling it again grants nothing. A run that missed cron settles every
+closed period since the last one, and the long-term badge counts the days
+archived, a star for each whole year after the first. The catalogue keeps its
+frozen wire ids and every one of the first twenty ranks of both periods earns
+the badge the catalogue names for it; `GET /api/badges` returns that catalogue.
+It failed with a tie ranked separately, with a lost week skipped by the
+catch-up, and with a second tier granted in one period.
+
 ## `check_folds`
 
 Every block and every section on a weapon page folds, and the jump menu is READ

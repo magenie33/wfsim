@@ -53,6 +53,7 @@ import { contributionRoute, publishContributors } from "./contribution.js";
 import { deviceLinkRoute } from "./device_link.js";
 import { clientRelease, CLI_MANIFEST_PATH } from "./client_release.js";
 import { meritRoute, mintMerit, settleMerit } from "./merit.js";
+import { badgesArchiveOn, settleBadges } from "./badges.js";
 import { clanRoute } from "./clan.js";
 import { feedbackRoute } from "./feedback.js";
 import { recommendationsRoute } from "./recommendations.js";
@@ -799,7 +800,10 @@ export default {
         // EACH JOB APART: one that throws never stops the others, and the
         // databases close only once every one has finished.
         const jobs = event.cron === WATCHDOG_CRON
-          ? [watchdog(f.env), publishContributors(f.env), mintMerit(f.env), settleMerit(f.env), advanceExplorations(f.env)]
+          ? [watchdog(f.env), publishContributors(f.env), mintMerit(f.env), settleMerit(f.env), advanceExplorations(f.env),
+            // BADGES: closed periods are archived and granted only when the owner
+            // turns the switch on, and the pass never changes the queue's order.
+            ...(badgesArchiveOn(f.env) ? [settleBadges(f.env)] : [])]
           : [rollupUsage(f.env), purgeDeleted(f.env), purgeNotices(f.env), purgeFissures(f.env)];
         (await Promise.allSettled(jobs)).forEach((r) => r.status === "rejected" && console.error("cron", event.cron, r.reason));
       } finally {

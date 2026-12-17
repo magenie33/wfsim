@@ -31,6 +31,8 @@
 //        a person is found by the exact name the ranking shows, never an anonymous one.
 //        — `name` (the display name, else the username) is null for an account
 //        that did not agree, and `mark` is the paid half's, for a named one only.
+//   GET  /api/badges                 → { ok, badges: [{ id, name, kind, ranks?: [first, last], stages?: [days…], shape, glyph, tone }] }
+//        — the catalog `worker/badges.js` publishes: a ranking badge covers a rank range, the long-term one its stage days
 //
 // `recent` is this calendar month and `week` this calendar week (`periodStarts`),
 // so a newcomer can lead somewhere; `ranks` is the account's place on each of the
@@ -48,12 +50,13 @@ import { noteFactoryCall } from "./factory_calls.js";
 import { meritTotals } from "./merit.js";
 import { dialsOf } from "./dials.js";
 import { BOARD_KINDS } from "./board_kinds.js";
+import { BADGES } from "./badges.js";
 import { readInventoryState } from "./task_inventory.js";
 import { contributorAccounts, contributorMarks, publicContributorIdentity } from "./contributor_identity.js";
 import {currentStatistics,statisticsExpiresAt} from './statistics_clock.js';
 
 /// Work is counted in billionths of a point (engine/src/fight/gas.rs prices it).
-const WORK_PER_POINT = 1e9;
+export const WORK_PER_POINT = 1e9;
 /// THE SHORT RANKINGS ARE CALENDAR PERIODS IN UTC: the week from Monday 00:00, the
 /// month from the 1st, so each opens with everyone at nought and a race to the
 /// end of it. A rolling window never restarts, so nobody ever starts level. The
@@ -245,7 +248,7 @@ async function ownDevice(env, account, id) {
 export async function devices(request, env, account) {
   // ITS PLACES ARE READ OFF THE RANKING'S OWN MINUTE (`kept`), found by its row
   // key: worked out here, every open account page re-read every claimed device.
-  const [{ results }, { results: spans }, choice, { everyone, day }] = await Promise.all([
+  const [{ results }, { results: spans }, choice, { everyone, day, rankings }] = await Promise.all([
     env.ACCOUNTS.prepare("SELECT verifier, claimed_at, label FROM relation_account_compute_devices WHERE account = ?1 ORDER BY claimed_at").bind(account).all(),
     env.ACCOUNTS.prepare("SELECT verifier, from_hour, until_hour FROM record_compute_device_ownership_intervals WHERE account = ?1").bind(account).all(),
     env.ACCOUNTS.prepare("SELECT named FROM state_account_public_attribution WHERE account = ?1").bind(account).first(),
@@ -262,10 +265,7 @@ export async function devices(request, env, account) {
   const current = new Set(ids);
   const gone = [...work].filter(([v]) => !current.has(v)).map(([, w]) => w);
   const named = !!(choice && choice.named);
-  const ranks = Object.fromEntries(Object.entries(PERIODS).map(([period, key]) => {
-    const at = ordered(everyone, key).findIndex((e) => e.key === mine);
-    return [period, at < 0 ? null : at + 1];
-  }));
+  const ranks = Object.fromEntries(Object.entries(PERIODS).map(([period]) => [period, placeIn(rankings, everyone, period, mine)]));
   const list = results.map((d) => ({ id: d.verifier.slice(0, 6), label: d.label || null, claimed_at: d.claimed_at,
     ...(doing.get(d.verifier) || { last_at: null, now: null }), ...(work.get(d.verifier) || NONE) }));
   const all = [...work.values()];
@@ -505,12 +505,45 @@ export async function standings(env, day = keyDay()) {
     by.set(r.id, e);
   }
   return Promise.all([...by.values()].map(async (e) => ({ id: e.id, key: await rowKey(env, e.id, day), named: e.named, name: e.name,
-    points: points(e.work), recent: points(e.recent), week: points(e.week), last_week: points(e.last_week), volunteer: !!volunteerSince(e.ws) })));
+    points: points(e.work), recent: points(e.recent), week: points(e.week), last_week: points(e.last_week), volunteer: !!volunteerSince(e.ws),
+    _work: e.work, _recent: e.recent, _week: e.week, _last: e.last_week })));
 }
-/// ONE RANKING: everyone with any of `key`, most first, a tie by the row key
-/// so every answer and every place agree.
-const ordered = (list, key) => list.filter((e) => e[key] > 0)
-  .sort((x, y) => y[key] - x[key] || y.points - x.points || (x.key < y.key ? -1 : 1));
+/// THE WORK BEHIND A ROW, which every place is ordered on: the table shows
+/// whole points, and equal points are not a tie. A row read back from the
+/// published file carries whole points and no work, so its points are taken as
+/// whole; the same goes for a file written before places were published.
+const WORK_COLUMN = { all: "_work", points: "_work", recent: "_recent", week: "_week", last_week: "_last" };
+const rawWork = (e, key) => { const w = WORK_COLUMN[key]; return typeof w === "string" && typeof e[w] === "number" ? e[w] : e[key]; };
+const exactWork = (e, key) => {
+  const w = WORK_COLUMN[key], raw = rawWork(e, key);
+  return typeof w === "string" && typeof e[w] === "number" ? raw : Number(raw || 0) * WORK_PER_POINT;
+};
+const publicRow = (e, rank) => { const { _work, _recent, _week, _last, ...row } = e; return { ...row, rank }; };
+/// ONE RANKING, the only place the rule is written: a row with a whole point is
+/// admitted, the exact work orders it, equal work shares a place (1, 1, 3), and
+/// the row's id only keeps otherwise equal rows in one order. `project` decides
+/// what a row carries — the public file keeps no work, the archive keeps what a
+/// settlement needs.
+export function ranked(list, key = "points", { work = null, id = null, project = publicRow } = {}) {
+  const of = work || ((e) => exactWork(e, key));
+  const keyOf = id || ((e) => e.key);
+  const rows = list.map((e) => ({ e, w: Number(of(e)) || 0 }))
+    .filter((r) => Math.floor(r.w / WORK_PER_POINT) > 0)
+    .sort((x, y) => y.w - x.w || (keyOf(x.e) < keyOf(y.e) ? -1 : keyOf(x.e) > keyOf(y.e) ? 1 : 0));
+  let rank = 0, previous = null;
+  return rows.map((r, i) => {
+    if (previous === null || r.w !== previous) rank = i + 1;
+    previous = r.w;
+    return project(r.e, rank);
+  });
+}
+/// ONE ROW'S PLACE ON A PERIOD: the shared ranking when it has one, else the
+/// same rule worked out here (a file from before places were published).
+function placeIn(rankings, everyone, period, key) {
+  const rows = (rankings && rankings[period]) || ranked(everyone, period === "all" ? "points" : period);
+  const at = rows.findIndex((e) => e.key === key);
+  return at < 0 ? null : rows[at].rank ?? at + 1;
+}
 
 /// HOW MANY BROWSERS ARE COMPUTING NOW: those that answered an order within
 /// this long, refused ones aside — a count, never who.
@@ -527,13 +560,10 @@ async function computingNow(env) {
 /// their points and place on each ranking.
 async function person(request, env, name) {
   // READ OFF THE RANKING'S OWN MINUTE (`kept`), where only a named row carries a name.
-  const { everyone, computing } = await kept(request, env);
+  const { everyone, computing, rankings } = await kept(request, env);
   const hit = everyone.filter((e) => e.name === name).sort((x, y) => y.points - x.points)[0];
   if (!hit) return json({ ok: true, computing, person: null });
-  const ranks = Object.fromEntries(Object.entries(PERIODS).map(([period, key]) => {
-    const at = ordered(everyone, key).findIndex((e) => e.key === hit.key);
-    return [period, at < 0 ? null : at + 1];
-  }));
+  const ranks = Object.fromEntries(Object.entries(PERIODS).map(([period]) => [period, placeIn(rankings, everyone, period, hit.key)]));
   return json({ ok: true, computing, person: { name: hit.name, points: hit.points,
     recent: hit.recent, week: hit.week, ranks, contributor_rank: hit.contributor_rank, ...(hit.volunteer ? { volunteer: true } : {}),
     ...(hit.developer_honors ? { developer_honors: hit.developer_honors } : {}), ...(hit.mark ? { mark: hit.mark } : {}) } });
@@ -557,9 +587,9 @@ const RANKED = { ...PERIODS, last_week: "last_week" };
 
 async function ranking(request, env, period, limit, me) {
   const key = RANKED[period] || "points";
-  const { everyone, computing, day, pool, merit } = await kept(request, env);
+  const { everyone, computing, day, pool, merit, rankings } = await kept(request, env);
   const mine = me && await rowKey(env, me, day);
-  const all = ordered(everyone, key);
+  const all = (rankings && rankings[period]) || ranked(everyone, key);
   const contributors = all.slice(0, limit).map((e) => ({ ...e, ...(e.key === mine ? { you: true } : {}) }));
   return json({ ok: true, period: Object.keys(RANKED).find((p) => RANKED[p] === key), computing, total: all.length, contributors, pool: pool || null, merit: merit || null,
     windows: periodWindows() });
@@ -597,7 +627,7 @@ async function keptWorkedOut(request, env) {
   if (hit) return hit.json();
   // THE PUBLISHED RANKING when it is current: it is this same body, worked out once.
   const published = await publishedContributors(env);
-  const body = published ? { everyone: published.rankings.all, day: published.day, computing: published.computing, pool: published.pool,
+  const body = published ? { rankings: published.rankings, everyone: published.rankings.all, day: published.day, computing: published.computing, pool: published.pool,
     merit: published.merit || null }
     : await everyoneOf(env);
   if (cache) await cache.put(at, new Response(JSON.stringify(body),
@@ -617,22 +647,24 @@ async function everyoneOf(env, wait = false) {
     const person = profiles.get(e.id), named = !!person?.named;
     return { key: e.key, ...(named ? publicContributorIdentity(person, marks[e.id]) : { name: null }),
       points: e.points, recent: e.recent, week: e.week, last_week: e.last_week, contributor_rank: contributorRank(e.points),
-      ...(named && e.volunteer ? { volunteer: true } : {}) };
+      ...(named && e.volunteer ? { volunteer: true } : {}),
+      _work: e._work, _recent: e._recent, _week: e._week, _last: e._last };
   });
-  return { everyone, day, computing: await computingNow(env), pool: await poolOf(env), merit: await meritTotals(env).catch(() => null) };
+  const rankings = Object.fromEntries(Object.entries({ ...PERIODS, last_week: "last_week" }).map(([period, key]) => [period, ranked(everyone, key)]));
+  return { rankings, everyone: rankings.all, day, computing: await computingNow(env), pool: await poolOf(env), merit: await meritTotals(env).catch(() => null) };
 }
 
 /// THE RANKING AS A FILE (docs/BOARD.md §"The public stats"): the worker's
 /// ten-minute cron writes it to the public bucket, and a signed-out page reads
-/// it from the CDN instead of asking. Each period is ordered here, by the same
-/// `ordered` every answer uses, so the page only slices. The reader's own row
+/// it from the CDN instead of asking. Each period is placed here by the same
+/// `ranked` every answer uses, so the page only slices. The reader's own row
 /// (`you`) needs who is asking, so a signed-in page still asks `/api/contributors`,
 /// which reads this file back while it is current.
 export const CONTRIBUTORS_KEY = "stats/contributors.json";
 /// Read back while younger than this many publish periods.
 const CONTRIBUTORS_FRESH_PERIODS = 2;
 export function contributorsFile(body, at = iso(Date.now())) {
-  const rankings = Object.fromEntries(Object.entries(PERIODS).map(([period, key]) => [period, ordered(body.everyone, key)]));
+  const rankings = body.rankings || Object.fromEntries(Object.entries(PERIODS).map(([period, key]) => [period, ranked(body.everyone, key)]));
   return { ok: true, v: 1, at, day: body.day, computing: body.computing, pool: body.pool || null, merit: body.merit || null, rankings,
     windows: periodWindows(Date.parse(at)) };
 }
@@ -1010,6 +1042,10 @@ export async function contributionRoute(request, env, path) {
     if (name) return person(request, env, name);
     const limit = Math.min(MOST, Math.max(1, parseInt(q.get("limit"), 10) || PAGE));
     return ranking(request, env, q.get("period"), limit, me);
+  }
+  if (path === "/api/badges") {
+    if (request.method !== "GET") return no("method", 405);
+    return json({ ok: true, badges: BADGES }, 200, { "cache-control": "public, max-age=300" });
   }
   if (path === "/api/board/computing") {
     if (request.method !== "GET") return no("method", 405);
