@@ -905,10 +905,8 @@ pub(super) fn settle_pellet(
     let wp_rate = weak_point_damage_rate(part);
     let wp_mult = if no_headshot_bonus {
         1.0
-    } else if part.is_head {
-        active.head_value(part.multiplier, wp_rate)
     } else {
-        part.multiplier + wp_rate * active.weakpoint_damage
+        active.part_value_at(part, params, t, 0.)
     };
     let part_factor = if no_headshot_bonus {
         1.0

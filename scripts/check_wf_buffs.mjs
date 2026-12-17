@@ -102,6 +102,12 @@ for (const lang of ["en", "zh"]) {
       const x = await api('/api/simulate', body());
       return x && x.ok !== false ? Math.round(x.dps || 0) : -1;
     };
+    await addViaUi('seek');
+    const seekCard = () => cards()[0]?.querySelector('.wfb-v')?.textContent || '';
+    out.seek = [wfName(wfAbilities().find(a => a.id === 'seek')), seekCard()];
+    await setRowStr(0, '200');
+    out.seek.push(seekCard());
+    await clearAll();
     out.dpsPlain = await dpsOf();
     await addViaUi('roar');
     await setRowStr(0, '100');
@@ -276,6 +282,11 @@ for (const lang of ["en", "zh"]) {
   })()`);
 
   const cjk = /[一-鿿]/;
+  check(`[${lang}] Seek adds a strength-scaled weak point bonus`,
+    r.seek?.[0] === (lang === "zh" ? "侦察" : "Seek")
+      && r.seek[1].includes("75%") && r.seek[2].includes("150%")
+      && r.seek[2].includes(lang === "zh" ? "弱点伤害" : "Weak Point Damage"),
+    JSON.stringify(r.seek));
   check(`[${lang}] Takedown has a cast and caps damage sharing at 100%`,
     r.takedown?.[0] === (lang === "zh" ? "围剿" : "Takedown") && r.takedown[1]
       && r.takedown[2].includes("50%") && r.takedown[3].includes("100%"),

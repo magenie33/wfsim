@@ -1994,7 +1994,8 @@ pub fn run_once_traced(
                 // The same ladder the pellet loop builds below, on the aimed body's
                 // own head — see the field's note on why it is computed twice
                 // rather than shared.
-                head_factor: active.head_value(me.fixed.head_part_multiplier, 1.5) * (1.0 + shot_hb) * (1.0 + shot_hi),
+                head_factor: me.fixed.head_part.map_or_else(|| active.head_value(1., 1.5),
+                    |part| active.part_value_at(part, me.params, t, 0.)) * (1.0 + shot_hb) * (1.0 + shot_hi),
                 head_landing: shot_head_landing,
                 compounds_crit: false,
             };

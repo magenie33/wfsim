@@ -1642,3 +1642,32 @@ fn starting_conditions_fixed_zero_survives_weapon_procs() {
     p.co_per_type = 0.;
     assert_eq!(fixed.mean_damage, monte_carlo(&p, 1, 5).mean_damage);
 }
+
+#[test]
+fn seek_scales_with_strength_and_only_adds_to_weak_points() {
+    use crate::data::abilities::{resolve, AbilityPick, Caster};
+    let damage = |head, weak, strength, acuity, fixed, duration| {
+        let p = FightParams {
+            abilities: resolve(
+                &[AbilityPick { id: "seek", strength: Some(strength), duration_seconds: duration, element: None }],
+                &Caster::default(), "rifle", "primary",
+            ),
+            weakpoint_damage: acuity,
+            headshot_multiplier: fixed,
+            body_parts: vec![BodyPart {
+                name: "test part".into(), aim_weight: 1., multiplier: 3.,
+                is_head: head, is_weak_point: weak, crit_bonus: false,
+            }],
+            ..flat_base()
+        };
+        run_once(&p, &mut Rng::new(7)).effective_damage()
+    };
+    // MECHANICS §5, Enemy Body Parts and Seek. Ten 75-damage rounds.
+    assert_eq!(damage(true, true, 1., 3.5, None, None), 750. * 9.375);
+    assert_eq!(damage(false, true, 1., 3.5, None, None), 750. * 7.25);
+    assert_eq!(damage(true, true, 2., 0., None, None), 750. * 5.25);
+    assert_eq!(damage(true, false, 2., 0., None, None), 750. * 3.);
+    assert_eq!(damage(false, false, 2., 0., None, None), 750. * 3.);
+    assert_eq!(damage(true, true, 2., 0., Some(1.), None), 750.);
+    assert_eq!(damage(true, true, 1., 0., None, Some(1.)), 75. * (4.125 + 9. * 3.));
+}
