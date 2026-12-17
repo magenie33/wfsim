@@ -89,6 +89,7 @@ pub(crate) fn wielder_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::
     t.ability_efficiency = r.stat(wf::FrameStat::AbilityEfficiency).value;
     t.casting_speed_bonus = r.stat(wf::FrameStat::CastingSpeed).value - 1.0;
     if !info.sentinel {
+        t.hit_arcanes = r.hit_arcanes;
         let stat = |s: wf::FrameStat| r.stat(s).value;
         t.id = r.frame.id.clone();
         t.name = r.frame.name.clone();

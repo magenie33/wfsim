@@ -580,9 +580,16 @@ pub(super) fn spread_hit(
     let chipflip_contact = !fixed_dmg && matches!(by, SpreadBy::PunchThrough | SpreadBy::Contact | SpreadBy::Ricochet);
     let chipflip_weak = inst.headshot && spec.body_parts.iter().any(|part| part.is_head && part.is_weak_point);
     if !fixed_dmg {
+        if eff > 0. && shares.share(DamageType::Slash) > 0. && (chipflip_contact || by == SpreadBy::FollowThrough) {
+            arc.ability_slash_hit(active, t);
+        }
+        if killed && chipflip_contact && inst.headshot
+            && spec.body_parts.iter().any(|p| p.is_head && p.is_weak_point && p.multiplier >= 1.5) {
+            arc.pistol_weakpoint_kill(active, t, &mut d.extra);
+        }
         arc.note_darkshot_hit(params, arc.shot_invisible, target_had_overguard, eff, t);
         if chipflip_contact && eff > 0.0 {
-            arc.note_chipflip_pellet(params, arc.shot_key, chipflip_weak, t);
+            arc.note_chipflip_pellet(params, arc.shot_key, (inst.target, settled.generation), chipflip_weak, t, 1);
         }
     }
     if active.base_armor_strip_on_impact > 0.0 && !fixed_dmg && !killed && eff > 0.0
@@ -810,6 +817,13 @@ pub(super) fn spread_hit(
             foe.fallen = true;
             return Landed { procs: Vec::new(), raw, shares, mb_live: 0.0, killed: true };
         }
+    }
+
+    if chipflip_contact && inst.headshot && active.weakpoint_void_proc_seconds > 0.
+        && spec.body_parts.iter().any(|p| p.is_head && p.is_weak_point && p.multiplier >= 1.5)
+        && foe.debuffs.point_attraction(spec.params, t, active.weakpoint_void_proc_seconds)
+    {
+        r.procs += 1;
     }
 
     // …AND ITS OWN STATUS ROLL, at FULL chance. The share scales the damage and

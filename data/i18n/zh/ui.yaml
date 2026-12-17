@@ -6,6 +6,9 @@
 # localized strings in descriptions.yaml, whole sentences at a time.
 
 ui:
+  "Ability health regeneration": "技能触发的生命恢复量"
+  "a pistol weak-point kill can grant infinite ammo": "手枪命中弱点击杀时有几率获得无限弹药"
+  "Slash damage from an exalted weapon restores health over time": "显赫武器造成切割伤害时持续恢复生命值"
   "Takedown": "围剿"
   "Damage Link": "伤害链接"
   "damage link": "伤害链接"

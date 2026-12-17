@@ -13,7 +13,14 @@ impl WarframeMod {
 
 impl WarframeArcane {
     pub fn card_at(&self, rank: u32) -> Vec<String> {
-        card_lines(&self.effects, self.description.shown(), rank, self.max_rank)
+        let rank = rank.min(self.max_rank);
+        match self.effects.as_slice() {
+            [FrameEffect::Arcane(ArcaneRule::InfiniteAmmoOnPistolWeakpointKill { chance, duration })] =>
+                vec!["On Pistol Weak Point Kill:".into(), format!("{:.0}% Chance for Infinite Ammo for {duration}s", ranked_hit_value(*chance, rank) * 100.)],
+            [FrameEffect::Arcane(ArcaneRule::RegenOnAbilitySlash { fraction, duration })] =>
+                vec![format!("On Ability Slash Damage: Gain +{:.0}% Health Regeneration/s for {duration}s.", ranked_hit_value(*fraction, rank) * 100.)],
+            _ => card_lines(&self.effects, self.description.shown(), rank, self.max_rank),
+        }
     }
 }
 

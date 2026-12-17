@@ -849,6 +849,10 @@ element procs are weighted, not uniform.
   from that selection. This policy does not recover native installation or
   establish that a final immunity bit removes a handler. Void uses PT_RADIANT
   (13), followed by Tau and its three physical types (14 through 17).
+- **Native upgrade indices** follow the R83 reflected table (`upgrade-ids.json`).
+  The weak-point and non-weak-point chance queries use 370 and 369.
+  Secondary Encumber reads 373. The extra draw operates on the selected
+  status counters independently of the late chance additions.
 - **Proc origin (R78)** uses 33 counters and 23 damage components. After
   selection, a candidate whose proc id equals the origin loses its entire
   count, including forced counts, if every evaluator rejects its own proc.
@@ -3331,9 +3335,11 @@ up a shot costs nothing. The engine's sources are Frenzy (Dual Toxocyst, on the
 buff bar), Death Knell (`weakpoint_stacks.infinite_ammo`, while any stack is
 up), and the `infinite_ammo` stacking-buff grant — Brain Storm and Skull Shots,
 a 40% chance on a headshot for 2 s at max rank (10% and 0.5 s unranked,
-linear between). Void Relic buffs, Chamber Cascade, Overdrive, Gale Force,
-the Vasto's Reaper's Plenty and Arcane Pistoleer are not modelled
-(`docs/UNMODELLED.md`).
+linear between). Arcane Pistoleer applies a 12 s zero-cost ceiling on a
+qualifying pistol weak-point kill. See `WARFRAMES.md` for the trigger.
+The fractional magazine keeps its remainder during free shots. The
+attribute evaluator applies SET_MAX after SET_MIN, while SET overrides both
+(R83 ammo and magazine controls).
 
 **Charge-backed magazines are exempt**, per weapon data
 (`unaffected_by_ammo_efficiency`): *"Incarnon Form is not affected by Ammo

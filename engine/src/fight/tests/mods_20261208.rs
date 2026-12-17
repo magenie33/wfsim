@@ -471,11 +471,11 @@ fn elemental_focus_aura_and_six_new_arcanes_execute_exact_mechanics() {
     let mut rt = crate::fight::arcane::ArcRuntime::init(&FightParams { arcane: chipflip.clone(), ..FightParams::default() });
     let fp_cf = FightParams { arcane: chipflip, ..FightParams::default() };
     for _ in 0..2 {
-        rt.note_chipflip_pellet(&fp_cf, 1, false, 0.5);
+        rt.note_chipflip_pellet(&fp_cf, 1, (0, 0), false, 0.5, 1);
         assert_eq!(rt.chipflip_cd_until, 0.0);
     }
     for i in 0..3 {
-        rt.note_chipflip_pellet(&fp_cf, 1, false, 0.5);
+        rt.note_chipflip_pellet(&fp_cf, 1, (0, 0), false, 0.5, 1);
         if i < 2 {
             assert_eq!(rt.chipflip_cd_until, 0.0);
         } else {
@@ -1043,27 +1043,45 @@ fn chipflip_streaks_have_separate_fixed_windows_and_keep_passes_between_shots() 
     let p = FightParams { arcane: chipflip_max_rank(), ..FightParams::default() };
     let mut rt = ArcRuntime::init(&p);
     for t in [0.0, 0.125, 0.25] {
-        rt.note_chipflip_pellet(&p, 1, true, t);
-        if t > 0.0 { rt.note_chipflip_pellet(&p, 1, false, t); }
+        rt.note_chipflip_pellet(&p, 1, (0, 0), true, t, 1);
+        if t > 0.0 { rt.note_chipflip_pellet(&p, 1, (0, 0), false, t, 1); }
     }
     assert_eq!(rt.chipflip_wp_passes, 1);
-    rt.note_chipflip_pellet(&p, 1, true, 0.251);
-    rt.note_chipflip_pellet(&p, 1, false, 0.251);
-    assert_eq!((rt.chipflip_shot_wp_hits, rt.chipflip_shot_non_wp_hits), (1, 3));
+    rt.note_chipflip_pellet(&p, 1, (0, 0), true, 0.251, 1);
+    rt.note_chipflip_pellet(&p, 1, (0, 0), false, 0.251, 1);
     assert_eq!((rt.chipflip_wp_passes, rt.chipflip_non_wp_passes), (1, 1));
     for t in [0.3, 0.31] {
-        rt.note_chipflip_pellet(&p, 2, true, t);
+        rt.note_chipflip_pellet(&p, 2, (0, 0), true, t, 1);
     }
     assert_eq!(rt.chipflip_wp_passes, 1);
-    assert_eq!(rt.chipflip_shot_non_wp_hits, 0);
     for t in [0.32, 0.375] {
-        rt.note_chipflip_pellet(&p, 2, true, t);
+        rt.note_chipflip_pellet(&p, 2, (0, 0), true, t, 1);
     }
     assert_eq!(rt.chipflip_cc_until, 5.375);
     assert_eq!(rt.chipflip_cc(&p, 5.374), 1.5);
     assert_eq!(rt.chipflip_cc(&p, 5.375), 0.0);
     assert_eq!(rt.chipflip_cd(&p, 0.4), 0.0);
     assert_eq!(rt.chipflip_cd_until, 0.0);
+}
+
+#[test]
+fn chipflip_counts_packets_per_victim_and_keeps_the_remainder() {
+    let mut p = FightParams { arcane: chipflip_max_rank(), ..FightParams::default() };
+    for n in [3, 8] {
+        p.arcane.chipflip_threshold = n;
+        let mut rt = ArcRuntime::init(&p);
+        for victim in [(0, 0), (1, 0), (0, 1)] {
+            rt.note_chipflip_pellet(&p, 1, victim, true, 0., n - 1);
+        }
+        assert_eq!(rt.chipflip_wp_passes, 0);
+        rt.note_chipflip_pellet(&p, 1, (0, 1), true, 0.25, 1);
+        assert_eq!(rt.chipflip_wp_passes, 1);
+        rt.note_chipflip_pellet(&p, 2, (1, 0), true, 1., 2 * n + 1);
+        assert_eq!(rt.chipflip_wp_passes, 2);
+        assert_eq!(rt.chipflip_cc_until, 6.);
+        rt.note_chipflip_pellet(&p, 3, (0, 0), false, 2., n);
+        assert_eq!(rt.chipflip_cd_until, 7.);
+    }
 }
 
 #[test]
@@ -1099,4 +1117,82 @@ fn chipflip_crit_bonuses_reach_ricochets() {
     assert_eq!(run(true, false).1, 0);
     assert_eq!(run(true, true).1, 0);
     assert!(run(true, true).0 > run(true, false).0);
+}
+
+#[test]
+fn pistol_ammo_requires_an_eligible_weakpoint_kill_and_cannot_refresh() {
+    for (id, allowed) in [("lex", true), ("athodai", false), ("athodai_alt", false), ("braton", false)] {
+        let base = WeaponBase::from_data(id, false, &[]);
+        assert_eq!(resolve(&base, &[], StackPolicy::Emergent).triggers_pistol_ammo, allowed, "{id}");
+    }
+    let mut p = FightParams {
+        triggers_pistol_ammo: true,
+        magazine_size: 3.,
+        fire_rate: 4.,
+        duration_seconds: 4.,
+        body_parts: all_head(),
+        foe: dummy_foe(10.),
+        damage: DamageVector::new().with(Impact, 100.),
+        ..flat_base()
+    };
+    p.body_parts[0].multiplier = 3.;
+    for rank in 0..=5 {
+        let (chance, duration) = frame_hit_arcanes(rank).pistol_ammo.unwrap();
+        assert_eq!((chance, duration), ((rank + 1) as f32 / 10., 12.));
+    }
+    p.tenno.hit_arcanes.pistol_ammo = Some((1., 12.));
+    let mut rt = ArcRuntime::init(&p);
+    let mut rng = Rng::new(7);
+    for (at, until) in [(0., 12.), (11., 12.), (12., 24.)] {
+        rt.pistol_weakpoint_kill(&p, at, &mut rng);
+        assert_eq!(rt.pistol_ammo_until, until);
+    }
+    assert_eq!(monte_carlo(&p, 1, 1).mean_reloads, 0.);
+    p.body_parts = mono_body(1.);
+    assert!(monte_carlo(&p, 1, 1).mean_reloads > 0.);
+}
+
+#[test]
+fn ability_slash_uses_native_regen_without_a_bleed_roll() {
+    let mut p = FightParams {
+        fire_rate: 0.1,
+        duration_seconds: 6.1,
+        summoned_by: Some("hysteria"),
+        damage: DamageVector::new().with(Slash, 100.),
+        ..flat_base()
+    };
+    p.tenno.health = 100.;
+    p.tenno.shield = 0.;
+    p.tenno.armor = 0.;
+    p.tenno.overguard = 0.;
+    p.tenno.hit_arcanes = frame_hit_arcanes(5);
+    assert_eq!(p.tenno.hit_arcanes.ability_regen, Some((0.11999999, 6.)));
+    p.tenno.incoming_hits.push(IncomingHit {
+        projectile: false, at: 0., damage: 90., blocking: false, ally_distance_m: None,
+        source_body: None, windup_seconds: 0.,
+    });
+    let r = run_seed(&p, 41);
+    assert_eq!(r.procs, 0);
+    assert_eq!(r.incoming.ability_health_restored, 71.);
+    assert_eq!(r.incoming.melee_health_restored, 0.);
+    p.damage = DamageVector::new().with(Impact, 100.);
+    assert_eq!(run_seed(&p, 41).incoming.ability_health_restored, 0.);
+    p.damage = DamageVector::new().with(Slash, 100.);
+    p.summoned_by = None;
+    assert_eq!(run_seed(&p, 41).incoming.ability_health_restored, 0.);
+}
+
+#[test]
+fn point_attraction_replaces_only_shorter_windows() {
+    let mut db = DebuffState::default();
+    let mut foe = Foe::training_dummy();
+    for (rank, duration) in [0.5, 1., 1.5, 2.].into_iter().enumerate() {
+        assert!(db.point_attraction(&foe, 1., duration), "rank {rank}");
+        assert!(!db.point_attraction(&foe, 1., duration));
+        assert_eq!(db.attractor, [1. + duration]);
+    }
+    assert!(!db.point_attraction(&foe, 1.5, 1.));
+    foe.status_immunities.push(DamageType::Void);
+    assert!(!db.point_attraction(&foe, 2., 2.));
+    assert_eq!(db.attractor, [3.]);
 }

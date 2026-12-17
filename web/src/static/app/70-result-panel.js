@@ -725,6 +725,7 @@ function speedMarkup(r) {
     ${metricCell("Biggest hit", n(r.max_hit), `${tr("best run")} · ${n(r.mean_max_hit)} ${tr("typical")}`)}
     ${metricCell("Per shot", n(r.damage_per_shot), `${n(r.damage_per_pellet)} ${tr("per pellet")}`)}
     ${r.dismembered_corpses ? metricCell("Dismembered corpses", n(r.dismembered_corpses)) : ""}
+    ${r.incoming_damage?.ability_health_restored ? metricCell("Ability health regeneration", n(r.incoming_damage.ability_health_restored)) : ""}
     ${r.incoming_damage?.weapon_health_restored ? metricCell("Weapon life steal", n(r.incoming_damage.weapon_health_restored)) : ""}
     ${r.incoming_damage?.overhealing ? metricCell("Overhealing", n(r.incoming_damage.overhealing)) : ""}
     ${r.incoming_damage?.blocked ? metricCell("Blocked damage", n(r.incoming_damage.blocked)) : ""}

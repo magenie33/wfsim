@@ -392,9 +392,8 @@ impl TargetState {
         let base = health + shield;
         if base <= 0.0 { return Settled::default(); }
         let rules = WeaponDamageRules { owner, ..1.0.into() };
-        // Takedown shares post-armor damage. Keep pool routing and skip the second armor reduction.
-        // https://forums.warframe.com/topic/1538517-tau-hotfix-4503/
-        self.apply_inner(f64::from(base), TypeShares::default(), false, at, p, true,
+        // R83 matrix.json: component 20 enters the recipient's ordinary NPC armor branch.
+        self.apply_inner(f64::from(base), TypeShares::default(), false, at, p, false,
             mit, rules, led, None, Some(f64::from(health / base)))
     }
 

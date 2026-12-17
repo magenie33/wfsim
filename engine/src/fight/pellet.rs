@@ -2353,9 +2353,15 @@ pub(super) fn settle_pellet(
         let (effective, killed, broke) =
             (settled.effective, settled.killed || culling.as_ref().is_some_and(|(hit, _)| hit.killed), settled.broken);
         if !fixed_stage && !mercy {
+            if settled.effective > 0. && shares.share(DamageType::Slash) > 0. {
+                arc.ability_slash_hit(active, t);
+            }
             arc.note_darkshot_hit(params, arc.shot_invisible, target_had_overguard, settled.effective, t);
             if direct && settled.effective > 0.0 {
-                arc.note_chipflip_pellet(params, arc.shot_key, part.is_weak_point && !no_headshot_bonus, t);
+                if settled.killed && part.is_weak_point && part.multiplier >= 1.5 {
+                    arc.pistol_weakpoint_kill(active, t, &mut d.extra);
+                }
+                arc.note_chipflip_pellet(params, arc.shot_key, (body_index, hit_generation), part.is_weak_point && !no_headshot_bonus, t, 1);
             }
         }
         let random_heavy_status = active.heavy_random_status_at_combo > 0.0
@@ -3847,16 +3853,9 @@ pub(super) fn settle_pellet(
             && !killed
             && part.is_weak_point
             && part.multiplier >= 1.5
-            && active.weakpoint_void_proc_seconds > 0.0
-            && !params.foe.status_immunities.contains(&DamageType::Void)
+            && bodies[body_index].debuffs.point_attraction(&params.foe, t, active.weakpoint_void_proc_seconds)
         {
-            let target_exp = t + active.weakpoint_void_proc_seconds;
-            super::debuffs::retain_gt(&mut bodies[body_index].debuffs.attractor, t);
-            if bodies[body_index].debuffs.attractor.first().is_none_or(|&e| e <= target_exp) {
-                bodies[body_index].debuffs.attractor.clear();
-                bodies[body_index].debuffs.attractor.push(target_exp);
-                r.procs += 1;
-            }
+            r.procs += 1;
         }
         settle_procs(
             &procs,

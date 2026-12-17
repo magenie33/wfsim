@@ -724,6 +724,16 @@ pub const DEBUFF_ROSTER: [(&str, Option<u32>); 25] = [
 
 #[wfsim_gas_macro::metered]
 impl DebuffState {
+    /// WeaponWeakpointVoidStatus.lua P2 retains an equal or longer Void window.
+    pub(super) fn point_attraction(&mut self, foe: &Foe, at: f64, duration: f64) -> bool {
+        if duration <= 0. || foe.status_immunities.contains(&DamageType::Void) { return false; }
+        let end = at + duration;
+        if self.attractor.iter().any(|&expiry| expiry >= end) { return false; }
+        self.attractor.clear();
+        self.attractor.push(end);
+        true
+    }
+
     /// Burning Hate snapshots vulnerability on future status applications.
     /// Source: https://wiki.warframe.com/w/Burning_Hate
     pub(super) fn mark_heated_target(&mut self, bonus: f64, t: f64) {

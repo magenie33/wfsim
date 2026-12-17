@@ -249,8 +249,8 @@ What the drops still do not model:
   nothing is ever left long enough to be evicted.
 - **MOST INFINITE-AMMO SOURCES.** Frenzy, Death Knell, Brain Storm and Skull
   Shots are modelled (`docs/MECHANICS.md` §"Ammo Efficiency"); Void Relic
-  buffs, Chamber Cascade, Overdrive, Gale Force, the Vasto's Reaper's Plenty
-  and Arcane Pistoleer are not. No Necramech or Amp is in the roster, so the
+  buffs, Chamber Cascade, Gale Force and the Vasto's Reaper's Plenty remain
+  outside the model. No Necramech or Amp is in the roster, so the
   cap has nothing of theirs to reach.
 - **THE WASTE RULE IS AN ASSUMPTION.** A pack collected with less headroom than
   it carries is consumed WHOLE here (a reserve one round short takes one round
@@ -965,6 +965,20 @@ Frenzied's status duration and Protector's extra forced Puncture are applied.
 Balanced's moving-only stagger and Elusive's incoming-bullet evasion remain
 unmodelled; the offensive arena has no companion movement or incoming attacks.
 The card descriptions state these limits.
+
+## Weapon hit and recovery boundaries
+
+Shotgun Chipflip uses separate counters for its two conditions. Whether
+the game shares the upgrade state between conditions, groups simultaneous
+pellets or snapshots crit before a grant remains open. The simulator
+reads the bonuses on each contact. Point Attraction uses the active
+weapon's hit and skips replacement of an equal or longer Void window.
+Yield races during replacement are outside the model.
+
+Arcane Pistoleer uses the firing seat's hit clock. Transfer on re-equip and
+temporary SentSlot weapons are outside the roster. Arcane Excision uses
+a single refreshed timer for modeled exalted attacks. Other ability damage
+sources, live healing delays and exact refresh ordering remain unverified.
 
 ## Takedown scene assumptions
 

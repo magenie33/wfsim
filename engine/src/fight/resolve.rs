@@ -261,6 +261,7 @@ pub(super) fn resolve_the_shot(
                 || weakpoint_ammo(params.weakpoint_stacks, weakpoint_pile, t)
                 || buff_total(active, crate::model::BuffGrant::InfiniteAmmo, buff_stacks, t) > 0.0
                 || (bespoke.ferocity > 0 && active.bespoke.as_ref().is_some_and(|b| b.precision_on_headshot > 0))
+                    || t < arc.pistol_ammo_until
                     || t < bespoke.free_ammo_until
                 || t < bespoke.overdrive_until,
         );

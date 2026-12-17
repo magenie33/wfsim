@@ -104,6 +104,7 @@ impl Default for FightParams {
             melee_damage_mods_apply: true,
             universal_damage_mods_apply: true,
             summoned_by: None,
+            triggers_pistol_ammo: false,
             also_acting: Vec::new(),
             sample_by: crate::rules::metrics::RunStat::KillProgress,
             // A FIXTURE ASSUMES ITS ABILITIES UP, which is the fight's default.
@@ -1049,4 +1050,16 @@ fn m100_first_ticks(p: &FightParams, seed: u64, element: DamageType) -> Vec<Opti
         }
     }
     first
+}
+
+pub(super) fn frame_hit_arcanes(rank: u32) -> crate::data::tenno::HitArcanes {
+    use crate::data::warframes::{Build, SlotPick};
+    let build = Build {
+        frame: "valkyr".into(),
+        arcanes: ["arcane_pistoleer", "arcane_excision"].map(|id| SlotPick {
+            id: id.into(), rank: Some(rank), stacks: None,
+        }).to_vec(),
+        ..Default::default()
+    };
+    crate::data::warframes::resolve(&build).unwrap().hit_arcanes
 }

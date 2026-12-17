@@ -829,6 +829,7 @@ fn panel_for_spec(
         co_base: vector.total() * s.co_base_fraction.unwrap_or(1.0),
         injected_elements,
         traits: traits_for(s),
+        excludes_pistoleer: s.group_default().unwrap_or(s).excludes_pistoleer,
         gauge_form,
         radial,
         cluster,

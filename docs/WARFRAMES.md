@@ -404,3 +404,21 @@ it `omni`.
 4. `python scripts/gen_assets.py --write`, then the zh names
    (`scripts/de_i18n.py fill --section warframe_mods`), then
    `python scripts/fetch_images.py`.
+
+## Arcanes triggered by weapon damage
+
+- **Arcane Pistoleer** uses `AmmoEfficiencyOnPistolHeadshot` and
+  `OnPistolWeakPointKillNoJetPistolCondition`. A direct pistol kill on
+  a weak point of at least 1.5× rolls 10% per rank step, from 10% to
+  60%. The excluded source type is marked `excludes_pistoleer`. The
+  12 s window cannot trigger again while active. Its SET_MAX 0 applies
+  to ammo consumption and leaves the magazine and reserve unchanged.
+- **Arcane Excision** uses `HealthRegenOnAbilitySlash`. A Slash component
+  on an exalted weapon hit grants six seconds of regeneration, including
+  when no Bleed is rolled. The native rank step is 0.02 of maximum
+  health each second. R83 `regen.json` uses float32 rate, frame delta and
+  fractional carry. At rank five, a 100-health frame with room to heal
+  restores 71 whole units over six seconds at 60 Hz. The fight shares
+  the carry with finisher regeneration and apportions simultaneous healing
+  by rate. The report records the ability share in
+  `incoming_damage.ability_health_restored`.

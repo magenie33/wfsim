@@ -20,6 +20,7 @@ polarities: [madurai]
 exilus_polarity: naramon
 riven_family: Athodai
 traits: [tenno]
+excludes_pistoleer: true
 introduced: "28.2.1"
 internal_name: /Lotus/Weapons/Tenno/Pistols/TnJetTurbine/TnJetTurbinePistolWeapon
 weakness_bonus: 0.5

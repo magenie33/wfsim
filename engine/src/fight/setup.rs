@@ -1997,6 +1997,7 @@ impl FightParams {
             melee_damage_mods_apply: panel.melee_damage_mods_apply,
             universal_damage_mods_apply: panel.universal_damage_mods_apply,
             summoned_by: panel.summoned_by,
+            triggers_pistol_ammo: panel.triggers_pistol_ammo,
             co_per_type: panel.co_per_type,
             co_behavior: panel.co_behavior,
             co_base: panel.co_base,

@@ -2459,6 +2459,7 @@ pub fn resolve_for(
         alt_fire_toggles: base.alt_fire_toggles,
         class: base.class,
         summoned_by: base.summoned_by,
+        triggers_pistol_ammo: base.slot == "secondary" && !base.excludes_pistoleer,
         slot: base.slot,
         mod_pools: base.mod_pools,
         punch_through_m,

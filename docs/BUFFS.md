@@ -353,12 +353,15 @@ flushes both channels into one shared packet. Pending field hits and status
 ticks advance on the fight clock even when the caster stops firing. A hit
 after the flush contributes to the next packet, including during the beam
 delay. Each surviving member, including the contributor, receives the
-full packet after a 0.1 to 0.35 s beam delay. A contributor's death preserves its accumulated damage. A
-replacement body cannot inherit membership. Beams read the shared packet
-at delivery and cleanup clears it. Shield drain cannot damage health,
-and health drain uses the contributor's post-armor amount. The receiver
-[skips a second armor reduction](https://forums.warframe.com/topic/1538517-tau-hotfix-4503/)
-while retaining other layer modifiers. Neither channel rolls intrinsic status. See `UNMODELLED.md` for scene and scheduling limits.
+full packet after a 0.1 to 0.35 s beam delay. A contributor's death preserves
+its accumulated damage. A replacement body cannot inherit membership.
+Beams read the shared packet at delivery and cleanup clears it. Shield
+drain cannot damage health. In the R83 layer controls, health drain
+(component 20) goes through the recipient's armor and Viral multipliers,
+then rounds positive halves up. At 100% contribution, a 100-unit input
+against 300 NPC armor contributes 70. A recipient with 300 armor takes 49.
+With one Viral stack on each body, the amounts are 140 and 196.
+Neither channel rolls intrinsic status. See `UNMODELLED.md` for scene limits.
 
 ### Kinbound
 
@@ -370,13 +373,15 @@ other Sentient bonuses keep their own scope.
 ### Shotgun Chipflip
 
 `ShotgunMultiPelletHit.lua` counts weak-point and other pellets separately.
-Each condition starts its own 0.25 s window on its first hit. A hit exactly
+Each victim and condition starts a 0.25 s window on its first hit. A hit exactly
 at the boundary still counts. A new shot clears both streaks, and a late
 pellet starts a fresh window for its condition. A shot shares one identity
 across different 3D arrival times. The ranked conditions exclude script,
 link, DoT and proc-sourced hits. `UpgradeOnMultiHitThreshold.lua` accumulates
-qualifying weapon contacts across shots. The rank threshold applies at both
-stages. `ShotgunBuffWeakpointHit` grants +150% Critical Chance and
+the hit count of each matching packet across shots, preserving the
+remainder after a grant. At rank five, five individual hits on one body
+grant once. A single packet containing three hits also grants once.
+The scene supplies one count per individual contact. `ShotgunBuffWeakpointHit` grants +150% Critical Chance and
 `ShotgunBuffBodyHit` grants +150% Critical Damage. Both use the relative
 mod buckets for five seconds. Each bonus refreshes independently. Eligible
 ricochets count toward the streaks.

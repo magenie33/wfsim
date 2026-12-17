@@ -299,15 +299,30 @@ mod tests {
     }
 
     #[test]
-    fn armored_contributor_pays_armor_only_on_the_original_hit() {
+    fn discharge_uses_each_recipients_armor_and_viral() {
+        // R83 matrix.json. The caster sends the rounded contributor amount to both bodies.
+        for (source, target, own, other) in [
+            (0., 0., 100., 100.), (0., 300., 100., 70.),
+            (300., 0., 49., 70.), (300., 300., 49., 49.),
+        ] {
+            let mut p = params(2., 2.);
+            p.others.truncate(1);
+            p.foe.base_armor = source;
+            p.others[0].params.base_armor = target;
+            let r = run_once(&p, &mut Rng::new(41));
+            assert_eq!(r.shots, 1);
+            assert_eq!(r.sources.takedown, own + other);
+            assert_eq!(r.taken.by_body().0[1], other);
+        }
         let mut p = params(2., 2.);
         p.others.clear();
         p.foe.base_armor = 300.;
-        let r = run_once(&p, &mut Rng::new(41));
-        assert_eq!(r.shots, 1);
-        // 300 armor reduces 100 to 70. Full sharing copies those 70 units.
-        assert_eq!(r.sources.takedown, 70.);
-        assert!((r.tally.effective() - 140.).abs() < 1e-6);
+        let (mut fight, _) = open(&p, Seat::WIELDER, &mut Rng::new(11), &crate::record::Record::off(), &None);
+        let b = &mut fight.bodies[0];
+        let mut mit = b.debuffs.mitigation(1.2, 1.0, 0., 0.);
+        mit.virus_amp = 2.;
+        let hit = b.state.apply_drain(140., 0., 1.2, &p.foe, &mit, Seat::WIELDER, None);
+        assert_eq!(hit.effective, 196.);
     }
 
     #[test]
@@ -351,7 +366,7 @@ mod tests {
         cast.collect(&me, &[event(1, 1.1, [0.; 3])]);
         assert_eq!(cast.buffer.packet, Packet::default());
         let b = &mut fight.bodies[1];
-        let mit = b.debuffs.mitigation(1.2, 1.0, 0., 1.);
+        let mit = b.debuffs.mitigation(1.2, 1.0, 0., 0.);
         for (og, sh, expected) in [(0., 0., 50.), (0., 200., 60.), (200., 0., 60.)] {
             b.state.overguard = og;
             b.state.shield = sh;

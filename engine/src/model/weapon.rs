@@ -1384,6 +1384,7 @@ pub struct WeaponBase {
     /// Weapon traits a mod's `requires` is checked against (e.g. `semi_auto`,
     /// `beam`). A mod requiring a trait the weapon lacks is inert.
     pub traits: &'static [&'static str],
+    pub excludes_pistoleer: bool,
     /// THE WEAPON'S CLASS — `rifle`, `pistol`, `shotgun`, `sniper`. A trait
     /// answers "how does it fire"; this answers "what IS it", and the Amp auras
     /// are the first thing to ask: Rifle Amp pays a rifle and nothing else.
