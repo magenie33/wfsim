@@ -994,6 +994,19 @@ impl Record {
         &self.stacks
     }
 
+    /// A spread rolls status after booking damage. An intervening extra
+    /// hit can append more rows, so retain the original row's position.
+    pub(crate) fn note_spread_procs(&mut self, index: usize, t: f64, body: usize,
+        procs: &[DamageType], immune: &[DamageType]) {
+        let Some(event) = self.events.get_mut(index) else { return };
+        if event.t != t || event.subject != Some(body as u16) { return; }
+        if let Kind::Damage(d) = &mut event.kind {
+            if matches!(d.origin, Origin::Echo | Origin::Chain) {
+                d.procs.extend(crate::rules::status::applied_procs(procs, immune));
+            }
+        }
+    }
+
     pub fn events(&self) -> &[Event] {
         &self.events
     }

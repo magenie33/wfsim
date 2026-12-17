@@ -208,6 +208,9 @@ pub(super) fn extra_hit_status_base(extra_hit_damage: f64, level_above: f64) -> 
     }
 }
 
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum ExtraHitTrigger { Direct, Corpse, Blast, Irradiate }
+
 #[allow(clippy::too_many_arguments)]
 #[wfsim_gas_macro::metered]
 pub(super) fn fire_extra_hits(
@@ -217,9 +220,7 @@ pub(super) fn fire_extra_hits(
     bracket: f64,
     hidden_bracket: f64,
     part_again: f64,
-    // A BLAST DETONATION fires only the members that say so.
-    from_blast_detonation: bool,
-    from_corpse_explosion: bool,
+    trigger: ExtraHitTrigger,
     perfect_reload_heat: bool,
     head_direct: bool,
     status_chance: f64,
@@ -238,7 +239,7 @@ pub(super) fn fire_extra_hits(
     rec: &mut crate::record::Record,
     rng: &mut Rng,
 ) -> bool {
-    let low_fallback = if perfect_reload_heat && !from_blast_detonation {
+    let low_fallback = if perfect_reload_heat && matches!(trigger, ExtraHitTrigger::Direct | ExtraHitTrigger::Corpse) {
         active.bespoke.as_deref().and_then(|b| b.perfect_reload).map(|pr| {
             crate::data::abilities::ExtraHitLive {
                 element: DamageType::Heat,
@@ -246,6 +247,7 @@ pub(super) fn fire_extra_hits(
                 forced_status: pr.forces_heat_proc,
                 body_part_again: false,
                 triggered_by_blast_detonation: false,
+                irradiate_multiplier: None,
                 copies_the_hit: true,
                 reads_hidden_split: false,
                 melee_doubled: false,
@@ -282,6 +284,7 @@ pub(super) fn fire_extra_hits(
         forced_status,
         body_part_again,
         triggered_by_blast_detonation,
+        irradiate_multiplier,
         copies_the_hit,
         reads_hidden_split,
         melee_doubled,
@@ -294,7 +297,10 @@ pub(super) fn fire_extra_hits(
         } else {
             bracket
         };
-        if from_blast_detonation && !triggered_by_blast_detonation {
+        if trigger == ExtraHitTrigger::Irradiate && irradiate_multiplier.is_none() {
+            continue;
+        }
+        if trigger == ExtraHitTrigger::Blast && !triggered_by_blast_detonation {
             continue;
         }
         // Airborne thrown glaive flights and mid-air detonations count as ranged
@@ -383,7 +389,7 @@ pub(super) fn fire_extra_hits(
             rng,
         );
         let prev_corpse_xh = debuffs.in_corpse_explosion_extra_hit;
-        if from_corpse_explosion {
+        if trigger == ExtraHitTrigger::Corpse {
             debuffs.in_corpse_explosion_extra_hit = true;
         }
         settle_procs(
@@ -1082,8 +1088,7 @@ pub(super) fn drain_area_for(
                         xh_bracket,
                         xh_hidden,
                         1.0,
-                        false,
-                        true,
+                        ExtraHitTrigger::Corpse,
                         w.perfect_reload_heat,
                         false,
                         active.status_chance,
@@ -1116,8 +1121,7 @@ pub(super) fn drain_area_for(
                         hit.blast_xh_bracket,
                         hit.blast_xh_bracket,
                         1.0,
-                        true,
-                        false,
+                        ExtraHitTrigger::Blast,
                         false,
                         false,
                         active.status_chance,
@@ -2077,8 +2081,7 @@ pub(super) fn settle_procs(
                             1.0,
                             1.0,
                             1.0,
-                            true,
-                            false,
+                            ExtraHitTrigger::Blast,
                             false,
                             false,
                             active.status_chance,

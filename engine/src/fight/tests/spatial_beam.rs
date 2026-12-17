@@ -35,7 +35,7 @@ fn geometry() -> BeamGeometry {
     BeamGeometry {
         ramp: None, range_m: 30., damage_radius_m: 0.25, radius_takes_multishot: false,
         chain_hops: 3, chain_range_m: 2., chain_damage_per_hop: 0.75,
-        chain_compounds: true, chain_fanout: false, chain_takes_multishot: false,
+        chain_compounds: true, chain_branching: crate::rules::chain::Branching::Serial, chain_takes_multishot: false,
         chain_nodes_have_radius: false, beams_count: 1, beams_acquire_deg: 60., beams_range_m: 30.,
     }
 }
@@ -52,7 +52,7 @@ fn rescan_links(
     for _ in 0..beam.chain_hops {
         let root = scene.root(current);
         let next = eligible.iter().enumerate().filter_map(|(i, &present)| {
-            if !present || seen[i] || (beam.chain_fanout && taken[i]) {
+            if !present || seen[i] || (beam.chain_branching.fans_out() && taken[i]) {
                 return None;
             }
             let gap = scene.root(i).minus(root);
@@ -79,7 +79,7 @@ fn rescan_links(
                 }
             }
         }
-        if !beam.chain_fanout {
+        if !beam.chain_branching.fans_out() {
             current = body;
         }
     }
@@ -95,7 +95,7 @@ fn chain_contacts_and_taken_match_rescan_across_seeds() {
             for hops in [1, 3, 8] {
                 let mut cache = RadiusCache::default();
                 let beam = BeamGeometry {
-                    chain_fanout: fanout, chain_nodes_have_radius: node_radius,
+                    chain_branching: if fanout { crate::rules::chain::Branching::LastContact } else { crate::rules::chain::Branching::Serial }, chain_nodes_have_radius: node_radius,
                     chain_compounds: !fanout, chain_hops: hops, ..geometry()
                 };
                 let eligible = [true, true, true, true, true, true, false, true, true];
@@ -122,7 +122,7 @@ fn chain_contacts_and_taken_match_rescan_across_seeds() {
 #[test]
 fn fanout_refills_after_node_splash_and_uses_3d_range_and_body_order() {
     let scene = scene();
-    let beam = BeamGeometry { chain_fanout: true, chain_nodes_have_radius: true, ..geometry() };
+    let beam = BeamGeometry { chain_branching: crate::rules::chain::Branching::LastContact, chain_nodes_have_radius: true, ..geometry() };
     let seed = scene.beam_recipient(0, scene.muzzle());
     let mut taken = [false; 9];
     let contacts = links(&scene, seed, beam, &[true; 9], &[true; 9], &mut taken, &mut Vec::new(), &mut RadiusCache::default());

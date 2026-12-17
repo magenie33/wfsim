@@ -201,7 +201,7 @@ fn chain_hits_the_respawn_after_lethal_toxin() {
             chain_range_m: 3.,
             chain_damage_per_hop: 1.,
             chain_compounds: false,
-            chain_fanout: false,
+            chain_branching: crate::rules::chain::Branching::Serial,
             chain_takes_multishot: false,
             chain_nodes_have_radius: false,
             beams_count: 1,

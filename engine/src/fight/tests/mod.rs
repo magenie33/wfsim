@@ -5,6 +5,7 @@ use super::*;
 
 mod battery_recharge;
 mod event_order;
+mod irradiate_beam;
 mod bespoke_systems;
 mod bespoke_passives_and_exalted;
 mod bow;

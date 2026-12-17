@@ -97,18 +97,14 @@ pub enum AbilityEffect {
     /// on anything — `fight::fire_extra_hits`, MECHANICS §7 §"Extra Hit", and
     /// docs/EXTRA_HIT.md for the law its members share.
     ///
-    /// SIX THINGS DIFFER BETWEEN MEMBERS and nothing else does — the element
-    /// (fixed, or Resupply's chosen one), a guaranteed status, a weapon class
-    /// that doubles it (applied in [`resolve`]), the body part a second time and
-    /// a Blast detonation as a trigger (both Xata's Whisper's alone), and
-    /// copying the hit as dealt (Resupply's).
-    /// docs/EXTRA_HIT.md §"The six things a member may differ in".
+    /// Per-source trigger and scaling rules are described in docs/EXTRA_HIT.md.
     ExtraHit {
         element: DamageType,
         fraction: f64,
         forced_status: bool,
         body_part_again: bool,
         triggered_by_blast_detonation: bool,
+        irradiate_multiplier: Option<f64>,
         copies_the_hit: bool,
         reads_hidden_split: bool,
         melee_doubled: bool,
@@ -304,6 +300,8 @@ struct EffectFile {
     /// An extra hit a Blast detonation fires (Xata's Whisper).
     #[serde(default)]
     triggered_by_blast_detonation: bool,
+    #[serde(default)]
+    irradiate_multiplier: Option<f64>,
     /// See [`ExtraHitLive::copies_the_hit`] (Resupply).
     #[serde(default)]
     copies_the_hit: bool,
@@ -513,6 +511,7 @@ pub fn all() -> &'static [AbilityDef] {
                                 forced_status: ef.forced_status,
                                 body_part_again: ef.body_part_again,
                                 triggered_by_blast_detonation: ef.triggered_by_blast_detonation,
+                                irradiate_multiplier: ef.irradiate_multiplier,
                                 copies_the_hit: ef.copies_the_hit,
                                 reads_hidden_split: ef.reads_hidden_split,
                                 melee_doubled: false,
@@ -718,6 +717,7 @@ pub fn resolve(
                     forced_status,
                     body_part_again,
                     triggered_by_blast_detonation,
+                    irradiate_multiplier,
                     copies_the_hit,
                     reads_hidden_split,
                     elemental_ammo,
@@ -737,6 +737,7 @@ pub fn resolve(
                         forced_status,
                         body_part_again,
                         triggered_by_blast_detonation,
+                        irradiate_multiplier,
                         copies_the_hit,
                         reads_hidden_split,
                         melee_doubled,
@@ -912,6 +913,16 @@ pub fn forced_status_elements_at(list: &[ActiveAbility], t: f64) -> Vec<DamageTy
     out
 }
 
+/// Secondary Irradiate's spread factor is independent of Ability Strength.
+/// The extra hit uses its own scaled fraction of that resulting hit.
+pub fn irradiate_multiplier_at(list: &[ActiveAbility], t: f64) -> f64 {
+    list.iter().filter(|a| a.live_at(t)).flat_map(|a| &a.effects)
+        .find_map(|e| match e {
+            AbilityEffect::ExtraHit { irradiate_multiplier, fraction, .. } if *fraction > 0. => *irradiate_multiplier,
+            _ => None,
+        }).unwrap_or(1.)
+}
+
 /// A LIST, and they do not merge the way [`added_elements_at`] merges two
 /// grants of one element: each source is its own second damage instance with
 /// its own status roll, so Toxic Lash and Xata's Whisper on one weapon are two
@@ -945,6 +956,7 @@ pub fn extra_hits_for_weapon(
                 forced_status,
                 body_part_again,
                 triggered_by_blast_detonation,
+                irradiate_multiplier,
                 copies_the_hit,
                 reads_hidden_split,
                 melee_doubled,
@@ -966,6 +978,7 @@ pub fn extra_hits_for_weapon(
                 forced_status,
                 body_part_again,
                 triggered_by_blast_detonation,
+                irradiate_multiplier,
                 copies_the_hit,
                 reads_hidden_split,
                 melee_doubled,
@@ -1136,6 +1149,8 @@ pub struct ExtraHitLive {
     pub body_part_again: bool,
     /// Xata's Whisper alone fires off a Blast detonation.
     pub triggered_by_blast_detonation: bool,
+    /// A live extra hit enabled on an Irradiate emission, with its spread multiplier.
+    pub irradiate_multiplier: Option<f64>,
     /// RESUPPLY COPIES THE HIT AS IT WAS DEALT — quantized, with no bracket
     /// put back: 787 on screen and 197 off it is 0.25 of the hit to the digit
     /// (MEASUREMENTS M115). The others take the bracket correction.

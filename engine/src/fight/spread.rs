@@ -63,6 +63,7 @@ impl<'a> SpreadGeometry<'a> {
 /// the total ratio removes the aimed body's quantized elemental contribution.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct TargetComposition {
+    pub(super) echo: Option<irradiate::WeaponHit>,
     pub(super) vector: DamageVector,
     pub(super) stage_mb: f64,
     pub(super) aimed_total: f64,
@@ -71,6 +72,7 @@ pub(super) struct TargetComposition {
 }
 
 pub(super) struct EchoInputs<'a> {
+    shared_procs: Option<status::HitProcs>,
     draw: Option<SceneProcDraw<'a>>,
     composition_ratio: f64,
     extra_hit_bracket: f64,
@@ -93,6 +95,7 @@ impl<'a> EchoInputs<'a> {
     ) -> Self {
         let independent = !status_vector.is_adaptive(active);
         let mut out = Self {
+            shared_procs: None,
             draw: if independent {
                 Some(SceneProcDraw::new(&status_vector.vector))
             } else {
@@ -596,6 +599,7 @@ pub(super) fn spread_hit(
         && shares.share(DamageType::Impact) > 0.0 {
         foe.state.strip_base_armor(spec.params, active.base_armor_strip_on_impact);
     }
+    let record_index = rec.events().len();
     // A SPREAD INSTANCE IS A WHOLE VECTOR, so the number reads as its biggest
     // component — see `DamageVector::dominant`. Computed only while tracing.
     ledger::settle(
@@ -740,6 +744,7 @@ pub(super) fn spread_hit(
             let handlers = foe.state.proc_handlers;
             let ordinary;
             let killing_procs: &[DamageType] = match echo {
+                Some(e) if e.shared_procs.is_some() => e.shared_procs.as_ref().unwrap(),
                 Some(e) if e.draw.is_some() => {
                     e.draw.as_mut().unwrap().procs_for_hit(forced, received_chance, handlers, &mut d.status)
                 }
@@ -777,7 +782,7 @@ pub(super) fn spread_hit(
         None if params.has_any_abilities() => active.extra_hit_bracket(t, w),
         None => 1.0,
     };
-    if (params.has_any_abilities() || w.perfect_reload_heat) && by != SpreadBy::Echo {
+    if params.has_any_abilities() || w.perfect_reload_heat {
         let stage_bracket = if status_vector.stage_mb > 0.0 {
             vector.total() / status_vector.stage_mb
         } else {
@@ -794,8 +799,7 @@ pub(super) fn spread_hit(
             xh_bracket / stage_bracket.max(1e-12),
             (xh_bracket + reads_shift) / stage_bracket.max(1e-12),
             inst.status_part_factor,
-            false,
-            false,
+            if by == SpreadBy::Echo { ExtraHitTrigger::Irradiate } else { ExtraHitTrigger::Direct },
             w.perfect_reload_heat,
             inst.headshot,
             status_chance,
@@ -842,6 +846,7 @@ pub(super) fn spread_hit(
     } else { forced };
     let ordinary;
     let procs: &[DamageType] = match echo {
+        Some(e) if e.shared_procs.is_some() => e.shared_procs.as_ref().unwrap(),
         Some(e) if e.draw.is_some() => {
             e.draw.as_mut().unwrap().procs_for_hit(forced, received_chance, handlers, &mut d.status)
         }
@@ -850,6 +855,9 @@ pub(super) fn spread_hit(
             &ordinary
         }
     };
+    if matches!(by, SpreadBy::Echo | SpreadBy::Chain | SpreadBy::Tendril) {
+        rec.note_spread_procs(record_index, t, inst.target, procs, &spec.params.status_immunities);
+    }
     // WHAT THIS INSTANCE LEFT, for Melee Influence — see [`Landed`]. Taken
     // before `settle_procs` consumes the list.
     let applied = if params.arcane.influence_chance > 0.0 && matches!(by, SpreadBy::FollowThrough | SpreadBy::MeleeRadius | SpreadBy::Contact) {
@@ -1586,9 +1594,7 @@ pub(super) fn spread_from_echo(
     active: &FightParams,
     raw_per_bucket: f64,
     shares: TypeShares,
-    crit_multiplier: f64,
-    crit_tier: u32,
-    attrition: f64,
+    propagate: bool,
     modded_base: f64,
     status_chance: f64,
     forced: &[DamageType],
@@ -1602,9 +1608,45 @@ pub(super) fn spread_from_echo(
 ) {
     if recipients.is_empty() { return; }
     let mut echo = EchoInputs::for_group(status_vector, shares, active, params, t, w);
+    let share = share * crate::data::abilities::irradiate_multiplier_at(&params.abilities_now(), t);
+    // Use one draw stream per emission. Replaying its starting state lets
+    // each receiver apply its own proc handlers and status vulnerability.
+    let mut shared = None;
+    let mut last_draw = None;
     for &b in recipients {
         let Some(foe) = bodies.get_mut(b) else { break };
         let Some(spec) = params.body(b) else { continue };
+        if foe.fallen { continue; }
+        let (crit_tier, crit_multiplier, attrition) = match status_vector.echo {
+            Some(hit) => {
+                let tier = upgrade_crit_tier(roll_crit_tier(hit.chance, &mut d.extra),
+                    active.crit_tier_upgrade_chance, &mut d.extra);
+                let cd = hit.crit_damage + foe.debuffs.cold_cd_bonus(t);
+                (tier, crate::rules::critical::factor(tier, cd as f32) as f64,
+                    noncrit_mult(active.noncrit_bonus, tier, &mut d.extra))
+            }
+            None => (0, 1., 1.),
+        };
+        let chance = foe.debuffs.received_proc_chance(status_chance, t);
+        let handlers = foe.state.proc_handlers;
+        if !propagate {
+            echo.shared_procs = Some(status::HitProcs::default());
+        } else if echo.draw.is_none() || last_draw != Some((chance, handlers)) {
+            let mut replay;
+            let rng = if let Some(start) = shared {
+                replay = start;
+                &mut replay
+            } else {
+                shared = Some(d.status);
+                &mut d.status
+            };
+            echo.shared_procs = Some(match &mut echo.draw {
+                Some(draw) => draw.hit_procs(forced, chance, handlers, rng),
+                None => status::procs_for_hit(forced, chance,
+                    &status_vector.for_target(active, spec.params, &foe.state), handlers, rng),
+            });
+            last_draw = Some((chance, handlers));
+        }
         let inst = crate::rules::chain::Instance {
             target: b,
             share,
@@ -1620,13 +1662,13 @@ pub(super) fn spread_from_echo(
             &inst,
             foe,
             &spec,
-            raw_per_bucket,
+            raw_per_bucket * crit_multiplier * attrition,
             shares,
             crit_multiplier,
             crit_tier,
             attrition,
             modded_base,
-            status_chance,
+            if propagate { status_chance } else { 0. },
             forced,
             status_vector,
             params,
@@ -1639,7 +1681,7 @@ pub(super) fn spread_from_echo(
             t,
             SpreadBy::Echo,
             false,
-            true,
+            false,
             active.co_base,
             Some(&mut echo),
         );
@@ -2140,7 +2182,7 @@ pub(super) fn spread_from_seeds(
         range_m: beam.chain_range_m,
         falloff: beam.chain_damage_per_hop,
         compounds: beam.chain_compounds,
-        fanout: beam.chain_fanout,
+        branching: beam.chain_branching,
     };
     // FROM THE PRECOMPUTED LAYOUT. Nothing in this arena moves, so which body
     // the sphere catches and which body is nearest to which are constants —

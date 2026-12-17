@@ -128,7 +128,7 @@ fn warm_links_match_original_contacts_across_seeds_and_radius_consumption() {
             chain_range_m: 2.,
             chain_damage_per_hop: 0.75,
             chain_compounds: compounds,
-            chain_fanout: fanout,
+            chain_branching: if fanout { crate::rules::chain::Branching::LastContact } else { crate::rules::chain::Branching::Serial },
             chain_takes_multishot: false,
             chain_nodes_have_radius: node_radius,
             beams_count: 1,

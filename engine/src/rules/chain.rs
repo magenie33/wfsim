@@ -20,8 +20,21 @@
 
 use crate::rules::space::Vec2;
 
-/// The chain's three constants — per weapon, and the whole of what differs
-/// between the Torid, the Amprex and the Kuva Nukor.
+/// Origin of the next link and which direct contacts can start a fan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Branching {
+    Serial,
+    LastContact,
+    EachContact,
+}
+
+#[wfsim_gas_macro::metered]
+impl Branching {
+    pub fn fans_out(self) -> bool { self != Self::Serial }
+    pub fn last_only(self) -> bool { self == Self::LastContact }
+}
+
+/// A single beam's link rules.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Spec {
     /// How many hops one path may take. The Torid's 5.
@@ -39,9 +52,7 @@ pub struct Spec {
     /// than 50% and 25%. One word's difference on the page and a factor of two
     /// on the second hop.
     pub compounds: bool,
-    /// When true, every hop fans out from the seed target directly rather than
-    /// chaining from the previous hop (Vermisplicer primary).
-    pub fanout: bool,
+    pub branching: Branching,
 }
 
 /// ONE DAMAGE INSTANCE the shot produced, and everything the geometry decides
@@ -362,7 +373,7 @@ pub fn resolve_in(layout: &Layout, n: usize, struck: &[usize], spec: Spec) -> Ve
         // ONE `seen` PER SEED — a path never revisits its OWN bodies, and one
         // path running out does not stop another. Cleared rather than
         // reallocated: this runs once per landing pellet.
-        if spec.fanout && direct && valid_struck.last() != Some(&s) {
+        if spec.branching.last_only() && direct && valid_struck.last() != Some(&s) {
             continue;
         }
         seen.fill(false);
@@ -376,7 +387,7 @@ pub fn resolve_in(layout: &Layout, n: usize, struck: &[usize], spec: Spec) -> Ve
             for &j in &layout.near[cur] {
                 let idx = j as usize;
                 if !seen[idx] {
-                    if !spec.fanout && any_next.is_none() {
+                    if !spec.branching.fans_out() && any_next.is_none() {
                         any_next = Some(idx);
                     }
                     if !taken[idx] {
@@ -397,7 +408,7 @@ pub fn resolve_in(layout: &Layout, n: usize, struck: &[usize], spec: Spec) -> Ve
                 status_landing: 1.0,
             });
             seen[next] = true;
-            if !spec.fanout {
+            if !spec.branching.fans_out() {
                 cur = next;
             }
         }
@@ -485,7 +496,7 @@ pub fn resolve_with(
         });
 
         // …and then runs its own path.
-        if spec.fanout && direct && struck.last() != Some(&s) {
+        if spec.branching.last_only() && direct && struck.last() != Some(&s) {
             continue;
         }
         let (mut cur, mut share) = (s, 1.0);
@@ -498,7 +509,7 @@ pub fn resolve_with(
             // with nothing fresh left in range still produces.
             let mut next = None;
             for fresh in [true, false] {
-                if !fresh && spec.fanout {
+                if !fresh && spec.branching.fans_out() {
                     break;
                 }
                 let mut best = f64::INFINITY;
@@ -536,7 +547,7 @@ pub fn resolve_with(
                 status_landing: 1.0,
             });
             seen[next] = true;
-            if !spec.fanout {
+            if !spec.branching.fans_out() {
                 cur = next;
             }
         }
@@ -562,8 +573,8 @@ mod tests {
     /// a candidate anyway.
     #[test]
     fn a_layout_answers_exactly_what_the_scan_does() {
-        let nukor = Spec { hops: 2, range_m: 9.0, falloff: 0.5, compounds: false, fanout: false };
-        let vermisplicer = Spec { hops: 3, range_m: 6.0, falloff: 0.7, compounds: false, fanout: true };
+        let nukor = Spec { hops: 2, range_m: 9.0, falloff: 0.5, compounds: false, branching: Branching::Serial };
+        let vermisplicer = Spec { hops: 3, range_m: 6.0, falloff: 0.7, compounds: false, branching: Branching::LastContact };
         for spacing in [1.5_f64, 2.0, 3.0] {
             let bodies = grid(spacing);
             for radius in [0.0_f64, 2.3, 5.0] {
@@ -590,7 +601,7 @@ mod tests {
 
     /// The Torid Incarnon's own constants, which are the ones every number in
     /// docs/MECHANICS.md §12 was computed against.
-    const TORID: Spec = Spec { hops: 5, range_m: 7.0, falloff: 0.75, compounds: true, fanout: false };
+    const TORID: Spec = Spec { hops: 5, range_m: 7.0, falloff: 0.75, compounds: true, branching: Branching::Serial };
 
     /// A 3 x 3 formation at 3 m, the fixture the owner chose: the
     /// smallest arrangement dense enough that a five-hop path never runs out of
@@ -611,7 +622,7 @@ mod tests {
 
     /// The Boar Incarnon's: three beams, 10 degrees off the reticle, 20 m.
     const BOAR: Acquire = Acquire { count: 3, cone_deg: 10.0, range_m: 20.0 };
-    const BOAR_CHAIN: Spec = Spec { hops: 2, range_m: 10.0, falloff: 0.80, compounds: true, fanout: false };
+    const BOAR_CHAIN: Spec = Spec { hops: 2, range_m: 10.0, falloff: 0.80, compounds: true, branching: Branching::Serial };
 
     /// A LINE THE PLAYER IS LOOKING DOWN, and one body off to the side.
     ///
@@ -808,7 +819,7 @@ mod tests {
     #[test]
     fn a_hop_repeats_only_once_nothing_fresh_is_in_range() {
         let bodies = vec![Vec2::ORIGIN, Vec2::new(0.0, 2.0)];
-        let spec = Spec { hops: 1, range_m: 5.0, falloff: 0.5, compounds: true, fanout: false };
+        let spec = Spec { hops: 1, range_m: 5.0, falloff: 0.5, compounds: true, branching: Branching::Serial };
         let layout = Layout::build(&bodies, Splash { at: bodies[0], radius_m: 5.0 }, spec);
         let v = resolve_in(&layout, bodies.len(), &[0], spec);
         // Two seeds, one hop each, and only two bodies to share: the second
@@ -996,7 +1007,7 @@ mod tests {
     fn a_flat_chain_pays_every_hop_the_same() {
         let bodies: Vec<Vec2> = (0..3).map(|i| Vec2::new(i as f64 * 2.0, 0.0)).collect();
         let splash = Splash { at: bodies[0], radius_m: 0.0 };
-        let nukor = Spec { hops: 2, range_m: 9.0, falloff: 0.5, compounds: false, fanout: false };
+        let nukor = Spec { hops: 2, range_m: 9.0, falloff: 0.5, compounds: false, branching: Branching::Serial };
         let hops: Vec<f64> = resolve(&bodies, &[0], splash, nukor)
             .iter()
             .filter(|i| i.share < 1.0)
@@ -1096,14 +1107,27 @@ mod tests {
     }
 
     #[test]
+    fn each_pierced_contact_can_start_its_own_fan() {
+        let bodies = [0., 10., -2., 12.].map(|x| Vec2::new(x, 0.));
+        let splash = Splash { at: Vec2::ORIGIN, radius_m: 0. };
+        for (branching, expected) in [(Branching::LastContact, vec![0, 1, 3]),
+            (Branching::EachContact, vec![0, 2, 1, 3])] {
+            let spec = Spec { hops: 2, range_m: 3., falloff: 0.6, compounds: false, branching };
+            let hits = resolve(&bodies, &[0, 1], splash, spec);
+            assert_eq!(hits, resolve_in(&Layout::build(&bodies, splash, spec), bodies.len(), &[0, 1], spec));
+            assert_eq!(hits.iter().map(|hit| hit.target).collect::<Vec<_>>(), expected);
+        }
+    }
+
+    #[test]
     fn fanout_hops_measure_range_from_the_seed_not_previous_hop() {
         // Line of bodies at 0, 4, 8 m with 6 m chain range: serial chaining
         // walks 0 -> 1 -> 2, while fanout (Vermisplicer primary) branches from
         // seed 0 only and cannot reach body 2 at 8 m.
         let bodies = vec![Vec2::new(0.0, 0.0), Vec2::new(4.0, 0.0), Vec2::new(8.0, 0.0)];
         let splash = Splash { at: Vec2::ORIGIN, radius_m: 0.0 };
-        let fanout = Spec { hops: 3, range_m: 6.0, falloff: 0.7, compounds: false, fanout: true };
-        let serial = Spec { fanout: false, ..fanout };
+        let fanout = Spec { hops: 3, range_m: 6.0, falloff: 0.7, compounds: false, branching: Branching::LastContact };
+        let serial = Spec { branching: Branching::Serial, ..fanout };
 
         let got_fanout = resolve(&bodies, &[0], splash, fanout);
         let layout = Layout::build(&bodies, splash, fanout);

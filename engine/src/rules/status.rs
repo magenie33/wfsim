@@ -14,7 +14,7 @@ use crate::rules::damage::{DamageType, DamageVector};
 use crate::rules::rng::Rng;
 
 /// Scene-selected handlers with independent Void and Tau eligibility.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SceneProcHandlers {
     pub ordinary_mask: u32,
     pub void: bool,

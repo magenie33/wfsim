@@ -108,7 +108,7 @@ pub(super) fn seeds(
         if beam.chain_hops > 0 {
             let mut seen = Vec::new();
             for (index, (hit, seed)) in path.impacts.iter().zip(&mut seeds.direct).enumerate() {
-                if beam.chain_fanout && index + 1 != path.impacts.len() {
+                if beam.chain_branching.last_only() && index + 1 != path.impacts.len() {
                     continue;
                 }
                 seed.as_mut().unwrap().links = links(scene, *hit, beam, eligible, conductors, &mut taken, &mut seen, radius_cache);
@@ -231,7 +231,7 @@ pub(super) fn forked_seeds(
             let mut seen = Vec::new();
             let direct_len = out.direct.len();
             for (index, entry) in out.direct.iter_mut().enumerate() {
-                if beam.chain_fanout && index + 1 != direct_len {
+                if beam.chain_branching.last_only() && index + 1 != direct_len {
                     continue;
                 }
                 let chain = links(scene, entry.impact, beam, eligible, conductors, &mut taken, &mut seen, radius_cache);
@@ -339,7 +339,7 @@ fn links(
     let mut path = Vec::new();
     let reach_sq = beam.chain_range_m * beam.chain_range_m;
     let node_radius = beam.chain_nodes_have_radius && beam.damage_radius_m > 0.;
-    let mut fanout = (beam.chain_fanout && beam.chain_hops > 1).then(|| {
+    let mut fanout = (beam.chain_branching.fans_out() && beam.chain_hops > 1).then(|| {
         let hops = beam.chain_hops as usize;
         let targets = match radius_cache.chain_row(scene, seed.body, eligible.len(), reach_sq) {
             Some(row) => chain_order::fanout_targets(row, reach_sq, conductors, taken, hops, node_radius),
@@ -351,8 +351,8 @@ fn links(
         let next = match &mut fanout {
             Some(targets) => targets.find(|&(_, body)| !taken[body]).map(|(_, body)| body),
             None => match radius_cache.chain_row(scene, current, eligible.len(), reach_sq) {
-                Some(row) => chain_order::next_link(row, reach_sq, conductors, taken, seen, beam.chain_fanout),
-                None => next_link(scene, current, reach_sq, conductors, taken, seen, beam.chain_fanout),
+                Some(row) => chain_order::next_link(row, reach_sq, conductors, taken, seen, beam.chain_branching.fans_out()),
+                None => next_link(scene, current, reach_sq, conductors, taken, seen, beam.chain_branching.fans_out()),
             },
         };
         let Some(body) = next else { break };
@@ -376,7 +376,7 @@ fn links(
                 },
             );
         }
-        if !beam.chain_fanout {
+        if !beam.chain_branching.fans_out() {
             current = body;
         }
     }

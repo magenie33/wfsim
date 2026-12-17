@@ -84,6 +84,8 @@ effect:
   # "Only Xata's Whisper will be triggered by blast Detonations, no other extra
   # hit will." (wiki `Extra_Hit`, Bugs)
   triggered_by_blast_detonation: true
+  # The spread hit and its Void copy both receive this factor once (wiki Secondary Irradiate).
+  irradiate_multiplier: 2.0
 
 # The Void status applies one active 2.0 m `RadiantBulletAttractor` per target
 # (3.0 s base duration, scaled by status duration) that counts for Condition

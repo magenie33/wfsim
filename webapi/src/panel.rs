@@ -1425,7 +1425,7 @@ pub(crate) fn attack_coverage_geometry(
         .and_then(|l| (l.radius_m.is_finite() && l.radius_m > 0.0).then_some(r2(l.radius_m)));
     let blast_radius_m = radial_r.or(field_r);
     let chain = p.beam.and_then(|b| {
-        (b.chain_hops > 0).then(|| json!({ "hops": b.chain_hops, "range_m": r1(b.chain_range_m), "fanout": b.chain_fanout }))
+        (b.chain_hops > 0).then(|| json!({ "hops": b.chain_hops, "range_m": r1(b.chain_range_m), "fanout": b.chain_branching.fans_out() }))
     });
     let tendrils = (p.tendril_max > 0).then(|| {
         json!({
@@ -2070,7 +2070,9 @@ fn form_section(
             } else {
                 format!("{} × {} m (×{})", bp.chain_hops, display_number(bp.chain_range_m), display_number(bp.chain_damage_per_hop))
             };
-            let note = if bp.chain_fanout {
+            let note = if bp.chain_branching == wfsim_engine::rules::chain::Branching::EachContact {
+                "Each direct hit branches out to nearby targets."
+            } else if bp.chain_branching.last_only() {
                 "Fans out from the final direct contact to nearby targets rather than hopping serially."
             } else if bp.damage_radius_m > 0.0 && !bp.radius_takes_multishot && bp.chain_compounds {
                 "Compounding damage per hop. Chains from direct hits take multishot; chains seeded from the impact radius do not."

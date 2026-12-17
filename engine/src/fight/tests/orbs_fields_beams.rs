@@ -1208,7 +1208,7 @@ fn planar_beam_ramps_track_chain_targets_independently() {
             chain_range_m: 10.0,
             chain_damage_per_hop: 0.5,
             chain_compounds: true,
-            chain_fanout: false,
+            chain_branching: crate::rules::chain::Branching::Serial,
             chain_takes_multishot: false,
             chain_nodes_have_radius: false,
             beams_count: 1,

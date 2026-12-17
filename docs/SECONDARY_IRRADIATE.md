@@ -32,8 +32,7 @@ can spend a given accumulated count.
 
 `fight::irradiate` uses this state machine for the scene's emitted direct-hit
 submissions: aimed hits, chains, tendrils, ricochets, contact and punch through.
-Each submitted hit supplies a fresh count of one and resumes immediately. A
-ready echo retains its original factors until the scene can borrow all
+Each submitted hit supplies a fresh count of one and resumes immediately. A ready echo carries its weapon inputs until the scene can borrow all
 recipients. Echoes originate from the actual struck body, exclude that body,
 and can reach the aimed body when another body triggered them. An echo cannot
 trigger itself. The scene invalidates its listener projection on
@@ -43,6 +42,33 @@ In a posed scene the echo originates at the victim's root and checks the
 declared radius against each physical actor's overlap shape. Each accepted
 recipient uses the existing full-strength echo settlement. The originating
 victim is excluded before the overlap.
+
+## Damage and propagation
+
+[Secondary Irradiate](https://wiki.warframe.com/w/Secondary_Irradiate)
+uses a body hit with an independent critical roll per recipient. The weapon
+query precedes the source's location multiplier, critical tier, beam ramp
+and merged multishot. Each recipient supplies its own faction and defence.
+Galvanized Shot does not contribute a conditional damage bonus to the echo.
+The recipient's tier applies to both damage and status seeds.
+
+For a continuous beam, one full direct seed supplies the echo. Multishot
+still increases status opportunities. The model gives a qualifying primary
+contact priority for status propagation within that beam. Linked contacts
+keep their direct damage and can still emit damage. If only a linked contact
+qualifies, its echo can propagate status. No global cooldown applies.
+
+A single emission shares the status draw among equivalent recipients.
+Different proc handlers, adaptive compositions or status chances project
+the same draw stream through their own rules. Immunity applies per target.
+This sharing and the primary priority are approximations. The exact scope
+across multiple branches and partial reception at the radius boundary
+remain unverified. The spatial test uses the declared radius and overlap.
+
+While Xata's Whisper is active, the wiki's double spread factor applies
+once to the echo. Its Void extra hit reads that result once. Other extra
+hits cannot fire from the echo. This does not trigger a new echo. The
+model does not assign a probability to intermittent single hits.
 
 Laetum Incarnon's M59 multiplier remains an explicit recipient calibration in
 this adapter, separate from the queried seed and counted coefficient. The

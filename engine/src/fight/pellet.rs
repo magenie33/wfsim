@@ -1928,7 +1928,8 @@ pub(super) fn settle_pellet(
             lifted: displaces("lifted"),
             ragdoll: displaces("ragdoll") || active.radial_impulse.is_some_and(|imp| rad.is_some() && imp.enemy_reaction >= 4),
         };
-        let spread_composition = TargetComposition {
+        let mut spread_composition = TargetComposition {
+            echo: None,
             displacement,
             vector: *spread_vector,
             stage_mb,
@@ -2667,6 +2668,24 @@ pub(super) fn settle_pellet(
         // weak point's triggers are fired.
         let mut punched = PunchedWeakPoints::default();
         if direct && bodies.len() > 1 {
+            if params.arcane.echo_share > 0. {
+                // Secondary Irradiate queries a fresh body hit. A beam merges
+                // status opportunities but contributes one weapon damage seed.
+                let primary = (active.continuous && bodies[body_index].debuffs.confusion.len()
+                    >= params.arcane.echo_needs_radiation_stacks as usize).then_some(body_index);
+                let weapon_scale = cc_mult * sc_mult * ms_damage;
+                let chance = active.direct_crit_chance(crit_chance_relative, flat_crit)
+                    * active.bodyshot_crit_chance_multiplier;
+                spread_composition.echo = Some(irradiate::WeaponHit {
+                    raw: final_total * arena.faction_at_time(t) * params.arcane.final_multiplier
+                        * beside_co * dt_here * weapon_scale * eclipse_now * combo_multiplier * pm_mult,
+                    modified_base: modded_base * weapon_scale,
+                    chance,
+                    crit_damage: cd_total - cold_cd - weakpoint_cd - spiteful,
+                    status_chance: (status_chance - weakpoint_sc).max(0.),
+                    primary,
+                });
+            }
             // …and the SHOT's own factors, kept for the half that fires
             // once rather than per pellet — recorded on a MISS too, so
             // the sphere that went off on the floor still has a number
@@ -3578,8 +3597,7 @@ pub(super) fn settle_pellet(
                 xh_bracket_card,
                 xh_bracket_hidden,
                 part_factor,
-                false,
-                false,
+                ExtraHitTrigger::Direct,
                 windows.perfect_reload_heat,
                 head_direct,
                 status_chance,

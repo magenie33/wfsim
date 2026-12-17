@@ -6,6 +6,7 @@
 # localized strings in descriptions.yaml, whole sentences at a time.
 
 ui:
+  "Each direct hit branches out to nearby targets.": "每次直接命中都会从命中点向附近目标分叉。"
   "Weak Point Damage": "弱点伤害"
   "Adds to Weak Point Damage from mods against scanned enemies. Normal body hits are unchanged.": "对已扫描敌人的弱点伤害与 MOD 加成相加。命中普通部位时伤害不变。"
   "Assumes the target is scanned. Antenna placement, scan pulses and punch through are not simulated.": "假设目标已被扫描。未模拟天线布置、扫描脉冲和穿透效果。"

@@ -4523,3 +4523,42 @@ fn stagger_panic_poses_radial_blast_impulse_and_player_self_stagger() {
         "Cautious Shot steps down self-stagger severity: dt_cs={dt_cautious:.2}/shots={shots_cautious:.1} vs bare={dt_bare_excal:.2}/shots={shots_bare_excal:.1}"
     );
 }
+
+#[test]
+fn irradiate_distinguishes_link_damage_from_status_propagation() {
+    use wfsim_engine::record::Origin;
+    let rad = json!({"statuses":{"radiation":{"stacks":10,"seconds":15.}}});
+    for spatial in [false, true] {
+        for primary in [false, true] {
+            let mut v = request("tenet_cycron", 1, false);
+            v["arcane"] = json!(["secondary_irradiate"]);
+            v["headshot_pct"] = json!(0.);
+            v["target_at"] = json!([0., 5.]);
+            v["formation"] = json!([
+                {"id":"left","at":[-3.,5.]},
+                {"id":"branch","at":[6.,5.],"starting_conditions":rad},
+                {"id":"outside","at":[9.,5.]}
+            ]);
+            if primary { v["starting_conditions"] = rad.clone(); }
+            if spatial {
+                v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"supplied"}});
+            } else {
+                v.as_object_mut().unwrap().remove("scene_3d");
+            }
+            let mut p = params(&v);
+            p.spread = None;
+            p.forced_procs = vec![wfsim_engine::rules::damage::DamageType::Heat];
+            let log = record(&p);
+            let damage = |b, origin| log.events().iter().filter_map(move |event| match &event.kind {
+                Kind::Damage(hit) if event.subject == Some(b) && hit.origin == origin => Some(hit),
+                _ => None,
+            });
+            assert!(damage(1, Origin::Chain).next().is_some());
+            assert!(damage(2, Origin::Chain).next().is_some());
+            assert!(damage(3, Origin::Chain).next().is_none());
+            let far = damage(3, Origin::Echo).next().expect("branch reaches its outer neighbour");
+            assert_eq!(far.procs.is_empty(), primary);
+            assert_eq!(damage(1, Origin::Echo).next().is_some(), primary);
+        }
+    }
+}

@@ -7,7 +7,20 @@ use crate::rules::perks::secondary_irradiate::{HitClass, Listener, Source};
 #[derive(Default, Clone)]
 pub(super) struct SceneListener { listener: Listener, generation: u32 }
 
+/// Weapon inputs before the hit's part, crit, merged multishot and beam ramp.
+/// The direct pellet and its branches carry the same immutable query.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct WeaponHit {
+    pub raw: f64,
+    pub modified_base: f64,
+    pub chance: f64,
+    pub crit_damage: f64,
+    pub status_chance: f64,
+    pub primary: Option<usize>,
+}
+
 pub(super) struct ReadyEcho {
+    propagate: bool,
     victim: usize,
     coefficient: f64,
     scene_calibration: f64,
@@ -36,12 +49,17 @@ pub(super) fn submit_immediate_direct_echo(foe: &mut Body, victim: usize,
     // M59 remains a recipient calibration until the native producer/window is bound.
     // It must not be converted into a fabricated GetNumHits value.
     let Some(emission) = arc.irradiate.resume(job, true, params.arcane.echo_share, |original, _| {
-        (original.raw_per_bucket, original.modded_base)
+        original.status_vector.echo.map_or(
+            (original.raw_per_bucket, original.modded_base, original.status_chance, true),
+            |hit| (hit.raw, hit.modified_base, hit.status_chance, hit.primary.is_none_or(|primary| primary == victim)),
+        )
     }) else { return; };
     let mut strike = emission.context;
-    strike.raw_per_bucket = emission.queried.0;
-    strike.modded_base = emission.queried.1;
-    arc.ready_echoes.push(ReadyEcho { victim, coefficient: emission.coefficient,
+    let (raw, base, chance, propagate) = emission.queried;
+    strike.raw_per_bucket = raw;
+    strike.modded_base = base;
+    strike.status_chance = chance;
+    arc.ready_echoes.push(ReadyEcho { propagate, victim, coefficient: emission.coefficient,
         scene_calibration: params.echo_multiplier, strike });
 }
 
@@ -58,7 +76,7 @@ pub(super) fn drain_echoes(seat: Seat, w: &mut CardWindows, bodies: &mut [Body],
         let s = echo.strike;
         let recipients = geometry.echo_recipients(echo.victim);
         spread_from_echo(seat, w, bodies, recipients, echo.coefficient * echo.scene_calibration, params, active,
-            s.raw_per_bucket, s.shares, s.crit_multiplier, s.crit_tier, s.attrition,
+            s.raw_per_bucket, s.shares, echo.propagate,
             s.modded_base, s.status_chance, &s.forced, &s.status_vector, gal, arc, r, rec, d, t);
     }
     arc.ready_echoes = ready;
@@ -96,7 +114,7 @@ mod tests {
         let mut w = windows_for(&p);
         let vector = DamageVector::new().with(DamageType::Impact, seed);
         let shares = TypeShares::of(&vector);
-        let composition = TargetComposition { vector, stage_mb: seed, aimed_total: seed, adaptive_enabled: false, displacement: Default::default() };
+        let composition = TargetComposition { echo: None, vector, stage_mb: seed, aimed_total: seed, adaptive_enabled: false, displacement: Default::default() };
         let inst = crate::rules::chain::Instance { target: 1, share: 1.0, multishot: false,
             headshot: false, part_factor: 1.0, status_part_factor: 1.0, status_landing: 1.0 };
         spread_hit(Seat::WIELDER, &mut w, &inst, &mut bodies[1], &p.body(1).unwrap(),

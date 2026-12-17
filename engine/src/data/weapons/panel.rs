@@ -1059,7 +1059,11 @@ fn panel_for_spec(
             chain_range_m: b.chain.range_m,
             chain_damage_per_hop: b.chain.damage_per_hop,
             chain_compounds: b.chain.compounds,
-            chain_fanout: b.chain.fanout,
+            chain_branching: match (b.chain.fanout, b.chain.origin.as_str()) {
+                (false, _) => crate::rules::chain::Branching::Serial,
+                (true, "beam_target") => crate::rules::chain::Branching::LastContact,
+                (true, _) => crate::rules::chain::Branching::EachContact,
+            },
             chain_takes_multishot: b.chain.takes_multishot,
             chain_nodes_have_radius: b.chain.nodes_have_radius,
             // ABSENT MEANS ONE, which is every weapon that fires where it is

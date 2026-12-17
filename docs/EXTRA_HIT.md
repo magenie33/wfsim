@@ -100,10 +100,7 @@ has none.
 | **Melee Duplicate** | 100%, on a Tier 1 crit | the swing's own | **rolled anew**, crit too, **0% CO** | `data/arcanes/melee/melee_duplicate.yaml` ✅ — the instance replayed, faction once |
 | **Melee Influence** | the element's own share | the status that landed | **guaranteed** (incl. 0%-share forced procs) | `data/arcanes/melee/melee_influence.yaml` ✅ |
 
-### The six things a member may differ in, and nothing else
-
-Adding Toxic Lash and Resupply is what proved the category, because between them
-they needed six fields and no new mechanism:
+### Per-source rules
 
 - **`forced_status`** — Xata's extra hit rolls the weapon's own chance
   ("附加的虚空伤害具有基于武器本身触发几率的独立触发几率"); Toxic Lash is
@@ -123,6 +120,9 @@ they needed six fields and no new mechanism:
   1x weak point, so it carries the body part once, inside the hit it copies.
 - **`triggered_by_blast_detonation`** — *"Only Xata's Whisper will be triggered
   by blast Detonations, no other extra hit will."*
+- **`irradiate_multiplier`** enables the extra hit on a
+  [Secondary Irradiate](SECONDARY_IRRADIATE.md) echo. Its factor applies
+  once to the spread hit before the Void copy.
 - **`copies_the_hit`** — Elemental Ammo members (Resupply, Silken Stride,
   Demonium Rune, Sangodae, Gastroparesis, and Reconifex Active Reload) take a
   share of the hit as it was dealt, quantized, with no bracket correction and

@@ -94,6 +94,7 @@ attack:
       range_m: 8
       damage_per_hop: 0.60
       compounds: false
+      fanout: true
       origin: radius_targets
 
     ramp:

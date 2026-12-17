@@ -3883,6 +3883,13 @@ transcribed from that weapon's own page.
 | Boar / Prime, Incarnon form | 2 | 10 m | 80% | yes |
 | **Kuva Nukor** | 2 | 9 m | 50% | **no** |
 
+**Link origins.** A serial chain measures each link from the previous body.
+A fan measures every link from its seed. The [Tenet Cycron](https://wiki.warframe.com/w/Tenet_Cycron)
+starts a fan at each direct contact, including targets pierced by the beam.
+The Vermisplicer primary starts its fan at the final direct contact. Both
+planar and 3D selection exclude bodies already taken by a fan. Link origin
+and damage compounding are independent.
+
 **THE KUVA NUKOR DOES NOT COMPOUND**, and it is one word on the page: *"each
 doing 50% of the MAIN BEAM's damage"*, where every other reads "of the PREVIOUS
 chain's". Both hops at 50%, not 50% and 25% — a factor of two on the second hop,
