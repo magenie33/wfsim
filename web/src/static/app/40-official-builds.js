@@ -398,7 +398,9 @@ function boardRequestedRulers(id) {
 function releaseBoardCache(keep) {
   for (const id of new Set([...Object.keys(BOARD), ...boardFiles.keys()])) {
     if (id === keep) continue;
-    boardFiles.get(id)?.controller.abort(); boardFiles.delete(id);
+    const entry = boardFiles.get(id);
+    if (entry?.pending.size) entry.controller.abort();
+    boardFiles.delete(id);
     delete BOARD[id]; BOARD_HAVE.delete(id);
   }
   if (builtinMemo?.w !== keep) builtinMemo = null;
@@ -607,7 +609,7 @@ async function reloadReviewedBoard(weapon, ruler) {
   if (!benchList().some(item => item.id === ruler)) throw new Error("The board could not be reached.");
   const dir = boardCellDir(ruler);
   const previous = boardFiles.get(weapon);
-  previous?.controller.abort();
+  if (previous?.pending.size) previous.controller.abort();
   boardFiles.delete(weapon);
   const state = boardFileState(weapon);
   if (previous) state.loaded = new Map(previous.loaded);

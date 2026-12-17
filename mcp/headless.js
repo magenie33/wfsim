@@ -735,8 +735,9 @@ function publishedBoardReader(read) {
 
   async function rows(entries, signal, firstPage) {
     const controller = new AbortController();
+    const onAbort = () => controller.abort(signal.reason);
     if (signal?.aborted) controller.abort(signal.reason);
-    else signal?.addEventListener("abort", () => controller.abort(signal.reason), { once: true, signal: controller.signal });
+    else signal?.addEventListener("abort", onAbort, { once: true });
     const limited = read => new Promise((resolve, reject) => {
       if (controller.signal.aborted) { reject(controller.signal.reason); return; }
       waiting.push({ controller, read, resolve, reject });
@@ -790,11 +791,18 @@ function publishedBoardReader(read) {
       }));
       return result;
     }
+    let failed = false;
     try {
       const result = (await Promise.all(entries.map(partition))).flat();
       publishedBoardRevisions.set(result, entries.map(entry => entry.revision).join(","));
       return result;
-    } finally { controller.abort(); }
+    } catch (error) {
+      failed = true;
+      throw error;
+    } finally {
+      signal?.removeEventListener("abort", onAbort);
+      if (failed && !controller.signal.aborted) controller.abort();
+    }
   }
 
   async function weapon(meta, id, ruler, signal) {

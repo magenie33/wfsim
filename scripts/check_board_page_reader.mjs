@@ -288,3 +288,27 @@ assert.deepEqual(live.rulers, [ruler], "a previously loaded scene still refreshe
 assert.equal(leader(), 36);
 assert.equal(live.pages.length, pages, "leaders need only the catalog");
 console.log("  ok  visible views follow new and updated partitions, retain complete rows on failure, and skip unchanged pages");
+
+{
+  const seen = [];
+  const parent = new AbortController();
+  const cleanReader = narrowCatalog(async (path, signal) => {
+    seen.push(signal);
+    return { ok: true, weapon, ruler, revision, after: 0, count: 1, rows: [{ benchmark: ruler, score: 1 }], next: null };
+  });
+  await cleanReader.rows([{ weapon, ruler, revision, rows: 1 }], parent.signal);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].aborted, false, "completed rows() must not abort finished request signals");
+  parent.abort();
+  assert.equal(seen[0].aborted, false, "completed rows() must detach its parent abort listener");
+  tab.idleAborted = false;
+  tab.builtinMemo = null;
+  tab.builtinRowsMemo = null;
+  vm.runInContext("boardFileState('furis').controller.signal.addEventListener('abort', () => { idleAborted = true; })", tab);
+  vm.runInContext("releaseBoardCache('other')", tab);
+  assert.equal(tab.idleAborted, false, "releasing an idle board cache entry must not trigger a spurious abort");
+  tab.inflightAborted = false;
+  vm.runInContext("const s = boardFileState('furis'); s.pending.set('', { wanted: new Set([ruler]), promise: Promise.resolve() }); s.controller.signal.addEventListener('abort', () => { inflightAborted = true; }); releaseBoardCache('other')", Object.assign(tab, { ruler }));
+  assert.equal(tab.inflightAborted, true, "releasing an in-flight board cache entry must still abort its request");
+  console.log("  ok  completed reads and idle cache releases never fire spurious aborts");
+}
