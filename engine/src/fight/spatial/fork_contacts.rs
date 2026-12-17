@@ -9,7 +9,6 @@ pub(super) struct Key {
     head: bool,
     rays: u32,
     eligible: u64,
-    attractors: u64,
     origin: Option<([u64; 3], usize, Option<usize>, usize)>,
     cone: u64,
     width: u64,
@@ -21,7 +20,7 @@ impl Key {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn for_tick(
         cone: Option<f64>, active: &FightParams, tendrils: u32, recording: bool,
-        eligible: &[bool], attractors: &[bool], fire_origin: Option<FireOrigin>, head: bool,
+        eligible: &[bool], has_attractors: bool, fire_origin: Option<FireOrigin>, head: bool,
         rays: u32, width: f64, pierce: f64,
     ) -> Option<Self> {
         let cone = cone?;
@@ -31,7 +30,7 @@ impl Key {
             BeamSpreadMode::Fan { .. } => true,
             BeamSpreadMode::Smoothed { .. } => false,
         };
-        if !fixed || recording || eligible.len() > 64 || attractors.len() != eligible.len()
+        if !fixed || recording || has_attractors || eligible.len() > 64
             || active.beam.is_some_and(|b| b.chain_hops > 0 || b.damage_radius_m > 0. || b.beams_count > 1)
             || (tendrils > 0 && active.tendril_max > 0)
         {
@@ -39,7 +38,7 @@ impl Key {
         }
         let mask = |flags: &[bool]| flags.iter().enumerate().fold(0, |m, (i, &v)| m | (u64::from(v) << i));
         Some(Self {
-            head, rays, eligible: mask(eligible), attractors: mask(attractors),
+            head, rays, eligible: mask(eligible),
             origin: fire_origin.map(FireOrigin::identity), cone: cone.to_bits(),
             width: width.to_bits(), pierce: pierce.to_bits(),
         })
@@ -106,19 +105,19 @@ mod tests {
         });
         let scene = Arc::new(Scene::new(serde_json::from_value(crate::scene::fixture::scene(1, 1, false, false, false)).unwrap(), 1).unwrap());
         let flags = [true];
-        let key = |p: &FightParams, cone, rec, alive: &[bool], redirected: &[bool]| {
+        let key = |p: &FightParams, cone, rec, alive: &[bool], redirected: bool| {
             Key::for_tick(Some(cone), p, 0, rec, alive, redirected, None, false, 6, 0.6, 0.)
         };
-        let ordinary = key(&p, 0., false, &flags, &[false]).unwrap();
-        assert!(key(&p, f64::MIN_POSITIVE, false, &flags, &[false]).is_none());
-        assert!(key(&p, 0., true, &flags, &[false]).is_none());
-        assert!(key(&p, 0., false, &[true; 65], &[false; 65]).is_none());
+        let ordinary = key(&p, 0., false, &flags, false).unwrap();
+        assert!(key(&p, f64::MIN_POSITIVE, false, &flags, false).is_none());
+        assert!(key(&p, 0., true, &flags, false).is_none());
+        assert!(key(&p, 0., false, &flags, true).is_none());
+        assert!(key(&p, 0., false, &[true; 65], false).is_none());
         let mut cached = None;
         ForkContacts::store(&mut cached, &p, &scene, ordinary, &[]);
         assert!(ForkContacts::get(&cached, &p, &scene, ordinary).unwrap().is_empty());
         for other in [
-            key(&p, 0., false, &[false], &[false]).unwrap(),
-            key(&p, 0., false, &flags, &[true]).unwrap(),
+            key(&p, 0., false, &[false], false).unwrap(),
             Key { rays: 10, ..ordinary }, Key { head: true, ..ordinary },
             Key { width: 0.6_f64.next_up().to_bits(), ..ordinary },
             Key { pierce: (-0.0_f64).to_bits(), ..ordinary },

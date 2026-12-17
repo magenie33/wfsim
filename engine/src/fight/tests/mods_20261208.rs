@@ -1190,9 +1190,12 @@ fn point_attraction_replaces_only_shorter_windows() {
         assert!(db.point_attraction(&foe, 1., duration), "rank {rank}");
         assert!(!db.point_attraction(&foe, 1., duration));
         assert_eq!(db.attractor, [1. + duration]);
+        assert_eq!(db.radiant_attractor_until, Some(1. + duration));
+        assert_eq!(db.radiant_attractor_part, crate::scene::AttractorPart::AnyPart);
     }
     assert!(!db.point_attraction(&foe, 1.5, 1.));
     foe.status_immunities.push(DamageType::Void);
     assert!(!db.point_attraction(&foe, 2., 2.));
     assert_eq!(db.attractor, [3.]);
+    assert_eq!(db.radiant_attractor_until, Some(3.));
 }
