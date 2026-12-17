@@ -58,15 +58,17 @@ CREATE TABLE IF NOT EXISTS state_account_badge_counts (
   PRIMARY KEY (account, badge_id)
 );
 
--- ONE UTC DAY AN ACCOUNT SETTLED A POSITIVE NUMBER OF POINTS IN, and those
--- points. Written once, after the day's last hour has been credited; the number
+-- ONE UTC DAY AN ACCOUNT EARNED ANY WORK IN, and the whole points it shows (0
+-- when the day earned less than one). A day counts toward the long-term badges
+-- by its existence, not by the whole point it shows. Written once, after the
+-- day's last hour has been credited; the number
 -- of an account's days up to and including one is the contribution length the
 -- long-term badges are read from. A long-running account's first day is the
 -- earliest row, so the archive only grows by the days that earn.
 CREATE TABLE IF NOT EXISTS record_contribution_days (
   account    TEXT COLLATE "C" NOT NULL REFERENCES entity_accounts (id) ON DELETE CASCADE,
   day        TEXT COLLATE "C" NOT NULL,
-  points     BIGINT NOT NULL CHECK (points > 0),
+  points     BIGINT NOT NULL CHECK (points >= 0),
   settled_at TEXT COLLATE "C" NOT NULL,
   PRIMARY KEY (account, day)
 );

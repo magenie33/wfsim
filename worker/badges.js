@@ -17,6 +17,10 @@ import { iso } from "./instant.js";
 export const badgesArchiveOn = (env) => env.BADGES_ARCHIVE === "1";
 
 const DAY_MS = 86_400_000, WEEK_MS = 7 * DAY_MS;
+/// HOW MUCH CATCH-UP ONE PASS TAKES: a pass is a Worker invocation, and both
+/// loops below are resumable from their own cursors, so a smaller step only
+/// means the next tick continues.
+const MAX_DAYS_PER_PASS = 7, MAX_PERIODS_PER_PASS = 8;
 /// THE CATALOG: the badges the site publishes, and the only place their ids,
 /// English names and thresholds are written. A ranking badge names the ranks of
 /// its period it covers and is granted as it stands; the long-term one names the
@@ -114,14 +118,17 @@ function contributionBadge(days) {
 
 /// THE PERIOD'S FINAL TABLE — `[{ account, rank, points }]` — from the hourly
 /// ledger through the ownership span that held each device inside the window: the
-/// join `worker/contribution.js` `spanWork` makes for the live ranking. A device
-/// the library refuses counts for nobody, and a span whose account is gone is not
-/// read. `points` is the whole point the page shows; the rank is settled on the
-/// exact work behind it, and only equal work shares the earlier rank (1, 1, 3), so
-/// an account a fraction ahead is never dropped by the order of the accounts it
-/// ties with on the page. A tie breaks by account id so the same window always
-/// yields the same table.
-export async function periodStanding(env, from, until) {
+/// join `worker/contribution.js` `spanWork` makes for the live ranking. A refusal
+/// is momentary (`entity_compute_devices.banned` returns to 0 after the cooldown)
+/// and credit is permanent, so the settlement never reads it: a device's credited
+/// hours count as they stand, as the live ranking counts them. A span whose device
+/// has no row is not read. `points` is the whole point the page shows; the rank is
+/// settled on the exact work behind it, and only equal work shares the earlier
+/// rank (1, 1, 3), so an account a fraction ahead is never dropped by the order of
+/// the accounts it ties with on the page. A tie breaks by account id so the same
+/// window always yields the same table. `minimum` is the smallest work that earns
+/// a row: a whole point for a ranking, any work at all for a contributed day.
+export async function periodStanding(env, from, until, minimum = WORK_PER_POINT) {
   if (!env.ACCOUNTS || !env.LIBRARY) return [];
   const fromHour = from.slice(0, 13), untilHour = until.slice(0, 13);
   const { results: spans } = await env.ACCOUNTS.prepare(
@@ -131,7 +138,7 @@ export async function periodStanding(env, from, until) {
   if (!spans.length) return [];
   const { results: devices } = await env.LIBRARY.prepare(
     `SELECT id FROM entity_compute_devices
-      WHERE banned = 0 AND id IN (SELECT jsonb_array_elements_text((?1::text)::jsonb))`,
+      WHERE id IN (SELECT jsonb_array_elements_text((?1::text)::jsonb))`,
   ).bind(JSON.stringify([...new Set(spans.map((s) => s.verifier))])).all();
   const held = new Set(devices.map((d) => d.id));
   const rows = [];
@@ -156,6 +163,7 @@ export async function periodStanding(env, from, until) {
     const work = Number(r.work || 0);
     return { account: r.account, work, points: Math.floor(work / WORK_PER_POINT) };
   }), "points", {
+    minimum,
     work: (r) => r.work,
     id: (r) => r.account,
     project: (r, rank) => ({ account: r.account, rank, points: r.points }),
@@ -233,18 +241,25 @@ export async function settleDays(env, now = Date.now()) {
   const last = await A.prepare("SELECT MAX(day) AS day FROM record_contribution_days").first();
   let start = last && last.day ? Date.parse(last.day + "T00:00:00.000Z") + DAY_MS : Date.parse(yesterday.starts_at);
   if (start > Date.parse(yesterday.starts_at)) start = Date.parse(yesterday.starts_at);
-  let written = 0;
-  for (let at = start; at <= Date.parse(yesterday.starts_at); at += DAY_MS) written += await settleDayAt(env, at, now);
+  // A PASS SETTLES CATCH-UP BOUNDED: every day costs a few statements, and a
+  // Worker invocation cannot make an unbounded number of them. A day left over
+  // is settled by the next tick, starting from the same cursor.
+  let written = 0, days = 0;
+  for (let at = start; at <= Date.parse(yesterday.starts_at) && days < MAX_DAYS_PER_PASS; at += DAY_MS, days++) {
+    written += await settleDayAt(env, at, now);
+  }
   return written;
 }
 
 /// ONE UTC DAY SETTLED: its accounts and points written once, by a single
-/// statement that skips a day that already has rows.
+/// statement that skips a day that already has rows. A day with less than a whole
+/// point still counts for the account — the long-term track is days, not points —
+/// so it is written with the zero whole points it showed.
 async function settleDayAt(env, start, now) {
   const A = env.ACCOUNTS;
   const day = iso(start).slice(0, 10);
   if (await A.prepare("SELECT 1 AS any FROM record_contribution_days WHERE day = ?1 LIMIT 1").bind(day).first()) return 0;
-  const rows = (await periodStanding(env, iso(start), iso(start + DAY_MS)))
+  const rows = (await periodStanding(env, iso(start), iso(start + DAY_MS), 1))
     .map((r) => ({ a: r.account, p: r.points }));
   if (!rows.length) return 0;
   const { meta } = await A.prepare(
@@ -300,10 +315,11 @@ async function settlePeriods(env, kind, now) {
     "SELECT starts_at FROM record_badge_periods WHERE kind = ?1 ORDER BY starts_at DESC LIMIT 1",
   ).bind(kind).first();
   let cursor = last ? nextWindow(kind, last.starts_at) : closed.starts_at;
-  let run = null;
-  while (cursor && cursor <= closed.starts_at) {
+  let run = null, windows = 0;
+  while (cursor && cursor <= closed.starts_at && windows < MAX_PERIODS_PER_PASS) {
     run = await settleWindow(env, kind, windowAt(kind, cursor), now);
     cursor = nextWindow(kind, cursor);
+    windows++;
   }
   return run || settleWindow(env, kind, closed, now);
 }
