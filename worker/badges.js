@@ -49,14 +49,21 @@ const RANK_LIMIT = Math.max(...RANKING.map((b) => b.ranks[1]));
 const LONG_TERM = BADGES.find((b) => b.kind === "day").stages;
 
 /// THE INGEST PROGRESS THE ARCHIVE TRUSTS: the instant the credit pipeline's
-/// repay pass has swept (`worker/task_credit.js` `repay`), so every answer with a
-/// fact before it has been credited. A period or a day that ends after this
-/// instant can still gain points, and settling it then would archive a table the
-/// ledger can still change.
+/// repay pass has swept (`worker/task_credit.js` `repay`), and no answer decided
+/// before it still waits for credit — a retry credits into the hour it was
+/// decided, so a waiting one can still move an earlier window. A period or a day
+/// that ends after this instant can still gain points, and settling it then would
+/// archive a table the ledger can still change.
 export async function ledgerThrough(env) {
   if (!env.LIBRARY) return null;
   const row = await env.LIBRARY.prepare("SELECT through FROM state_factory_progress WHERE name = 'repay'").first();
-  return row ? row.through : null;
+  if (!row) return null;
+  const pending = await env.LIBRARY.prepare(
+    `SELECT 1 AS pending FROM record_candidate_answers
+      WHERE credit_work IS NOT NULL AND credited = 0 AND void = 0 AND official = 0
+        AND credit_at IS NOT NULL AND credit_at < ?1::text LIMIT 1`,
+  ).bind(row.through).first();
+  return pending ? null : row.through;
 }
 
 /// THE PERIOD THAT CLOSED BEFORE `now`: the Monday-to-Monday week, or the

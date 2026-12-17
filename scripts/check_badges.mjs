@@ -130,6 +130,16 @@ check("a fraction of a point is admitted by neither the live ranking nor the set
 // NO INGEST PROGRESS, NO SETTLEMENT: the ledger's sweep has not passed the window.
 await setThrough("2026-06-14T12:00:00.000Z");
 check("the archive reads the credit pipeline's ingest progress", (await ledgerThrough(env)) === "2026-06-14T12:00:00.000Z");
+// A DECIDED-BUT-UNCREDITED ANSWER before the sweep is the ledger still owing that
+// hour: settling now would freeze a table its credit can still change, so the
+// progress it reports is "not yet" even though the sweep itself has passed.
+await L.run(
+  `INSERT INTO record_candidate_answers (question, engine, device, owner, canon, result, work, at, credit_work, credit_at)
+   VALUES ('q-wait', 'e', 'vw01', 'w01', '', '', 1, '2026-06-14T06:00:00.000Z', 1, '2026-06-14T06:00:00.000Z')`);
+check("an answer decided before the sweep and not yet credited holds the window", (await ledgerThrough(env)) === null);
+check("…and the period waits for it", (await settlePeriod(env, "week", NOW)).waiting === "ledger");
+await L.run("UPDATE record_candidate_answers SET credited = 1 WHERE question = 'q-wait'");
+check("…until the ledger credits it", (await ledgerThrough(env)) === "2026-06-14T12:00:00.000Z");
 const early = await settlePeriod(env, "week", NOW);
 check("a period whose window the ledger has not fully credited waits",
   early.settled === false && early.waiting === "ledger" && early.awards === 0
