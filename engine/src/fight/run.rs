@@ -700,7 +700,8 @@ pub fn run_once_traced(
     let mut draws = draws.into_iter().peekable();
     let mut ink_hits = params.scene_3d.as_ref().into_iter().flat_map(|scene| &scene.input().inkblot_hits).peekable();
     let mut hounds: Vec<_> = seats.iter().filter_map(|s| takedown::Hound::open(s, native_seed)).collect();
-    rec.damage_callbacks = (!hounds.is_empty()).then(Vec::new);
+    let has_hounds = !hounds.is_empty();
+    rec.damage_callbacks = has_hounds.then(Vec::new);
     let mut confusion_poll = seats.iter().any(|s| s.arc.confusion_crit.is_some()).then_some(0.0);
     let mut turns_until_beat = 128u8;
     let solo_counters_before = (!track_counter_turns).then(|| SeatCounters::of(&r));
@@ -765,7 +766,7 @@ pub fn run_once_traced(
         };
         // Persistent melee fields act while their owner waits for deployment expiry.
         let mut entity_due: Option<(usize, f64)> = None;
-        if (seats.len() > 1 || has_scheduled_entities || has_evolution_fields || has_arc_traps || has_orbs) && !entities.is_empty() {
+        if (seats.len() > 1 || has_hounds || has_scheduled_entities || has_evolution_fields || has_arc_traps || has_orbs) && !entities.is_empty() {
             for e in &entities {
                 let cand = match e {
                     Entity::Embed(orb) if orb.part.hover_seconds.is_some() => e.due().map(|at| (e.owner().0, at)),
@@ -787,7 +788,7 @@ pub fn run_once_traced(
                     }
                     // A refresh at the shot time replaces the old field before
                     // it can tick. Only earlier events preempt that shot.
-                    _ if seats.len() > 1 => e.due().filter(|&t| t < next_action).map(|t| (e.owner().0, t)),
+                    _ if seats.len() > 1 || has_hounds => e.due().filter(|&t| t < next_action).map(|t| (e.owner().0, t)),
                     _ => None,
                 };
                 if let Some((seat_idx, at)) = cand {
@@ -998,7 +999,7 @@ pub fn run_once_traced(
         // A hit must see the generation left by earlier ticks on every
         // body, including targets reachable only by a chain or splash.
         let before = entity_due.map_or(next_action, |(_, at)| at);
-        if before.is_finite() && (bodies.len() > 1 || seats.len() > 1) {
+        if before.is_finite() && (bodies.len() > 1 || seats.len() > 1 || has_hounds) {
             let until = if seats.len() > 1 { before.next_up() } else { before };
             timeline::advance_status(&mut seats, &mut bodies, &mut area_procs, until, &mut r, rec);
         }

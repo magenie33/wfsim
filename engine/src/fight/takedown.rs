@@ -162,11 +162,7 @@ impl Hound {
         r: &mut RunResult, rec: &mut crate::record::Record)
     {
         let Some(cast) = self.cast.as_mut() else { return };
-        let p = me.params;
-        // Resolve status damage before capturing the outgoing buffer, even in an idle interval.
-        process_ticks(&mut me.windows, &mut bodies[0], &mut me.gal, &mut me.arc, at,
-            p, p, r, rec, &mut me.d.status, &p.foe, 0);
-        settle_crowd_ticks(&mut me.windows, bodies, &mut me.gal, &mut me.arc, at, p, p, r, rec, &mut me.d.status);
+        // The shared timeline can add callbacks between scheduling and discharge.
         if let Some(events) = &rec.damage_callbacks { cast.collect(me, events); }
         if let Some(events) = &mut rec.damage_callbacks { events.retain(|e| e.seat != me.seat); }
         if at >= cast.end {

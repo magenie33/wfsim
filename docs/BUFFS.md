@@ -349,7 +349,10 @@ less than 0.1 m apart in float32 XYZ. The first accepted hit supplies the
 amount, and rejected hits do not extend the window. History survives a flush.
 
 The first continuing frame strictly over one second after the reference
-flushes both channels into one shared packet. Each surviving member,
+flushes both channels into one shared packet. Pending field hits and status
+ticks advance on the fight clock even when the caster stops firing. A hit
+after the flush contributes to the next packet, including during the beam
+delay. Each surviving member,
 including the contributor, receives the full packet after a 0.1 to 0.35 s
 beam delay. A contributor's death preserves its accumulated damage. A
 replacement body cannot inherit membership. Beams read the shared packet
