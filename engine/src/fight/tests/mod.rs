@@ -42,6 +42,7 @@ mod m120_fortifier_capped;
 mod headshot_buff_wiring;
 mod incarnon_reload_route;
 mod lock_on;
+mod larkspur_and_tau4504;
 mod m102_latron_prime;
 mod mode_switch;
 mod m103_latron_punch_through;

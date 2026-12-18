@@ -1096,6 +1096,8 @@ pub(super) fn launch<'p>(
             .ballistics
             .filter(|b| cube.is_none() && active.orb.is_none() && b.explode_on_expiry && !b.explode_on_impact && b.max_life_seconds > 0.0)
             .and_then(|b| projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)));
+        let terminal_wave = active.radial.is_some_and(|r| r.blast_kind == crate::model::BlastKind::Terminal)
+            && active.ballistics.is_some_and(|b| b.is_wave_projectile && b.free_avatar_pierce);
         if let Some(radial) = active.radial.filter(|_| rebound.is_some()) {
             for det in &path.detonations {
                 if det.travel < arming_m {
@@ -1148,6 +1150,35 @@ pub(super) fn launch<'p>(
                 if det.body.is_some() {
                     contact_blasts.push(hits);
                 } else {
+                    surface_blasts.extend(hits);
+                }
+            }
+        } else if terminal_wave {
+            if let Some(radial) = active.radial {
+                let (dist, _) = scene.projectile_surface(path.muzzle, path.direction);
+                if dist.is_finite() && dist <= range && dist >= arming_m {
+                    let point = path.muzzle.along(path.direction, dist);
+                    let seconds = projectile_speed_mps.map_or(0.0, |v| dist / v);
+                    super::displacement::eval_player_self_stagger(
+                        me,
+                        active,
+                        scene.player_origin(),
+                        point,
+                        radial.radius_m,
+                        l.t + seconds + radial.delay_seconds,
+                    );
+                    path.detonations.push(crate::scene::DetonationTrace {
+                        point, seconds, travel: dist, body: None, expired: false,
+                    });
+                    path.stopped_at = Some(point);
+                    let hits: Vec<_> = scene.radial_distances(point, radial.radius_m, &eligible).filter_map(|(body, distance)| {
+                        (radial.falloff_at(distance) > 0.0).then_some(crate::scene::Impact {
+                            body, proxy: 0, part: 0, point, exit: point,
+                            seconds, travel: dist, material: 0.0, remaining: 0.0,
+                            radial: true, radial_distance: distance,
+                        })
+                    }).collect();
+                    path.radial_impacts.extend_from_slice(&hits);
                     surface_blasts.extend(hits);
                 }
             }
@@ -1345,7 +1376,7 @@ pub(super) fn launch<'p>(
                 if let Some(rad) = active.radial {
                     let radial_impacts = if rebound.is_some() {
                         contact_blasts[contact].as_slice()
-                    } else if contact == 0 {
+                    } else if !terminal_wave && contact == 0 {
                         path.radial_impacts.as_slice()
                     } else {
                         &[]
@@ -1796,6 +1827,25 @@ fn lock_shot(
     let forward = path.aim_target.minus(path.camera).normalized()
         .or_else(|| path.aim_target.minus(path.muzzle).normalized())
         .unwrap_or(path.direction);
+    if lock.beam_auto_lock {
+        // LotusBeamFireBehavior::FireLocked locks within LockOnDistanceOverride,
+        // hardcodes TORSO (part = 0), and skips punch-through while locked.
+        let candidates = scene.beam_acquire(path.muzzle, path.camera, forward, lock.acquire_deg, lock.range_m, eligible);
+        let Some(chosen) = candidates.first() else { return; };
+        let actor = chosen.body;
+        let anchor = scene.target_anchor(actor, false);
+        let Some(dir) = anchor.minus(path.muzzle).normalized() else { return; };
+        if let Some(mut hit) = scene.contact_impact(path.muzzle, dir, active.range_m, 0.0, eligible) {
+            hit.part = 0;
+            hit.seconds = active.projectile_speed_mps.map_or(0.0, |speed| hit.travel / speed);
+            path.steering_target = Some(actor);
+            path.direction = dir;
+            path.impacts.clear();
+            path.stopped_at = Some(hit.point);
+            path.impacts.push(hit);
+        }
+        return;
+    }
     if lock.targets == 4 {
         if now - me.bespoke.lock_polled_at >= 0.05 - 1e-9 {
             me.bespoke.lock_polled_at = now;

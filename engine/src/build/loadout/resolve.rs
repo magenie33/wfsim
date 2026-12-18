@@ -3204,7 +3204,16 @@ pub fn resolve_for(
             })
             .collect(),
         attractor_seconds: base.attractor_seconds,
-        lock_on: base.lock_on,
+        lock_on: base.lock_on.map(|mut l| {
+            if l.beam_auto_lock {
+                l.range_m = if l.range_m <= 0.0 {
+                    beam_range_m
+                } else {
+                    (l.range_m * (1.0 + beam_range_pct) + beam_range_flat).max(0.0)
+                };
+            }
+            l
+        }),
         tendril_max: base.tendril_max,
         tendril_range_m: if base.tendril_max > 0 {
             (base.tendril_range_m * (1.0 + beam_range_pct) + beam_range_flat).max(0.0)

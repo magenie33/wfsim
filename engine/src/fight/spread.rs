@@ -379,6 +379,22 @@ pub(super) fn spread_from_influence(
                     continue;
                 }
             }
+            // SpreadStatusOnCondition.lua iterates _procsToSpread = {Heat, Cold, Elec, Toxin,
+            // Blast, Rad, Mag, Gas, Viral, Corrosive} and overwrites sourceProcType on each match.
+            // Blast (PT_FLASHBANG) rejects self-triggered procs (CanTriggerFromSameType = 0) unless
+            // a later status in _procsToSpread (Rad/Mag/Gas/Viral/Corrosive) overwrote sourceProcType.
+            if ty == DamageType::Blast
+                && !landed.iter().any(|(other, _)| matches!(
+                    other,
+                    DamageType::Radiation
+                        | DamageType::Magnetic
+                        | DamageType::Gas
+                        | DamageType::Viral
+                        | DamageType::Corrosive
+                ))
+            {
+                continue;
+            }
             // …AND THE STATUS ITSELF, which is the half the card is named for.
             // Forced: the arcane does not roll, it copies what landed.
             let forced = std::slice::from_ref(&ty);
@@ -618,7 +634,7 @@ pub(super) fn spread_hit(
         }
         arc.note_darkshot_hit(params, arc.shot_invisible, target_had_overguard, eff, t);
         if chipflip_contact && eff > 0.0 {
-            arc.note_chipflip_pellet(params, arc.shot_key, (inst.target, settled.generation), chipflip_weak, t, 1);
+            arc.note_chipflip_pellet(params, arc.shot_key, (inst.target, settled.generation), chipflip_weak, killed, t, 1);
         }
     }
     if active.base_armor_strip_on_impact > 0.0 && !fixed_dmg && !killed && eff > 0.0
@@ -1058,7 +1074,9 @@ pub(super) fn spread_hit(
     {
         irradiate::submit_immediate_direct_echo(foe, inst.target, params, arc, || SpreadStrike {
             raw_per_bucket, shares, crit_multiplier, crit_tier, attrition, modded_base,
-            status_chance, forced: status::HitProcs::from_slice(forced), status_vector: *status_vector,
+            status_chance, forced: status::HitProcs::from_slice(forced),
+            triggered_procs: Some(status::HitProcs::from_slice(procs)),
+            status_vector: *status_vector,
         });
     }
     landed
@@ -1093,6 +1111,7 @@ pub(super) struct SpreadStrike {
     pub(super) modded_base: f64,
     pub(super) status_chance: f64,
     pub(super) forced: status::HitProcs,
+    pub(super) triggered_procs: Option<status::HitProcs>,
     /// The attack-part composition before each body's adaptive element.
     pub(super) status_vector: TargetComposition,
 }
@@ -1633,6 +1652,7 @@ pub(super) fn spread_from_echo(
     modded_base: f64,
     status_chance: f64,
     forced: &[DamageType],
+    triggered_procs: Option<&status::HitProcs>,
     status_vector: &TargetComposition,
     gal: &mut GalStacks,
     arc: &mut ArcRuntime,
@@ -1644,8 +1664,26 @@ pub(super) fn spread_from_echo(
     if recipients.is_empty() { return; }
     let mut echo = EchoInputs::for_group(status_vector, shares, active, params, t, w);
     let share = share * crate::data::abilities::irradiate_multiplier_at(&params.abilities_now(), t);
-    // Use one draw stream per emission. Replaying its starting state lets
-    // each receiver apply its own proc handlers and status vulnerability.
+    // P5 DoRadialAttack copies eventDamageData:GetProcCount(0..12) verbatim as forced procs
+    // onto every recipient with radial.procChance = 0 (zero per-recipient proc RNG draws).
+    let copied_procs: Option<status::HitProcs> = triggered_procs.map(|tp| {
+        let mut out = status::HitProcs::default();
+        for &dt in tp.iter() {
+            if !matches!(
+                dt,
+                DamageType::Void
+                    | DamageType::Tau
+                    | DamageType::TauImpact
+                    | DamageType::TauPuncture
+                    | DamageType::TauSlash
+                    | DamageType::True
+                    | DamageType::Cinematic
+            ) {
+                out.push(dt);
+            }
+        }
+        out
+    });
     let mut shared = None;
     let mut last_draw = None;
     for &b in recipients {
@@ -1666,6 +1704,8 @@ pub(super) fn spread_from_echo(
         let handlers = foe.state.proc_handlers;
         if !propagate {
             echo.shared_procs = Some(status::HitProcs::default());
+        } else if let Some(copied) = copied_procs.as_ref() {
+            echo.shared_procs = Some(copied.clone());
         } else if echo.draw.is_none() || last_draw != Some((chance, handlers)) {
             let mut replay;
             let rng = if let Some(start) = shared {
@@ -1703,7 +1743,7 @@ pub(super) fn spread_from_echo(
             crit_tier,
             attrition,
             modded_base,
-            if propagate { status_chance } else { 0. },
+            if propagate && copied_procs.is_none() { status_chance } else { 0. },
             forced,
             status_vector,
             params,

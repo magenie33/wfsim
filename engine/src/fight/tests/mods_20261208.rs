@@ -471,11 +471,11 @@ fn elemental_focus_aura_and_six_new_arcanes_execute_exact_mechanics() {
     let mut rt = crate::fight::arcane::ArcRuntime::init(&FightParams { arcane: chipflip.clone(), ..FightParams::default() });
     let fp_cf = FightParams { arcane: chipflip, ..FightParams::default() };
     for _ in 0..2 {
-        rt.note_chipflip_pellet(&fp_cf, 1, (0, 0), false, 0.5, 1);
+        rt.note_chipflip_pellet(&fp_cf, 1, (0, 0), false, false, 0.5, 1);
         assert_eq!(rt.chipflip_cd_until, 0.0);
     }
     for i in 0..3 {
-        rt.note_chipflip_pellet(&fp_cf, 1, (0, 0), false, 0.5, 1);
+        rt.note_chipflip_pellet(&fp_cf, 1, (0, 0), false, false, 0.5, 1);
         if i < 2 {
             assert_eq!(rt.chipflip_cd_until, 0.0);
         } else {
@@ -1043,19 +1043,19 @@ fn chipflip_streaks_have_separate_fixed_windows_and_keep_passes_between_shots() 
     let p = FightParams { arcane: chipflip_max_rank(), ..FightParams::default() };
     let mut rt = ArcRuntime::init(&p);
     for t in [0.0, 0.125, 0.25] {
-        rt.note_chipflip_pellet(&p, 1, (0, 0), true, t, 1);
-        if t > 0.0 { rt.note_chipflip_pellet(&p, 1, (0, 0), false, t, 1); }
+        rt.note_chipflip_pellet(&p, 1, (0, 0), true, false, t, 1);
+        if t > 0.0 { rt.note_chipflip_pellet(&p, 1, (0, 0), false, false, t, 1); }
     }
     assert_eq!(rt.chipflip_wp_passes, 1);
-    rt.note_chipflip_pellet(&p, 1, (0, 0), true, 0.251, 1);
-    rt.note_chipflip_pellet(&p, 1, (0, 0), false, 0.251, 1);
+    rt.note_chipflip_pellet(&p, 1, (0, 0), true, false, 0.251, 1);
+    rt.note_chipflip_pellet(&p, 1, (0, 0), false, false, 0.251, 1);
     assert_eq!((rt.chipflip_wp_passes, rt.chipflip_non_wp_passes), (1, 1));
     for t in [0.3, 0.31] {
-        rt.note_chipflip_pellet(&p, 2, (0, 0), true, t, 1);
+        rt.note_chipflip_pellet(&p, 2, (0, 0), true, false, t, 1);
     }
     assert_eq!(rt.chipflip_wp_passes, 1);
     for t in [0.32, 0.375] {
-        rt.note_chipflip_pellet(&p, 2, (0, 0), true, t, 1);
+        rt.note_chipflip_pellet(&p, 2, (0, 0), true, false, t, 1);
     }
     assert_eq!(rt.chipflip_cc_until, 5.375);
     assert_eq!(rt.chipflip_cc(&p, 5.374), 1.5);
@@ -1071,15 +1071,15 @@ fn chipflip_counts_packets_per_victim_and_keeps_the_remainder() {
         p.arcane.chipflip_threshold = n;
         let mut rt = ArcRuntime::init(&p);
         for victim in [(0, 0), (1, 0), (0, 1)] {
-            rt.note_chipflip_pellet(&p, 1, victim, true, 0., n - 1);
+            rt.note_chipflip_pellet(&p, 1, victim, true, false, 0., n - 1);
         }
         assert_eq!(rt.chipflip_wp_passes, 0);
-        rt.note_chipflip_pellet(&p, 1, (0, 1), true, 0.25, 1);
+        rt.note_chipflip_pellet(&p, 1, (0, 1), true, false, 0.25, 1);
         assert_eq!(rt.chipflip_wp_passes, 1);
-        rt.note_chipflip_pellet(&p, 2, (1, 0), true, 1., 2 * n + 1);
+        rt.note_chipflip_pellet(&p, 2, (1, 0), true, false, 1., 2 * n + 1);
         assert_eq!(rt.chipflip_wp_passes, 2);
         assert_eq!(rt.chipflip_cc_until, 6.);
-        rt.note_chipflip_pellet(&p, 3, (0, 0), false, 2., n);
+        rt.note_chipflip_pellet(&p, 3, (0, 0), false, false, 2., n);
         assert_eq!(rt.chipflip_cd_until, 7.);
     }
 }

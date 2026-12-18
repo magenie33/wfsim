@@ -58,6 +58,7 @@ attack:
   crit_multiplier: 2.2
   status_chance: 0.38
   punch_through_m: 0.0
+  independent_procs: [knockdown]
   # THE ATMOSPHERE COLUMN, like the base form's — the Archwing column is
   # 140/180/100 for 420. Every attack part doubles, impact and explosion alike.
   # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
@@ -80,13 +81,14 @@ attack:
   # (1 - reduction) at the radius edge. Self-stagger only, never self-damage.
   radial:
     extra_hit_reads: even   # see notes: extra_hit_reads
+    blast_kind: terminal
     damage: { blast: 800.0, radiation: 800.0 }   # 1600 at the centre (Atmosphere)
     radius_m: 9.6
     falloff_start_m: 0.0
     falloff_reduction: 0.6      # 800 at the centre -> 320 (40%) at 9.6 m
     crit_chance: 0.28
     crit_multiplier: 2.2
-    status_chance: 0.38
+    status_chance: 0.34
 
 # THE SAME ADMISSIONS AS THE ORDINARY LARKSPUR. This pair carried none at
 # all until the ordinary one joined the roster and the board check noticed

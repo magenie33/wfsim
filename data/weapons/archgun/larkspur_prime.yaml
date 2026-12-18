@@ -97,6 +97,7 @@ attack:
   spread:
     min_deg: 10
     max_deg: 14
+  lock_on: { range_m: 30.0, acquire_deg: 20.0, targets: 1, beam_auto_lock: true }
   trigger: held
   shot_type: hit_scan
   fire_rate: 12.0

@@ -69,6 +69,7 @@ pub(super) struct ArcRuntime {
     pub(super) wielder: Option<super::wielder::Wielder>,
     pub(super) wielder_scaling: Vec<crate::data::arcanes::WielderScaling>,
     pub(super) irradiate: crate::rules::perks::secondary_irradiate::SecondaryIrradiate,
+    pub(super) irradiate_slot: Option<(u64, usize)>,
     pub(super) heavy_puncture_stacks: usize,
     pub(super) owner_seat: Seat,
     pub(super) shards: Vec<melee_shards::Shard>,
@@ -242,6 +243,7 @@ impl ArcRuntime {
                 Vec::new()
             },
             irradiate: crate::rules::perks::secondary_irradiate::SecondaryIrradiate::default(),
+            irradiate_slot: None,
             ready_echoes: Vec::new(),
             owner_seat: Seat::WIELDER,
             heavy_puncture_stacks: 0,
@@ -361,9 +363,10 @@ impl ArcRuntime {
     }
 
     #[inline]
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn note_chipflip_pellet(
         &mut self, params: &FightParams, shot: u64, victim: (usize, u32),
-        weak: bool, t: f64, count: u32,
+        weak: bool, killed: bool, t: f64, count: u32,
     ) {
         let n = params.arcane.chipflip_threshold;
         if n == 0 || count == 0 { return; }
@@ -387,7 +390,8 @@ impl ArcRuntime {
             v.hits[i] = 0;
         }
         v.hits[i] += count;
-        if v.hits[i] < n { return; }
+        // IsDeathInjury lets lethal sub-threshold hits pass Stage 1 immediately.
+        if !killed && v.hits[i] < n { return; }
         // UpgradeOnMultiHitThreshold.lua adds packet +260 once per match.
         let (passes, until) = if weak {
             (&mut self.chipflip_wp_passes, &mut self.chipflip_cc_until)
