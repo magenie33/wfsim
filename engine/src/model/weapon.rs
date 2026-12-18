@@ -1618,8 +1618,12 @@ pub struct LockOn {
     #[serde(default)]
     pub lose_deg: Option<f64>,
     pub targets: u32,
+    #[serde(default)]
     pub far_miss_share: f64,
+    #[serde(default)]
     pub far_head_share: f64,
+    #[serde(default)]
+    pub beam_auto_lock: bool,
 }
 
 #[wfsim_gas_macro::metered]
@@ -1630,6 +1634,10 @@ impl LockOn {
     pub fn at(&self, gap_m: f64, bodies: u32) -> Option<(f64, f64)> {
         if gap_m > self.range_m {
             return None;
+        }
+        if self.beam_auto_lock {
+            // FireLocked hardcodes TORSO (0) with 0 miss inside LockOnDistanceOverride.
+            return Some((0.0, 0.0));
         }
         let reach = (gap_m / self.range_m.max(1e-9)).clamp(0.0, 1.0);
         let spare = self.targets.saturating_sub(bodies.max(1)) as f64 / (self.targets.max(2) - 1) as f64;

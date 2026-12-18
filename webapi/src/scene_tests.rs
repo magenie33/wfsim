@@ -4556,8 +4556,15 @@ fn irradiate_distinguishes_link_damage_from_status_propagation() {
             assert!(damage(1, Origin::Chain).next().is_some());
             assert!(damage(2, Origin::Chain).next().is_some());
             assert!(damage(3, Origin::Chain).next().is_none());
-            let far = damage(3, Origin::Echo).next().expect("branch reaches its outer neighbour");
-            assert_eq!(far.procs.is_empty(), primary);
+            if primary {
+                assert!(
+                    damage(3, Origin::Echo).next().is_none(),
+                    "primary at 10 Rad occupies the single conditional slot and suppresses branch echo"
+                );
+            } else {
+                let far = damage(3, Origin::Echo).next().expect("branch reaches its outer neighbour when primary is unirradiated");
+                assert!(!far.procs.is_empty(), "branch echo copies the triggering hit's procs");
+            }
             assert_eq!(damage(1, Origin::Echo).next().is_some(), primary);
         }
     }

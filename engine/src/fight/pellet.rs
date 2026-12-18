@@ -982,9 +982,10 @@ pub(super) fn settle_pellet(
     // one scalar. How far the pellet passed the aimed body is the only
     // thing ONE body can be asked; a crowd asks WHERE, so both survive
     // to build the epicentre below.
+    let beam_locked = lock.is_some() && active.lock_on.is_some_and(|l| l.beam_auto_lock);
     let (dev, phi) = if let Some(sampled) = ranged_sampled_dev_phi {
         sampled
-    } else if spatial.is_some() { (0., 0.) } else { match spread {
+    } else if spatial.is_some() || beam_locked { (0., 0.) } else { match spread {
         Some(s) if follows && !s.is_pinpoint() && range > 0.0 => (round_aim.dev, round_aim.phi),
         Some(s) if s.sampling.is_some() && !s.is_pinpoint() && range > 0.0 => s.sample(
             d.aim.next_f64(), d.blast_dir.next_f64(), d.aim.next_f64(),
@@ -1375,7 +1376,7 @@ pub(super) fn settle_pellet(
     let attack_radial = if spatial.is_some_and(|s| s.dissolving_blast == Some(true)) {
         active.impact_explosion.map(|b| b.part)
     } else if dissolved { None } else { attack_radial };
-    let struck = if planar_dissolve { &struck[..struck.len().min(1)] } else { struck };
+    let struck = if planar_dissolve || beam_locked { &struck[..struck.len().min(1)] } else { struck };
     let head_embed_suppresses_radial = pellet_lands
         && part.is_head
         && !no_headshot_bonus
@@ -2360,7 +2361,7 @@ pub(super) fn settle_pellet(
                 if settled.killed && part.is_weak_point && part.multiplier >= 1.5 {
                     arc.pistol_weakpoint_kill(active, t, &mut d.extra);
                 }
-                arc.note_chipflip_pellet(params, arc.shot_key, (body_index, hit_generation), part.is_weak_point && !no_headshot_bonus, t, 1);
+                arc.note_chipflip_pellet(params, arc.shot_key, (body_index, hit_generation), part.is_weak_point && !no_headshot_bonus, killed, t, 1);
             }
         }
         let random_heavy_status = active.heavy_random_status_at_combo > 0.0
@@ -2671,8 +2672,6 @@ pub(super) fn settle_pellet(
             if params.arcane.echo_share > 0. {
                 // Secondary Irradiate queries a fresh body hit. A beam merges
                 // status opportunities but contributes one weapon damage seed.
-                let primary = (active.continuous && bodies[body_index].debuffs.confusion.len()
-                    >= params.arcane.echo_needs_radiation_stacks as usize).then_some(body_index);
                 let weapon_scale = cc_mult * sc_mult * ms_damage;
                 let chance = active.direct_crit_chance(crit_chance_relative, flat_crit)
                     * active.bodyshot_crit_chance_multiplier;
@@ -2683,7 +2682,6 @@ pub(super) fn settle_pellet(
                     chance,
                     crit_damage: cd_total - cold_cd - weakpoint_cd - spiteful,
                     status_chance: (status_chance - weakpoint_sc).max(0.),
-                    primary,
                 });
             }
             // …and the SHOT's own factors, kept for the half that fires
@@ -2738,6 +2736,7 @@ pub(super) fn settle_pellet(
                     modded_base: spread_mb * unmerged,
                     status_chance: (status_chance - weakpoint_sc) * unmerged + weakpoint_sc,
                     forced: crate::rules::status::HitProcs::from_slice(forced),
+                    triggered_procs: None,
                     status_vector: spread_composition,
                 });
             }
@@ -2780,15 +2779,13 @@ pub(super) fn settle_pellet(
                     t,
                 );
             }
-            if params.arcane.echo_share > 0.0 {
-                let source = if spatial.is_some() { active } else { params };
-                irradiate::submit_immediate_direct_echo(&mut bodies[body_index], body_index, source, arc, || SpreadStrike {
-                    raw_per_bucket: (raw / bucket) / body_part_denom, shares, crit_multiplier,
-                    crit_tier: tier, attrition, modded_base: spread_mb, status_chance,
-                    forced: crate::rules::status::HitProcs::from_slice(forced), status_vector: spread_composition,
-                });
-                irradiate::drain_echoes(seat, windows, bodies, arena, active, spread_geometry,
-                    gal, arc, r, rec, d, t);
+            if params.arcane.echo_share > 0.0
+                && bodies[body_index].debuffs.confusion.len() >= params.arcane.echo_needs_radiation_stacks as usize
+                && arc.irradiate_slot.is_none_or(|(shot, owner)| shot != arc.shot_key || owner == body_index)
+            {
+                // Reserve the single Sleep(0) conditional slot on the primary target before
+                // chain hops run, so a 10-Rad primary suppresses chain-hop activations.
+                arc.irradiate_slot = Some((arc.shot_key, body_index));
             }
             // …AND EVERYTHING BEHIND THE TARGET that this pellet
             // punched through to, at full damage. Only where there is
@@ -3462,12 +3459,15 @@ pub(super) fn settle_pellet(
             let want_tau_impact = bodies.len() > 1
                 && (qvec.get(DamageType::TauImpact) > 0.0 || forced.contains(&DamageType::TauImpact))
                 && !params.foe.status_immunities.contains(&DamageType::TauImpact);
+            let want_irradiate = direct
+                && params.arcane.echo_share > 0.0
+                && bodies[body_index].debuffs.confusion.len() >= params.arcane.echo_needs_radiation_stacks as usize;
             let want_melee_vortex = bodies.len() > 1
                 && params.arcane.melee_vortex_chance > 0.0
                 && seat == Seat::WIELDER
                 && (qvec.get(DamageType::Magnetic) > 0.0 || forced.contains(&DamageType::Magnetic))
                 && !params.foe.status_immunities.contains(&DamageType::Magnetic);
-            if want_toxin_burst || want_prolif || want_tau_impact || want_melee_vortex {
+            if want_toxin_burst || want_prolif || want_tau_impact || want_melee_vortex || want_irradiate {
                 let received_sc = bodies[body_index].debuffs.received_proc_chance(status_chance, t);
                 let handlers = bodies[body_index].state.proc_handlers;
                 let mut killing_procs = if is_plain_direct {
@@ -3483,6 +3483,16 @@ pub(super) fn settle_pellet(
                     && d.extra.chance(active.slash_on_crit)
                 {
                     killing_procs.push(DamageType::Slash);
+                }
+                if want_irradiate {
+                    let source = if spatial.is_some() { active } else { params };
+                    irradiate::submit_immediate_direct_echo(&mut bodies[body_index], body_index, source, arc, || SpreadStrike {
+                        raw_per_bucket: (raw / bucket) / body_part_denom, shares, crit_multiplier,
+                        crit_tier: tier, attrition, modded_base: spread_mb, status_chance,
+                        forced: crate::rules::status::HitProcs::from_slice(forced),
+                        triggered_procs: Some(killing_procs.clone()),
+                        status_vector: spread_composition,
+                    });
                 }
                 if want_toxin_burst {
                     killing_toxin = killing_procs.iter().filter(|&&p| p == DamageType::Toxin).count() as u32;
@@ -3509,6 +3519,10 @@ pub(super) fn settle_pellet(
             // individual; the CLOUDS do not — see the note in
             // `field_tick`. What follows hits the fresh spawn, standing
             // in whatever is still burning where it spawned.
+            if !arc.ready_echoes.is_empty() {
+                irradiate::drain_echoes(seat, windows, bodies, arena, active, spread_geometry,
+                    gal, arc, r, rec, d, t);
+            }
             let explosion = if ground_finisher { active.ground_finisher_explosion.or(params.acid_shells) } else { params.acid_shells };
             bodies[body_index].debuffs.on_death(t, seat, explosion, &params.foe);
             if killing_toxin > 0 {
@@ -3635,6 +3649,20 @@ pub(super) fn settle_pellet(
         } else {
             status::procs_for_hit(forced, received_sc, qvec, handlers, &mut d.status)
         };
+        if direct && params.arcane.echo_share > 0.0 {
+            let source = if spatial.is_some() { active } else { params };
+            irradiate::submit_immediate_direct_echo(&mut bodies[body_index], body_index, source, arc, || SpreadStrike {
+                raw_per_bucket: (raw / bucket) / body_part_denom, shares, crit_multiplier,
+                crit_tier: tier, attrition, modded_base: spread_mb, status_chance,
+                forced: crate::rules::status::HitProcs::from_slice(forced),
+                triggered_procs: Some(procs.clone()),
+                status_vector: spread_composition,
+            });
+            if !arc.ready_echoes.is_empty() {
+                irradiate::drain_echoes(seat, windows, bodies, arena, active, spread_geometry,
+                    gal, arc, r, rec, d, t);
+            }
+        }
         // HUNTER MUNITIONS: a critical hit rolls its OWN Slash status,
         // per pellet, "not affected by the weapon's Status Chance, or
         // damage type distribution, besides being indirectly affected

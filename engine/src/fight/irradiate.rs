@@ -16,7 +16,6 @@ pub(super) struct WeaponHit {
     pub chance: f64,
     pub crit_damage: f64,
     pub status_chance: f64,
-    pub primary: Option<usize>,
 }
 
 pub(super) struct ReadyEcho {
@@ -32,17 +31,22 @@ pub(super) fn submit_immediate_direct_echo(foe: &mut Body, victim: usize,
     params: &FightParams, arc: &mut ArcRuntime, context: impl FnOnce() -> SpreadStrike)
 {
     if params.arcane.echo_share <= 0.0 || params.arcane.echo_radius_m <= 0.0 { return; }
+    // mMaxConditionalStacks = 1 across Sleep(0): when an earlier target in the
+    // same shot/tick (e.g. primary beam) already occupied the slot, later chain
+    // targets on the same tick are suppressed.
+    if arc.irradiate_slot.is_some_and(|(shot, owner)| shot == arc.shot_key && owner != victim) {
+        return;
+    }
     let radiation = foe.debuffs.confusion.len();
     if radiation < params.arcane.echo_needs_radiation_stacks as usize { return; }
     if foe.irradiate.generation != foe.state.generation {
         foe.irradiate.listener.invalidate();
         foe.irradiate.generation = foe.state.generation;
     }
-    // One resolved scene loadout supplies a logical type and one fresh submission.
-    // This is not a binding of native GetType, IsA, collision or callback ordering.
     let source = Some(Source { weapon_type: 0, source_proc_type: crate::rules::perks::secondary_irradiate::NO_SOURCE_PROC, arcane_intermediate: false });
     let Some(job) = arc.irradiate.activate(&mut foe.irradiate.listener, victim,
         radiation, HitClass::Ordinary, source, context()) else { return; };
+    arc.irradiate_slot = Some((arc.shot_key, victim));
     let packet = crate::model::DamageData::new(0.0_f32);
     arc.irradiate.collect(&foe.irradiate.listener, victim, radiation, source,
         |stored| stored == 0, false, packet.GetNumHits());
@@ -51,7 +55,7 @@ pub(super) fn submit_immediate_direct_echo(foe: &mut Body, victim: usize,
     let Some(emission) = arc.irradiate.resume(job, true, params.arcane.echo_share, |original, _| {
         original.status_vector.echo.map_or(
             (original.raw_per_bucket, original.modded_base, original.status_chance, true),
-            |hit| (hit.raw, hit.modified_base, hit.status_chance, hit.primary.is_none_or(|primary| primary == victim)),
+            |hit| (hit.raw, hit.modified_base, hit.status_chance, true),
         )
     }) else { return; };
     let mut strike = emission.context;
@@ -77,7 +81,7 @@ pub(super) fn drain_echoes(seat: Seat, w: &mut CardWindows, bodies: &mut [Body],
         let recipients = geometry.echo_recipients(echo.victim);
         spread_from_echo(seat, w, bodies, recipients, echo.coefficient * echo.scene_calibration, params, active,
             s.raw_per_bucket, s.shares, echo.propagate,
-            s.modded_base, s.status_chance, &s.forced, &s.status_vector, gal, arc, r, rec, d, t);
+            s.modded_base, s.status_chance, &s.forced, s.triggered_procs.as_ref(), &s.status_vector, gal, arc, r, rec, d, t);
     }
     arc.ready_echoes = ready;
 }

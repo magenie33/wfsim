@@ -38,6 +38,7 @@ attack:
   crit_multiplier: 2.2
   status_chance: 0.34
   punch_through_m: 0.0
+  independent_procs: [knockdown]
   # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
   # wiki, ATMOSPHERE column, Alt-Fire Projectile Impact: "Range: 100.0 m", Projectile (its 9.6 m explosion is a RADIUS). The BEAM is 40 m — a form states its own
   range_m: 100.0
@@ -55,6 +56,7 @@ attack:
   damage: { impact: 280.0, blast: 360.0, radiation: 200.0 }  # 840 (Archwing: 420)
   radial:
     extra_hit_reads: even   # see notes: extra_hit_reads
+    blast_kind: terminal
     damage: { blast: 800.0, radiation: 800.0 }   # 1600 at the centre (Archwing: 800)
     radius_m: 9.6
     falloff_start_m: 0.0

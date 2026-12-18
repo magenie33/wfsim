@@ -141,7 +141,7 @@ fn xata_is_the_only_echo_extra_and_never_reemits() {
     assert!(hits(&r, 0, Origin::Echo).is_empty());
 }
 #[test]
-fn primary_and_branch_can_damage_but_only_one_propagates_status() {
+fn primary_suppresses_branch_activation_while_branch_activates_when_primary_unirradiated() {
     for primary in [false, true] {
         let mut p = beam();
         p.foe = victim(primary);
@@ -172,8 +172,15 @@ fn primary_and_branch_can_damage_but_only_one_propagates_status() {
         });
         let r = events(&p, 7);
         let far = hits(&r, 3, Origin::Echo);
-        assert!(!far.is_empty());
-        assert!(far.iter().all(|d| d.procs.is_empty() == primary));
+        if primary {
+            // mMaxConditionalStacks = 1: primary (10 Rad) occupies the slot and suppresses chain hop C.
+            assert!(far.is_empty(), "chain hop C must be suppressed when primary B is at 10 Rad");
+        } else {
+            // Primary B < 10 Rad: chain hop C activates at C with unchained 1.0x radial base and copied procs.
+            assert!(!far.is_empty());
+            assert!(far.iter().all(|d| !d.procs.is_empty()));
+            assert!(far.iter().all(|d| (d.raw - 180.).abs() < 0.001));
+        }
         assert!(hits(&r, 2, Origin::Chain)
             .iter()
             .any(|d| !d.procs.is_empty()));
