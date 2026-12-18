@@ -1,17 +1,10 @@
 id: motus
 name: Motus
-# 3 mods. VERBATIM (wiki Motus Set):
-#
-#   X% chance to become immune to Knockdown effects while Airborne.
-#
-# see notes: modelled_declared_rather_than
-#
-# Defensive, and nobody knocks this player down: nothing shoots back here. The
-# arena does track `airborne`, so the CONDITION is expressible — the payload
-# is what is not.
+# Adds +33.4% per piece to AVATAR_INJURY_BLOCK_CHANCE while airborne (additive
+# with Sure Footed / Primed Sure Footed; guaranteed >= 1.0 block at 3 pieces).
 members: 3
 bonus:
-  kind: unmodelled
-  per_mod: 0.0
+  kind: airborne_knockdown_block
+  per_mod: 0.33399999141693115
 source:
   url: https://wiki.warframe.com/w/Motus_Set

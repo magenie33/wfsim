@@ -205,6 +205,13 @@ pub(super) struct BespokeState {
     pub(super) shard_cycle_idx: u32,
     pub(super) current_shard: u8,
     pub(super) peacemaker_shots: u32,
+    pub(super) carnis_defense_until: f64,
+    pub(super) jugulus_cooldown_until: f64,
+    pub(super) mecha_next_mark_at: f64,
+    pub(super) tek_next_zone_at: f64,
+    pub(super) tek_zone_until: f64,
+    pub(super) tek_next_tick_at: f64,
+    pub(super) strain_next_eruption_at: f64,
 }
 
 #[wfsim_gas_macro::metered]
@@ -335,6 +342,13 @@ impl BespokeState {
             shard_cycle_idx: 0,
             current_shard: 0,
             peacemaker_shots: 0,
+            carnis_defense_until: f64::NEG_INFINITY,
+            jugulus_cooldown_until: f64::NEG_INFINITY,
+            mecha_next_mark_at: 0.0,
+            tek_next_zone_at: 0.0,
+            tek_zone_until: f64::NEG_INFINITY,
+            tek_next_tick_at: f64::INFINITY,
+            strain_next_eruption_at: f64::INFINITY,
         }
     }
 }

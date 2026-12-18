@@ -154,9 +154,12 @@ pub struct Tenno {
     pub weapon_buffs: Vec<crate::model::WielderBuff>,
     #[serde(skip)]
     pub hit_arcanes: HitArcanes,
-    /// Set ids contributed by the linked Warframe, once per seated card.
+    /// Set ids contributed by the linked Warframe, companion, and holstered gear.
     #[serde(default)]
     pub mod_sets: Vec<String>,
+    /// Optional `(set_id, mod_id)` pairs for exact duplicate-mod deduplication across slots.
+    #[serde(default)]
+    pub mod_set_members: Vec<(String, String)>,
     /// WHAT A COMPANION'S CARDS PILE ON ITS WEAPON per hit (Fired Up), at the
     /// ranks seated — `data::companions::CompanionBuild::element_per_hit`.
     #[serde(skip)]
@@ -164,6 +167,21 @@ pub struct Tenno {
     /// CONTAGIOUS BOND on the companion body (`Proliferation`), at the seated rank.
     #[serde(skip)]
     pub contagious_bond: Option<crate::model::ContagiousBond>,
+    /// `Tek Collateral` unscoped critical damage bonus inside a Tek Marked Zone.
+    #[serde(default)]
+    pub tek_collateral: f64,
+    /// Companion ability duration multiplier (e.g. `1.30` from `Tek Enhance`).
+    #[serde(default = "full_strength")]
+    pub companion_ability_duration: f64,
+    /// `Strain Fever` companion damage bonus per active cyst (`0.10..0.40`).
+    #[serde(default)]
+    pub strain_fever_per_cyst: f64,
+    /// `Strain Eruption` `(radius_m, current_health_ratio)` per exploding maggot.
+    #[serde(default)]
+    pub strain_eruption: Option<(f64, f64)>,
+    /// Linked companion compatibility kind (`kubrow`, `predasite`, `kavat`, `vulpaphyla`, `helminth_charger`, etc.).
+    #[serde(default)]
+    pub companion_kind: Option<String>,
     /// Summed Warframe knockdown/stagger block probability (`0.0..=1.0`).
     #[serde(default)]
     pub knockdown_resistance: f64,
@@ -205,6 +223,8 @@ pub struct SquadEffects {
     /// Flat additions to the two Warframe stats a weapon arcane reads.
     pub armor: f64,
     pub energy: f64,
+    /// `Mecha Empowered` (`AVATAR_MARKED_DAMAGE_AMOUNT`) bonus against marked targets.
+    pub marked_damage_bonus: f64,
 }
 
 impl SquadEffects {
@@ -247,6 +267,7 @@ impl Tenno {
                 AuraEffect::EnemyArmor(v) => out.enemy_armor_multiplier += v * n * strength,
                 AuraEffect::EnemyShield(v) => out.enemy_shield_multiplier += v * n * strength,
                 AuraEffect::WeaponDamage(_) | AuraEffect::WeaponStatusChance(_) => {}
+                AuraEffect::MarkedDamage(v) => out.marked_damage_bonus += v * n * strength,
                 AuraEffect::AuraStrength(_) => {}
                 AuraEffect::None => {}
             }

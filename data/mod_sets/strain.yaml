@@ -1,13 +1,15 @@
 id: strain
 name: Strain
-# DECLARED SO THE LOADER CAN FIND IT, with nothing to compute. This set's bonus
-# is a Warframe-layer effect (a Helminth Cyst for Strain, a marked zone for Tek)
-# and its melee member says so on its own card. `kind` falls through to
-# `SetBonusKind::Unmodeled`.
+# Helminth Charger grows 1 cyst every 3 s up to 2/4/6/8 cysts and pops them at
+# 25 s into maggots lasting 3/6/9/12 s, feeding Strain Infection (+20%/cyst
+# melee CD), Strain Fever (+30%/cyst companion damage) and Strain Eruption.
 members: 4
 bonus:
-  kind: warframe_layer
-  per_mod: 0.0
-
+  kind: cyst_maggots
+  per_mod: 2.0
+  max_cysts: [2, 4, 6, 8]
+  cyst_interval_seconds: 3.0
+  pop_cycle_seconds: 25.0
+  maggot_duration_seconds: [3.0, 6.0, 9.0, 12.0]
 source:
   url: https://wiki.warframe.com/w/Strain_Set

@@ -1,8 +1,12 @@
 id: boreal
 name: Boreal
+# Passively reduces airborne damage taken by 20/40/60% (additive with Aviator
+# and Aerodynamic on AVATAR_DAMAGE_TAKEN; multiplicative with Proton). Exalted
+# melee is excluded from SetMod installation.
 members: 3
 bonus:
-  kind: unmodelled
-  per_mod: 0.0
+  kind: airborne_damage_reduction
+  per_mod: 0.2
+  blocks_exalted: true
 source:
   url: "https://wiki.warframe.com/w/Boreal_Set"

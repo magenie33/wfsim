@@ -703,3 +703,399 @@ pub(super) fn deliver_proliferation(
         }
     }
 }
+
+/// Queued Saxum Mod Set on-death explosion of a Lifted enemy (`FemurModSetBonusAbility.lua`).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct PendingSaxumExplosion {
+    pub(super) at: f64,
+    pub(super) owner: Seat,
+    pub(super) raw_damage: f64,
+    pub(super) origin_offset: crate::rules::geometry::Vec3,
+}
+
+/// Queued Mecha Mod Set on-death status proliferation (`KubrowMarkMechaAbility.lua`).
+///
+/// DoT types sum per-second DPS across active stacks (`GetTotalProcDamage`) and
+/// retain remaining time (`GetProcRemainingTime`) to install ONE combined custom
+/// DoT per active DoT type; non-DoT types install ONE fresh stack each.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct MechaSpreadPending {
+    pub(super) at: f64,
+    pub(super) owner: Seat,
+    pub(super) spread_radius_m: f64,
+    /// Combined per-tick DPS and remaining duration for `[Slash, Heat, Electricity, Toxin, Gas]`.
+    pub(super) dot_dps: [f64; 5],
+    pub(super) dot_remaining: [f64; 5],
+    /// Bitmask of active non-DoT standard proc types (`PROLIFERATION_TYPES` indices + Void/Tau).
+    pub(super) non_dot_mask: u32,
+    pub(super) origin_offset: crate::rules::geometry::Vec3,
+}
+
+#[wfsim_gas_macro::metered]
+impl MechaSpreadPending {
+    pub(super) fn snapshot(
+        d: &DebuffState,
+        now: f64,
+        owner: Seat,
+        spread_radius_m: f64,
+        origin_offset: crate::rules::geometry::Vec3,
+    ) -> Option<Self> {
+        let mut dot_dps = [0.0f64; 5];
+        let mut dot_remaining = [0.0f64; 5];
+        for dot in &d.dots {
+            if dot.ticks_left == 0 || dot.expiry < now {
+                continue;
+            }
+            let rem = if dot.expiry.is_finite() { (dot.expiry - now).max(0.0) } else { f64::from(dot.ticks_left) };
+            let tick_dmg = dot.snapshot_damage() * dot.bracket;
+            let idx = match dot.dtype {
+                DamageType::Slash => Some(0),
+                DamageType::Electricity => Some(2),
+                DamageType::Toxin => Some(3),
+                DamageType::Gas => Some(4),
+                _ => None,
+            };
+            if let Some(i) = idx {
+                dot_dps[i] += tick_dmg;
+                dot_remaining[i] = dot_remaining[i].max(rem);
+            }
+        }
+        if let Some(h) = d.heat.as_ref().filter(|h| h.expiry >= now && h.stacks > 0) {
+            dot_dps[1] += (h.value + h.unit) * h.bracket;
+            dot_remaining[1] = dot_remaining[1].max((h.expiry - now).max(0.0));
+        }
+        let mut mask = 0u32;
+        let has_live = |v: &[f64]| v.iter().any(|&e| e > now);
+        if has_live(&d.stagger) { mask |= 1 << 0; }
+        if has_live(&d.weakened) { mask |= 1 << 1; }
+        if has_live(&d.freeze) || d.frozen_until.is_some_and(|e| e > now) { mask |= 1 << 4; }
+        if d.blast.iter().any(|b| b.fuse > now) { mask |= 1 << 7; }
+        if has_live(&d.confusion) { mask |= 1 << 8; }
+        if has_live(&d.disrupt) { mask |= 1 << 10; }
+        if has_live(&d.virus) { mask |= 1 << 11; }
+        if has_live(&d.corrosion) { mask |= 1 << 12; }
+        if has_live(&d.attractor) { mask |= 1 << 13; }
+        if has_live(&d.tau) { mask |= 1 << 14; }
+        let any_dot = dot_dps.iter().any(|&v| v > 0.0);
+        if !any_dot && mask == 0 {
+            return None;
+        }
+        Some(Self {
+            at: now,
+            owner,
+            spread_radius_m,
+            dot_dps,
+            dot_remaining,
+            non_dot_mask: mask,
+            origin_offset,
+        })
+    }
+}
+
+/// Deliver a Saxum Mod Set explosion (`FemurModSetBonusAbility.lua`):
+/// - Outer packet (`4/8/12 m`, flat `1.0x`, `ignore_cover = true`, excludes `from`):
+///   `DT_IMPACT`, PowerSuit-owned (`Roar` applies; weapon `Bane`/mods/CO/crit/extra-hits skip),
+///   forced `PT_BIG_STAGGER` on surviving non-Overguard neighbors.
+/// - Inner packet (`2/4/6 m`, `0` dmg, excludes `from`):
+///   forced `PT_RAGDOLL` + outward impulse (`horiz = 50`, `vert = 15`) on surviving non-Overguard neighbors.
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn deliver_saxum_explosion(
+    from: usize,
+    ev: PendingSaxumExplosion,
+    saxum: crate::model::SaxumSet,
+    bodies: &mut [Body],
+    params: &FightParams,
+    active: &FightParams,
+    near: &crate::rules::space::Neighbours,
+    gal: &mut GalStacks,
+    arc: &mut ArcRuntime,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    status_rng: &mut Rng,
+) {
+    let at = ev.at;
+    let scene_3d = params.scene_3d.as_ref();
+    let dynamic = bodies.iter().any(|b| b.debuffs.displacement.is_some());
+    let reach_outer = saxum.damage_radius_m + crate::rules::space::BODY_RADIUS_M;
+    let mut recipients: Vec<(usize, f64)> = Vec::new();
+    if let Some(scene) = scene_3d {
+        let origin = scene.root(from).along(ev.origin_offset, 1.0);
+        for (j, foe) in bodies.iter().enumerate() {
+            if j == from || foe.state.phase != crate::fight::target_state::Phase::Physical {
+                continue;
+            }
+            let local = origin.minus(super::displacement::live_offset(foe, at));
+            let d = scene.distance_if_near(local, j, saxum.damage_radius_m + 1e-9);
+            if d <= saxum.damage_radius_m + 1e-9 {
+                recipients.push((j, d));
+            }
+        }
+    } else if !dynamic {
+        for &(centre_gap, j_u32) in near.list_from(from) {
+            if centre_gap > reach_outer {
+                break;
+            }
+            let j = j_u32 as usize;
+            if j != from {
+                recipients.push((j, centre_gap));
+            }
+        }
+    } else if let Some(from_spec) = params.body(from) {
+        let origin = crate::rules::space::Vec2::new(
+            from_spec.at.x + ev.origin_offset.0[0],
+            from_spec.at.y + ev.origin_offset.0[2],
+        );
+        for (j, foe) in bodies.iter().enumerate() {
+            if j == from {
+                continue;
+            }
+            if let Some(j_spec) = params.body(j) {
+                let d = origin.distance(super::displacement::live_floor_at(foe, j_spec.at, at));
+                if d <= reach_outer {
+                    recipients.push((j, d));
+                }
+            }
+        }
+    }
+
+    let roar = params.roar_factor_at(at);
+    let raw = ev.raw_damage * roar;
+    let rules = WeaponDamageRules { owner: ev.owner, ..params.weapon_damage_rules() };
+    for (j, gap) in recipients {
+        let (Some(spec), Some(here)) = (params.body(j), bodies.get_mut(j)) else { continue };
+        if here.state.phase != crate::fight::target_state::Phase::Physical {
+            continue;
+        }
+        let (state, dbf, fp) = (&mut here.state, &mut here.debuffs, spec.params);
+        let mit = dbf.mitigation(
+            at,
+            params.status_duration_multiplier,
+            params.armor_strip_per_puncture,
+            params.squad.enemy_armor_multiplier,
+        );
+        let mut breakdown = watching(rec);
+        let settled = state.apply(
+            raw,
+            TypeShares::single(DamageType::Impact),
+            false,
+            at,
+            fp,
+            false,
+            &mit,
+            rules,
+            breakdown.as_mut(),
+        );
+        let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
+        r.sources.add_status(DamageType::Impact, eff);
+        ledger::settle(
+            r, rec, at, ev.owner, j, || DamageType::Impact, PopKind::BlastArea,
+            breakdown.as_ref(), settled, Some(dbf),
+            ledger::Clock::Dot,
+            || Instance {
+                origin: crate::record::Origin::Splash,
+                base: ev.raw_damage,
+                layers: if (roar - 1.0).abs() > 1e-12 {
+                    mul_layers(ev.raw_damage, &[(crate::record::Factor::Faction, roar)])
+                } else {
+                    Vec::new()
+                },
+                ..Instance::default()
+            },
+        );
+        r.note_kills(u32::from(killed), at, params.drop_is_in_reach(spec.at));
+        if let Some(pool) = broke.filter(|_| !killed) {
+            if push_break_proc(dbf, ev.owner, params, at, pool, active, fp,
+                state, gal, arc, r, rec, status_rng, 0.0, j) {
+                continue;
+            }
+        }
+        if killed {
+            gal.bump_on_kill(params, at);
+            arc.body_kill(ev.owner, params, active, at, j, spec.at);
+            dbf.on_death(at, ev.owner, None, fp);
+        } else if state.overguard <= 0.0 {
+            // Outer forced PT_BIG_STAGGER.
+            dbf.last_interrupt = Some(at);
+            dbf.stagger_until = dbf.stagger_until.max(at + 1.2);
+            // Inner 0-damage forced PT_RAGDOLL + impulse (2/4/6 m).
+            let in_inner = if scene_3d.is_some() {
+                gap <= saxum.knockback_radius_m + 1e-9
+            } else {
+                gap <= saxum.knockback_radius_m + crate::rules::space::BODY_RADIUS_M
+            };
+            if in_inner && scene_3d.is_none_or(|s| s.can_apply_knockdown(j)) {
+                dbf.knockdown = Some(dbf.knockdown.unwrap_or(0.0).max(at + 2.0));
+                if let Some(scene) = scene_3d {
+                    let p_from = scene.root(from).along(ev.origin_offset, 1.0);
+                    super::displacement::flinch_from(
+                        &mut bodies[j],
+                        scene,
+                        j,
+                        p_from,
+                        (saxum.knockback_impulse * 0.04).min(3.5),
+                        0.6,
+                        at,
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// Deliver a Mecha Mod Set status spread (`KubrowMarkMechaAbility.lua`) to all
+/// living enemies within `spread_radius_m`.
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn deliver_mecha_spread(
+    from: usize,
+    ev: MechaSpreadPending,
+    bodies: &mut [Body],
+    params: &FightParams,
+    near: &crate::rules::space::Neighbours,
+) {
+    let at = ev.at;
+    let scene_3d = params.scene_3d.as_ref();
+    let dynamic = bodies.iter().any(|b| b.debuffs.displacement.is_some());
+    let reach = ev.spread_radius_m + crate::rules::space::BODY_RADIUS_M;
+    let mut recipients: Vec<usize> = Vec::new();
+    if let Some(scene) = scene_3d {
+        let origin = scene.root(from).along(ev.origin_offset, 1.0);
+        for (j, foe) in bodies.iter().enumerate() {
+            if j == from || foe.state.phase != crate::fight::target_state::Phase::Physical {
+                continue;
+            }
+            let local = origin.minus(super::displacement::live_offset(foe, at));
+            if scene.distance_if_near(local, j, ev.spread_radius_m + 1e-9) <= ev.spread_radius_m + 1e-9 {
+                recipients.push(j);
+            }
+        }
+    } else if !dynamic {
+        for &(centre_gap, j_u32) in near.list_from(from) {
+            if centre_gap > reach {
+                break;
+            }
+            let j = j_u32 as usize;
+            if j != from {
+                recipients.push(j);
+            }
+        }
+    } else if let Some(from_spec) = params.body(from) {
+        let origin = crate::rules::space::Vec2::new(
+            from_spec.at.x + ev.origin_offset.0[0],
+            from_spec.at.y + ev.origin_offset.0[2],
+        );
+        for (j, foe) in bodies.iter().enumerate() {
+            if j == from {
+                continue;
+            }
+            if let Some(j_spec) = params.body(j) {
+                if origin.distance(super::displacement::live_floor_at(foe, j_spec.at, at)) <= reach {
+                    recipients.push(j);
+                }
+            }
+        }
+    }
+
+    const DOT_TYPES: [DamageType; 5] = [
+        DamageType::Slash,
+        DamageType::Heat,
+        DamageType::Electricity,
+        DamageType::Toxin,
+        DamageType::Gas,
+    ];
+    for j in recipients {
+        let (Some(spec), Some(here)) = (params.body(j), bodies.get_mut(j)) else { continue };
+        if here.state.phase != crate::fight::target_state::Phase::Physical {
+            continue;
+        }
+        let (dbf, fp) = (&mut here.debuffs, spec.params);
+        let caps = fp.stack_caps;
+        let general_cap = caps.map(|c| c.general);
+        let ten_cap = general_cap.map_or(TEN_STACK_CAP, |g| TEN_STACK_CAP.min(g));
+        let stagger_cap = caps.map_or(STAGGER_CAP, |c| STAGGER_CAP.min(c.impact));
+        let weakened_cap = caps.map_or(WEAKENED_CAP, |c| WEAKENED_CAP.min(c.puncture));
+        let corrosion_cap = {
+            let c = TEN_STACK_CAP + params.squad.cap_bonus("corrosion");
+            general_cap.map_or(c, |g| c.min(g))
+        };
+
+        // 1. Combined custom DoT per active DoT type for remaining duration.
+        for (idx, dtype) in DOT_TYPES.into_iter().enumerate() {
+            let dps = ev.dot_dps[idx];
+            if dps <= 0.0 || fp.status_immunities.contains(&dtype) {
+                continue;
+            }
+            let rem = ev.dot_remaining[idx].max(1.0);
+            let ticks = rem.floor().max(1.0) as u32;
+            let seed = crate::model::StatusSeed {
+                base: dps,
+                coefficient: 1.0,
+                status_damage: 1.0,
+                critical: 1.0,
+                body_part: 1.0,
+                attrition: 1.0,
+                faction: 1.0,
+                ability_final: 1.0,
+            };
+            let retained = crate::model::StoredStatusSeed::from_unbound_source(seed);
+            let dot = Dot {
+                vip_slot: 0,
+                expiry: at + rem,
+                owner: ev.owner,
+                native_part: None,
+                native_group: None,
+                next_tick: at + 1.0,
+                ticks_left: ticks,
+                cause: u32::MAX,
+                retained,
+                proc_base: dps,
+                landing: ProcLanding::default(),
+                bracket: 1.0,
+                depth: super::procs::DEPTH_PROC,
+                unit: 0.0,
+                dtype,
+                ignores_armor: dtype == DamageType::Slash,
+                seed: u32::MAX,
+            };
+            dbf.push_dot(dot);
+        }
+
+        // 2. Non-DoT statuses: 1 fresh stack per active proc type (`DamageDD` once).
+        let apply_non_dot = |bit: u32, dtype: DamageType| -> bool {
+            (ev.non_dot_mask & (1 << bit)) != 0 && !fp.status_immunities.contains(&dtype)
+        };
+        if apply_non_dot(0, DamageType::Impact) {
+            dbf.push_proc_stack(ProcStackKind::Stagger, at + STAGGER_DURATION, stagger_cap, at);
+        }
+        if apply_non_dot(1, DamageType::Puncture) {
+            dbf.push_proc_stack(ProcStackKind::Weakened, at + WEAKENED_DURATION, weakened_cap, at);
+        }
+        if apply_non_dot(4, DamageType::Cold) {
+            let cap = general_cap.unwrap_or(TEN_STACK_CAP);
+            DebuffState::push_capped(&mut dbf.freeze, at + STATUS_DURATION, cap, at);
+            dbf.note_proc_pile_expiry(at + STATUS_DURATION);
+        }
+        if apply_non_dot(8, DamageType::Radiation) {
+            dbf.push_proc_stack(ProcStackKind::Confusion, at + RADIATION_DURATION, ten_cap, at);
+        }
+        if apply_non_dot(10, DamageType::Magnetic) {
+            dbf.push_proc_stack(ProcStackKind::Disrupt, at + STATUS_DURATION, ten_cap, at);
+        }
+        if apply_non_dot(11, DamageType::Viral) {
+            dbf.push_proc_stack(ProcStackKind::Virus, at + STATUS_DURATION, ten_cap, at);
+        }
+        if apply_non_dot(12, DamageType::Corrosive) {
+            dbf.push_proc_stack(ProcStackKind::Corrosion, at + CORROSION_DURATION, corrosion_cap, at);
+        }
+        if apply_non_dot(13, DamageType::Void) {
+            let end = at + 3.0;
+            dbf.apply_radiant_attractor(at, end, crate::scene::AttractorPart::AnyPart);
+            dbf.attractor.clear();
+            dbf.attractor.push(end);
+        }
+        if apply_non_dot(14, DamageType::Tau) {
+            dbf.push_proc_stack(ProcStackKind::Tau, at + 8.0, ten_cap, at);
+        }
+    }
+}

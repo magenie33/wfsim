@@ -51,6 +51,7 @@ mod m118_vectis_prime_compression;
 mod m119_multishot_rides_the_round;
 mod m123_laetum_acuity;
 mod melee;
+mod mod_sets;
 mod swipe;
 mod postures;
 mod heavy_status;
@@ -346,6 +347,19 @@ impl Default for FightParams {
             heavy_attack_damage: 0.0,
             slam_damage: 0.0,
             slam_pull_radius_m: 0.0,
+            saxum_set: None,
+            jugulus_set: None,
+            mecha_set: None,
+            mecha_empowered_bonus: 0.0,
+            hunter_slash_damage_bonus: 0.0,
+            tek_set: None,
+            strain_set: None,
+            strain_infection_crit_damage_per_cyst: 0.0,
+            aero_set: None,
+            carnis_set: None,
+            motus_airborne_block: 0.0,
+            boreal_airborne_dr: 0.0,
+            proton_wall_latch_multiplier: 1.0,
             crit_chance_per_hit_initial_stacks: 0,
             crit_chance_per_hit_held: false,
             super_crit_on_status: None,

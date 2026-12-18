@@ -1,13 +1,15 @@
 id: tek
 name: Tek
-# DECLARED SO THE LOADER CAN FIND IT, with nothing to compute. This set's bonus
-# is a Warframe-layer effect (a Helminth Cyst for Strain, a marked zone for Tek)
-# and its melee member says so on its own card. `kind` falls through to
-# `SetBonusKind::Unmodeled`.
+# Kavat/Vulpaphyla marks a 2/3/4/5 m runtime zone every 60/45/30/15 s for
+# 2/4/6/8 s (scaled by Tek Enhance), dealing 50/100/150/200 Slash DPS to
+# enemies inside and enabling Tek Collateral's unscoped Critical Damage bonus.
 members: 4
 bonus:
-  kind: warframe_layer
-  per_mod: 0.0
-
+  kind: companion_zone
+  per_mod: 50.0
+  cooldown_seconds: [60.0, 45.0, 30.0, 15.0]
+  duration_seconds: [2.0, 4.0, 6.0, 8.0]
+  radius_m: [2.0, 3.0, 4.0, 5.0]
+  dps: [50.0, 100.0, 150.0, 200.0]
 source:
   url: https://wiki.warframe.com/w/Tek_Set

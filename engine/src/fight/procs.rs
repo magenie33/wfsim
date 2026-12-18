@@ -481,6 +481,7 @@ pub(super) fn dot_family_cap(dtype: DamageType) -> Option<usize> {
 pub(super) struct AreaProcs {
     near: Neighbours,
     radial_geometry: Vec<SceneRadialGeometry>,
+    pub(super) saxum_cooldown_until: f64,
 }
 
 struct SceneRadialGeometry {
@@ -502,7 +503,7 @@ struct RadialNeighbour {
 #[wfsim_gas_macro::metered]
 impl AreaProcs {
     pub(super) fn new(near: Neighbours) -> Self {
-        Self { near, radial_geometry: Vec::new() }
+        Self { near, radial_geometry: Vec::new(), saxum_cooldown_until: f64::NEG_INFINITY }
     }
 }
 
@@ -607,6 +608,8 @@ pub(super) fn drain_area_for(
         for f in bodies.iter_mut() {
             f.debuffs.corpse_clouds.clear();
             f.debuffs.pending_proliferations.clear();
+            f.debuffs.pending_saxum.clear();
+            f.debuffs.pending_mecha.clear();
             f.debuffs.pending_cold_spreads.clear();
             f.debuffs.pending_pulls.clear();
             f.debuffs.magnetic_wielder_kill_offset = None;
@@ -622,6 +625,8 @@ pub(super) fn drain_area_for(
     let mut tick_count = 0usize;
     let mut hit_count = 0usize;
     let mut prolif_count = 0usize;
+    let mut saxum_count = 0usize;
+    let mut mecha_count = 0usize;
     let mut cold_spread_count = 0usize;
     let mut pull_count = 0usize;
     for f in bodies.iter_mut() {
@@ -637,6 +642,8 @@ pub(super) fn drain_area_for(
         tick_count += f.debuffs.radial_ticks.len();
         hit_count += f.debuffs.area_hit.len();
         prolif_count += f.debuffs.pending_proliferations.len();
+        saxum_count += f.debuffs.pending_saxum.len();
+        mecha_count += f.debuffs.pending_mecha.len();
         cold_spread_count += f.debuffs.pending_cold_spreads.len();
         if params.arcane.melee_vortex_chance > 0.0 {
             if let Some(off) = f.debuffs.magnetic_wielder_kill_offset.take() {
@@ -655,7 +662,14 @@ pub(super) fn drain_area_for(
         }
         pull_count += f.debuffs.pending_pulls.len();
     }
-    if tick_count == 0 && hit_count == 0 && prolif_count == 0 && cold_spread_count == 0 && pull_count == 0 {
+    if tick_count == 0
+        && hit_count == 0
+        && prolif_count == 0
+        && saxum_count == 0
+        && mecha_count == 0
+        && cold_spread_count == 0
+        && pull_count == 0
+    {
         return;
     }
     let mut exploded = vec![false; bodies.len()];
@@ -1178,6 +1192,49 @@ pub(super) fn drain_area_for(
                         gal, arc, r, rec, status_rng,
                     );
                 }
+            }
+        }
+
+        // 3b. Saxum Mod Set Lifted-enemy on-death explosions (6.0 s CanReproc=0 cooldown).
+        let mut saxum_events: Vec<(usize, PendingSaxumExplosion)> = Vec::new();
+        for (b, f) in bodies.iter_mut().enumerate() {
+            for ev in f.debuffs.pending_saxum.drain(..) {
+                saxum_events.push((b, ev));
+            }
+        }
+        if !saxum_events.is_empty() {
+            did_any = true;
+            if saxum_events.len() > 1 {
+                saxum_events.sort_by(|a, b| a.1.at.total_cmp(&b.1.at).then(a.0.cmp(&b.0)));
+            }
+            if let Some(saxum) = params.saxum_set {
+                for (from, ev) in saxum_events {
+                    // Strict `remaining < 0.0f` re-arm (`0xf67a80`): exact 6.000 s stays locked.
+                    if ev.at > area.saxum_cooldown_until {
+                        area.saxum_cooldown_until = ev.at + saxum.cooldown_seconds;
+                        deliver_saxum_explosion(
+                            from, ev, saxum, bodies, params, active, &area.near,
+                            gal, arc, r, rec, status_rng,
+                        );
+                    }
+                }
+            }
+        }
+
+        // 3c. Mecha Mod Set marked-enemy on-death status proliferation.
+        let mut mecha_events: Vec<(usize, MechaSpreadPending)> = Vec::new();
+        for (b, f) in bodies.iter_mut().enumerate() {
+            for ev in f.debuffs.pending_mecha.drain(..) {
+                mecha_events.push((b, ev));
+            }
+        }
+        if !mecha_events.is_empty() {
+            did_any = true;
+            if mecha_events.len() > 1 {
+                mecha_events.sort_by(|a, b| a.1.at.total_cmp(&b.1.at).then(a.0.cmp(&b.0)));
+            }
+            for (from, ev) in mecha_events {
+                deliver_mecha_spread(from, ev, bodies, params, &area.near);
             }
         }
 

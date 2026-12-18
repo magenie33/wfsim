@@ -1,13 +1,11 @@
 id: hunter
 name: Hunter
-# Six mods: 1 Warframe, 2 Primary (Munitions, Track), 3 Beast. The bonus gives
-# COMPANIONS 25% per member (150% at six) extra damage against enemies under a
-# Slash status - a companion effect, nothing to do with the weapon's own
-# damage, so it is declared UNMODELED rather than left undefined.
+# Beast companion melee attacks gain +25% damage per equipped set piece
+# (multiplicative after Maul on WEAPON_DAMAGE_IF_VICTIM_PROC_ACTIVE) against
+# enemies carrying any active Slash status.
 members: 6
 bonus:
-  kind: unmodelled
-  per_mod: 0.0
-
+  kind: companion_slash_damage
+  per_mod: 0.25
 source:
   url: https://wiki.warframe.com/w/Hunter_Set

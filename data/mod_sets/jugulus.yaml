@@ -1,19 +1,17 @@
 id: jugulus
 name: Jugulus
-# 3 mods. VERBATIM (wiki Jugulus Set):
-#
-#   Slam Attacks manifest tendrils that skewer nearby enemies, dealing Puncture
-# damage and stunning them for 3s, with a cooldown between uses. The number of
-# tendrils is based on the Melee Combo multiplier and the enemies in range.
-#
-# see notes: modelled_declared_rather_than
-#
-# A MELEE slam, an AoE (3-9 m), and a count of NEARBY ENEMIES — blocked three
-# times over by one target, no distance and no melee. Its own damage is real
-# and would be modellable the day this arena grows a second body.
+# Light and Heavy Ground Slams spawn 1..12 tendrils (by combo multiplier)
+# within 3/6/10 m dealing 25/50/75 Puncture damage and forcing Stunned for
+# 1/2/3 s (scaled by status duration), on a 12/9/6 s cooldown. Exalted melee
+# is excluded.
 members: 3
 bonus:
-  kind: unmodelled
-  per_mod: 0.0
+  kind: slam_tentacles
+  per_mod: 25.0
+  spawn_radius_m: [3.0, 6.0, 10.0]
+  puncture_damage: [25.0, 50.0, 75.0]
+  stun_extension_seconds: [1.0, 2.0, 3.0]
+  cooldown_seconds: [12.0, 9.0, 6.0]
+  blocks_exalted: true
 source:
   url: https://wiki.warframe.com/w/Jugulus_Set

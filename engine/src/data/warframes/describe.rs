@@ -68,6 +68,10 @@ fn card_lines(effects: &[FrameEffect], description: &str, rank: u32, max_rank: u
                 let cd = (by_rank(crit_damage, rank) * 1000.0).round() / 10.0;
                 format!("Frost gains +{cc}% Critical Chance and +{cd}% Critical Damage against frozen enemies.")
             }
+            FrameEffect::TekCollateral(ranks) => {
+                let cd = (by_rank(ranks, rank) * 1000.0).round() / 10.0;
+                format!("+{cd}% Critical Damage when inside the Marked Zone.")
+            }
             _ => line.to_string(),
         })
         .collect()

@@ -1697,6 +1697,16 @@ pub fn run_once_traced(
             direct_pre_snap = direct_pre_snap.scale(factor);
             qvec = direct_pre_snap.quantized_against(modded_base);
         }
+        advance_mod_set_timers(
+            t,
+            me.seat,
+            &mut me.bespoke,
+            me.params,
+            active,
+            &mut r,
+            rec,
+            &mut bodies,
+        );
         // Status events scheduled before this shot land first.
         process_ticks(
             &mut me.windows,
@@ -2499,6 +2509,16 @@ pub fn run_once_traced(
             &mut me.d,
             &mut bodies,
         );
+        advance_mod_set_timers(
+            end,
+            me.seat,
+            &mut me.bespoke,
+            me.params,
+            active,
+            &mut r,
+            rec,
+            &mut bodies,
+        );
     }
     timeline::advance_status(&mut seats, &mut bodies, &mut area_procs, end, &mut r, rec);
 
@@ -2565,6 +2585,204 @@ pub fn run_once_traced(
     r.kill_progress = r.kills as f64 + partial;
 
     r
+}
+
+#[wfsim_gas_macro::metered]
+#[allow(clippy::too_many_arguments)]
+fn advance_mod_set_timers(
+    until: f64,
+    seat: Seat,
+    bespoke: &mut BespokeState,
+    params: &FightParams,
+    active: &FightParams,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    bodies: &mut [Body],
+) {
+    if params.mecha_set.is_none() && params.tek_set.is_none() && params.strain_set.is_none() {
+        return;
+    }
+    if let Some(m) = params.mecha_set {
+        while until >= bespoke.mecha_next_mark_at && bespoke.mecha_next_mark_at < params.duration_seconds {
+            let mark_at = bespoke.mecha_next_mark_at;
+            bespoke.mecha_next_mark_at = mark_at + m.cooldown_seconds;
+            for (bi, body) in bodies.iter_mut().enumerate() {
+                if !body.fallen
+                    && body.state.phase == Phase::Physical
+                    && params.player_distance_m(bi, body.state.at) <= m.mark_range_m
+                {
+                    body.debuffs.mecha_marked_until = mark_at + m.duration_seconds;
+                    break;
+                }
+            }
+        }
+    }
+    if let Some(tek) = params.tek_set {
+        loop {
+            let open_due = bespoke.tek_next_zone_at <= until
+                && bespoke.tek_next_zone_at < params.duration_seconds;
+            let tick_due = bespoke.tek_next_tick_at <= until
+                && bespoke.tek_next_tick_at <= params.duration_seconds;
+            if !open_due && !tick_due {
+                break;
+            }
+            if open_due && (!tick_due || bespoke.tek_next_zone_at <= bespoke.tek_next_tick_at) {
+                let open_at = bespoke.tek_next_zone_at;
+                bespoke.tek_zone_until = open_at + tek.duration_seconds;
+                bespoke.tek_next_tick_at = open_at + 1.0;
+                bespoke.tek_next_zone_at = open_at + tek.cooldown_seconds;
+            } else {
+                let tick_at = bespoke.tek_next_tick_at;
+                if tick_at <= bespoke.tek_zone_until + 1e-9 {
+                    let raw = tek.dps * params.roar_factor_at(tick_at);
+                    for (bi, body) in bodies.iter_mut().enumerate() {
+                        if body.fallen || body.state.phase != Phase::Physical {
+                            continue;
+                        }
+                        let Some(spec) = params.body(bi) else { continue };
+                        if params.player_distance_m(bi, body.state.at) > tek.radius_m {
+                            continue;
+                        }
+                        let mit = body.debuffs.mitigation(
+                            tick_at,
+                            params.status_duration_multiplier,
+                            params.armor_strip_per_puncture,
+                            params.squad.enemy_armor_multiplier,
+                        );
+                        let mut breakdown = watching(rec);
+                        let settled = body.state.apply(
+                            raw,
+                            TypeShares::single(DamageType::Slash),
+                            false,
+                            tick_at,
+                            spec.params,
+                            false,
+                            &mit,
+                            WeaponDamageRules { owner: seat, strip_armor: 0.0, ..params.weapon_damage_rules() },
+                            breakdown.as_mut(),
+                        );
+                        r.sources.direct += settled.effective;
+                        r.sources.direct_by_type[DamageType::Slash as usize] += settled.effective;
+                        ledger::settle(
+                            r,
+                            rec,
+                            tick_at,
+                            seat,
+                            bi,
+                            || DamageType::Slash,
+                            PopKind::Direct,
+                            breakdown.as_ref(),
+                            settled,
+                            Some(&body.debuffs),
+                            ledger::Clock::Dot,
+                            || Instance {
+                                origin: crate::record::Origin::Splash,
+                                base: tek.dps,
+                                ..Instance::default()
+                            },
+                        );
+                        if settled.killed {
+                            body.fallen = true;
+                            let in_reach = params.drop_is_in_reach(body.state.at);
+                            r.note_kills(1, tick_at, in_reach);
+                            body.debuffs.on_death(tick_at, seat, None, spec.params);
+                        }
+                    }
+                    bespoke.tek_next_tick_at = tick_at + 1.0;
+                } else {
+                    bespoke.tek_next_tick_at = f64::INFINITY;
+                }
+            }
+        }
+    }
+    if let Some(st) = params.strain_set.filter(|s| s.eruption_health_ratio > 0.0 && s.eruption_radius_m > 0.0) {
+        if !bespoke.strain_next_eruption_at.is_finite() {
+            bespoke.strain_next_eruption_at = st.pop_cycle_seconds + st.maggot_duration_seconds;
+        }
+        while until >= bespoke.strain_next_eruption_at
+            && bespoke.strain_next_eruption_at <= params.duration_seconds
+        {
+            let pop_at = bespoke.strain_next_eruption_at;
+            bespoke.strain_next_eruption_at = pop_at + st.pop_cycle_seconds;
+            let roar = params.roar_factor_at(pop_at);
+            let origin = bodies.first().map_or(params.target_at, |b| b.state.at);
+            let corr_dur = super::debuffs::proc_duration(
+                CORROSION_DURATION,
+                active.status_duration_multiplier,
+            );
+            for _ in 0..st.max_cysts {
+                for (bi, body) in bodies.iter_mut().enumerate() {
+                    if body.fallen || body.state.phase != Phase::Physical {
+                        continue;
+                    }
+                    let Some(spec) = params.body(bi) else { continue };
+                    if body.state.at.distance(origin) > st.eruption_radius_m {
+                        continue;
+                    }
+                    let raw = body.state.health * st.eruption_health_ratio * roar;
+                    if raw <= 0.0 {
+                        continue;
+                    }
+                    let mit = body.debuffs.mitigation(
+                        pop_at,
+                        params.status_duration_multiplier,
+                        params.armor_strip_per_puncture,
+                        params.squad.enemy_armor_multiplier,
+                    );
+                    let mut breakdown = watching(rec);
+                    let settled = body.state.apply(
+                        raw,
+                        TypeShares::single(DamageType::Corrosive),
+                        false,
+                        pop_at,
+                        spec.params,
+                        false,
+                        &mit,
+                        WeaponDamageRules { owner: seat, strip_armor: 0.0, ..params.weapon_damage_rules() },
+                        breakdown.as_mut(),
+                    );
+                    r.sources.direct += settled.effective;
+                    r.sources.direct_by_type[DamageType::Corrosive as usize] += settled.effective;
+                    ledger::settle(
+                        r,
+                        rec,
+                        pop_at,
+                        seat,
+                        bi,
+                        || DamageType::Corrosive,
+                        PopKind::Direct,
+                        breakdown.as_ref(),
+                        settled,
+                        Some(&body.debuffs),
+                        ledger::Clock::Dot,
+                        || Instance {
+                            origin: crate::record::Origin::Splash,
+                            base: raw,
+                            ..Instance::default()
+                        },
+                    );
+                    if settled.killed {
+                        body.fallen = true;
+                        let in_reach = params.drop_is_in_reach(body.state.at);
+                        r.note_kills(1, pop_at, in_reach);
+                        body.debuffs.on_death(pop_at, seat, None, spec.params);
+                    } else if !spec.params.status_immunities.contains(&DamageType::Corrosive) {
+                        let base_cap = TEN_STACK_CAP + params.squad.cap_bonus("corrosion");
+                        let cap = spec.params.stack_caps.as_ref().map_or(
+                            base_cap,
+                            |c| c.general.min(base_cap),
+                        );
+                        body.debuffs.push_proc_stack(
+                            super::debuffs::ProcStackKind::Corrosion,
+                            pop_at + corr_dur,
+                            cap,
+                            pop_at,
+                        );
+                    }
+                }
+            }
+        }
+    }
 }
 
 #[wfsim_gas_macro::metered]

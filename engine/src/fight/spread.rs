@@ -495,10 +495,17 @@ pub(super) fn spread_hit(
     };
     let fixed_dmg = echo.as_deref().is_some_and(|e| e.fixed_damage);
     let base_damage = active.base_damage_bonus;
+    let strain_fever_add = match active.strain_set {
+        Some(st) if st.fever_per_cyst > 0.0 => {
+            st.fever_per_cyst * f64::from(st.live_cysts(t))
+        }
+        _ => 0.0,
+    };
     let arcane_base_damage =
         (if active.melee_damage_mods_apply { arc.total(&params.arcane.buffs, ArcGrant::BaseDamage, t) } else { 0.0 })
             + heavy_attack_base_damage(active, tennokai_heavy)
-            + arc.rage_bonus(t);
+            + arc.rage_bonus(t)
+            + strain_fever_add;
     let arc_ratio = (1.0 + base_damage + arcane_base_damage) / (1.0 + base_damage);
     let half_hp = if active.base_damage_below_half_health != 0.0
         && foe.state.max_health > 0.0
@@ -543,7 +550,23 @@ pub(super) fn spread_hit(
         let orig = modded_base / (1.0 + active.base_damage_bonus).max(1e-9);
         arc.try_consume_dauntless(params, active, t, orig)
     };
-    let raw = raw_per_bucket * faction_ratio * composition_ratio * bucket.bucket * inst.share * inst.part_factor * careen * dauntless_scale;
+    let hunter_mult = if !fixed_dmg && active.hunter_slash_damage_bonus > 0.0 && foe.debuffs.has_live_bleed(t) {
+        1.0 + active.hunter_slash_damage_bonus
+    } else {
+        1.0
+    };
+    let mecha_mult = if !fixed_dmg && active.mecha_empowered_bonus > 0.0 && foe.debuffs.mecha_marked_until > t {
+        1.0 + active.mecha_empowered_bonus
+    } else {
+        1.0
+    };
+    let was_aero_slept = foe.debuffs.is_aero_slept(t);
+    let aero_mult = if !fixed_dmg && active.form.is_melee() && was_aero_slept {
+        8.0
+    } else {
+        1.0
+    };
+    let raw = raw_per_bucket * faction_ratio * composition_ratio * bucket.bucket * inst.share * inst.part_factor * careen * dauntless_scale * hunter_mult * mecha_mult * aero_mult;
     if raw <= 0.0 {
         return Landed::default();
     }
@@ -579,6 +602,9 @@ pub(super) fn spread_hit(
         breakdown.as_mut(),
     );
     let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
+    if !killed && eff > 0.0 && was_aero_slept {
+        foe.debuffs.note_aero_sleep_damage(eff, t);
+    }
     // ShotgunMultiPelletHit and UpgradeOnMultiHitThreshold accept weapon contacts.
     let chipflip_contact = !fixed_dmg && matches!(by, SpreadBy::PunchThrough | SpreadBy::Contact | SpreadBy::Ricochet);
     let chipflip_weak = inst.headshot && spec.body_parts.iter().any(|part| part.is_head && part.is_weak_point);
@@ -732,7 +758,8 @@ pub(super) fn spread_hit(
         // once-per-corpse guard (`exploded`); this path has none, so passing
         // them would detonate a Sobek's corpse once per spread instance. It
         // does not fire them today and this does not start.
-        let want_prolif = params.tenno.contagious_bond.is_some();
+        let want_prolif = params.tenno.contagious_bond.is_some()
+            || foe.debuffs.mecha_marked_until > t;
         let want_tau_impact = (vector.get(DamageType::TauImpact) > 0.0 || forced.contains(&DamageType::TauImpact))
             && !spec.params.status_immunities.contains(&DamageType::TauImpact);
         let want_melee_vortex = params.arcane.melee_vortex_chance > 0.0
@@ -764,12 +791,20 @@ pub(super) fn spread_hit(
                 foe.debuffs.disrupt.push(t + 6.0);
             }
             if want_prolif {
-                let mb_here = modded_base * bucket.bucket * inst.share * dauntless_scale;
+                let mb_here = modded_base * bucket.bucket * inst.share * dauntless_scale * hunter_mult * mecha_mult;
                 foe.debuffs.add_lethal_procs_for_proliferation(
                     killing_procs, seat, t, mb_here, crit_multiplier, inst.status_part_factor,
                     status_damage, params, active, spec.params,
                 );
             }
+        }
+        if params.saxum_set.is_some()
+            && status_vector.displacement.lifted
+            && !target_had_overguard
+            && params.scene_3d.as_ref().is_none_or(|s| s.can_apply_lifted(inst.target))
+        {
+            let until = t + super::debuffs::proc_duration(LIFTED_SECONDS, active.status_duration_multiplier);
+            foe.debuffs.lifted = Some(foe.debuffs.lifted.map_or(until, |e| e.max(until)));
         }
         foe.debuffs.on_death(t, seat, None, spec.params);
         // A FRESH INDIVIDUAL TAKES NO STATUS FROM THE HIT THAT KILLED THE LAST

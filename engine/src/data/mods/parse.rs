@@ -274,6 +274,7 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
         "ally_transfer_radius" => ModEffect::AllyTransferRadius(max("rankMax")),
         "gore_chance" => ModEffect::GoreChance(max("rankMax")),
         "heavy_teleport_range" => ModEffect::HeavyTeleportRange(max("rankMax")),
+        "strain_infection_crit_damage_per_cyst" => ModEffect::StrainInfectionCdPerCyst(max("rankMax")),
         "ground_finisher_damage" => ModEffect::GroundFinisherDamage(max("rankMax")),
         "heavy_shock_fraction" => ModEffect::HeavyShockFraction(max("rankMax")),
         "status_chance_on_lifted" => ModEffect::StatusChanceOnLifted(max("rankMax")),

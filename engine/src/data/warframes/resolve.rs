@@ -236,6 +236,10 @@ pub struct Resolved {
     pub hit_arcanes: crate::data::tenno::HitArcanes,
     /// Set ids of the legally seated Warframe cards, one entry per card.
     pub mod_sets: Vec<String>,
+    /// `(set_id, mod_id)` pairs of legally seated Warframe set cards for dedup.
+    pub mod_set_members: Vec<(String, String)>,
+    /// `Tek Collateral` critical damage bonus inside a Tek Marked Zone.
+    pub tek_collateral: f64,
     /// Summed knockdown/stagger block probability (`0.0..=1.0`).
     pub knockdown_resistance: f64,
     /// Summed knockdown recovery speed bonus (`Handspring`, `Constitution`).
@@ -397,6 +401,7 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
     let mut knockdown_recovery_bonus = 0.0_f64;
     let mut stagger_recovery_bonus = 0.0_f64;
     let mut biting_frost: Option<(f64, f64)> = None;
+    let mut tek_collateral = 0.0f64;
 
     for (m, rank) in &seated {
         // A SET BONUS counts the set's cards seated, and adds a share of THIS
@@ -428,6 +433,14 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                     admissions.push(Admission {
                         from: m.id.clone(),
                         text: "paid to weapons in the simulator's fight against frozen enemies".into(),
+                        kind: AdmissionKind::OutOfScope,
+                    });
+                }
+                FrameEffect::TekCollateral(ranks) => {
+                    tek_collateral = tek_collateral.max(by_rank(ranks, *rank));
+                    admissions.push(Admission {
+                        from: m.id.clone(),
+                        text: "paid to weapons in the simulator's fight inside a Tek Marked Zone".into(),
                         kind: AdmissionKind::OutOfScope,
                     });
                 }
@@ -480,7 +493,7 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                 FrameEffect::StaggerRecovery(v) => {
                     stagger_recovery_bonus += at_rank(*v, rank, a.max_rank);
                 }
-                FrameEffect::BitingFrost { .. } => {}
+                FrameEffect::BitingFrost { .. } | FrameEffect::TekCollateral(_) => {}
                 FrameEffect::Unmodelled(t) => admissions.push(Admission {
                     from: a.id.clone(),
                     text: t.clone(),
@@ -615,7 +628,7 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                     }
                     FrameEffect::KnockdownRecovery(v) => knockdown_recovery_bonus += *v,
                     FrameEffect::StaggerRecovery(v) => stagger_recovery_bonus += *v,
-                    FrameEffect::BitingFrost { .. } => {}
+                    FrameEffect::BitingFrost { .. } | FrameEffect::TekCollateral(_) => {}
                     FrameEffect::Unmodelled(_) | FrameEffect::OutOfScope(_) => {}
                     FrameEffect::Arcane(_) => unreachable!("refused on a node at load"),
                 }
@@ -872,6 +885,10 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
         .map(|(m, _)| m.id.as_str())
         .collect();
     let mod_sets = seated.iter().filter_map(|(m, _)| m.set.clone()).collect();
+    let mod_set_members = seated
+        .iter()
+        .filter_map(|(m, _)| m.set.as_ref().map(|s| (s.clone(), m.id.clone())))
+        .collect();
     Ok(Resolved {
         frame,
         stats,
@@ -885,6 +902,8 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
         weapon_buffs,
         hit_arcanes,
         mod_sets,
+        mod_set_members,
+        tek_collateral,
         knockdown_resistance,
         knockdown_recovery_bonus,
         stagger_recovery_bonus,

@@ -1,8 +1,12 @@
 id: nira
 name: Nira
+# Ground Slam radial shockwave damage bonus (+150% per piece, additive with
+# Seismic Wave on WEAPON_MELEE_SLAM_DAMAGE_BONUS, multiplicative after base
+# melee damage). Direct hits never receive it; Exalted melee is excluded.
 members: 3
 bonus:
-  kind: unmodelled
-  per_mod: 0.0
+  kind: slam_shockwave_damage
+  per_mod: 1.5
+  blocks_exalted: true
 source:
   url: "https://wiki.warframe.com/w/Nira_Set"

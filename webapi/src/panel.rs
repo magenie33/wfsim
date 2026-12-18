@@ -195,22 +195,39 @@ pub fn panel_json(v: &Value) -> Value {
             }));
         }
     }
-    // Other cross-loadout sets still disclose their weapon-side limit.
+    // Active Mod Sets across weapon, linked Warframe, companion and aura.
     {
         use std::collections::BTreeSet;
+        use wfsim_engine::data::mod_sets::{count_set, set_def, SetBonusKind};
+        let exalted = forms_list.first().is_some_and(|(_, _, b)| b.exalted);
         let mut said: BTreeSet<&str> = BTreeSet::new();
         for m in &refs {
             let Some(set_id) = m.set else { continue };
             if !said.insert(set_id) { continue; }
-            let Some(def) = wfsim_engine::data::mod_sets::set_def(set_id) else { continue };
-            if def.kind == wfsim_engine::data::mod_sets::SetBonusKind::CritChancePerCombo { continue; }
-            let ours = wfsim_engine::data::mod_sets::members_carried(set_id);
-            if ours >= def.members { continue; }
+            let Some(def) = set_def(set_id) else { continue };
+            if def.kind == SetBonusKind::CritChancePerCombo { continue; }
+            let equipped = count_set(set_id, &refs, &panel_tenno, exalted);
+            if equipped == 0 {
+                if exalted && def.blocks_exalted {
+                    conditionals.push(json!({
+                        "mod": def.name,
+                        "desc": "set bonus blocked on exalted weapons",
+                        "active": false,
+                        "why": "excluded by POWER_WEAPON on exalted weapons.",
+                    }));
+                }
+                continue;
+            }
+            let desc = if def.per_mod > 0.0 {
+                format!("set bonus: {} ({equipped} of {})", fpct(def.per_mod * equipped as f64), def.members)
+            } else {
+                format!("set bonus active ({equipped} of {})", def.members)
+            };
             conditionals.push(json!({
                 "mod": def.name,
-                "desc": format!("set bonus: {:.0}% per equipped member", def.per_mod * 100.0),
+                "desc": desc,
                 "active": true,
-                "why": format!("{} of the set's {} members are weapon mods; only these members contribute here, up to {:.0}% against {:.0}% in game.", ours, def.members, f64::from(ours) * def.per_mod * 100.0, f64::from(def.members) * def.per_mod * 100.0),
+                "why": format!("{equipped} of {} unique set members equipped across weapon, Warframe, companion and aura.", def.members),
             }));
         }
     }
@@ -1011,6 +1028,12 @@ fn mod_sources(
                             stat.of(panel_tenno), stat.name(), steps, unit, paid * 100.0,
                             if paid >= cap { " (capped)" } else { "" })}));
                 }
+                StrainInfectionCdPerCyst(per_cyst) => conditionals.push(json!({
+                    "mod": name,
+                    "desc": format!("{} melee critical damage per live Strain cyst", fpct(per_cyst)),
+                    "active": true,
+                    "why": "scales in the sim with live cysts grown on the Strain set cycle",
+                })),
             }
             // Tag whatever the arms just pushed, so the panel never shows a
             // contribution without the condition that earns it.

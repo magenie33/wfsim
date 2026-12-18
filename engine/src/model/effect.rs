@@ -772,6 +772,8 @@ pub enum ModEffect {
     AllyTransferRadius(f64),
     GoreChance(f64),
     HeavyTeleportRange(f64),
+    /// Strain Infection: additive melee critical damage per live Helminth Charger cyst.
+    StrainInfectionCdPerCyst(f64),
     GroundFinisherDamage(f64),
     HeavyShockFraction(f64),
     StatusChanceOnLifted(f64),
@@ -1613,6 +1615,97 @@ impl ContagiousBond {
             (n as u32).min(self.max_stacks)
         }
     }
+}
+
+/// SAXUM MOD SET (`data/mod_sets/saxum.yaml`): Lifted enemies explode on death
+/// for a truncated share of base max health as Impact damage (PowerSuit-owned,
+/// flat falloff, cover ignored, forced big stagger) plus an inner ragdoll pulse.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SaxumSet {
+    pub health_pct: f32,
+    pub damage_radius_m: f64,
+    pub knockback_radius_m: f64,
+    pub knockback_impulse: f64,
+    pub cooldown_seconds: f64,
+}
+
+/// JUGULUS MOD SET (`data/mod_sets/jugulus.yaml`): Light and Heavy Ground Slams
+/// spawn 1..=12 tendrils (by combo multiplier) dealing Puncture damage and
+/// forcing Stunned (scaled by weapon status duration) on a per-piece cooldown.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct JugulusSet {
+    pub spawn_radius_m: f64,
+    pub puncture_damage: f64,
+    pub stun_extension_seconds: f64,
+    pub cooldown_seconds: f64,
+}
+
+/// MECHA MOD SET (`data/mod_sets/mecha.yaml`): marks one target within 30 m on
+/// a per-piece cadence; killing the marked enemy spreads all active statuses to
+/// neighbors within `spread_radius_m` (one combined custom DoT per DoT type for
+/// remaining duration; one fresh stack per non-DoT type).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MechaSet {
+    pub mark_range_m: f64,
+    pub cooldown_seconds: f64,
+    pub duration_seconds: f64,
+    pub spread_radius_m: f64,
+}
+
+/// TEK MOD SET (`data/mod_sets/tek.yaml`): marks a runtime zone (`2/3/4/5 m`)
+/// inflicting Slash DPS on enemies inside and enabling Tek Collateral's unscoped
+/// Critical Damage bonus for the player inside the zone.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TekSet {
+    pub cooldown_seconds: f64,
+    pub duration_seconds: f64,
+    pub radius_m: f64,
+    pub dps: f64,
+    pub collateral_crit_damage: f64,
+}
+
+/// STRAIN MOD SET (`data/mod_sets/strain.yaml`): grows 1 cyst every 3 s up to
+/// `max_cysts` (`2/4/6/8`) and pops at 25 s into maggots lasting
+/// `maggot_duration_seconds`, feeding Strain Infection, Strain Fever and Strain Eruption.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StrainSet {
+    pub max_cysts: u32,
+    pub cyst_interval_seconds: f64,
+    pub pop_cycle_seconds: f64,
+    pub maggot_duration_seconds: f64,
+    pub fever_per_cyst: f64,
+    pub eruption_radius_m: f64,
+    pub eruption_health_ratio: f64,
+}
+
+#[wfsim_gas_macro::metered]
+impl StrainSet {
+    /// Live cyst count at elapsed fight time `t` on the repeating `pop_cycle_seconds` timer.
+    pub fn live_cysts(self, t: f64) -> u32 {
+        if self.max_cysts == 0 || self.cyst_interval_seconds <= 0.0 || self.pop_cycle_seconds <= 0.0 {
+            return 0;
+        }
+        let phase = t.max(0.0) % self.pop_cycle_seconds;
+        ((phase / self.cyst_interval_seconds).floor() as u32).min(self.max_cysts)
+    }
+}
+
+/// AERO MOD SET (`data/mod_sets/aero.yaml`): aim-glide damage marks up to 5
+/// enemies and sleeps them on landing (`PM_STUN`, enabling the 8x melee stealth
+/// multiplier until `wake_damage_threshold` damage is dealt).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AeroSet {
+    pub sleep_duration_seconds: f64,
+    pub max_marked: u32,
+    pub wake_damage_threshold: f64,
+}
+
+/// CARNIS MOD SET (`data/mod_sets/carnis.yaml`): heavy-attack kills cleanse
+/// active procs and grant evasion, 100% injury block and status immunity.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CarnisSet {
+    pub duration_seconds: f64,
+    pub evasion: f64,
 }
 
 /// A non-stacking timed buff (a single refreshable window) handed to the sim:

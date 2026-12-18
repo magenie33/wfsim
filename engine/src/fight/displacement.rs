@@ -905,7 +905,9 @@ pub(super) fn eval_player_self_stagger_parts(
     if bespoke.poise_until > det_at {
         return;
     }
-    let res = active.tenno.knockdown_resistance.clamp(0.0, 1.0);
+    let motus = if active.tenno.state.airborne { active.motus_airborne_block } else { 0.0 };
+    let carnis = if det_at < bespoke.carnis_defense_until { 1.0 } else { 0.0 };
+    let res = (active.tenno.knockdown_resistance + motus + carnis).clamp(0.0, 1.0);
     if res >= 0.9999 || (res > 0.0 && d.extra.chance(res)) {
         return;
     }

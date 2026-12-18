@@ -41,6 +41,12 @@ pub(crate) fn wielder_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::
         t.sprint = 0.0;
         t.element_per_hit = resolved.element_per_hit;
         t.contagious_bond = resolved.contagious_bond;
+        t.mod_sets = resolved.mod_sets;
+        t.mod_set_members = resolved.mod_set_members;
+        t.companion_ability_duration = resolved.ability_duration_multiplier;
+        t.strain_fever_per_cyst = resolved.strain_fever_per_cyst;
+        t.strain_eruption = resolved.strain_eruption;
+        t.companion_kind = Some(resolved.kind);
         return t;
     }
     let mut t = if info.sentinel {
@@ -59,6 +65,14 @@ pub(crate) fn wielder_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::
         {
             t.element_per_hit = cb.element_per_hit();
             t.contagious_bond = cb.contagious_bond();
+            if let Ok(rc) = comp::resolve(&cb) {
+                t.mod_sets = rc.mod_sets;
+                t.mod_set_members = rc.mod_set_members;
+                t.companion_ability_duration = rc.ability_duration_multiplier;
+                t.strain_fever_per_cyst = rc.strain_fever_per_cyst;
+                t.strain_eruption = rc.strain_eruption;
+                t.companion_kind = Some(rc.kind);
+            }
         }
     }
     let allowed: &[String] = wfsim_engine::data::weapons::spec(&info.id).map_or(&[], |s| s.wielders.as_slice());
@@ -82,6 +96,8 @@ pub(crate) fn wielder_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::
     t.cast_arcanes = r.cast_arcanes.clone();
     t.weapon_buffs = r.weapon_buffs.clone();
     t.mod_sets = r.mod_sets.clone();
+    t.mod_set_members = r.mod_set_members.clone();
+    t.tek_collateral = r.tek_collateral;
     t.knockdown_resistance = r.knockdown_resistance;
     t.knockdown_recovery_bonus = r.knockdown_recovery_bonus;
     t.stagger_recovery_bonus = r.stagger_recovery_bonus;

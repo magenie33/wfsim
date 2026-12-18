@@ -987,6 +987,16 @@ impl FightParams {
         base + crate::data::abilities::faction_bonus_at(&self.abilities_now(), t)
     }
 
+    /// PowerSuit-owned universal faction multiplier (`1.0 + Roar`), excluding
+    /// equipped weapon `Bane` mods (used by `Saxum` and `Jugulus` packets).
+    #[inline]
+    pub fn roar_factor_at(&self, t: f64) -> f64 {
+        if !self.has_any_abilities() {
+            return 1.0;
+        }
+        1.0 + crate::data::abilities::faction_bonus_at(&self.abilities_now(), t)
+    }
+
     #[inline]
     pub fn faction_at_time_for(&self, t: f64, foe: &crate::target::Foe) -> f64 {
         self.faction_bracket_at_for(t, foe.faction) * foe.faction_bracket_multiplier
@@ -2147,6 +2157,19 @@ impl FightParams {
             heavy_attack_damage: panel.heavy_attack_damage,
             slam_damage: panel.slam_damage,
             slam_pull_radius_m: panel.slam_pull_radius_m,
+            saxum_set: panel.saxum_set,
+            jugulus_set: panel.jugulus_set,
+            mecha_set: panel.mecha_set,
+            mecha_empowered_bonus: panel.mecha_empowered_bonus,
+            hunter_slash_damage_bonus: panel.hunter_slash_damage_bonus,
+            tek_set: panel.tek_set,
+            strain_set: panel.strain_set,
+            strain_infection_crit_damage_per_cyst: panel.strain_infection_crit_damage_per_cyst,
+            aero_set: panel.aero_set,
+            carnis_set: panel.carnis_set,
+            motus_airborne_block: panel.motus_airborne_block,
+            boreal_airborne_dr: panel.boreal_airborne_dr,
+            proton_wall_latch_multiplier: panel.proton_wall_latch_multiplier,
             // A fight in contact has not built a pile; the card moves it.
             crit_chance_per_hit_initial_stacks: 0,
             crit_chance_per_hit_held: false,
