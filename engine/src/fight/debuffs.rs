@@ -36,7 +36,8 @@ impl PendingEvents {
         debug_assert!(pending || bodies.iter().all(|body| {
             let db = &body.debuffs;
             db.radial_ticks.is_empty() && db.area_hit.is_empty()
-                && db.pending_proliferations.is_empty() && db.pending_cold_spreads.is_empty()
+                && db.pending_proliferations.is_empty() && db.pending_saxum.is_empty()
+                && db.pending_mecha.is_empty() && db.pending_cold_spreads.is_empty()
                 && db.pending_pulls.is_empty() && db.magnetic_wielder_kill_offset.is_none()
                 && db.corpse_clouds.is_empty()
         }));
@@ -134,6 +135,14 @@ pub(super) struct DebuffState {
     pub(super) pending_toxin_bursts: Vec<(Seat, f64, u32)>,
     pub(super) contagious_bond_seats: u8,
     pub(super) pending_proliferations: Vec<ProliferationPending>,
+    pub(super) saxum_set: Option<crate::model::SaxumSet>,
+    pub(super) pending_saxum: Vec<PendingSaxumExplosion>,
+    pub(super) mecha_set: Option<crate::model::MechaSet>,
+    pub(super) mecha_marked_until: f64,
+    pub(super) pending_mecha: Vec<MechaSpreadPending>,
+    pub(super) aero_sleep_until: f64,
+    pub(super) aero_sleep_damage: f64,
+    pub(super) aero_wake_threshold: f64,
     pub(super) pending_cold_spreads: Vec<(f64, f64, f64, usize)>,
     pub(super) heat_owner: Option<Seat>,
     pub(super) heat_proliferated: f64,
@@ -785,6 +794,41 @@ pub const DEBUFF_ROSTER: [(&str, Option<u32>); 25] = [
 
 #[wfsim_gas_macro::metered]
 impl DebuffState {
+    /// Aero Mod Set sleep (`PM_STUN`): sleeps the target and enables the 8x
+    /// melee stealth multiplier until `wake_damage_threshold` damage is dealt.
+    pub(super) fn apply_aero_sleep(&mut self, at: f64, aero: crate::model::AeroSet, overguard: f64) {
+        if overguard > 0.0 || aero.sleep_duration_seconds <= 0.0 {
+            return;
+        }
+        let end = at + aero.sleep_duration_seconds.max(2.0);
+        self.aero_sleep_until = self.aero_sleep_until.max(end);
+        self.aero_sleep_damage = 0.0;
+        self.aero_wake_threshold = aero.wake_damage_threshold;
+        self.sleep_until = self.sleep_until.max(end);
+        self.stunned_until = self.stunned_until.max(end);
+    }
+
+    #[inline]
+    pub(super) fn is_aero_slept(&self, at: f64) -> bool {
+        at < self.aero_sleep_until && self.aero_sleep_damage < self.aero_wake_threshold
+    }
+
+    #[inline]
+    pub(super) fn note_aero_sleep_damage(&mut self, dmg: f64, at: f64) {
+        if at < self.aero_sleep_until && dmg > 0.0 {
+            self.aero_sleep_damage += dmg;
+            if self.aero_sleep_damage >= self.aero_wake_threshold {
+                self.aero_sleep_until = at;
+            }
+        }
+    }
+
+    #[inline]
+    pub(super) fn has_live_bleed(&self, at: f64) -> bool {
+        self.subtick_dot_until[0].is_some_and(|e| e > at)
+            || self.dots.iter().any(|d| d.dtype == DamageType::Slash && d.ticks_left > 0 && d.expiry >= at)
+    }
+
     /// WeaponWeakpointVoidStatus.lua P2 retains an equal or longer Void window.
     pub(super) fn point_attraction(&mut self, foe: &Foe, at: f64, duration: f64) -> bool {
         if duration <= 0. || foe.status_immunities.contains(&DamageType::Void) { return false; }
@@ -1113,6 +1157,8 @@ impl DebuffState {
         self.radial_ticks.iter().any(|p| p.at <= at)
             || self.area_hit.iter().any(|h| h.at <= at)
             || !self.pending_proliferations.is_empty()
+            || !self.pending_saxum.is_empty()
+            || !self.pending_mecha.is_empty()
             || !self.pending_cold_spreads.is_empty()
             || !self.pending_pulls.is_empty()
             || self.magnetic_wielder_kill_offset.is_some()
@@ -1158,6 +1204,8 @@ impl DebuffState {
         victim: &Foe,
     ) {
         let mut proliferations = std::mem::take(&mut self.pending_proliferations);
+        let mut saxum_queue = std::mem::take(&mut self.pending_saxum);
+        let mut mecha_queue = std::mem::take(&mut self.pending_mecha);
         let cold_spreads = std::mem::take(&mut self.pending_cold_spreads);
         let mut pulls = std::mem::take(&mut self.pending_pulls);
         let death_clock = super::displacement::effective_clock(self, now);
@@ -1181,6 +1229,24 @@ impl DebuffState {
         if owner.0 < 8 && (self.contagious_bond_seats & (1u8 << owner.0)) != 0 {
             if let Some(snap) = ProliferationPending::snapshot(self, now, owner) {
                 proliferations.push(snap);
+            }
+        }
+        if let Some(saxum) = self.saxum_set {
+            if self.lifted.is_some_and(|exp| exp > now) {
+                let raw = ((victim.max_health_before_steel_path() as f32) * saxum.health_pct) as i32 as f64;
+                saxum_queue.push(PendingSaxumExplosion {
+                    at: now,
+                    owner,
+                    raw_damage: raw.max(0.0),
+                    origin_offset: death_offset,
+                });
+            }
+        }
+        if let Some(mecha) = self.mecha_set {
+            if self.mecha_marked_until > now {
+                if let Some(snap) = MechaSpreadPending::snapshot(self, now, owner, mecha.spread_radius_m, death_offset) {
+                    mecha_queue.push(snap);
+                }
             }
         }
         let mut traps=std::mem::take(&mut self.pending_traps);
@@ -1305,9 +1371,13 @@ impl DebuffState {
         }
         let affinity_award = self.affinity_award;
         let cb_seats = self.contagious_bond_seats;
+        let saxum_set = self.saxum_set;
+        let mecha_set = self.mecha_set;
         *self = DebuffState {
             pending_events: self.pending_events.take(),
             contagious_bond_seats: cb_seats,
+            saxum_set,
+            mecha_set,
             fixed_types: self.fixed_types,
             extra_types: self.extra_types,
             ..Default::default()
@@ -1322,6 +1392,8 @@ impl DebuffState {
         self.pending_traps = traps;
         self.pending_toxin_bursts = toxin_bursts;
         self.pending_proliferations = proliferations;
+        self.pending_saxum = saxum_queue;
+        self.pending_mecha = mecha_queue;
         self.pending_cold_spreads = cold_spreads;
         self.pending_pulls = pulls;
         self.magnetic_wielder_kill_offset = mag_kill_off;

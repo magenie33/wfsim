@@ -168,7 +168,8 @@ pub(super) fn charge_magazine_cycle(
             let want = reload_draw(cap, *loaded);
             let available = if params.infinite_reserve { want } else { want.min(ammo.reserve) };
             if available <= 0.0 { return Flow::Break; }
-            let per_second = (cap * active.holstered_reload_fraction).round().max(1.0);
+            // WEAPON_AUTO_RELOAD_RATE accumulates fractional clip per second without rounding.
+            let per_second = (cap * active.holstered_reload_fraction).max(1e-9);
             let seconds = (available / per_second).ceil();
             let elapsed = seconds.min((params.duration_seconds - *t).max(0.0));
             for (buff, stack) in params.stacking_buffs.iter().zip(buff_stacks.iter_mut()) {
@@ -178,7 +179,7 @@ pub(super) fn charge_magazine_cycle(
                     stack.expiry = *t;
                 }
             }
-            *loaded += draw_from(&mut ammo.reserve, params.infinite_reserve, available.min(elapsed.floor() * per_second));
+            *loaded += draw_from(&mut ammo.reserve, params.infinite_reserve, available.min((elapsed * per_second).floor()));
             r.downtime_seconds += elapsed;
             *t += elapsed;
             if *t < params.duration_seconds {

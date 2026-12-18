@@ -695,9 +695,35 @@ pub struct ResolvedPanel {
     pub status_chance_on_lifted: f64,
     /// `+X%` damage on a heavy attack alone (Killing Blow).
     pub heavy_attack_damage: f64,
-    /// `+X%` damage on a slam alone (Seismic Wave).
+    /// `+X%` damage on a slam alone (Seismic Wave + Nira set).
     pub slam_damage: f64,
     pub slam_pull_radius_m: f64,
+    /// Saxum Mod Set on-death explosion of Lifted enemies.
+    pub saxum_set: Option<crate::model::SaxumSet>,
+    /// Jugulus Mod Set Ground Slam Puncture tendrils and stun.
+    pub jugulus_set: Option<crate::model::JugulusSet>,
+    /// Mecha Mod Set marked-target on-death status proliferation.
+    pub mecha_set: Option<crate::model::MechaSet>,
+    /// `Mecha Empowered` multiplicative damage bonus against marked targets.
+    pub mecha_empowered_bonus: f64,
+    /// Hunter Mod Set multiplicative Beast companion melee damage against Slash-procced targets.
+    pub hunter_slash_damage_bonus: f64,
+    /// Tek Mod Set marked zone and unscoped `Tek Collateral` critical damage bonus.
+    pub tek_set: Option<crate::model::TekSet>,
+    /// Strain Mod Set cyst/maggot cycle and eruption/fever terms.
+    pub strain_set: Option<crate::model::StrainSet>,
+    /// `Strain Infection` additive melee critical damage per active cyst.
+    pub strain_infection_crit_damage_per_cyst: f64,
+    /// Aero Mod Set aim-glide landing sleep (`PM_STUN`, 8x melee stealth multiplier).
+    pub aero_set: Option<crate::model::AeroSet>,
+    /// Carnis Mod Set heavy-attack kill evasion, injury block and status immunity.
+    pub carnis_set: Option<crate::model::CarnisSet>,
+    /// Motus Mod Set airborne knockdown/stagger block probability (`0.334 / pc`).
+    pub motus_airborne_block: f64,
+    /// Boreal Mod Set passive airborne damage reduction (`0.20 / pc`).
+    pub boreal_airborne_dr: f64,
+    /// Proton Mod Set wall-latch incoming-damage multiplier (`0.833 / 0.666 / 0.499`).
+    pub proton_wall_latch_multiplier: f64,
     /// See [`crate::data::weapons::AttackSpec::no_magazine`] — carried through
     /// unmodded, because no bucket can give a weapon a clip it does not have.
     pub no_magazine: bool,

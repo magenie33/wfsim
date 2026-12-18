@@ -1305,6 +1305,13 @@ pub(super) fn process_due_ticks(
             }
         };
 
+        // Mecha Empowered (+150% -> 2.5x) re-applies on DoT ticks while the target is marked.
+        let value = if params.mecha_empowered_bonus > 0.0 && debuffs.mecha_marked_until > now {
+            value * (1.0 + params.mecha_empowered_bonus)
+        } else {
+            value
+        };
+
         // SECONDARY FORTIFIER REACHES A TICK TOO, decided by `apply` as the
         // tick lands: measured (M120), a Heat tick reads ×8 while the
         // Overguard holds and its plain value once it is gone. Once, not

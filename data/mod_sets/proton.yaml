@@ -1,16 +1,11 @@
 id: proton
 name: Proton
-# 3 mods. VERBATIM (wiki Proton Set):
-#
-#   During a Wall Latch, gain X% Damage Reduction.
-#
-# see notes: modelled_declared_rather_than
-#
-# A movement STATE this arena does not have, paying in damage reduction that
-# nothing here would reduce. Blocked on both halves.
+# Wall Latching multiplies incoming damage by 0.833/0.666/0.499 (16.7/33.4/
+# 50.1% DR, multiplicative with Boreal and Aviator on AVATAR_DAMAGE_TAKEN).
 members: 3
 bonus:
-  kind: unmodelled
-  per_mod: 0.0
+  kind: wall_latch_damage_reduction
+  per_mod: 0.167
+  multiply_factor: [0.8330000042915344, 0.6660000085830688, 0.49900001287460327]
 source:
   url: https://wiki.warframe.com/w/Proton_Set

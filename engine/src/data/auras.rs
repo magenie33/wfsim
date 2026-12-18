@@ -33,6 +33,8 @@ pub enum AuraEffect {
     WeaponDamage(f64),
     /// Elemental Focus — additive weapon status-chance bonus across the squad.
     WeaponStatusChance(f64),
+    /// Mecha Empowered — multiplicative damage multiplier on marked targets (`+150%` = `2.5x`).
+    MarkedDamage(f64),
     /// Coaction Drift: it multiplies the OTHER auras and does nothing itself.
     AuraStrength(f64),
     /// NOTHING A FIGHT READS: every effect is `out_of_scope`. The Warframe
@@ -67,6 +69,8 @@ struct RawAura {
     #[serde(default)]
     internal_name: Option<String>,
     #[serde(default)]
+    set: Option<String>,
+    #[serde(default)]
     description: Option<crate::prose::Prose>,
     #[serde(default)]
     squad_stacking: bool,
@@ -88,6 +92,7 @@ pub struct AuraDef {
     /// it is seated in the EXILUS slot like any other exilus mod.
     pub exilus: bool,
     pub internal_name: Option<String>,
+    pub set: Option<String>,
     pub description: crate::prose::Prose,
     /// Each `out_of_scope` effect's own reason, in card order.
     pub out_of_scope: Vec<String>,
@@ -142,6 +147,7 @@ fn parse_effect(e: &RawEffect) -> AuraEffect {
         "enemy_shield_multiplier" => AuraEffect::EnemyShield(e.rank_max),
         "weapon_damage_bonus" => AuraEffect::WeaponDamage(e.rank_max),
         "weapon_status_chance_bonus" => AuraEffect::WeaponStatusChance(e.rank_max),
+        "marked_damage_bonus" => AuraEffect::MarkedDamage(e.rank_max),
         "aura_strength_bonus" => AuraEffect::AuraStrength(e.rank_max),
         "out_of_scope" => AuraEffect::None,
         // A WARFRAME effect the builder's shield-gate card reads; no fight does.
@@ -179,6 +185,7 @@ pub fn all() -> &'static [AuraDef] {
                     rarity: r.rarity.unwrap_or_else(|| "common".into()),
                     exilus: r.exilus,
                     internal_name: r.internal_name,
+                    set: r.set,
                     description: r.description.unwrap_or_default(),
                     out_of_scope: r
                         .effects

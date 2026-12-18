@@ -1,18 +1,17 @@
 id: saxum
 name: Saxum
-# 3 mods. VERBATIM (wiki Saxum Set):
-#
-#   Lifted enemies explode on death, dealing X% of their max health as Impact
-# Damage in an X-meter radius.
-#
-# see notes: modelled_declared_rather_than
-#
-# LIFTED is a Warframe crowd-control state this arena has no concept of, and
-# the explosion damages what is NEARBY rather than the corpse — so on one
-# target it pays nothing even if the lift were modelled.
+# Lifted enemies explode on death for 10/20/30% of base max health as Impact
+# damage in a 4/8/12 m radius (flat falloff, cover ignored, PowerSuit-owned,
+# forced big stagger), plus a 0-damage 2/4/6 m ragdoll/impulse pulse (6 s
+# cooldown, CanReproc=0).
 members: 3
 bonus:
-  kind: unmodelled
-  per_mod: 0.0
+  kind: lifted_death_explosion
+  per_mod: 0.1
+  health_pct: [0.1, 0.2, 0.30000001]
+  damage_radius_m: [4.0, 8.0, 12.0]
+  knockback_radius_m: [2.0, 4.0, 6.0]
+  knockback_impulse: 50.0
+  cooldown_seconds: 6.0
 source:
   url: https://wiki.warframe.com/w/Saxum_Set

@@ -508,7 +508,17 @@ pub(super) fn settle_pellet(
         + gal.mutation.bonus
         + params.arcane.crit_damage_relative
         + power_shot_crit_damage
-        + bf_cd_rel;
+        + bf_cd_rel
+        + match active.tek_set {
+            Some(tek) if t < bespoke.tek_zone_until => tek.collateral_crit_damage,
+            _ => 0.0,
+        }
+        + match active.strain_set {
+            Some(st) if active.strain_infection_crit_damage_per_cyst > 0.0 => {
+                active.strain_infection_crit_damage_per_cyst * f64::from(st.live_cysts(t))
+            }
+            _ => 0.0,
+        };
     // SPITEFUL DEFILEMENT rides the same after-mods FLAT bucket Cold's
     // received bonus does — "Bonus is added after mods as a flat value"
     // (wiki, supplied measured 2026-08-10), so it is added to the
@@ -592,8 +602,14 @@ pub(super) fn settle_pellet(
             Some((dr, 3 | 6)) => dr.status_damage_bonus,
             _ => 0.0,
         };
+    let strain_fever_add = match active.strain_set {
+        Some(st) if st.fever_per_cyst > 0.0 => {
+            st.fever_per_cyst * f64::from(st.live_cysts(t))
+        }
+        _ => 0.0,
+    };
     let arcane_base_damage = live_base_damage_additions(params, active, arc, buff_stacks,
-        bd_reload_add + bd_eximus_add + concealed.map_or(0.,|b|b.concealed_damage) + f64::from(t < bespoke.mercy_boon_until), t, tennokai_heavy)
+        bd_reload_add + bd_eximus_add + concealed.map_or(0.,|b|b.concealed_damage) + f64::from(t < bespoke.mercy_boon_until) + strain_fever_add, t, tennokai_heavy)
         + if bespoke.precision_live { active.bespoke.as_ref().map_or(0., |b| b.melee_precision_bonus) } else { 0. };
     // FEIGNED RETREAT / SWIFT CONCLUSION: a condition on the TARGET,
     // evaluated per instance because the target's health is falling
@@ -1407,6 +1423,8 @@ pub(super) fn settle_pellet(
             1.0
         };
         swing_mult * combo_multiplier * tk_dmg
+    } else if matches!(radial_stage, Some(r) if r.blast_kind == crate::model::BlastKind::Slam) {
+        swing_mult * (1.0 + active.slam_damage)
     } else {
         swing_mult
     };
@@ -2256,8 +2274,30 @@ pub(super) fn settle_pellet(
             }
         };
         let dauntless_scale = arc.try_consume_dauntless(params, active, t, stage_orig_base);
-        let raw_here = raw * mercy_wp_scale * dauntless_scale;
-        let mb_live = mb_live * dauntless_scale;
+        let hunter_mult = if !fixed_stage
+            && active.hunter_slash_damage_bonus > 0.0
+            && bodies[body_index].debuffs.has_live_bleed(t)
+        {
+            1.0 + active.hunter_slash_damage_bonus
+        } else {
+            1.0
+        };
+        let mecha_mult = if !fixed_stage
+            && active.mecha_empowered_bonus > 0.0
+            && bodies[body_index].debuffs.mecha_marked_until > t
+        {
+            1.0 + active.mecha_empowered_bonus
+        } else {
+            1.0
+        };
+        let was_aero_slept = bodies[body_index].debuffs.is_aero_slept(t);
+        let aero_mult = if !fixed_stage && active.form.is_melee() && was_aero_slept {
+            8.0
+        } else {
+            1.0
+        };
+        let raw_here = raw * mercy_wp_scale * dauntless_scale * hunter_mult * mecha_mult * aero_mult;
+        let mb_live = mb_live * dauntless_scale * hunter_mult * mecha_mult;
         let part_factor_here = part_factor * mercy_wp_scale;
         let target_had_overguard = bodies[body_index].state.overguard > 0.0;
         let settled = if mercy {
@@ -2289,6 +2329,18 @@ pub(super) fn settle_pellet(
             breakdown.as_mut(),
         )
         };
+        if !settled.killed && settled.effective > 0.0 {
+            if was_aero_slept {
+                bodies[body_index].debuffs.note_aero_sleep_damage(settled.effective, t);
+            } else if let Some(aero) = active.aero_set {
+                if active.tenno.state.aim_gliding && bodies[body_index].state.overguard <= 0.0 {
+                    let slept = bodies.iter().filter(|b| b.debuffs.is_aero_slept(t)).count() as u32;
+                    if slept < aero.max_marked {
+                        bodies[body_index].debuffs.apply_aero_sleep(t, aero, bodies[body_index].state.overguard);
+                    }
+                }
+            }
+        }
         if direct && !settled.killed && !mercy {
             if let Some(mites) = active.bespoke.as_ref().and_then(|b| b.mite_launcher) {
                 entities.push(Entity::Mite(MiteTick {
@@ -3458,7 +3510,8 @@ pub(super) fn settle_pellet(
             let mut killing_toxin = 0u32;
             let want_toxin_burst = active.bespoke.as_deref().is_some_and(|b| b.toxin_death_burst.is_some())
                 && !params.foe.status_immunities.contains(&DamageType::Toxin);
-            let want_prolif = params.tenno.contagious_bond.is_some();
+            let want_prolif = params.tenno.contagious_bond.is_some()
+                || bodies[body_index].debuffs.mecha_marked_until > t;
             let want_tau_impact = bodies.len() > 1
                 && (qvec.get(DamageType::TauImpact) > 0.0 || forced.contains(&DamageType::TauImpact))
                 && !params.foe.status_immunities.contains(&DamageType::TauImpact);
@@ -3510,6 +3563,14 @@ pub(super) fn settle_pellet(
             // `field_tick`. What follows hits the fresh spawn, standing
             // in whatever is still burning where it spawned.
             let explosion = if ground_finisher { active.ground_finisher_explosion.or(params.acid_shells) } else { params.acid_shells };
+            if params.saxum_set.is_some()
+                && displacement.lifted
+                && !target_had_overguard
+                && params.scene_3d.as_ref().is_none_or(|s| s.can_apply_lifted(body_index))
+            {
+                let until = t + super::debuffs::proc_duration(LIFTED_SECONDS, active.status_duration_multiplier);
+                bodies[body_index].debuffs.lifted = Some(bodies[body_index].debuffs.lifted.map_or(until, |e| e.max(until)));
+            }
             bodies[body_index].debuffs.on_death(t, seat, explosion, &params.foe);
             if killing_toxin > 0 {
                 if let Some(last) = bodies[body_index]

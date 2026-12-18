@@ -1,0 +1,16 @@
+id: mecha
+name: Mecha
+# Kubrow/Predasite marks a target within 30 m every 60/45/30/15 s for
+# 3/6/9/12 s. Killing the marked target spreads all active statuses to enemies
+# within 7.5/15/22.5/30 m (summed per-type custom DoTs for remaining duration;
+# 1 fresh stack for non-DoTs).
+members: 4
+bonus:
+  kind: marked_status_spread
+  per_mod: 7.5
+  mark_range_m: 30.0
+  cooldown_seconds: [60.0, 45.0, 30.0, 15.0]
+  duration_seconds: [3.0, 6.0, 9.0, 12.0]
+  spread_radius_m: [7.5, 15.0, 22.5, 30.0]
+source:
+  url: https://wiki.warframe.com/w/Mecha_Set

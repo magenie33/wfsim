@@ -252,6 +252,10 @@ pub(super) fn open<'a>(
                     .map_or(0.0, |a| a.radius_m + crate::rules::space::BODY_RADIUS_M),
             )
             .max(params.max_contagious_bond_radius() + crate::rules::space::BODY_RADIUS_M)
+            .max(params.saxum_set.map_or(0.0, |s| s.damage_radius_m + crate::rules::space::BODY_RADIUS_M))
+            .max(params.jugulus_set.map_or(0.0, |j| j.spawn_radius_m + crate::rules::space::BODY_RADIUS_M))
+            .max(params.mecha_set.map_or(0.0, |m| m.spread_radius_m + crate::rules::space::BODY_RADIUS_M))
+            .max(params.strain_set.map_or(0.0, |s| s.eruption_radius_m + crate::rules::space::BODY_RADIUS_M))
             .max(
                 if params.status_spread_chance > 0.0
                     || params.also_acting.iter().any(|p| p.status_spread_chance > 0.0)
@@ -408,6 +412,8 @@ pub(super) fn open<'a>(
         .map(|b| {
             let mut body = super::starting_conditions::spawn(b.params, b.at);
             body.debuffs.contagious_bond_seats = cb_mask;
+            body.debuffs.saxum_set = params.saxum_set;
+            body.debuffs.mecha_set = params.mecha_set;
             body
         })
         .collect();

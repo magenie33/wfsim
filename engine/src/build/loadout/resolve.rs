@@ -397,6 +397,7 @@ pub fn resolve_for(
     let mut ally_transfer_radius = 0.0;
     let mut gore_chance = tenno.carried_gore_chance;
     let mut heavy_teleport_range = 0.0;
+    let mut strain_infection_crit_damage_per_cyst = 0.0;
     let mut ground_finisher_damage = base.evo_finisher_damage + gate(GatedGrant::GroundFinisherDamage);
     let mut heavy_shock_fraction = 0.0;
     let mut status_chance_on_lifted = 0.0f64;
@@ -650,6 +651,7 @@ pub fn resolve_for(
                 ModEffect::AllyTransferRadius(v) => ally_transfer_radius += v,
                 ModEffect::GoreChance(v) => gore_chance += v,
                 ModEffect::HeavyTeleportRange(v) => heavy_teleport_range += v,
+                ModEffect::StrainInfectionCdPerCyst(v) => strain_infection_crit_damage_per_cyst += v,
                 ModEffect::GroundFinisherDamage(v) => ground_finisher_damage += v,
                 ModEffect::HeavyShockFraction(v) => heavy_shock_fraction += v,
                 ModEffect::StatusChanceOnLifted(v) => status_chance_on_lifted += v,
@@ -2272,22 +2274,122 @@ pub fn resolve_for(
         }))
     });
 
-    // MOD SET bonuses. Every equipped member adds its own share — the set
-    // does not have to be complete to be worth carrying (wiki: 5% per
-    // Vigilante mod, 30% at six). A mod cannot be equipped twice, so counting
-    // members is just counting the mods that name the set.
-    let crit_tier_upgrade_chance: f64 = mods
-        .iter()
-        .filter_map(|m| m.set)
-        .filter_map(crate::data::mod_sets::set_def)
-        .filter(|s| s.kind == crate::data::mod_sets::SetBonusKind::CritTierUpgrade)
-        .map(|s| s.per_mod)
-        .sum();
+    // MOD SET bonuses — resolved with native cross-slot unique-member counting
+    // and `POWER_WEAPON` exclusion (`engine::data::mod_sets::count_set`).
+    let crit_tier_upgrade_chance: f64 = crate::data::mod_sets::set_def("vigilante")
+        .map_or(0.0, |s| {
+            let n = crate::data::mod_sets::count_set("vigilante", mods, tenno, base.exalted);
+            s.per_mod * n as f64
+        });
     // Gladiator shares Blood Rush's bracket, including the linked Warframe's cards.
     let set_crit_per_combo: f64 = if base.slot == "melee" {
         crate::data::mod_sets::combo_crit_sets(mods, tenno)
             .map(|(set, count)| set.per_mod * count as f64).sum()
     } else { 0.0 };
+
+    // Nira (+150%/pc on WEAPON_MELEE_SLAM_DAMAGE_BONUS, additive with Seismic Wave,
+    // blocked on POWER_WEAPON / Exalted melee).
+    let nira_count = if base.slot == "melee" {
+        crate::data::mod_sets::count_set("nira", mods, tenno, base.exalted)
+    } else { 0 };
+    if nira_count > 0 {
+        let per = crate::data::mod_sets::set_def("nira").map_or(1.5, |s| s.per_mod);
+        slam_damage += per * nira_count as f64;
+    }
+
+    // Amar (10/20/30 m Heavy Attack teleport — reaches Exalted melee via ApplyUpgradesExalted).
+    if base.slot == "melee" {
+        let amar_count = crate::data::mod_sets::count_set("amar", mods, tenno, false);
+        if amar_count > 0 {
+            let per = crate::data::mod_sets::set_def("amar").map_or(10.0, |s| s.per_mod);
+            heavy_teleport_range += per * amar_count as f64;
+        }
+    }
+
+    // Synth (+5%/pc holstered auto-reload on Primary/Secondary, additive on channel 225).
+    if matches!(base.slot, "primary" | "secondary") {
+        let synth_count = crate::data::mod_sets::count_set("synth", mods, tenno, base.exalted);
+        if synth_count > 0 {
+            let per = crate::data::mod_sets::set_def("synth").map_or(0.05, |s| s.per_mod);
+            let add_rate = per * synth_count as f64;
+            if let Some(x) = indirect.iter_mut().find(|(s, _)| *s == IndirectStat::HolsteredReload) {
+                x.1 += add_rate;
+            } else {
+                indirect.push((IndirectStat::HolsteredReload, add_rate));
+            }
+        }
+    }
+
+    let saxum_set = crate::data::mod_sets::saxum_at(
+        crate::data::mod_sets::count_set("saxum", mods, tenno, base.exalted),
+    );
+    let jugulus_set = (base.slot == "melee")
+        .then(|| {
+            crate::data::mod_sets::jugulus_at(
+                crate::data::mod_sets::count_set("jugulus", mods, tenno, base.exalted),
+            )
+        })
+        .flatten();
+    let mecha_compat = !matches!(
+        tenno.companion_kind.as_deref(),
+        Some("helminth_charger" | "kavat" | "vulpaphyla" | "sentinel" | "moa" | "hound")
+    );
+    let mecha_set = mecha_compat
+        .then(|| {
+            crate::data::mod_sets::mecha_at(
+                crate::data::mod_sets::count_set("mecha", mods, tenno, false),
+            )
+        })
+        .flatten();
+    let mecha_empowered_bonus = tenno.squad(base.class).marked_damage_bonus;
+    let hunter_slash_damage_bonus = if base.class == "beast_claws" {
+        let n = crate::data::mod_sets::count_set("hunter", mods, tenno, false);
+        crate::data::mod_sets::set_def("hunter").map_or(0.25, |s| s.per_mod) * n as f64
+    } else {
+        0.0
+    };
+    let tek_compat = !matches!(
+        tenno.companion_kind.as_deref(),
+        Some("kubrow" | "predasite" | "helminth_charger" | "sentinel" | "moa" | "hound")
+    );
+    let tek_set = tek_compat
+        .then(|| {
+            crate::data::mod_sets::tek_at(
+                crate::data::mod_sets::count_set("tek", mods, tenno, false),
+                tenno.companion_ability_duration,
+                tenno.tek_collateral,
+            )
+        })
+        .flatten();
+    let strain_compat = !matches!(
+        tenno.companion_kind.as_deref(),
+        Some(k) if k != "helminth_charger"
+    );
+    let strain_set = strain_compat
+        .then(|| {
+            crate::data::mod_sets::strain_at(
+                crate::data::mod_sets::count_set("strain", mods, tenno, false),
+                if base.class == "beast_claws" { tenno.strain_fever_per_cyst } else { 0.0 },
+                tenno.strain_eruption,
+            )
+        })
+        .flatten();
+    let aero_set = crate::data::mod_sets::aero_at(
+        crate::data::mod_sets::count_set("aero", mods, tenno, false),
+    );
+    let carnis_set = crate::data::mod_sets::carnis_at(
+        crate::data::mod_sets::count_set("carnis", mods, tenno, false),
+    );
+    let motus_airborne_block = crate::data::mod_sets::motus_airborne_block(
+        crate::data::mod_sets::count_set("motus", mods, tenno, false),
+        false,
+    );
+    let boreal_airborne_dr = crate::data::mod_sets::boreal_airborne_dr(
+        crate::data::mod_sets::count_set("boreal", mods, tenno, base.exalted),
+    );
+    let proton_wall_latch_multiplier = crate::data::mod_sets::proton_damage_multiplier(
+        crate::data::mod_sets::count_set("proton", mods, tenno, false),
+    );
 
     // Accuracy scales the base envelope before flat spread additions.
     let effective_base_spread = base.spread.or_else(|| {
@@ -2762,6 +2864,19 @@ pub fn resolve_for(
         heavy_attack_damage: heavy_damage,
         slam_damage,
         slam_pull_radius_m,
+        saxum_set,
+        jugulus_set,
+        mecha_set,
+        mecha_empowered_bonus,
+        hunter_slash_damage_bonus,
+        tek_set,
+        strain_set,
+        strain_infection_crit_damage_per_cyst,
+        aero_set,
+        carnis_set,
+        motus_airborne_block,
+        boreal_airborne_dr,
+        proton_wall_latch_multiplier,
         no_magazine: base.no_magazine,
         is_battery_or_tome: base.is_battery_or_tome,
         // THE ORB'S GEOMETRY, MODDED — and one of the three distances is NOT.

@@ -644,6 +644,9 @@ pub(super) fn after_swing(
         }
         if r.kills > tennokai_kill_mark && (active.spends_combo || tennokai_heavy) {
             if let Some((_, duration)) = perks.heavy_kill_windup { melee.windup_bonus_until = t + duration; }
+            if let Some(carnis) = active.carnis_set {
+                bespoke.carnis_defense_until = t + carnis.duration_seconds;
+            }
         }
         if active.form == crate::model::FormKind::Slide {
             if let Some((_, duration)) = perks.slide_slash.filter(|_| landed > 0.0) { melee.slide_slash_until = t + duration; }
@@ -869,6 +872,76 @@ pub(super) fn after_swing(
                     None,
                     t,
                 );
+            }
+        }
+        if let Some(jug) = active.jugulus_set {
+            let is_slam = h.slam_multiplier.is_some()
+                || active.radial.is_some_and(|rad| rad.blast_kind == crate::model::BlastKind::Slam);
+            if input_ends && is_slam && t >= bespoke.jugulus_cooldown_until {
+                bespoke.jugulus_cooldown_until = t + jug.cooldown_seconds;
+                let tentacles = (((combo_multiplier - 1.0).ceil().max(0.0) as u32) + 1).min(12);
+                let roar = params.roar_factor_at(t);
+                let dmg_raw = jug.puncture_damage * roar;
+                let stun_dur = 3.0 + jug.stun_extension_seconds * active.status_duration_multiplier;
+                let mut hit_count = 0u32;
+                for (i, body) in bodies.iter_mut().enumerate() {
+                    if hit_count >= tentacles {
+                        break;
+                    }
+                    let Some(spec) = params.body(i) else { continue };
+                    if body.fallen || body.state.phase != Phase::Physical
+                        || params.player_distance_m(i, body.state.at) > jug.spawn_radius_m
+                    {
+                        continue;
+                    }
+                    hit_count += 1;
+                    let mit = body.debuffs.mitigation(
+                        t,
+                        params.status_duration_multiplier,
+                        params.armor_strip_per_puncture,
+                        params.squad.enemy_armor_multiplier,
+                    );
+                    let mut breakdown = watching(rec);
+                    let settled = body.state.apply(
+                        dmg_raw,
+                        TypeShares::single(DamageType::Puncture),
+                        false,
+                        t,
+                        spec.params,
+                        false,
+                        &mit,
+                        WeaponDamageRules { owner: arc.owner_seat, strip_armor: 0.0, ..params.weapon_damage_rules() },
+                        breakdown.as_mut(),
+                    );
+                    r.sources.direct += settled.effective;
+                    r.sources.direct_by_type[DamageType::Puncture as usize] += settled.effective;
+                    ledger::settle(
+                        r,
+                        rec,
+                        t,
+                        arc.owner_seat,
+                        i,
+                        || DamageType::Puncture,
+                        PopKind::Direct,
+                        breakdown.as_ref(),
+                        settled,
+                        Some(&body.debuffs),
+                        ledger::Clock::Hit,
+                        || Instance {
+                            origin: crate::record::Origin::Splash,
+                            base: jug.puncture_damage,
+                            ..Instance::default()
+                        },
+                    );
+                    if settled.killed {
+                        body.fallen = true;
+                        let in_reach = params.drop_is_in_reach(body.state.at);
+                        r.note_kills(1, t, in_reach);
+                        body.debuffs.on_death(t, arc.owner_seat, None, spec.params);
+                    } else if body.state.overguard <= 0.0 {
+                        body.debuffs.stunned_until = body.debuffs.stunned_until.max(t + stun_dur);
+                    }
+                }
             }
         }
         if stun_radius > 0.0 {
@@ -1317,18 +1390,12 @@ pub(super) fn swing_this_shot(
         let gap = if recalls { active.gap() } else { active.throw_turn_m() };
         melee.tennokai_until += 2.0 * active.flight_seconds(gap);
     }
-    // SEISMIC WAVE IS A MULTIPLIER OF ITS OWN: *"Slam damage bonus is
-    // multiplicative to base damage (e.g. Pressure Point)"* (wiki). Killing
-    // Blow's `+X% on Heavy Attack` reads the same on the card and lands in
-    // the base-damage BUCKET instead — `heavy_attack_base_damage`.
-    //
-    // A SLAM IS A FORM WHOSE EXPLOSION IS A SLAM. Reading the form rather
-    // than a flag is what keeps this true for the next slam weapon.
+    // Channel 335 (WEAPON_MELEE_SLAM_DAMAGE_BONUS — Seismic Wave and the Nira set)
+    // applies solely to ground-slam radial shockwaves in `pellet.rs`, never to direct hits.
     let is_slam = active
         .radial
         .as_ref()
         .is_some_and(|r| r.blast_kind == crate::model::BlastKind::Slam);
-    let mode_damage = 1.0 + if is_slam { active.slam_damage } else { 0.0 };
     // …AND WHAT THE SWING IS WORTH.
     //
     // A TENNOKAI SWING IS A HEAVY ATTACK: the class multiplier in place of
@@ -1357,7 +1424,6 @@ pub(super) fn swing_this_shot(
     } else {
         swing.as_ref().map_or(1.0, |h| h.multiplier)
             * if active.combo_damage_applies && (active.spends_combo || active.combo_multiplies_damage) { combo_multiplier } else { 1.0 }
-            * mode_damage
     };
     // WHO THIS SWING REACHES. A `360deg` swing is a spin and takes
     // everything within the weapon's range; an ordinary one sweeps in

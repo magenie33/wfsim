@@ -690,6 +690,19 @@ pub struct FightParams {
     /// explosion is `BlastKind::Slam`, which is what "slam" means here.
     pub slam_damage: f64,
     pub slam_pull_radius_m: f64,
+    pub saxum_set: Option<crate::model::SaxumSet>,
+    pub jugulus_set: Option<crate::model::JugulusSet>,
+    pub mecha_set: Option<crate::model::MechaSet>,
+    pub mecha_empowered_bonus: f64,
+    pub hunter_slash_damage_bonus: f64,
+    pub tek_set: Option<crate::model::TekSet>,
+    pub strain_set: Option<crate::model::StrainSet>,
+    pub strain_infection_crit_damage_per_cyst: f64,
+    pub aero_set: Option<crate::model::AeroSet>,
+    pub carnis_set: Option<crate::model::CarnisSet>,
+    pub motus_airborne_block: f64,
+    pub boreal_airborne_dr: f64,
+    pub proton_wall_latch_multiplier: f64,
     /// The stacks Hata-Satya's card OPENS with, and whether an event may take
     /// them — the same two knobs the tendrils carry, and for the same reason:
     /// a pile that costs hits is unmeasurable against a target that dies before

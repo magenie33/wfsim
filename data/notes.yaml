@@ -928,10 +928,6 @@ notes:
     and the RIVEN pool reads it too: a hitscan weapon that lists a falloff
     still rolls Projectile Speed, which scales the whole window (wiki
     `Projectile Speed`).
-  modelled_declared_rather_than: |
-    NOT MODELLED, and declared rather than left undefined — which is the whole
-    convention here (see hunter.yaml): a set whose bonus does nothing for the
-    WEAPON is still written down, so the app can say so instead of being silent.
   modelled_no_rule_clause: |
     NOT MODELLED — no rule for this clause, so it loads as
     `EvoEffect::Inert` and both the builder and the optimizer print it

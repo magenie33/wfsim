@@ -5,6 +5,7 @@ polarity: madurai
 base_drain: 6
 max_rank: 3
 internal_name: /Lotus/Upgrades/Mods/Sets/Tek/KavatTekAssaultMod
+set: tek
 compat: kavat
 precept: false
 description: Kavat has 60% chance to ignore Lethal Damage and be immune for 4s.

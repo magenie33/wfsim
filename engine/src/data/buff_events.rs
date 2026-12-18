@@ -382,6 +382,7 @@ pub fn mod_effect_clause(e: &crate::model::ModEffect) -> Option<TriggerClause> {
         | AllyTransferRadius(_)
         | GoreChance(_)
         | HeavyTeleportRange(_)
+        | StrainInfectionCdPerCyst(_)
         | GroundFinisherDamage(_)
         | HeavyShockFraction(_)
         | StatusChanceOnLifted(_)

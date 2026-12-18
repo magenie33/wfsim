@@ -56,6 +56,13 @@ pub struct CompanionMod {
     pub contagious_bond: Option<(f64, f32, u32)>,
     pub stat_bonuses: Vec<(String, f64)>,
     pub family: Option<String>,
+    pub set: Option<String>,
+    /// Companion ability duration bonus (`Tek Enhance`, `+0.30`).
+    pub ability_duration_bonus: f64,
+    /// `Strain Fever` companion damage per active cyst at max rank (`+0.40`).
+    pub strain_fever_per_cyst: f64,
+    /// `Strain Eruption` `(radius_per_level, ratio_per_level)` for exploding maggots.
+    pub strain_eruption: Option<(f64, f64)>,
     pub url: Option<String>,
 }
 
@@ -70,9 +77,18 @@ impl CompanionMod {
     }
     /// Does any line of it pay in a fight?
     pub fn pays(&self) -> bool {
-        self.element_per_hit.is_some() || self.contagious_bond.is_some()
+        self.element_per_hit.is_some()
+            || self.contagious_bond.is_some()
+            || self.ability_duration_bonus > 0.0
+            || self.strain_fever_per_cyst > 0.0
+            || self.strain_eruption.is_some()
     }
     pub fn models_body(&self) -> bool { !self.stat_bonuses.is_empty() }
+    pub fn strain_eruption_at(&self, rank: u32) -> Option<(f64, f64)> {
+        let (r_per, pct_per) = self.strain_eruption?;
+        let level = f64::from(rank.min(self.max_rank) + 1);
+        Some((r_per * level, pct_per * level))
+    }
     pub fn contagious_bond_at(&self, rank: u32) -> Option<crate::model::ContagiousBond> {
         let (radius_per_level, ratio_per_level, max_stacks) = self.contagious_bond?;
         let level = f64::from(rank.min(self.max_rank) + 1);
@@ -107,8 +123,8 @@ struct RawMod {
     family: Option<String>,
     #[serde(default, rename = "combos")]
     _combos: Option<serde_norway::Value>,
-    #[serde(default, rename = "set")]
-    _set: Option<String>,
+    #[serde(default)]
+    set: Option<String>,
     id: String,
     name: String,
     rarity: String,
@@ -193,6 +209,9 @@ pub fn companion_mods() -> &'static [CompanionMod] {
                 // Body stats, weapon effects and explicitly unsupported lines are distinct.
                 let mut element_per_hit = None;
                 let mut contagious_bond = None;
+                let mut ability_duration_bonus = 0.0;
+                let mut strain_fever_per_cyst = 0.0;
+                let mut strain_eruption = None;
                 let mut stat_bonuses = Vec::new();
                 for e in &effects {
                     match e.kind.as_str() {
@@ -203,6 +222,18 @@ pub fn companion_mods() -> &'static [CompanionMod] {
                                 e.radius_per_level.unwrap_or_else(|| panic!("{p}: radius_per_level")),
                                 e.ratio_per_level.unwrap_or_else(|| panic!("{p}: ratio_per_level")),
                                 e.max_stacks.unwrap_or_else(|| panic!("{p}: max_stacks")),
+                            ));
+                        }
+                        "ability_duration_bonus" => {
+                            ability_duration_bonus += e.bonus.unwrap_or_else(|| panic!("{p}: bonus"));
+                        }
+                        "strain_fever" => {
+                            strain_fever_per_cyst += e.bonus.unwrap_or_else(|| panic!("{p}: bonus"));
+                        }
+                        "strain_eruption" => {
+                            strain_eruption = Some((
+                                e.radius_per_level.unwrap_or_else(|| panic!("{p}: radius_per_level")),
+                                f64::from(e.ratio_per_level.unwrap_or_else(|| panic!("{p}: ratio_per_level"))),
                             ));
                         }
                         "body_stat" => {
@@ -236,6 +267,10 @@ pub fn companion_mods() -> &'static [CompanionMod] {
                     contagious_bond,
                     stat_bonuses,
                     family: r.family,
+                    set: r.set,
+                    ability_duration_bonus,
+                    strain_fever_per_cyst,
+                    strain_eruption,
                     url: r.source.url,
                 }
             })
@@ -289,7 +324,7 @@ mod tests {
         // behaviour rather than a stat.
         assert!(m.iter().filter(|x| x.precept).count() > 40);
         let paying: Vec<&str> = m.iter().filter(|x| x.pays()).map(|x| x.id.as_str()).collect();
-        assert_eq!(paying, ["contagious_bond", "fired_up"]);
+        assert_eq!(paying, ["contagious_bond", "fired_up", "strain_eruption", "strain_fever", "tek_enhance"]);
     }
 
     /// A BUILD BRINGS ITS PILE ONLY FROM A HOST THAT SEATS THE CARD, at the

@@ -24,6 +24,8 @@ pub enum FrameEffect {
     StaggerRecovery(f64),
     /// `Biting Frost` passive augment: `(crit_chance, crit_damage)` ladders against frozen enemies.
     BitingFrost { crit_chance: Vec<f64>, crit_damage: Vec<f64> },
+    /// `Tek Collateral` unscoped critical damage ladder when inside a Tek Marked Zone.
+    TekCollateral(Vec<f64>),
     /// A line of the card this panel does not compute, verbatim.
     Unmodelled(String),
     /// A line that cannot pay out in a Warframe's own panel, and why.
@@ -123,6 +125,10 @@ pub(super) fn effect(path: &str, e: &RawEffect) -> FrameEffect {
                 crit_chance: e.ranks.clone(),
                 crit_damage: e.cap.clone(),
             }
+        }
+        "tek_collateral" => {
+            assert!(!e.ranks.is_empty(), "{path}: `tek_collateral` carries its `ranks`");
+            FrameEffect::TekCollateral(e.ranks.clone())
         }
         "max_shield_multiplier" | "shield_gate_seconds" => {
             assert!(!e.ranks.is_empty(), "{path}: `{}` carries its `ranks`", e.kind);
@@ -287,7 +293,7 @@ pub(super) fn aura_card(a: &crate::data::auras::AuraDef) -> WarframeMod {
         exilus: a.exilus,
         aura: !a.exilus,
         family: None,
-        set: None,
+        set: a.set.clone(),
         set_bonus: Vec::new(),
         augments: None,
         exclusive_to: Vec::new(),

@@ -1,19 +1,12 @@
 id: carnis
 name: Carnis
-# 3 mods. VERBATIM (wiki Carnis Set):
-#
-#   Killing an enemy with a Heavy Attack grants X% Evasion and immunity to
-# Status Effects for X seconds.
-#
-# see notes: modelled_declared_rather_than
-#
-# A MELEE heavy attack, paying in EVASION and status immunity. Two reasons it
-# is worth nothing here and either would be enough: this arena fires a gun and
-# never swings, and nobody shoots back, so a defensive grant has nothing to
-# defend against (docs/UNMODELLED.md, classes 4 and 6).
+# Heavy Attack kills cleanse active status procs and grant 10/20/30% evasion,
+# 100% injury block and status immunity for 2/4/6 s.
 members: 3
 bonus:
-  kind: unmodelled
-  per_mod: 0.0
+  kind: heavy_kill_defense
+  per_mod: 0.1
+  duration_seconds: [2.0, 4.0, 6.0]
+  evasion: [0.1, 0.2, 0.30000001]
 source:
   url: https://wiki.warframe.com/w/Carnis_Set

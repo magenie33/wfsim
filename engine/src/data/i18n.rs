@@ -806,7 +806,6 @@ mod tests {
         const ENGLISH_CARD_DOES_NOT_RANK: &[&str] = &[
             "combo_fury", "dispatch_overdrive", "energy_channel", "finishing_touch", "focused_defense", "guardian_derision",
             "healing_return", "life_strike", "mark_of_the_beast", "motus_impact", "parry", "proton_snap",
-            "strain_infection",
         ];
 
         let mut bad: Vec<String> = Vec::new();

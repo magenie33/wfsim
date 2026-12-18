@@ -170,6 +170,7 @@ impl ModEffect {
             AllyTransferRadius(v) => format!("redirects damage within {v} m"),
             GoreChance(v) => format!("{} chance to dismember a susceptible corpse", pct(v.min(1.0))),
             HeavyTeleportRange(v) => format!("teleports to a target within {v} m on a heavy attack"),
+            StrainInfectionCdPerCyst(v) => format!("+{:.0}% melee critical damage per active cyst", v * 100.0),
             GroundFinisherDamage(v) => format!("+{} ground finisher damage", pct(v)),
             HeavyShockFraction(v) => format!("heavy attacks electrify nearby enemies for {} of weapon damage", pct(v)),
             StatusChanceOnLifted(v) => format!("+{} status chance on a LIFTED target", pct(v)),
