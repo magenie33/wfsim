@@ -40,7 +40,7 @@ Asked in this order; the first answer that settles it wins.
 | data core | netcup, Manassas | Postgres, `wfsim-factoryd` over its unix socket, the database tunnel, verified task archives and database backups | the library, and the settler that writes it every second |
 | board server | Tencent, mainland | `wfsim-live` (docs/BOARD.md §"The live board"), `wfsim-pg-tunnel` | background: it pulls the facts that moved and pushes the files that did, so a lost push is sent on the next cycle; the data core's disk has none to spare |
 | China door | Tencent, Hong Kong | the QQ bot (`wfsim-bot`, its Chrome kept current by `update-chrome.timer`), the complete website entrance at `cn.wfsim.app` and its anonymous board relay (docs/DISTRIBUTION.md §"The relay") | a checked website mirror and API road for mainland readers, beside the bot's fixed address |
-| official batch | GitHub Actions | CI, `ship.yml`, and the clock: `queue`, `scores`, `settle`, `survey`, `publish`, `backup`, `mirrors` | long work with no standing machine |
+| official batch | GitHub Actions | CI, `ship.yml`, and the clock: `queue`, `scores`, `settle`, `survey`, `publish`, `mirrors` | long work with no standing machine |
 | distribution | Tencent COS, mirrors | the desktop channel (docs/DISTRIBUTION.md) | reachable from the mainland |
 
 `ship.yml` deploys the bot to the China door and the live board to the board
@@ -355,6 +355,21 @@ checkpoint. `WFSIM_RAW_INBOX_ROOT_RESERVE_BYTES` is the reviewed system disk
 floor including spare WAL capacity. Watches pause on disk or host pressure and
 resume from the saved cursor. The report's logical bytes describe the inspected
 rows. Measure filesystem space independently of row deletion.
+
+Nightly recovery uses `scripts/pg_backup.py` and private R2. Verify the latest
+manifest and part digests and rehearse an isolated restore. The manual
+`backup.yml` artifact only exports public builds (see `docs/BOARD.md`).
+
+Configure admission in `/etc/wfsim-factoryd.env` before lifting a storage pause.
+Set `WFSIM_ADMISSION_PATHS` to colon-separated absolute paths on all PostgreSQL
+data, WAL and tablespace filesystems (default `/`). Each must have at least
+`WFSIM_ADMISSION_MIN_FREE_MIB` available (default 8192). Low space or a failed
+probe delays admission for 30 seconds without claiming work.
+`WFSIM_ADMISSION_PER_MINUTE` (default 120) and `WFSIM_ADMISSION_PER_TURN`
+(default 8) count intake registrations and expanded nodes together. The rolling
+window is local to the daemon and resets on restart. Watch free bytes, WAL
+growth and the effective queue while tuning. These limits leave other stages
+running and do not change the database pause.
 
 `python scripts/ship_task_archive.py` installs the versioned archive tool and
 `wfsim-task-archive.timer` beside the database. It requires the database host's

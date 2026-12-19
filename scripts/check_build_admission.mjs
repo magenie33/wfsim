@@ -11,6 +11,38 @@ import {facts} from '../worker/factory.js';
 import {prepareIntakeBuild} from './build_batches.mjs';
 import {captureInbox,inboxSource} from './inbox_reader.mjs';
 import {buildAdmissionSchemaSql,buildAdmissionIndexSql} from './build_admission_schema.mjs';
+import { workflowBudget } from './factoryd.mjs';
+import { admissionBudget } from '../worker/build_admission.js';
+
+{
+  let now=0, free=false, probes=0, calls=0;
+  const limited=admissionBudget({perMinute:5, perTurn:3, clock:()=>now,
+    ready:async()=>{probes++;return free;}});
+  const tick=()=>limited(async max=>{calls++;return {processed:max};});
+  assert.equal(await tick(),false);
+  free=true;
+  now=29_999;
+  assert.equal(await tick(),false);
+  assert.equal(probes,1);
+  assert.equal(calls,0);
+  now=30_000;
+  assert.equal((await tick()).processed,3);
+  assert.equal(await tick(),false);
+  now+=36_000;
+  assert.equal((await tick()).processed,2);
+  assert.equal(await tick(),false);
+  now+=24_000;
+  assert.equal((await tick()).processed,3);
+  assert.throws(()=>admissionBudget({perTurn:0}),/budget/);
+  const paths=[];
+  const guarded=workflowBudget({WFSIM_ADMISSION_PATHS:'/:/data',WFSIM_ADMISSION_MIN_FREE_MIB:'100'},
+    async path=>{paths.push(path);return {bavail:path==='/'?100:99,bsize:1024*1024};});
+  assert.equal(await guarded(()=>assert.fail('low tablespace reserve must block claims')),false);
+  assert.deepEqual(paths,['/','/data']);
+  const broken=workflowBudget({},async()=>{throw Error('missing mount');});
+  await assert.rejects(broken(()=>assert.fail('probe failure must block claims')),/missing mount/);
+  assert.equal(await broken(()=>assert.fail('probe failure must back off')),false);
+}
 
 async function openDatabase() {
   const url=process.env.WFSIM_BUILD_ADMISSION_TEST_URL;

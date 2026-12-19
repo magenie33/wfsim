@@ -64,7 +64,11 @@ fetch() {
     fi
     after="$last"
   done
-  LIBRARY_COUNT=$(node --max-old-space-size=32 "$HERE/library_array.mjs" "$out.ndjson" "$out")
+  if [ "${2:-}" = --ndjson-only ]; then
+    LIBRARY_COUNT=$(wc -l < "$out.ndjson")
+  else
+    LIBRARY_COUNT=$(node --max-old-space-size=32 "$HERE/library_array.mjs" "$out.ndjson" "$out")
+  fi
   [ "$LIBRARY_COUNT" -eq "$total" ] || { echo "::error::library: incomplete streamed array"; return 1; }
   echo "library: $total builds"
 }
@@ -147,6 +151,9 @@ PAGES
     && say ok "...and the snapshot carries the key beside each record" \
     || say FAIL "$(head -c 120 library.json.ndjson)"
 
+  fetch snapshot --ndjson-only && [ ! -e snapshot ] && cmp library.json.ndjson snapshot.ndjson \
+    && say ok "manual export only writes keyed rows" || say FAIL "manual export mismatch"
+
   guard_shrink 3 library.json "$LIBRARY_COUNT" > /dev/null 2>&1 \
     && say ok "a library at its floor passes" || say FAIL "the tripwire fired on a full library"
   if guard_shrink 100 library.json "$LIBRARY_COUNT" > /dev/null 2>&1; then
@@ -188,5 +195,5 @@ if ! configured; then
   exit 0
 fi
 
-fetch "$OUT"
+fetch "$OUT" "${2:-}"
 guard_shrink "${FLOOR:-0}" "$OUT" "$LIBRARY_COUNT"

@@ -9,10 +9,7 @@
 #   scripts/restore_library.sh library.ndjson       # says what it WOULD write
 #   scripts/restore_library.sh library.ndjson --write
 #
-# WHERE THE FILE COMES FROM, in the order you would reach for them:
-#
-#   git clone --branch library-backups <repo>       # every night, for ever
-#   gh run download --name library-<n>              # the last 90 days
+# Download a manual public build export with gh run download <run-id> --name library-<n>.
 #
 # IT WRITES THROUGH THE SCRIPTS' DOOR (scripts/db.sh): PG_URL names the
 # library's Postgres, with a role that may write `builds` — the pipeline's

@@ -272,7 +272,7 @@ own Postgres database, `wfsim_accounts`, under its own role (binding
 `HYPERDRIVE_ACCOUNTS`, docs/BOARD.md §"Postgres") — apart from `wfsim`
 (docs/NAMING.md §8), because a point-in-time restore of one must not roll the
 other back, and because nothing personal may reach the public
-`library-backups` branch, which reads `wfsim`.
+build export, which reads only the build library in `wfsim`.
 
 ## On the page
 

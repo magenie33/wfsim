@@ -5,6 +5,8 @@
 //   PG_URL=postgres://wfsim_factoryd@localhost/wfsim PG_SOCKET=/var/run/postgresql node scripts/factoryd.mjs
 //   … --once   every tick once, then exit (what a deploy checks)
 // PG_ACCOUNTS_URL supplies read-only witness associations and fair shares.
+import { statfs } from "node:fs/promises";
+import { admissionBudget } from "../worker/build_admission.js";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import postgres from "./pg/node_modules/postgres/src/index.js";
@@ -184,11 +186,33 @@ async function served() {
   return servedRelease({ ASSETS: { fetch: () => fetch(RELEASE_URL, { signal: AbortSignal.timeout(FETCH_MS) }) } });
 }
 
+export function workflowBudget(env = process.env, probe = statfs) {
+  const paths = (env.WFSIM_ADMISSION_PATHS ?? "/").split(":");
+  const floor = Number(env.WFSIM_ADMISSION_MIN_FREE_MIB ?? 8192);
+  if (!Number.isSafeInteger(floor) || floor < 1 || paths.some(path => !path.startsWith("/")))
+    throw Error("invalid admission disk reserve");
+  return admissionBudget({
+    perMinute: env.WFSIM_ADMISSION_PER_MINUTE === undefined ? undefined : Number(env.WFSIM_ADMISSION_PER_MINUTE),
+    perTurn: env.WFSIM_ADMISSION_PER_TURN === undefined ? undefined : Number(env.WFSIM_ADMISSION_PER_TURN),
+    ready: async () => {
+      for (const path of paths) {
+        const {bavail,bsize} = await probe(path);
+        if (bavail * bsize < floor * 1024 * 1024) {
+          log("workflowAdmission", "low disk reserve", path, "retry in 30s");
+          return false;
+        }
+      }
+      return true;
+    },
+  });
+}
+
 /// `opened` and `servedNow` stand in for the databases and the release in a
 /// check; `put` (one object to R2) and `readEdge` (the signal as the CDN serves it) for R2 and the edge.
 export async function run({ once = false, opened = null, servedNow = served, target = signalTarget(),
   put = (t, o) => putObject({ ...t, ...o }), readEdge = readSignalEdge, statisticsFactory=createStatisticsProvider,
   statisticsLimits = statisticsLimitsFromEnv(process.env) } = {}) {
+  let limitAdmission;
   const { env, signalEnv = env, statisticsEnv = signalEnv, backgroundEnv = env, writeSnapshot,writeAvailability,statisticsTransaction,statisticsQuery,statisticsControlQuery,stageEnvs = Object.fromEntries(Object.keys(TASK_PIPELINE_STAGES).map(name=>[name,env])), claim, listen, close } = opened || await openEnv();
   let stopping = false, ownershipLost = false, stopRun;
   let owner;
@@ -331,7 +355,8 @@ export async function run({ once = false, opened = null, servedNow = served, tar
       await findingsTick(env.LIBRARY, "capacity", () => budget.reading());
     },
     settle: async () => settleBatch(stageEnvs.verification),
-    workflowAdmission: async () => facts().runStage(stageEnvs.admission,"admission"),
+    workflowAdmission: async () => (limitAdmission ??= workflowBudget())((max, expansionFirst) =>
+      facts().runStage(stageEnvs.admission,"admission",Date.now(),{max, expansionFirst})),
     delivery: async () => facts().runStage(stageEnvs.delivery,"delivery",Date.now(),{max: 24}),
     contribution: async () => facts().runStage(stageEnvs.contribution,"contribution"),
     shadow: async () => {

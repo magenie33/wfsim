@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { testDb } from './pg/test_db.mjs';
 import { drainBuildAdmission } from './pg/build_admission_fixture.mjs';
-import { refreshCutoff, refreshPage } from './board_periodic_refresh.mjs';
+import { refreshCutoff, refreshPage, refreshBoard } from './board_periodic_refresh.mjs';
 import { prepareIntakeBuild } from './build_batches.mjs';
 import { boardReviewsRoute } from '../worker/board_reviews.js';
 import { BUILD_WORKFLOW_PRODUCER } from '../worker/build_workflows.js';
@@ -37,8 +37,51 @@ try {
     await db.run('INSERT INTO state_board_measurement_selection(identity,ruler,mode,measured_by,score,metric,cost_seconds,started_at,finished_at) VALUES(?,?,?,?,?,?,?,?,?)',
       id,ruler,mode,'older',10,'kpm',1,measured,measured);
   }
+  const run = overrides => refreshBoard({ read, admit: read, capture, now, ...overrides });
+  assert.equal((await run()).reason, 'board-disabled');
+  await db.run("INSERT INTO state_factory_parameters VALUES('board_admission',1,'test',?)",old);
+  await db.run("INSERT INTO state_task_pipeline_controls VALUES('admission',true,?,'test')",old);
+  assert.equal((await run()).reason, 'paused');
+  const pause = value => db.run("UPDATE state_task_pipeline_controls SET paused=? WHERE name='admission'",value);
+  await pause(false);
+  const race = await run({capture:async rows=>{await pause(true); return capture(rows);}});
+  assert.equal(race.reason,'paused');
+  assert.equal(race.asked,0);
+  await pause(false);
+  const progress=[];
+  const pausedBetween=await run({maxAsked:1, capture:async()=>{await pause(true);return [];}, log:row=>progress.push(row)});
+  assert.equal(pausedBetween.reason,'paused');
+  assert.equal(progress.length,1);
+  assert.equal(progress[0].last[1],changed);
+  assert.equal(progress[0].refused,1);
+  await pause(false);
+  const refused = await run({maxPages:1, capture:async()=>[], maxAsked:1});
+  assert.equal(refused.reason,'page-limit');
+  assert.equal(refused.refused,1);
+  assert.equal(refused.cursor.after[1],changed);
+  const resumed = await run({cursor:refused.cursor, capture:async()=>[]});
+  assert.equal(resumed.scanned,1);
+  assert.equal(resumed.cursor,null);
+  let time=0;
+  const expired=await run({clock:()=>time, maxMs:50, capture:async rows=>{time=51;return capture(rows);}});
+  assert.equal(expired.reason,'time-limit');
+  assert.equal(expired.asked,0);
+  const {schema}=await db.get('SELECT current_schema() AS schema');
+  await db.exec(`CREATE ROLE refresh_reader;
+    GRANT USAGE ON SCHEMA ${schema} TO refresh_reader;
+    GRANT SELECT (name,paused) ON state_task_pipeline_controls TO refresh_reader;
+    GRANT SELECT (name,value) ON state_factory_parameters TO refresh_reader;
+    GRANT SELECT (family) ON state_build_effective_admission_work TO refresh_reader;
+    GRANT EXECUTE ON FUNCTION board_periodic_refresh_candidates(text,text,text,text,text,bigint),
+      board_periodic_refresh_admit(text) TO refresh_reader;
+    SET ROLE refresh_reader;`);
+  const limited=await run({maxAsked:1});
+  assert.equal(limited.reason,'row-limit');
+  assert.equal(limited.asked,1);
+  assert.equal((await run({highWater:1})).reason,'backlog');
+  await db.exec('RESET ROLE');
   const first = await page();
-  assert.equal(first.asked, 2);
+  assert.equal(first.asked, 1);
   const ordered = await db.all("SELECT i.build_id FROM state_build_admission_work w JOIN entity_build_intake_intents i ON i.id=w.key WHERE w.kind='intake' ORDER BY w.position");
   assert.deepEqual(ordered.map(row=>row.build_id),[changed,ref],'older measurements reserve FIFO positions first');
   assert.equal((await page()).asked, 0);
@@ -88,5 +131,6 @@ try {
   console.log('failed refresh rounds can retry without duplicating an active replacement');
 
 } finally {
+  await db.exec('RESET ROLE');
   await db.close();
 }
