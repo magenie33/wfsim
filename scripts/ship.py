@@ -272,8 +272,7 @@ def main() -> None:
 
     # THE ENGINE LIBRARY BEFORE THE SITE that serves its engine, so a client told
     # the new engine finds the library waiting (`release_engine_lib.py --stage`).
-    # A failure is said, never fatal: a client keeps the library it has.
-    subprocess.run([sys.executable, str(ROOT / "scripts" / "release_engine_lib.py"), "--stage"])
+    run(sys.executable, str(ROOT / "scripts" / "release_engine_lib.py"), "--stage")
 
     # GIT GOES FIRST, and the publish only follows a push that landed. A
     # parallel push rejects this one, and a channel published before that is a
@@ -307,7 +306,7 @@ def main() -> None:
     wait_backend(json.loads((SITE / "release.json").read_text(encoding="utf-8")))
     run(*release)
     # …AND `latest.json` NAMES IT once the site serves it.
-    subprocess.run([sys.executable, str(ROOT / "scripts" / "release_engine_lib.py")])
+    run(sys.executable, str(ROOT / "scripts" / "release_engine_lib.py"))
     run(shutil.which("npx") or "npx", "--yes", WRANGLER, "deploy", "-c", str(ROOT / "wrangler.edge.jsonc"))
     if os.environ.get("WEBSITE_TARGET") or os.environ.get("WEBSITE_MIRROR_TARGET"):
         run(sys.executable, str(ROOT / "scripts" / "ship_website.py"))

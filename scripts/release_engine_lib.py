@@ -23,8 +23,8 @@ Docker on Debian bullseye, so it loads on any glibc from 2.31. CI builds Linux
 and macOS slices beside validation; ship downloads them from that exact run
 under `target/engine-lib/`, and checks their release identities and digests.
 An absent Linux artifact falls back to Docker during publishing.
-A published library that lacks a macOS slice gains it on a later ship, its
-other targets untouched (`add_missing`).
+RCS requires a verified aarch64-macos library before the site advances.
+An existing pointer gains missing checked targets without replacing other entries.
 
 ITS DATA TRAVELS BESIDE IT (abi 2): the official data pack the site serves,
 under `engine/<engine>/`, signed in the same body as `data`, and installed
@@ -140,7 +140,7 @@ def macos_libraries() -> dict:
         try:
             body = native_artifact.load(mac, release)
         except (OSError, ValueError, KeyError) as error:
-            print(f"engine library: invalid {arch}-macos CI artifact — {error}; using wasm")
+            print(f"engine library: invalid {arch}-macos CI artifact — {error}")
             continue
         if body is not None:
             libs[f"{arch}-macos"] = ("dylib", body)
@@ -161,21 +161,57 @@ def upload(c, engine: str, libs: dict, dry: bool) -> dict:
     return files
 
 
-def publish_existing(c, engine: str, stage: bool) -> None:
-    """Carry the verified pointer forward, adding checked native targets when available."""
-    with urllib.request.urlopen(f"https://{cos.host(c)}/engine/{engine}.json", timeout=60) as r:
-        pointer = r.read()
+REFERENCE = "aarch64-macos"
+
+
+def public_bytes(c, path: str) -> bytes:
+    with urllib.request.urlopen(f"https://{cos.host(c)}/{path}", timeout=90) as response:
+        return response.read()
+
+
+def verified(engine: str, pointer: bytes) -> dict:
     checked = subprocess.run(["node", "scripts/signed_engine.mjs", engine], cwd=ROOT, input=pointer,
                              stdout=subprocess.PIPE, check=True)
-    body = json.loads(checked.stdout)
-    new = {t: lib for t, lib in {**macos_libraries(), **linux_libraries(prebuilt_only=True)}.items() if t not in body["files"]}
-    if new:
-        body["files"] = {**upload(c, engine, new, False), **body["files"]}
+    return json.loads(checked.stdout)
+
+
+def publish_pointer(c, engine: str, body: dict, stage: bool, pointer: bytes | None = None) -> None:
+    """Check the public RCS binary before advancing either signed pointer."""
+    entry = body["files"].get(REFERENCE)
+    error = f"engine {engine}: required {REFERENCE} library"
+    if not entry:
+        sys.exit(f"{error} missing — supply a checked CI artifact")
+    path = entry.get("path", "")
+    if not path.startswith(f"engine/{engine}/") or ".." in path:
+        sys.exit(f"{error} has an invalid path")
+    try:
+        data = public_bytes(c, path)
+    except OSError as exc:
+        sys.exit(f"{error} unavailable: {exc}")
+    if len(data) != entry.get("size") or hashlib.sha256(data).hexdigest() != entry.get("sha256"):
+        sys.exit(f"{error} size or SHA-256 mismatch")
+    if pointer is None:
         pointer = signed(json.dumps(body, ensure_ascii=False, separators=(",", ":"), sort_keys=True))
-        cos.put(c, f"engine/{engine}.json", pointer, "application/json; charset=utf-8")
-        print(f"engine library {engine}: gained {', '.join(new)}")
+        if verified(engine, pointer) != body:
+            sys.exit(f"engine {engine}: signed library manifest differs from the checked manifest")
+        key = f"engine/{engine}.json"
+        cos.put(c, key, pointer, "application/json; charset=utf-8")
+        if public_bytes(c, key) != pointer:
+            sys.exit(f"engine {engine}: published library manifest differs from the signed manifest")
     if not stage:
         cos.put(c, "engine/latest.json", pointer, "application/json; charset=utf-8")
+
+
+def publish_existing(c, engine: str, stage: bool) -> None:
+    """Carry the verified pointer forward, adding checked native targets when available."""
+    pointer = public_bytes(c, f"engine/{engine}.json")
+    body = verified(engine, pointer)
+    new = {t: lib for t, lib in {**macos_libraries(), **linux_libraries(prebuilt_only=True)}.items() if t not in body["files"]}
+    if new:
+        body["files"].update(upload(c, engine, new, False))
+    publish_pointer(c, engine, body, stage, None if new else pointer)
+    if new:
+        print(f"engine library {engine}: gained {', '.join(new)}")
 
 
 def ci_source(commit: str, env) -> dict:
@@ -194,7 +230,7 @@ def main() -> None:
     release = json.loads((ROOT / "site" / "release.json").read_text(encoding="utf-8"))
     engine, commit = release["engine"], release["commit"]
     provenance = ci_source(commit, os.environ)
-    c = cos.creds()
+    c = None if dry else cos.creds()
     if not dry and cos.head(c, f"engine/{engine}.json") is not None:
         publish_existing(c, engine, stage)
         return
@@ -202,8 +238,10 @@ def main() -> None:
     named = json.loads((NATIVE / "engine.json").read_text(encoding="utf-8")) if (NATIVE / "engine.json").is_file() else {}
     if named.get("engine") == engine and (NATIVE / str(named.get("file"))).is_file():
         libs["x86_64-windows"] = ("dll", (NATIVE / named["file"]).read_bytes())
-    libs.update(linux_libraries())
     libs.update(macos_libraries())
+    if not dry and REFERENCE not in libs:
+        sys.exit(f"engine {engine}: required {REFERENCE} library missing — supply a checked CI artifact")
+    libs.update(linux_libraries(prebuilt_only=dry))
     if not libs:
         print(f"engine library {engine}: nothing built — not published")
         return
@@ -214,13 +252,9 @@ def main() -> None:
     if not dry:
         cos.put(c, data["path"], pack, "application/json; charset=utf-8")
     print(f"engine library data: {data_name}, {len(pack) / 1e6:.1f} MB")
-    body = json.dumps({"engine": engine, "commit": commit, "abi": 2, "files": files, "data": data, **provenance},
-                      ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-    pointer = signed(body)
     if not dry:
-        cos.put(c, f"engine/{engine}.json", pointer, "application/json; charset=utf-8")
-        if not stage:
-            cos.put(c, "engine/latest.json", pointer, "application/json; charset=utf-8")
+        body = {"engine": engine, "commit": commit, "abi": 2, "files": files, "data": data, **provenance}
+        publish_pointer(c, engine, body, stage)
     print(f"engine library {engine}: {', '.join(files)}" + ("  [DRY RUN — nothing uploaded]" if dry else ""))
 
 

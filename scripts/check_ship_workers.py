@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 
-def exercise(script, failure=False, readiness_failure=False, mirror_only=False):
+def exercise(script, failure=False, readiness_failure=False, mirror_only=False, library_failure=None):
     spec = importlib.util.spec_from_file_location("ship_workers", script)
     ship = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ship)
@@ -39,6 +39,9 @@ def exercise(script, failure=False, readiness_failure=False, mirror_only=False):
                             artifact=hashlib.sha256(artifact.read_bytes()).hexdigest())
             calls.append(call)
             code = 23 if failure and call.get("config") == "wrangler.jsonc" else 0
+            if any(a.endswith("release_engine_lib.py") for a in args):
+                if library_failure == ("stage" if "--stage" in args else "publish"):
+                    code = 24
             return subprocess.CompletedProcess(command, code, stdout="", stderr="")
 
         def verify(bot=True):
@@ -78,6 +81,14 @@ def exercise(script, failure=False, readiness_failure=False, mirror_only=False):
         deploys = [c for c in calls if "config" in c]
         stage = next(c for c in calls if any(a.endswith("release_engine_lib.py") for a in c.get("args", []))
                      and "--stage" in c["args"])
+        if library_failure:
+            assert "failed (24)" in str(exit_code), exit_code
+            if library_failure == "stage":
+                assert calls[-1] is stage and not deploys
+                assert not any(c.get("args", [])[:2] in (["git", "commit"], ["git", "push"]) for c in calls)
+            else:
+                assert calls[-1]["args"][-1].endswith("release_engine_lib.py")
+            return
         push = next(c for c in calls if c.get("args") == ["git", "push"])
         channels = [c for c in calls if any(a.endswith("release_desktop.py") for a in c.get("args", []))]
         assert calls.index(stage) < calls.index(push) < calls.index(deploys[0]), \
@@ -157,6 +168,106 @@ def exercise_entrances(script):
             assert ship.verify_entrances() == 1, "EdgeOne POST 500 must fail verification"
 
 
+def exercise_library(existing=False, artifact=None, stage=True, corrupt=False, dry=False):
+    import release_engine_lib as lib
+
+    engine = "abcdef012345"
+    target = "aarch64-macos"
+    key = f"engine/{engine}.json"
+    release = {"engine": engine, "commit": "abc12345", "wasm": "wasm", "data": "data"}
+    objects = {}
+    original = {"x86_64-linux": {"path": "retained"}} if existing else {}
+    if existing:
+        objects[key] = json.dumps({"engine": engine, "files": original}).encode()
+
+    def put(c, path, body, mime):
+        objects[path] = b"bad" if corrupt and path.endswith(".dylib") else body
+
+    def fetch(url, **kwargs):
+        path = url.removeprefix("https://fixture/")
+        if path not in objects:
+            raise FileNotFoundError(path)
+        return io.BytesIO(objects[path])
+
+    def verify(command, **kwargs):
+        assert command == ["node", "scripts/signed_engine.mjs", engine] and kwargs["check"]
+        return subprocess.CompletedProcess(command, 0, stdout=kwargs["input"])
+
+    with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()):
+        root = Path(directory)
+        (root / "site/pkg").mkdir(parents=True)
+        (root / "site/release.json").write_text(json.dumps(release))
+        (root / "site/pkg/pack.data.data.json").write_bytes(b"data")
+        mac = root / "macos/aarch64/libwfsim_native.dylib"
+        if artifact:
+            mac.parent.mkdir(parents=True)
+            mac.write_bytes(b"mac")
+            lib.native_artifact.stamp(mac, release)
+            if artifact == "invalid":
+                mac.write_bytes(b"bad")
+        argv = ["release_engine_lib.py"] + (["--stage"] if stage else []) + (["--dry-run"] if dry else [])
+        with (patch.object(lib, "ROOT", root), patch.object(lib, "OUT", root), patch.object(lib, "NATIVE", root),
+              patch.object(lib, "linux_libraries", return_value={}),
+              patch.object(lib, "signed", side_effect=str.encode) as sign,
+              patch.object(lib.subprocess, "run", side_effect=verify) as checked,
+              patch.object(lib.urllib.request, "urlopen", side_effect=fetch),
+              patch.multiple(lib.cos, creds=lambda: {}, host=lambda c: "fixture", put=put,
+                             head=lambda c, k: len(objects[k]) if k in objects else None),
+              patch.dict(os.environ, {}, clear=True), patch.object(sys, "argv", argv)):
+            before = objects.copy()
+            if dry:
+                lib.main()
+                assert objects == before and not sign.called
+                return
+            if artifact != "valid" or corrupt:
+                try:
+                    lib.main()
+                except SystemExit as error:
+                    assert engine in str(error) and target in str(error), error
+                else:
+                    raise AssertionError(f"{engine} published without verified {target}")
+                assert objects.get(key) == before.get(key) and "engine/latest.json" not in objects
+                return
+            lib.main()
+            files = json.loads(objects[key])["files"]
+            assert original.items() <= files.items() and objects[files[target]["path"]] == b"mac"
+            assert sign.call_count == 1 and checked.call_count == (2 if existing else 1)
+            assert "engine/latest.json" not in objects
+            mac.unlink()
+            mac.with_name("manifest.json").unlink()
+            sys.argv.remove("--stage")
+            lib.main()
+            assert objects["engine/latest.json"] == objects[key] and sign.call_count == 1
+            del objects["engine/latest.json"]
+            for damaged in (b"bad", None):
+                path = files[target]["path"]
+                if damaged is None:
+                    del objects[path]
+                else:
+                    objects[path] = damaged
+                try:
+                    lib.main()
+                except SystemExit as error:
+                    assert target in str(error) and "engine/latest.json" not in objects
+                else:
+                    raise AssertionError("corrupt or missing stored library accepted")
+
+
+def exercise_rcs():
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        for name in ("site/release.json", "tests/rcs/reference.json"):
+            path = root / name
+            path.parent.mkdir(parents=True)
+            path.write_text('{"engine":"abcdef012345"}')
+        script = Path(__file__).with_name("rcs_reference_engine.mjs")
+        (root / script.name).write_bytes(script.read_bytes())
+        (root / "signed_engine.mjs").write_text(
+            "export const signedEngine = () => ({files:{}}), fetchBytes = () => {}")
+        result = subprocess.run(["node", script.name, "out"], cwd=root, capture_output=True, text=True)
+        assert result.returncode and "abcdef012345" in result.stderr and "aarch64-macos" in result.stderr, result.stderr
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ship-script", type=Path, default=Path(__file__).with_name("ship.py"))
@@ -165,9 +276,18 @@ def main():
     exercise(args.ship_script, failure=True)
     exercise(args.ship_script, readiness_failure=True)
     exercise(args.ship_script, mirror_only=True)
+    exercise(args.ship_script, library_failure="stage")
+    exercise(args.ship_script, library_failure="publish")
+    for existing in (False, True):
+        exercise_library(existing)
+        exercise_library(existing, "invalid", stage=False)
+        exercise_library(existing, "valid", corrupt=True)
+        exercise_library(existing, "valid")
+    exercise_library(artifact="valid", dry=True)
+    exercise_rcs()
     exercise_entrances(args.ship_script)
     subprocess.run([sys.executable, str(Path(__file__).with_name("check_indexnow.py"))], check=True)
-    print("publication checks passed: one build, backend before channel and edge, backend failure stops release")
+    print("publication checks passed: verified RCS library, one build, backend before channel and edge, release failures stop publication")
 
 
 if __name__ == "__main__":

@@ -216,9 +216,11 @@ build and release proof.
 `ci-required` runs even when dependencies fail or skip. It requires the plan,
 quick checks and commit checks to succeed, plus every selected product job.
 Unexpected skips, cancellations, missing results and failures block the gate.
-The explicitly optional native-library producers are separate: missing slices
-retain the clients' WASM fallback. Their results must be present, and a failed
-producer supplies no artifact; it cannot waive a required correctness job.
+Native-library producers are optional at the CI gate. Shipping requires a
+verified `aarch64-macos` library for RCS, either already published or supplied
+by the checked CI run. Other missing slices retain the clients' WASM fallback.
+The gate requires each producer's result. A failed producer supplies no
+artifact and cannot waive a required correctness job.
 Use `ci-required` as the required status check in branch protection. Ship pushes
 its generated commit to a temporary `ship-ci/` branch and dispatches CI there.
 The generated commit needs its own successful gate before it can advance main.
