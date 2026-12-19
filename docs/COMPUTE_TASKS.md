@@ -1200,6 +1200,23 @@ and the pending volunteer verification queue. Inspect the oldest due
 `state_witness_claim_audits` row and any `watchdog_failed:witness_claims`
 finding before treating a quiet interval as complete.
 
+The unsettled watchdog probes the last answer per question. It includes
+disputes and nondeterministic work across engines. A spot check with a known
+engine different from the served engine is outside the alert.
+
+Run `node scripts/retire_stale_spot.mjs --engine=<served-engine> --batch=100 --limit=1000`
+with the library owner's `PG_URL` and optional `PG_SOCKET` for a read-only preview.
+Each page checks the public release against the supplied engine. Add
+`--apply --operator=<name>` to withdraw delivered historical spot checks.
+The batch bounds candidate rows per statement and the limit bounds withdrawals
+per run. An active lease, pending verification, live demand or missing delivery
+for the selected result prevents withdrawal. Each committed batch records its
+operator, reason, time, engine counts and question/task/result keys under
+`retire_stale_spot:<run>:<page>` in `state_factory_findings`. The result,
+witnesses and selection history remain subject to normal archive retention.
+A failed page leaves prior receipts intact. Repeat the preview for skipped
+locks or remaining work.
+
 ## Volunteer dispatch phases
 
 The current task round and its linked candidate answers own the result. The
