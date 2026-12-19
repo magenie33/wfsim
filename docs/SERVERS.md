@@ -382,6 +382,11 @@ in PostgreSQL. The archive contains complete questions, answers, closed demands,
 engine refusals and dispatch hints; builds, scores and contribution aggregates
 remain independent live records.
 
+Leave `settled_prune_on` off (the default) when verified archival is required.
+Enabling it allows factoryd to delete settled intermediates directly without
+an R2 receipt. Its minimum age is the hot window plus one day. An archive
+outage or backlog lasting longer than this margin can still lose detail.
+
 Each object captures 500 tasks by default, bounded at 5,000. After both
 objects pass full readback, pruning still locks and rechecks at most 100 tasks
 per transaction. `WFSIM_TASK_ARCHIVE_BATCH` in

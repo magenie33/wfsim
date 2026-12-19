@@ -162,6 +162,19 @@ controls official eligibility rather than volunteer queue order. Its browser ini
 uses the existing cap and forgetting rules. Batch requests do not assert that someone
 is actively waiting.
 
+Community optimization and appraisal accept quick searches with up to 32
+starts, 10 runs per candidate, 100 finalists and 1,000 runs per finalist.
+The admission budget in `worker/user_tasks.js` weights the final fights and
+candidate sweeps separately. It counts five branches per Four elements start,
+charges each group of eight saved rivens and scales up for fights longer than
+180 seconds. The standard one-start presets fit. Larger searches can run locally.
+
+Only the current report holder can renew or submit a report. On redispatch,
+an optimization or appraisal request and its execution round must both be at
+least 24 hours old before an expired lease without any valid candidate ends
+that request as failed. A request that has never been leased stays eligible.
+Newer consumers of the same calculation keep their own waiting windows.
+
 A random browser secret owns remote commands and results. The server stores
 its hash, no account association. Losing that secret loses access; signing in
 does not sync this queue to another browser. Calculation inputs are disclosed

@@ -449,7 +449,8 @@ export async function run({ once = false, opened = null, servedNow = served, tar
     prune: async () => {
       const dials = await dialsOf(env);
       if (dials.settled_prune_on !== 1) return false;
-      const before = iso(Date.now() - dials.settled_keep_ms);
+      // Direct pruning must leave a full day for archival after the hot window.
+      const before = iso(Date.now() - Math.max(KEPT_MS + 86_400_000, dials.settled_keep_ms));
       for (let i = 0; i < PRUNE_CALLS; i++) {
         try {
           const row = await backgroundEnv.LIBRARY.prepare(

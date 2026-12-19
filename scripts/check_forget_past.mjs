@@ -3,7 +3,7 @@ import { seedComputeWork } from "./pg/fixtures.mjs";
 // Live delivery, unpaid witnesses, recent activity and refusals remain protected.
 //   node scripts/check_forget_past.mjs
 import { facts } from "../worker/factory.js";
-import { DIALS } from "../worker/dials.js";
+import { DIALS, resolvedDials } from "../worker/dials.js";
 import { KEPT_MS } from "../worker/tasks.js";
 import { BOARD_KINDS } from "../worker/board_kinds.js";
 import { testDb } from "./pg/test_db.mjs";
@@ -212,11 +212,11 @@ for (const mode of ['force_generic_plan','force_custom_plan']) {
 await plans.exec('RESET enable_seqscan; RESET enable_bitmapscan; RESET plan_cache_mode;');
 await plans.close();
 
-// ---- automatic 2-day settled intermediate pruning (factory_prune_settled) ----
-check("automatic settled pruning defaults to enabled with a 2-day window",
-  DIALS.settled_prune_on.default === 1 && DIALS.settled_keep_ms.default === 2 * DAY);
+check("direct pruning is opt-in and gives the archive at least one extra day",
+  DIALS.settled_prune_on.default === 0 && DIALS.settled_keep_ms.min >= KEPT_MS + DAY
+  && resolvedDials({}, [{ name: "settled_keep_ms", value: 2 * DAY }]).settled_keep_ms >= KEPT_MS + DAY);
 const auto = await testDb("library");
-const AUTO_OLD = iso(NOW - 3 * DAY), AUTO_RECENT = iso(NOW - DAY), AUTO_BEFORE = iso(NOW - DIALS.settled_keep_ms.default);
+const AUTO_OLD = iso(NOW - DIALS.settled_keep_ms.default - DAY), AUTO_RECENT = iso(NOW - KEPT_MS), AUTO_BEFORE = iso(NOW - DIALS.settled_keep_ms.default);
 const seedAuto = async (id, state, at, { unpaid = false, live = false } = {}) => {
   await seedComputeWork(auto, {
     id, verb: "simulate", request: { weapon: "braton", id }, state, due_at: at, opened_at: at,
@@ -258,7 +258,7 @@ for (const [wf, st, doneAt, nst, def] of [
     wf, `${wf}:root`, def, nst, wf === "wf-old" ? "auto-old-fact" : "auto-recent-fact", AUTO_OLD);
 }
 const autoPruned = Number((await auto.get("SELECT factory_prune_settled(?::text, 100) AS n", AUTO_BEFORE)).n);
-check("factory_prune_settled removes 2-day-old settled workflows and tasks with their specs, tasks and results",
+check("factory_prune_settled removes expired settled workflows and tasks with their specs, tasks and results",
   autoPruned === 3
   && !(await auto.get("SELECT 1 FROM entity_build_workflows WHERE id = 'wf-old'"))
   && !(await auto.get("SELECT 1 FROM state_compute_scheduling WHERE id = 'auto-old-fact'"))
