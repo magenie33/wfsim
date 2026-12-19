@@ -461,6 +461,16 @@ Even an equal result refreshes the measurement time. Repeated passes join the
 retained source. A failed round can be retried on the next pass. A user correction on the same computation promotes its active
 round to zone 00.
 
+Refresh checks the admission pause, the enabled `board_admission` switch and
+a high water mark of 5,000 effective non-family claims before building Native,
+before each page and inside each write statement. The workflow caps each pass
+at 32 pages or 512 new intents. It stops starting work after eight minutes
+and enforces a twelve-minute process timeout. The Actions cache holds the
+cutoff and last scanned (finished_at, identity, ruler, mode) across successful
+passes, including pages of refused builds. A completed scan clears the cursor.
+Cache eviction or an interrupted pass can replay pages safely through source
+deduplication. A change to the age starts a new scan.
+
 **THE PUBLISH DOES NOT CARE WHAT IS BEING COMPUTED.** It reads the table, ranks
 it, writes the files and commits if they moved. A scoring run may be halfway
 through a batch when it fires; it publishes what is there, and the next one
@@ -1173,6 +1183,9 @@ sudo -u postgres psql -d wfsim_accounts -v ON_ERROR_STOP=1 -c 'SET ROLE wfsim_ac
 sudo -u postgres psql -d wfsim -c "CREATE ROLE wfsim_pipeline LOGIN PASSWORD '…'" \
   -c "GRANT SELECT, INSERT, UPDATE, DELETE ON record_build_submissions, entity_weapon_builds, record_equipment_submissions, entity_equipment_builds, state_board_measurement_selection, entity_compute_batches, state_board_pending_work TO wfsim_pipeline" \
   -c "GRANT SELECT ON entity_compute_devices, record_hourly_compute_totals, record_hourly_work_requests, record_unowned_credit_transfers, record_factory_incidents TO wfsim_pipeline" \
+  -c "GRANT SELECT (name, paused) ON state_task_pipeline_controls TO wfsim_pipeline" \
+  -c "GRANT SELECT (name, value) ON state_factory_parameters TO wfsim_pipeline" \
+  -c "GRANT SELECT (family) ON state_build_effective_admission_work TO wfsim_pipeline" \
   -c "GRANT SELECT (code, channel, request) ON entity_appraisal_requests TO wfsim_pipeline"
 node scripts/task_schema.mjs > task-delivery.sql
 sudo -u postgres psql -d wfsim -v ON_ERROR_STOP=1 -f task-delivery.sql
@@ -2941,12 +2954,10 @@ the facts are computed from it, the site is generated, the code is in git. It is
 what players sent, and a copy of it has to live somewhere that is not the vendor
 holding the original.
 
-`.github/workflows/backup.yml` runs nightly and writes two:
-
-| where | for how long | reach it with |
-| --- | --- | --- |
-| the `library-backups` branch | for ever, versioned by git | `git clone --branch library-backups` |
-| a run artifact | 90 days | `gh run download --name library-<n>` |
+The manual `.github/workflows/backup.yml` export reads public builds in key
+order and uploads `library.ndjson` as a 90-day artifact. Download it with
+`gh run download <run-id> --name library-<count>`. GitHub receives no database
+dump. The full library can exceed Git's per-file limit even when deltas are small.
 
 The server backs up both databases and global roles nightly at 03:17 UTC
 (`/usr/local/bin/wfsim-pg-backup`, `scripts/pg_backup.py`). Custom-format dumps
@@ -2959,20 +2970,8 @@ Thirty days stay in `wfsim-pg-backup`, apart from explicitly held maintenance
 checkpoints. This copy includes personal data and stays in the owner's accounts.
 Postgres logs statements past five seconds, rotated weekly and four kept.
 
-**IT FETCHES COLD.** The backup reads the rows straight out of the database
-with no cache of any kind, because a copy that shares its input with the thing
-it is copying shares its failure mode.
-
-**THE BRANCH IS CHEAP BECAUSE THE FILE IS SORTED.** One record per line
-(`{"k": "<identity>", "v": {…}}`), keys sorted, object keys canonicalised — so a
-night's change is ~35 added lines and git stores the delta. Measured on the
-first real snapshot — 2,502 records, 1,598,310 bytes — **1.52 MB once and about
-22 KB a night after it**, against 570 MB a year if each night were kept whole.
-
-**THE SNAPSHOT CARRIES ITS KEYS**, which `library.json` does not — that file
-is the values, which is enough to score and not enough to restore. Recomputing
-`identity()` in a restore script would be a second implementation of the one
-thing that must not drift.
+Each exported row carries the original identity in `k` and the build in `v`.
+The manual export streams only the keyed file to disk.
 
 ### Putting it back
 
@@ -3303,8 +3302,7 @@ time, and that is a property rather than a defect:
        Cloudflare deploys the push
 
   PROTECT — a gate in front, a copy at another vendor behind
-     nightly   Postgres builds ──► library-backups branch (GitHub)
-               two-way count ──► red if the database holds fewer
+     nightly   Postgres dumps ──► private R2 with readback
      always    guard_shrink ──► refuses to publish from a short library
 ```
 
@@ -3334,7 +3332,7 @@ every one of them is a real measurement — §"The board is a record, and a mixt
 | write | Worker + Hyperdrive | 100k requests/day |
 | compute | GitHub Actions | unmetered minutes, 40 jobs = 960 CPU hours/day |
 | store | Postgres, on the owner's server | the server's disk |
-| backup | a git branch | ~22 KB a night |
+| backup | private R2 | 30 days of database dumps |
 
 The paid plan is taken for Workers Builds concurrency rather than for any of
 these numbers.
@@ -3383,10 +3381,6 @@ about the set had to be faked: "how many are there" became a counter key with
 an hourly corrector, "is this build already held" became a read before every
 write, and "which weapons are under-covered" could not be asked at all.
 
-**WHY R2 HOLDS NOTHING OF THE BOARD.** It held the score blobs, and a score is a row now.
-The one job it might have inherited is the off-vendor copy, and the branch
-holds that (below).
-
 **ONE STORE MEANS ONE POINT OF FAILURE FOR A WRITE**, and that is accepted: a
 submission that fails is a retry, not a loss, and it failed the same way when KV
 was down. What protects the library is not a second live store — it is a copy
@@ -3399,31 +3393,14 @@ somewhere else, and a gate in front of the damage.
    builds than the last board was built from REFUSES to publish. A backup
    restores after the damage; this declines to do it, which is the only one of
    the two that works while nobody is watching.
-3. **THE OFF-VENDOR COPY** — `backup.yml` writes the whole library, one sorted
-   record a line, to the `library-backups` branch every night: for ever,
-   versioned, and about 22 KB a night because the file is sorted and git stores
-   the delta.
+3. **The recovery copy** lives in private R2. Manual build exports contain
+   public records only. Keep account data and database dumps private.
 
-**THE COPY MAY NOT LIVE WHERE THE ORIGINAL DOES.** One server or one account —
-a disk lost, a mistaken delete, a suspension — would take both. The branch is
-at GitHub: another vendor, another credential, another failure domain. That is
-the whole reason the snapshot is where it is.
+### Restoring builds
 
-**AND THE SNAPSHOT IS PUBLIC, WHICH IS WHAT MAKES IT FREE.** A record carries
-the build and a DAY, and nothing about whoever sent it — no address, no token,
-no time finer than the date. So the cheapest possible backup is also a legal
-one. The `builds` table inherits that constraint: `at` is a date, and a column
-recording anything finer would quietly retire this whole arrangement.
+CI exercises `scripts/restore_library.sh --self-test` against a stub.
+Verify the destination database before writing a manual build export.
 
-### A restore that points at a retired store is worse than none
-
-`scripts/restore_library.sh` puts the snapshot back. It is the half that makes
-the branch a backup rather than a hope, and CI runs its self-test — but a
-self-test proves the SHAPE, not the destination.
-
-**THE RESTORE POINTS AT THE SAME PLACE THE WORKER WRITES.** A backup that runs,
-commits and passes its self-test while restoring into a store nothing uses is
-discovered by somebody who has just lost the library.
 ---
 
 ## The store is a library of BUILDS, and every ruler crosses the whole of it

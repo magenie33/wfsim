@@ -34,8 +34,8 @@ unanswered leases even when preparation fails.
 
 Scoring never enumerates the complete library or reconciles the queue.
 Missing demand registration belongs to queue maintenance's backfill; it cannot
-bypass leasing by being handed directly to a scorer. Complete backup remains
-owned by `backup.yml` and the database backup service; the scoring artifact is
+bypass leasing by being handed directly to a scorer. The database service backs up both databases to private R2.
+`backup.yml` exports public builds on demand. The scoring artifact contains
 only the current run's input.
 
 | Module | Owns |
@@ -189,6 +189,8 @@ creates its computation tasks, admitting at most 128
 nodes per leased expansion slice. Each slice commits its tasks and source links
 with its acknowledgement. A crash retains the obligation; an expired lease can
 be reclaimed, and a stale token cannot acknowledge another claim.
+The singleton daemon shares a rolling minute budget across intake registrations
+and expanded nodes. Its disk reserve and turn limits are in `docs/SERVERS.md`.
 Every legal arrival checks
 the build's current applicable coverage through indexed measurement keys.
 Previously stored scores count independently of frontend rank. Only missing

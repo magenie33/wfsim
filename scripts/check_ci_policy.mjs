@@ -589,4 +589,9 @@ assert(!services.includes('built-site'));
 assert.match(workflow, /- id: scope\s+env:\s+GH_TOKEN:.*\n\s+run: node scripts\/ci_policy\.mjs/);
 const ship = readFileSync('.github/workflows/ship.yml', 'utf8');
 assert.match(ship.split('\njobs:')[0], /actions: read/, 'release evidence needs permission to download CI proofs');
+
+const libraryExport = readFileSync('.github/workflows/backup.yml','utf8');
+assert.match(libraryExport,/^  workflow_dispatch:/m);
+assert.doesNotMatch(libraryExport,/^  schedule:|contents: write|git push|library-backups/m);
+assert.match(libraryExport,/actions\/upload-artifact@/);
 console.log('CI selection, failed/cancelled gates, exact-SHA trust and rename coverage hold.');
