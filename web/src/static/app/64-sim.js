@@ -64,9 +64,8 @@ async function renderSimWielder(host) {
     if (host) host.textContent = tr("The beast body and owner link are not modelled.");
     return;
   }
-  await loadWarframeCatalog();
+  if (!await ensureWarframeCatalog(host, () => renderSimWielder(host), tr("Wielder"))) return;
   const held = buildWielder;
-  if (!host || !host.isConnected) return;
   const title = (label, at, href) => `<div class="wld-title"><b>${escHtml(label)}</b>${at ? ` <span class="sb-empty">${escHtml(at)}</span>` : ""}
     <a class="ghost-btn small" href="${href}">${escHtml(tr("edit on its page"))}</a></div>`;
   // A ROBOTIC WEAPON IS HELD BY A COMPANION, which seats nothing the engine reads

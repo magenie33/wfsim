@@ -17,9 +17,10 @@ const r = await evaluate(`(async () => {
   const before = { text: host().textContent, links: links(), nested: !!host().querySelector('.wld-nest .wld-op') };
   await loadWarframeCatalog();
   const st = wfBlank('prototype');
-  const main = WFCAT.mods.find(m => !m.aura && !m.exilus && !m.augments);
-  const ex = WFCAT.mods.find(m => m.exilus && !m.aura);
-  const aura = WFCAT.mods.find(m => m.aura && !m.exilus);
+  const mods = WFCAT.mods.filter(m => !m.augments && wfModFitsFrame(m, st.frame));
+  const main = mods.find(m => !m.aura && !m.exilus);
+  const ex = mods.find(m => m.exilus && !m.aura);
+  const aura = mods.find(m => m.aura && !m.exilus);
   st.slots[0].mod = main.id; st.slots[WF_EXILUS].mod = ex.id; st.slots[WF_AURA].mod = aura.id;
   st.shards[0] = { shard: SHARDS()[0].id, effect: SHARDS()[0].options[0].id, tauforged: false };
   storePresetList(WF_BUILDS, [{ id: 'preset-1', name: 'preset 1', savedAt: 1, state: st }], 'prototype');

@@ -57,7 +57,7 @@ const extReady = (async () => {
       const s = document.createElement("script");
       const bootScript = document.querySelector("script[nonce]");
       if (bootScript) s.nonce = bootScript.nonce;
-      s.textContent = await r.text();
+      try { s.textContent = await r.text(); } catch (_) { return; }
       document.head.appendChild(s);
       return;
     }

@@ -211,7 +211,7 @@ function renderPresetBarIn(bar, cfg) {
       const by = cfg.usedBy ? cfg.usedBy(p) : [];
       const links = by.length ? `<span class="pby" title="${escHtml(tr('linked by') + ': ' + by.join(' · '))}">↩${by.length}</span>` : "";
       return {value:presetId(p), label:p.name, hint:presetSummary(cfg, p, names),
-        badge:(p.builtin ? LOCK_SVG : "") + links, searchText:presetSearchText(cfg, p, names), info:() => cfg.info(p)};
+        badge:(p.builtin ? LOCK_SVG : "") + links, searchText:presetSearchText(cfg, p, names), info:cfg.info ? () => cfg.info(p) : undefined};
     });
   };
   const switcher = ddButton(`dd-preset-${cfg.domain}`, {
@@ -462,7 +462,7 @@ function openPresetLibrary(cfg, anchor) {
       : (Number(b.savedAt) || 0) - (Number(a.savedAt) || 0)) || presetId(a).localeCompare(presetId(b)));
     if (state.sort === "oldest") currentRows.reverse();
     results.innerHTML = `<div class="preset-library-count">${currentRows.length} / ${source.length}</div>`
-      + currentRows.slice(0, state.visible).map(p => `<article class="preset-library-item${presetId(p) === cfg.active() ? ' active' : ''}" data-entry="${escHtml(presetId(p))}"><div class="preset-library-row"><div><b>${escHtml(p.name)}</b><span class="preset-library-context">${escHtml(presetContext(cfg, p))}${p.builtin ? ' · ' + escHtml(tr("read-only")) : ''}</span><p class="preset-library-summary" title="${escHtml(presetSummary(cfg,p,names))}">${escHtml(presetSummary(cfg,p,names))}</p><time>${p.savedAt ? escHtml(new Date(p.savedAt).toLocaleString(LANG)) : ''}</time></div><div class="preset-library-actions">${p.builtin ? '' : cloudMark(cfg.domain, p)}<button class="ghost-btn small" data-library-open>${escHtml(tr("Open"))}</button>${presetActionsHtml((current(p) ? `<button class="ghost-btn small" data-library-copy>⧉ ${escHtml(tr("duplicate"))}</button>` : "") + (p.builtin ? "" : `<button class="ghost-btn small" data-library-rename>✎ ${escHtml(tr("rename"))}</button><button class="ghost-btn small" data-library-delete>× ${escHtml(tr("delete"))}</button>`))}</div></div><details class="preset-library-info"${expanded.has(presetId(p)) ? " open" : ""}><summary>${escHtml(tr("Info"))}</summary><div class="preset-info-body"></div></details><div class="preset-library-feedback"></div></article>`).join("")
+      + currentRows.slice(0, state.visible).map(p => `<article class="preset-library-item${presetId(p) === cfg.active() ? ' active' : ''}" data-entry="${escHtml(presetId(p))}"><div class="preset-library-row"><div><b>${escHtml(p.name)}</b><span class="preset-library-context">${escHtml(presetContext(cfg, p))}${p.builtin ? ' · ' + escHtml(tr("read-only")) : ''}</span><p class="preset-library-summary" title="${escHtml(presetSummary(cfg,p,names))}">${escHtml(presetSummary(cfg,p,names))}</p><time>${p.savedAt ? escHtml(new Date(p.savedAt).toLocaleString(LANG)) : ''}</time></div><div class="preset-library-actions">${p.builtin ? '' : cloudMark(cfg.domain, p)}<button class="ghost-btn small" data-library-open>${escHtml(tr("Open"))}</button>${presetActionsHtml((current(p) ? `<button class="ghost-btn small" data-library-copy>⧉ ${escHtml(tr("duplicate"))}</button>` : "") + (p.builtin ? "" : `<button class="ghost-btn small" data-library-rename>✎ ${escHtml(tr("rename"))}</button><button class="ghost-btn small" data-library-delete>× ${escHtml(tr("delete"))}</button>`))}</div></div><details class="preset-library-info"${cfg.info ? "" : " hidden"}${expanded.has(presetId(p)) ? " open" : ""}><summary>${escHtml(tr("Info"))}</summary><div class="preset-info-body"></div></details><div class="preset-library-feedback"></div></article>`).join("")
       + (!currentRows.length ? `<p class="sb-empty">${escHtml(tr("No matching presets"))}</p>` : "")
       + (currentRows.length > state.visible ? `<button class="ghost-btn" data-library-more>${escHtml(tr("Show more"))}</button>` : "");
     results.querySelectorAll("[data-entry]").forEach(row => {
@@ -475,7 +475,7 @@ function openPresetLibrary(cfg, anchor) {
         row.querySelector("[data-library-open]").after(button);
       }
       const details = row.querySelector(".preset-library-info");
-      const fillInfo = () => { if (details.open && !details.dataset.loaded) { renderPresetInfo(details.querySelector(".preset-info-body"), cfg, p); details.dataset.loaded = "1"; } };
+      const fillInfo = () => { if (cfg.info && details.open && !details.dataset.loaded) { renderPresetInfo(details.querySelector(".preset-info-body"), cfg, p); details.dataset.loaded = "1"; } };
       details.ontoggle = () => { if (details.open) expanded.add(presetId(p)); else expanded.delete(presetId(p)); fillInfo(); };
       fillInfo();
       const copy = row.querySelector("[data-library-copy]");

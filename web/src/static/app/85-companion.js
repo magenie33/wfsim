@@ -89,8 +89,7 @@ function compNormalize(st, id) {
   };
 }
 
-async function showCompanion(id) {
-  await loadWarframeCatalog();
+function showCompanion(id) {
   const requested = new URLSearchParams(location.search).get("build");
   if (!comp || comp.companion !== id || (requested && requested !== compActive)) {
     const list = compList(id);

@@ -40,6 +40,27 @@ function loadWarframeCatalog() {
   if (!warframeCatalogPending) warframeCatalogPending = readWarframeCatalog().finally(() => { warframeCatalogPending = null; });
   return warframeCatalogPending;
 }
+// A failed request leaves each visible consumer able to retry the shared load.
+async function ensureWarframeCatalog(host, retry, label) {
+  const gen = routeGen;
+  host?.querySelector(":scope > [data-catalog-retry]")?.remove();
+  try {
+    await loadWarframeCatalog();
+  } catch (_) {
+    if (host?.isConnected && gen === routeGen) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "ghost-btn small";
+      button.dataset.catalogRetry = "";
+      button.textContent = label + " · " + tr("Retry");
+      button.onclick = retry;
+      host.prepend(button);
+    }
+    return false;
+  }
+  return host?.isConnected && gen === routeGen;
+}
+
 async function readWarframeCatalog() {
   const c = await api("/api/warframe/catalog", {});
   if (!c || !Array.isArray(c.mods)) throw new Error((c && c.error) || "the Warframe catalog did not load");
@@ -821,6 +842,8 @@ function wfExBarCfg(w) {
     domain: BUILDS,
     label: tr("Builds"),
     noun: BUILD_NOUN,
+    info: p => weaponPresetInfo(p, w.id),
+    libraryScope: () => w.id,
     load: () => presetListWithIds(BUILDS, w.id),
     defaultEntry: def,
     fallback: def,

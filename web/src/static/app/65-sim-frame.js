@@ -233,8 +233,7 @@ function arcaneRows() {
 }
 
 async function renderSimFrame(host) {
-  await loadWarframeCatalog();
-  if (!host || !host.isConnected) return;
+  if (!await ensureWarframeCatalog(host, () => renderSimFrame(host), tr("Warframe"))) return;
   const w = weaponInfo($("weapon").value);
   const o = simOperator();
   const locked = typeof officialScenarioActive === "function" && officialScenarioActive();

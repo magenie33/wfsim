@@ -6,10 +6,19 @@
 // sign-in entry, loaded the notices or started a sync.
 //
 //   WFSIM_BASE=http://127.0.0.1:<port> node scripts/check_bar_before_catalog.mjs
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { openApp } from "./cdp.mjs";
 
 const app = await openApp({ boot: 12000 });
 const { evaluate, check } = app;
+const extension = readFileSync(new URL("../web/src/static/app/01-ext.js", import.meta.url), "utf8");
+const settled = await runInNewContext(extension + "\nextReady.then(() => extSettled, () => false)", {
+  fetch: async () => ({ok:true, headers:{get:() => "application/javascript"}, text:async () => { throw Error("interrupted"); }}),
+  document: {createElement:() => ({}), querySelector:() => null},
+});
+check("an interrupted extension body leaves routing available", settled);
+
 const r = await evaluate(`(async () => {
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   localStorage.clear(); sessionStorage.clear();
@@ -33,7 +42,60 @@ const r = await evaluate(`(async () => {
   };
   const frame = await one(warframePath(META.warframes[0]), 'preset-bar-warframes');
   const host = await one(companionPath(compHosts()[0]), 'preset-bar-companions');
-  return { frame, host, loose };
+  history.pushState({}, '', '/weapons/Laetum/simulator');
+  await route();
+  const catalog = await loadWarframeCatalog();
+  const panels = ['sb-wielder','sb-frame'].map(name => document.querySelector('#sim-build-info .' + name));
+  WFCAT = null;
+  let calls = 0;
+  api = (p, ...args) => p === '/api/warframe/catalog' ? Promise.resolve(++calls === 1 ? {} : catalog) : real(p, ...args);
+  panels.forEach(panel => panel.replaceChildren());
+  renderSimWielder(panels[0]);
+  renderSimFrame(panels[1]);
+  await sleep(50);
+  const buttons = panels.map(panel => panel.querySelector('[data-catalog-retry]'));
+  const retry = calls === 1 && !WFCAT && buttons.every(Boolean);
+  buttons.forEach(button => button?.click());
+  await sleep(50);
+  const recovered = calls === 2 && !!WFCAT && panels.every(panel => panel.textContent && !panel.querySelector('[data-catalog-retry]'));
+
+  history.pushState({}, '', '/operator');
+  WFCAT = null;
+  api = (p, ...args) => p === '/api/warframe/catalog' ? Promise.reject(Error('offline')) : real(p, ...args);
+  route();
+  await sleep(100);
+  const again = $('operator-page').querySelector('[data-catalog-retry]');
+  api = real;
+  again?.click();
+  for (let i = 0; again && !op && i < 100; i++) await sleep(50);
+  const routed = !!again && !again.isConnected && !!op;
+
+  const owner = wfFrames().find(f => wfExaltedWeapons(f.id).length);
+  history.pushState({}, '', warframePath(owner) + '/exalted');
+  await route();
+  const w = wfExaltedWeapons(owner.id)[0];
+  const cfg = wfExBarCfg(w), saved = presetEntry('saved', wfExNormalize(null,w));
+  cfg.store([saved]);
+  const bar = $('preset-bar-wf-exalted');
+  const items = () => ddReg.get('dd-preset-' + BUILDS).items;
+  const optional = {...cfg, info:undefined};
+  renderPresetBarIn(bar, optional);
+  openPresetLibrary(optional, bar);
+  const guarded = items().every(item => !item.info) && !document.querySelector('.preset-library-results .preset-library-info:not([hidden])');
+  presetLibraryWindow.close();
+  renderPresetBarIn(bar, cfg);
+  const entry = items().find(item => item.value === saved.id);
+  const preview = !!cfg.info && !!entry.info();
+  openPresetLibrary(cfg, bar);
+  const row = document.querySelector('.preset-library-item');
+  const details = row.querySelector('.preset-library-info');
+  details.open = true;
+  await sleep(50);
+  const drawn = !!details.querySelector('.preset-info-body').textContent;
+  const other = presetWeapon();
+  row.querySelector('[data-library-open]').click();
+  const opened = other !== w.id && presetWeapon() === other && cfg.active() === saved.id && wfExState?.weapon === w.id;
+  return { frame, host, loose, routed, retry, recovered, guarded, preview, drawn, opened };
 })()`);
 console.log(JSON.stringify(r, null, 1));
 for (const [what, x] of [["the Warframe page", r.frame], ["a companion page", r.host]]) {
@@ -41,5 +103,11 @@ for (const [what, x] of [["the Warframe page", r.frame], ["a companion page", r.
   check(`...the account answering then throws nothing`, !x.threw, x.threw);
   check(`...and the bar is drawn once the catalogue lands`, x.drawn, JSON.stringify(x));
 }
+check("an equipment route recovers after a catalog rejection", r.routed);
+check("the simulator shares a failed catalog request and offers retries", r.retry);
+check("a valid retry redraws both panels", r.recovered);
+check("presets without info omit preview controls", r.guarded);
+check("saved exalted presets have dropdown and library previews", r.preview && r.drawn);
+check("Open applies the exalted preset with a different weapon active", r.opened);
 check("no promise was left rejected", !r.loose.length, JSON.stringify(r.loose));
 await app.finish("a build bar redrawn before its page has a build");

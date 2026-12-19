@@ -297,16 +297,20 @@ async function route() {
   reminderWatch();
   // The top bar's "Sign in" carries this page as where to come back to.
   renderAccountEntry();
+  if (wfHit || compHit || opRoute) {
+    const page = $(wfHit ? "warframe-page" : compHit ? "companion-page" : "operator-page");
+    if (!await ensureWarframeCatalog(page, route, wfHit?.name || compHit?.name || tr("Operator"))) return;
+  }
   if (wfHit) {
-    await showWarframe(wfHit.id);
+    showWarframe(wfHit.id);
     renderWarframeLibrary();
     if (gen !== routeGen) return;
   } else if (compHit) {
-    await showCompanion(compHit.id);
+    showCompanion(compHit.id);
     renderCompanionLibrary();
     if (gen !== routeGen) return;
   } else if (opRoute) {
-    await showOperator();
+    showOperator();
     if (gen !== routeGen) return;
   } else if (stub) {
     renderPlaceholder(stub);

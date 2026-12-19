@@ -229,8 +229,7 @@ function renderOpMenu(kind, idx, query) {
   }));
 }
 
-async function showOperator() {
-  await loadWarframeCatalog();
+function showOperator() {
   if (!op) {
     const list = opList();
     const last = localStorage.getItem(presetActiveKey(OPS));
@@ -338,8 +337,7 @@ function renderWarframe() {
 }
 
 /// The route's door: the catalogue once, then this frame's open build.
-async function showWarframe(id) {
-  await loadWarframeCatalog();
+function showWarframe(id) {
   if (!wfWired) {
     wfWired = true;
     $("wf-auto-forma").addEventListener("click", () => wfAutoForma().then(() => wfChanged()));
