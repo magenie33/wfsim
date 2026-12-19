@@ -76,6 +76,9 @@ fn scenario(duration: f64, level: u32) -> Scenario {
                     is_head: b.is_head,
                     is_weak_point: b.is_weak_point(),
                     crit_bonus: b.crit_bonus,
+                    flat_crit_chance: b.flat_crit_chance,
+                    crit_damage_multiplier: b.crit_damage_multiplier,
+                    radial_preserves_crit: b.radial_preserves_crit,
                 })
                 .collect(),
             duration_seconds: duration,

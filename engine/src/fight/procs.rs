@@ -316,6 +316,10 @@ pub(super) fn fire_extra_hits(
         let extra_head = body_part_again && head_direct;
         let raw = trigger_raw * fraction * bracket * part_again * f;
         let mut breakdown = watching(rec);
+        // BrokenRot rolls once on the weapon's base chance before OnDamaged checks a gate.
+        let void_roll = (ty == DamageType::Void && foe.sentient_adaptation.is_some())
+            .then(|| forced_status || rng.chance(active.base_status_chance));
+        let resets_sentient_adaptation = void_roll == Some(true) && !foe.status_immunities.contains(&ty);
         let settled = target.apply(
             raw,
             TypeShares::single(ty),
@@ -324,7 +328,7 @@ pub(super) fn fire_extra_hits(
             foe,
             false,
             mit,
-            WeaponDamageRules { owner, ..params.weapon_damage_rules() },
+            WeaponDamageRules { owner, resets_sentient_adaptation, ..params.weapon_damage_rules() },
             breakdown.as_mut(),
         );
         let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
@@ -380,14 +384,17 @@ pub(super) fn fire_extra_hits(
         // Elemental Damage and Status Effect". A forced one goes through the
         // same `forced` channel a weapon's guaranteed proc uses, so the caps,
         // the immunities and Condition Overload all see it the same way.
-        let forced: &[DamageType] = if forced_status { std::slice::from_ref(&ty) } else { &[] };
-        let procs = status::procs_for_hit(
-            forced,
-            if forced_status { 0.0 } else { debuffs.received_proc_chance(status_chance, at).min(1.0) },
-            &DamageVector::new().with(ty, raw),
-            target.proc_handlers,
-            rng,
-        );
+        let procs = match void_roll {
+            Some(true) => status::HitProcs::from_slice(&[ty]),
+            Some(false) => status::HitProcs::default(),
+            None => status::procs_for_hit(
+                if forced_status { std::slice::from_ref(&ty) } else { &[] },
+                if forced_status { 0.0 } else { debuffs.received_proc_chance(status_chance, at).min(1.0) },
+                &DamageVector::new().with(ty, raw),
+                target.proc_handlers,
+                rng,
+            ),
+        };
         let prev_corpse_xh = debuffs.in_corpse_explosion_extra_hit;
         if trigger == ExtraHitTrigger::Corpse {
             debuffs.in_corpse_explosion_extra_hit = true;
@@ -1919,10 +1926,7 @@ pub(super) fn settle_procs(
             DamageType::Corrosive => debuffs.push_proc_stack(
                 super::debuffs::ProcStackKind::Corrosion,
                 at + duration(CORROSION_DURATION),
-                *corrosion_cap.get_or_insert_with(|| {
-                    let cap = TEN_STACK_CAP + params.squad.cap_bonus("corrosion");
-                    general_cap.map_or(cap, |g| cap.min(g))
-                }),
+                *corrosion_cap.get_or_insert_with(|| params.corrosion_cap(general_cap)),
                 at,
             ),
             DamageType::Radiation => debuffs.push_proc_stack(
@@ -1932,6 +1936,10 @@ pub(super) fn settle_procs(
                 at,
             ),
             DamageType::Void => {
+                if foe.sentient_adaptation.is_some() {
+                    target.sentient.clear_adapted_resistances();
+                }
+                if foe.suppress_void_attractor { continue; }
                 let expiry = at + duration(ATTRACTOR_DURATION);
                 debuffs.push_proc_stack(
                     super::debuffs::ProcStackKind::Attractor,

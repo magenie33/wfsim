@@ -33,6 +33,7 @@ fn head_only() -> Vec<BodyPart> {
         is_head: true,
         is_weak_point: true,
         crit_bonus: false,
+        ..Default::default()
     }]
 }
 

@@ -93,7 +93,6 @@ effect:
 # fights toward the struck body part locked on first spawn.
 unmodelled:
   - "Enemy outgoing fire redirection into the Bullet Attractor is not modelled; player fire redirection, continuous beam capture, and physical projectile steering run in 3D fights."
-  - "The Void proc's reset of Sentient and Shadow Stalker damage adaptation is not modelled."
   - "The Vast Untime's +50% Void vulnerability, and its pause on this buff's timer, belong to another Xaku ability, which is not modelled."
   - "Whether a lingering field's tick (the Torid's cloud) triggers an extra hit is stated by neither wiki, so it does not here."
   - "Its own crit roll — 0% base, 1x, raised only by headshot crit chance (Covenant, a charged Concentrated Arrow) — is not modelled; with neither in the build it never crits of its own."

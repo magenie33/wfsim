@@ -131,7 +131,7 @@ fn an_incarnon_bow_earns_charges_then_returns_to_its_finite_arrow_supply() {
     let mut arena = crate::arena::Arena::training(60.0);
     arena.target_at = crate::rules::space::Vec2::ORIGIN;
     arena.body_parts = vec![BodyPart { name: "head".into(), aim_weight: 1.0, multiplier: 1.0,
-        is_head: true, is_weak_point: true, crit_bonus: false }];
+        is_head: true, is_weak_point: true, crit_bonus: false, ..Default::default() }];
     let mut p = FightParams::incarnon_cycle_from_panels(&incarnon, &base, false,
         LockMode::Initial(0), &arena, &ArcaneFx::none());
     p.infinite_reserve = false;

@@ -40,6 +40,8 @@ fn dual_toxocyst_baseline() -> FightParams {
         mutalist_parts: None,
         compression_keeps: 1.0,
         bespoke: None,
+        resets_sentient_adaptation: false,
+        is_melee_weapon: false,
         stance_slam_combo_scales: false,
         secondary_slam: None,
         heavy_radial: None,

@@ -390,6 +390,7 @@ fn new_corrosive_weakpoint_and_kinbound_set_mods_resolve_exact_buckets() {
             assert!((value - bonus).abs() < 1e-6, "{filter}: {value}");
         }
     }
+    assert_eq!(Faction::from_name("TauSentient"), Faction::TauSentient);
     assert_ne!(Faction::from_name("RainMad"), Faction::Sentient);
     assert_ne!(Faction::from_name("RainMad"), Faction::Unknown);
 

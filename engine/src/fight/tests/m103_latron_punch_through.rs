@@ -21,6 +21,7 @@ fn a_line_of_heads(mods: &[&str], n: usize) -> FightParams {
             is_head: true,
             is_weak_point: true,
             crit_bonus: false,
+            ..Default::default()
         }]
     };
     // BOTH FORMS, because the gauge is charged by the base form and spent by
@@ -204,6 +205,7 @@ fn a_weak_point_kill_earns_the_kill_stacks_and_a_bare_head_does_not() {
                 is_head,
                 is_weak_point,
                 crit_bonus: false,
+                ..Default::default()
             }],
             foe: frail_target(TargetMode::InstantRespawn, 0.0, 0.0),
             crit_chance_stack: Some(crate::model::StackSpec {

@@ -116,6 +116,7 @@ fn incarnon_gauge_ignores_overkill_pellets_on_same_pull_replacement_body() {
         is_head: true,
         is_weak_point: true,
         crit_bonus: true,
+        ..Default::default()
     }];
     let mut p = FightParams::incarnon_cycle_from_panels(&ip, &bp, false, LockMode::Initial(0), &arena, &ArcaneFx::none());
     // Frail 1 HP target that respawns immediately: 1st pellet kills generation 0, remaining 7 pellets hit generation 1 on the SAME pull.

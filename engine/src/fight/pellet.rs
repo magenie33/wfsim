@@ -753,15 +753,28 @@ pub(super) fn settle_pellet(
     let m3d_sweep = ranged_m3d_owned.as_ref().or(melee_3d).filter(|m| !m.is_projectile);
     let sweep = spatial.and_then(|s| s.sweep.as_ref());
     let sweep_share = sweep.map(|s| s.share);
+    let ignore_proxy = active.wave_ignore_headshot
+        || (sweep_share.is_some() && active.melee_sweep.is_some_and(|m| m.ignore_headshot_bonus));
+    let radial_view = spatial.filter(|s| s.impact.radial && !ignore_proxy)
+        .and_then(|s| params.foe.body_part_for_proxy(s.impact.proxy, parts))
+        .filter(|part| part.radial_preserves_crit)
+        .map(|part| BodyPart { is_head: false, multiplier: 1., ..part.clone() });
     let spatial_part = spatial.map(|s| {
-        let head = !s.impact.radial
-            && !active.wave_ignore_headshot
-            && !(sweep_share.is_some() && active.melee_sweep.is_some_and(|m| m.ignore_headshot_bonus))
+        if let Some(part) = &radial_view { return part; }
+        if !s.impact.radial && !ignore_proxy {
+            if let Some(part) = params.foe.body_part_for_proxy(s.impact.proxy, parts) { return part; }
+        }
+        let head = !s.impact.radial && !ignore_proxy
             && s.impact.part == 1
             && s.beam.as_ref().is_none_or(|b| b.kind.is_none() || (b.kind == Some(crate::scene::BeamContactKind::Radius)
                 && active.bespoke.as_ref().is_some_and(|spec| spec.beam_radius_hits_nearest_part)));
         parts.iter().find(|p| p.is_head == head).unwrap_or(&parts[0])
     }).or_else(|| m3d_sweep.map(|m| {
+        if !m.ignore_headshot_bonus {
+            if let Some(part) = m.hits.first().and_then(|h| params.foe.body_part_for_proxy(h.proxy, parts)) {
+                return part;
+            }
+        }
         let head = m.hits.first().is_some_and(|h| h.part == 1) && !m.ignore_headshot_bonus;
         parts.iter().find(|p| p.is_head == head).unwrap_or(&parts[0])
     }));
@@ -844,6 +857,7 @@ pub(super) fn settle_pellet(
     // abilities". The tier UPGRADE still runs on the result, which is
     // how Vigilante reaches a Tier-4 hit off it, so the lock binds the
     // chance and not the ceiling.
+    let cc_pellet = cc_pellet + part.flat_crit_chance;
     let super_crit_fired = params.super_crit_on_status.is_some() && *super_crit_armed;
     let cc_pellet = match params.super_crit_on_status {
         Some(sc) if *super_crit_armed => {
@@ -852,11 +866,12 @@ pub(super) fn settle_pellet(
         }
         _ => cc_pellet,
     };
+    let local_tiers = shard_cc as u32 + if super_crit_fired { 0 } else { part.flat_crit_chance as u32 };
     let tier = if let Some(base) = sweep.and_then(|s| s.crit_tier.get()) {
-        base + shard_cc as u32
+        base + local_tiers
     } else {
         let rolled = upgrade_crit_tier(roll_crit_tier(cc_pellet, &mut d.spine), active.crit_tier_upgrade_chance, &mut d.spine);
-        if let Some(contact) = sweep { contact.crit_tier.set(Some(rolled.saturating_sub(shard_cc as u32))); }
+        if let Some(contact) = sweep { contact.crit_tier.set(Some(rolled.saturating_sub(local_tiers))); }
         rolled
     };
     // Headshot bonuses form an additive bracket that MULTIPLIES
@@ -937,11 +952,7 @@ pub(super) fn settle_pellet(
     // Wiki Critical_Hit §Critical Headshots: a crit on an eligible
     // >1x location doubles cd inside the tier formula (a cd_total
     // that INCLUDES Cold's flat bonus — freeze.yaml notes).
-    let cd = if !no_headshot_bonus && part.crit_bonus && head_mult > 1.0 && part.multiplier > 1.0 {
-        2.0 * cd_total
-    } else {
-        cd_total
-    };
+    let cd = if no_headshot_bonus { cd_total } else { part.critical_damage(head_mult, cd_total) };
     let crit_multiplier = crate::rules::critical::factor(tier, cd as f32) as f64;
 
     // Faction bonus (System A) is a total-damage multiplier applied
@@ -1816,7 +1827,7 @@ pub(super) fn settle_pellet(
                 // both get it — an explosion left out would be an
                 // artifact of where the code was edited, not a rule.
                 let t2 = upgrade_crit_tier(
-                    roll_crit_tier(rcc, &mut d.spine),
+                    roll_crit_tier(rcc + if part.radial_preserves_crit { part.flat_crit_chance } else { 0. }, &mut d.spine),
                     active.crit_tier_upgrade_chance,
                     &mut d.spine,
                 );
@@ -1960,8 +1971,6 @@ pub(super) fn settle_pellet(
             None => crit_multiplier,
             Some(r) if r.fixed_damage => 1.0,
             Some(r) => {
-                // No `part.crit_bonus` doubling: that is the crit-
-                // HEADSHOT rule and an explosion has no hit location.
                 // No Cold either: Area of Effect damage (M117).
                 let rad_cd_rel = crit_damage_relative
                     + if tennokai && active.form.is_throw() && r.blast_kind == crate::model::BlastKind::InFlight {
@@ -1979,6 +1988,7 @@ pub(super) fn settle_pellet(
                     Some(inputs) => inputs.damage(0.0, rad_cd_rel, radial_flat),
                     None => r.crit_damage + r.base_crit_damage * rad_cd_rel + radial_flat,
                 };
+                let rcd = if part.radial_preserves_crit { rcd * part.crit_damage_multiplier.unwrap_or(1.) } else { rcd };
                 crate::rules::critical::factor(tier, rcd as f32) as f64
             }
         };
@@ -2297,10 +2307,12 @@ pub(super) fn settle_pellet(
         } else {
             1.0
         };
-        let raw_here = raw * mercy_wp_scale * dauntless_scale * hunter_mult * mecha_mult * aero_mult;
+        let melee_mult = params.foe.melee_damage_multiplier(active.player_melee(seat));
+        let raw_here = raw * mercy_wp_scale * dauntless_scale * hunter_mult * mecha_mult * aero_mult * melee_mult;
         let mb_live = mb_live * dauntless_scale * hunter_mult * mecha_mult;
         let part_factor_here = part_factor * mercy_wp_scale;
         let target_had_overguard = bodies[body_index].state.overguard > 0.0;
+        let mut settled_types = None;
         let settled = if mercy {
             let (hit, account) = bodies[body_index]
                 .state
@@ -2318,7 +2330,7 @@ pub(super) fn settle_pellet(
             bespoke.mercy_boon_until = t + active.bespoke.as_ref().map_or(0., |b| b.mercy_boon_seconds);
             hit
         } else {
-            bodies[body_index].state.apply(
+            bodies[body_index].state.apply_weapon(
             raw_here,
             shares,
             head_direct,
@@ -2328,6 +2340,7 @@ pub(super) fn settle_pellet(
             &mit,
             active.ranged_rules(seat, live_rate),
             breakdown.as_mut(),
+            &mut settled_types,
         )
         };
         if !settled.killed && settled.effective > 0.0 {
@@ -2871,7 +2884,7 @@ pub(super) fn settle_pellet(
             };
             if let Some(ft) = melee_ft {
                 let m3d_spread = m3d_sweep.map(|m| spread::Melee3dSpread {
-                    first_shard_tiers: shard_cc as u32,
+                    first_local_tiers: local_tiers,
                     hits: &m.hits,
                     ignore_headshot_bonus: m.ignore_headshot_bonus,
                     qtotal,
@@ -3007,6 +3020,7 @@ pub(super) fn settle_pellet(
                     (crate::record::Factor::ConditionOverload, 1.0),
                     faction_layers(params, t, DEPTH_HIT)[0],
                     faction_layers(params, t, DEPTH_HIT)[1],
+                    (crate::record::Factor::TargetMultiplier, melee_mult),
                     (crate::record::Factor::ArcaneFinal, 1.0),
                     (crate::record::Factor::Attrition, 1.0),
                     (crate::record::Factor::WarframeAbility, 1.0),
@@ -3026,6 +3040,7 @@ pub(super) fn settle_pellet(
                     (crate::record::Factor::ConditionOverload, bucket),
                     faction_layers(params, t, DEPTH_HIT)[0],
                     faction_layers(params, t, DEPTH_HIT)[1],
+                    (crate::record::Factor::TargetMultiplier, melee_mult),
                     (crate::record::Factor::ArcaneFinal, arc_final * beside_co / range_falloff.max(1e-12)),
                     (crate::record::Factor::Attrition, attrition),
                     (crate::record::Factor::WarframeAbility, eclipse_at(params.weapon_final_at(active, t), co_mult.co_share)),
@@ -3054,14 +3069,20 @@ pub(super) fn settle_pellet(
                 sniper_combo.last_hit = t;
             }
             r.sources.direct += effective;
-            if mercy {
+            if let Some(types) = settled_types {
+                for (ty, value) in types.iter_nonzero() { r.sources.direct_by_type[ty as usize] += value; }
+            } else if mercy {
                 r.sources.direct_by_type[DamageType::Cinematic as usize] += effective;
             } else {
                 add_by_type(&mut r.sources.direct_by_type, shares, effective, &col);
             }
         } else {
             r.sources.radial += effective;
-            add_by_type(&mut r.sources.radial_by_type, shares, effective, &col);
+            if let Some(types) = settled_types {
+                for (ty, value) in types.iter_nonzero() { r.sources.radial_by_type[ty as usize] += value; }
+            } else {
+                add_by_type(&mut r.sources.radial_by_type, shares, effective, &col);
+            }
         }
         if killed {
             for ent in entities.iter_mut() {

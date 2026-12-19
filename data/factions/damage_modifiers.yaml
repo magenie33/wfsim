@@ -46,6 +46,10 @@ factions:
     cold: 1.5
     radiation: 1.5
     corrosive: 0.5
+  tau_sentient:
+    cold: 1.5
+    electricity: 1.5
+    toxin: 0.5
   narmer:
     slash: 1.5
     toxin: 1.5
@@ -73,18 +77,8 @@ factions:
     electricity: 1.5
     radiation: 0.5
   tenno: {}
-  # ---- THAT IS ALL OF THEM -------------------------------------------------
-  # These fifteen are every COLUMN of the wiki's Damage/Overview_Table, verified
-  # cell by cell against it (docs/DATA_SOURCES.md, 2026-08-03). The list is
-  # COMPLETE, so a faction not named here is not a gap — it is a faction the
-  # game gives no vulnerability or resistance to, and it takes every damage
-  # type as written.
-  #
-  # The enemy modules use 18 distinct `Faction` values against these 15
-  # columns: Stalker (the Acolytes, "neutral to every element" as of U36),
-  # Unknown (Thrax — their Void x1.5 arrives through FactionDamageOverride,
-  # not through this key), Duviri, Neutral, Objects, Predator, Prey and "?"
-  # resolve to no column, which is the right answer for all of them.
+  # Tau Sentients use tau_sentient independently of sentient.
+  # Unlisted factions take neutral damage unless an override selects a column.
 
 # Special pool columns (not factions): used whenever damage lands on these
 # pools, regardless of the enemy's faction column.
@@ -124,9 +118,8 @@ special:
 # Primed to +55%) — and nothing mod-shaped is recorded here. The canonical
 # bucket is faction_damage (GLOSSARY.md): additive WITHIN the bucket,
 # multiplies total damage, double-dips DoT ticks, and shared by Roar (which
-# matches ALL factions) and Paracesis' anti-Sentient passive. Mods exist only
-# for grineer, corpus, infested, orokin and the_murmur; Sentient coverage is
-# melee-only.
+# matches ALL factions) and Paracesis' anti-Sentient passive.
+# Sacrificial and Kinbound mods match both sentient and tau_sentient.
   # strict_matching: >-
   # No inheritance across counterparts: Bane of Grineer works on Lancer but
   # NOT on Corrupted Lancer or Narmer Lancer, and Infested mods do NOT affect

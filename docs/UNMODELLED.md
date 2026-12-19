@@ -1025,6 +1025,21 @@ callback notification, and Secondary Encumber's conditional timer advances on
 elapsed simulation event time. Remaining notification cadence and lifecycle
 details remain open.
 
+## Hokra defensive abilities and Black Rain
+
+The standing profiles exclude these encounter changes.
+
+- Hokra-Zef permanently detaches a drone, removing 13 upper proxies
+  including the weakpoint and face. The drone fights independently.
+- Hokra-Skoth's Siphon Guard grants five seconds of body immunity. Breaking
+  its 7,500 HP core ends the guard early. Hits on the four sword reflectors
+  can restore 1% of maximum health every 0.5 seconds, or shields at full health.
+- Hokra-Ruuv's two orbiting shields block punch-through and radial damage
+  for ten seconds.
+- Outdoor Black Rain changes exposed brothers' combat faction to `RainMad`.
+  Attacks lose their `TauSentient` bonuses. The brothers retain their
+  elemental resistances.
+
 ## Tau composite crowd-control and Operator Amp arcanes
 
 `TauImpact`, `TauPuncture`, and `TauSlash` damage channels, neutral resistance

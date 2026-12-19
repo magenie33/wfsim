@@ -828,6 +828,8 @@ pub fn meta_json() -> Value {
                 // the immunities would draw the wrong conclusion about both.
                 "nullified_status_effects": e.nullified_status_effects,
                 "cannot_be_frozen": e.cannot_be_frozen,
+                "sentient_adaptation": e.sentient_adaptation.is_some(),
+                "suppress_void_attractor": e.suppress_void_attractor,
                 // The post-U36 vulnerability COLUMN (System B), only the
                 // entries that are not 1.0 — what this unit takes more or
                 // less of, which is half of what picks a build's elements.
@@ -1552,4 +1554,23 @@ fn combo_summary(script: &[wfsim_engine::model::ComboHit]) -> Value {
 fn seconds_of(script: &[wfsim_engine::model::ComboHit]) -> f64 {
     wfsim_engine::model::ComboHit::repeating(script)
         .iter().map(|h| h.windup_seconds + h.delay_seconds).sum()
+}
+
+#[test]
+fn hokra_cards_use_the_tau_sentient_faction_column() {
+    let meta = meta_json();
+    let faction = meta["factions"].as_array().unwrap().iter().find(|f| f["id"] == "tau_sentient").unwrap();
+    let modifiers = faction["modifiers"].as_array().unwrap();
+    assert_eq!(modifiers.len(), 3);
+    for (kind, mult) in [("cold", 1.5), ("electricity", 1.5), ("toxin", 0.5)] {
+        assert!(modifiers.contains(&json!({"type": kind, "mult": mult})));
+    }
+    let enemies = meta["enemies"].as_array().unwrap();
+    for id in ["hokra_zef", "hokra_sten", "hokra_skoth", "hokra_ruuv", "hokra_vekk"] {
+        let card = enemies.iter().find(|e| e["id"] == id).unwrap();
+        assert_eq!(card["faction"], faction["id"]);
+        assert_eq!(card["type_modifiers"], faction["modifiers"]);
+        assert_eq!(card["sentient_adaptation"], true);
+        assert_eq!(card["suppress_void_attractor"], true);
+    }
 }

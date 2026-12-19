@@ -14,6 +14,7 @@ fn cycle_with(per_shell_perk: bool, base_mag: f64) -> FightParams {
         is_head: true,
         is_weak_point: true,
         crit_bonus: false,
+        ..Default::default()
     }];
     let base_form = FightParams {
         damage: DamageVector::new().with(DamageType::Impact, 50.0),
@@ -84,6 +85,7 @@ fn the_gauge_overshoots_and_transforms_at_the_end_of_the_shot() {
         is_head: true,
         is_weak_point: true,
         crit_bonus: false,
+        ..Default::default()
     }];
     // 7 pellets a shot, 1 shot/s, gauge 30. Base and Incarnon forms are
     // told apart by their damage so the SHOT COUNT of each is readable

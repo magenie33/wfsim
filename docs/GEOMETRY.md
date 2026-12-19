@@ -55,16 +55,23 @@ source-default pose, honouring Warframe-specific weapon-hand bone overrides
 wielder's right-hand reference mount. The picker labels that reference,
 and the combat record reports `emitter: player_mount` or `attachment`.
 `/api/meta.scene_3d_source_default.reference_weapons` lists the guns that use
-the reference mount. The preset includes all twelve selectable enemy profiles:
-Thrax Centurion, Corrupted Heavy Gunner, Crewman, Demolisher Devourer,
-Legacyte, Techrot Babau, and the Angst, Malice, Mania, Misery, Torment and
-Violence Acolytes. Box hitboxes (`Shape::Box`) and normal-hit weak-point
+the reference mount. The preset includes Thrax Centurion, Corrupted Heavy
+Gunner, Crewman, Demolisher Devourer, Legacyte, Techrot Babau, the five
+Hokra Brothers and the six Acolytes (Angst, Malice, Mania, Misery, Torment
+and Violence). Box hitboxes (`Shape::Box`) and normal-hit weak-point
 overrides (`mTreatHeadshotAsNormalHit`) are preserved per slot. The Demolisher
 has its mine slots disabled in this pose. The Acolytes use their separate posed
 damage proxies and the controller declared by StalkerWalk. Their head capsule
 supplies the standing aim anchor and their posed hip supplies the steering
 center. The radial and kinematic reverse-ray paths use `radial_proxy` when
 present.
+
+The standing Hokra profiles preserve proxy order. Hokra-Zef, Hokra-Sten,
+Hokra-Skoth, Hokra-Ruuv and Hokra-Vekk have 31, 32, 28, 24 and 30 proxies
+respectively. Magnetic break selects weakpoint slot 0 on each. A frontal
+level ray from 10 m aimed at that slot's center first reaches slots 25,
+25, 24, 18 and 0 respectively. Only Hokra-Vekk exposes that center along
+this ray. The struck proxy determines the damage and critical bonuses.
 
 A robotic companion firearm uses its default autonomous hovering or ground
 carrier profile from `geometry/source-default.yaml` when `scene_3d.carrier` is

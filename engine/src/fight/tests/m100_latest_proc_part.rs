@@ -85,7 +85,7 @@ fn m100_precision_flags_do_not_depend_on_the_damage_multiplier() {
         for head in [false, true] {
             let (p, mut body, mut gal, mut arc, mut r, mut rec) = applications(dtype, &[], true, false);
             let part = BodyPart { name: "weak point".into(), multiplier: 1.0,
-                aim_weight: 1.0, is_head: head, is_weak_point: true, crit_bonus: false };
+                aim_weight: 1.0, is_head: head, is_weak_point: true, crit_bonus: false, ..Default::default() };
             body.debuffs.push_dot(Dot {
         vip_slot: 0, expiry: f64::INFINITY, proc_base: 0.0, native_part: None,
         native_group: None,

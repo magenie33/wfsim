@@ -278,6 +278,7 @@ fn puncture_stack_cap_mercy_weakpoint_point_attraction_and_shivering_contagion()
                 is_weak_point: true,
                 crit_bonus: true,
                 aim_weight: 1.0,
+                ..Default::default()
             }],
             ..FightParams::default()
         };
@@ -318,6 +319,7 @@ fn puncture_stack_cap_mercy_weakpoint_point_attraction_and_shivering_contagion()
             is_weak_point: true,
             crit_bonus: true,
             aim_weight: 1.0,
+            ..Default::default()
         }],
         ..FightParams::default()
     };
@@ -405,6 +407,7 @@ fn elemental_focus_aura_and_six_new_arcanes_execute_exact_mechanics() {
                 is_weak_point: false,
                 crit_bonus: false,
                 aim_weight: 1.0,
+                ..Default::default()
             }],
             ..FightParams::default()
         };
@@ -448,6 +451,7 @@ fn elemental_focus_aura_and_six_new_arcanes_execute_exact_mechanics() {
                 is_weak_point: false,
                 crit_bonus: false,
                 aim_weight: 1.0,
+                ..Default::default()
             }],
             ..FightParams::default()
         };
@@ -535,6 +539,7 @@ fn elemental_focus_aura_and_six_new_arcanes_execute_exact_mechanics() {
                 is_weak_point: false,
                 crit_bonus: false,
                 aim_weight: 1.0,
+                ..Default::default()
             }],
             ..FightParams::default()
         };
@@ -571,6 +576,7 @@ fn u45_thermodynamic_corecracker_blood_gambit_and_vondar_mechanics() {
         is_weak_point: false,
         crit_bonus: false,
         aim_weight: 1.0,
+        ..Default::default()
     }];
     let p_elec = FightParams {
         damage: DamageVector::new().with(Electricity, 100.0),
@@ -711,6 +717,7 @@ fn primary_plated_round_scales_on_reload_and_clears_on_incarnon() {
         is_weak_point: false,
         crit_bonus: false,
         aim_weight: 1.0,
+        ..Default::default()
     }];
     let mk = |with_arcane: bool| FightParams {
         damage: DamageVector::new().with(Impact, 100.0),
@@ -900,6 +907,7 @@ fn biting_frost_bell_ringer_tek_gravity_and_devastating_mercy_cc_ecosystem() {
         crit_bonus: false,
         is_weak_point: false,
         aim_weight: 1.0,
+        ..Default::default()
     }];
     let mk_frost_fight = |with_bf: bool, freeze_target: bool| {
         let mut tenno = crate::data::tenno::default_tenno().clone();

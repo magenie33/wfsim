@@ -43,7 +43,7 @@ elemental combination. All percentages are expressed as fractions unless noted.
   (`DT_CINEMATIC_DAMAGE`, wiki `Damage/Cinematic_Damage`) — functional
   twins: hidden, no faction modifiers, bypass **armor** DR only (never
   other DR sources), unaffected by physical/elemental bonuses, no procs,
-  Sentients don't adapt. Distinct internal types with **disjoint
+  excluded from Sentient adaptation. Distinct internal types with **disjoint
   sources**: True = Finisher attacks, many Warframe abilities, Basmu's
   pulse (never moddable onto weapons); Cinematic = Bleed ticks only.
   Keep them separate — finisher-damage effects touch neither Bleed nor
@@ -210,9 +210,8 @@ ignores unknown `kind`s, so the mod still loads). Wiki-sourced calc:
   Worked (wiki): `100 × (1 + 1.65 Serration) × (1 + 0.30 Bane + 0.50 Roar)
   = 477`. Keyed by the enemy's **Faction**, strict match (Grineer mods do
   NOT hit Corrupted/Narmer Lancer), and **double-dips on DoT ticks** (the
-  bonus is applied twice) — full treatment in §8 System A. Factions with
-  mods: Grineer/Corpus/Infested/Orokin/Murmur (+ Sentient melee). *Engine:
-  not modeled yet* — the 10 imported Expel mods carry it as data.
+  bonus is applied twice) — full treatment in §8 System A, including the
+  distinction between `Sentient` and `TauSentient`.
 - **Status duration** (`status_duration_bonus`): scales status-effect DoT
   **duration only** (→ more ticks, ~linear DoT total) and **slows Heat's
   armor-strip ramp** (+100% dur → 1 s steps); no effect on instant procs
@@ -2670,9 +2669,8 @@ neutral except x1.5 Void, blocks status spillover, and grants CC immunity.
 Faction`) plus the Overguard column onto `TargetParams::type_mods`, and
 `TargetState::apply` scales each component by the column the POOL it lands in
 reads. A hit's per-type shape travels as `TypeShares` — the same value that
-answers Toxin's shield bypass. The table's **fifteen columns are the whole
-system**, so a faction it does not name — Stalker, Unknown,
-the wildlife — resolves to neutral and takes every type as written. Cinematic
+answers Toxin's shield bypass. Factions absent from the table, including
+Stalker and Unknown, take each damage type at its base value. Cinematic
 (bleed) is exempt everywhere, as the type's own definition says. Not modeled:
 the Object pool (no object target exists yet).*
 
@@ -2681,9 +2679,8 @@ Bonus` + enemy-module schema):
 - **System A — faction damage mods** (Bane/Cleanse/Expel/Smite, x1.30 /
   x1.55 Primed): keyed by the enemy's **`Faction`**. Total-damage
   multiplier, applied a **second time to DoT ticks** ("double dipping").
-  Mods exist only for Grineer/Corpus/Infested/Orokin/Murmur (+ Sentient
-  melee); strict matching — Grineer mods do NOT hit Corrupted or Narmer
-  counterparts, Infested mods do NOT hit Techrot.
+  The filter requires an exact match. Grineer bonuses exclude Corrupted
+  and Narmer units, and Infested bonuses exclude Techrot.
 - **System B — the vulnerability column above** (x1.5/x0.5 per damage
   type): keyed by **`FactionDamageOverride ?? Faction`**. The override
   only redirects this column (schema: "faction resistance value").
@@ -2718,6 +2715,56 @@ vector (Impact at 20% of panel → ×1.5 on it = ×1.1 total).
 
 **Toxin shield-bypass exceptions**: some enemies (e.g. **Treasurer**,
 **Hounds**) cannot have their shields bypassed by Toxin at all.
+
+**Tau Hokra Brothers**
+
+The five brothers use the `TauSentient` combat faction. A `SymbolFilter`
+matches the current faction exactly. A `Sentient`-only Bane gives no bonus
+against them. Sacrificial Pressure gives +33% alone or +41.25% with the set.
+The independent `RK_TAU_SENTIENT_FACTION` column applies to shields and
+health. Cold and Electricity deal ×1.5, Toxin deals ×0.5 and bypasses
+shields, and other types deal ×1.
+
+| Spawn route | Health multiplier for 1 / 2 / 3 / 4 players | Incoming damage | Viral status |
+| --- | --- | --- | --- |
+| A · Steel Path persistent | 0.75 / 1.25 / 2 / 3 after Steel Path scaling | `PersistentEnemyResistance` ×0.25 except `DT_FINISHER`, plus ×0.5 for player melee weapons | Immune |
+| B · Normal AI Director | 1 / 1 / 1 / 1 | Both route multipliers are 1 | ×2 / 2.25 / 2.5 / 2.75 health damage at 1–4 stacks |
+
+The VIP Corrosive cap starts at four. `WEAPON_PROC_MAX_STACK` adds to it,
+so +2 permits six stacks and +10 permits fourteen for full strip. The empty
+`PT_RADIANT` handler suppresses the Void bullet attractor.
+
+**Health gates and adaptation.** `SentientDamageController` stops a packet
+that crosses the next health threshold at
+`floor(max_health × threshold + 0.5) − 1` HP. The thresholds are 90%, 75%,
+65% and 45%, each consumed once when health falls strictly below it.
+Pellets resolve separately. There is no peak damage or DPS cap.
+
+The controller accumulates 17 damage types (mask `0x0003dfff`) after type
+modifiers and applicable adaptation, before armor. Shields contribute to
+the totals and take no adaptation reduction. At each gate the largest
+positive total wins, with ties going to the lowest damage type ID. The
+controller appends the winner in chronological order (`push_back`) and
+clears the totals on a new type. Slots 0–3 reduce health damage by 95%,
+95%, 90% and 90% respectively. A proc uses the unadapted hit as its base,
+so each tick encounters adaptation once. Bleed (`DT_FINISHER`) bypasses
+both adaptation and persistent resistance.
+
+`PT_VOID` (28) clears the slots and accumulated damage before the gate
+check. Rank 40 Paracesis emits it on hit. Xata's Whisper rolls against
+the weapon's base status chance. Void damage alone cannot clear the slots.
+The reset preserves `mCurrentThresholdIndex`. After a reset at 50% health,
+healing cannot rearm the first three gates. Crossing 45% fills slot 0
+with 95% resistance.
+
+**Hit proxies.** Both targets qualify for weakpoint effects. The
+`Weakpoint` proxy (`ANY_PART`, weakness 1) adds 100 percentage points of
+critical chance after mods and doubles critical damage. It receives no
+headshot multiplier and keeps these bonuses on radial hits. The `Face`
+proxy (`HEAD`, weakness 0) gives ×2 `DamageAtten` ×1.5 head damage for
+×3 direct damage, doubles critical damage and accepts headshot bonuses.
+Radial hits roll back the face's headshot modifiers. See
+[standing geometry](GEOMETRY.md#aim-and-actors) for occlusion.
 
 **Armor → damage reduction (post-U36 formula — wiki `Damage/Calculation`
 §Armored Enemies).**

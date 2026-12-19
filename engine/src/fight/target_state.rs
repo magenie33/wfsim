@@ -7,6 +7,7 @@ pub(crate) struct WeaponDamageRules {
     pub(super) owner: Seat,
     pub(super) rate: f32,
     pub(super) native_multishot: bool,
+    pub(super) resets_sentient_adaptation: bool,
     pub(super) frame_seconds: f64,
 }
 
@@ -15,6 +16,7 @@ impl From<f64> for WeaponDamageRules {
     fn from(overguard: f64) -> Self {
         Self {
             overguard,
+            resets_sentient_adaptation: false,
             strip_armor: 0., owner: Seat::WIELDER, rate: 1., native_multishot: false, frame_seconds: 1. / 60.,
         }
     }
@@ -116,6 +118,7 @@ pub(super) struct TargetState {
     /// Attenuation bookkeeping: 1 s buckets anchored at spawn.
     pub(super) atten_window_start: f64,
     pub(super) atten_window_damage: f64,
+    pub(crate) sentient: super::sentient::SentientAdaptationState,
     pool_histories: Vec<[super::attenuation::PoolHistory; 2]>,
 }
 
@@ -181,6 +184,7 @@ impl TargetState {
             gate_until: 0.0,
             atten_window_start: now,
             atten_window_damage: 0.0,
+            sentient: Default::default(),
             pool_histories: Vec::new(),
         }
     }
@@ -268,7 +272,7 @@ impl TargetState {
                 });
             }
         }
-        (self.finish(foe, t, 0., self.shield, self.health, amount), breakdown)
+        (self.finish(foe, t, 0., self.shield, self.health, amount, false), breakdown)
     }
 
     /// THE POOLS AND THE LIVE ARMOUR, as a row of the combat record needs them.
@@ -346,6 +350,20 @@ impl TargetState {
     }
 
     /// The same settlement, retaining the effective contribution of each type.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn apply_weapon(
+        &mut self, raw: f64, shares: TypeShares, head_direct: bool, now: f64, p: &Foe,
+        ignores_armor: bool, mit: &Mitigation, rules: WeaponDamageRules, led: Option<&mut Breakdown>,
+        types: &mut Option<DamageVector>,
+    ) -> Settled {
+        if p.sentient_adaptation.is_some() {
+            self.apply_with_types(raw, shares, head_direct, now, p, ignores_armor, mit, rules, led,
+                types.insert(DamageVector::new()))
+        } else {
+            self.apply(raw, shares, head_direct, now, p, ignores_armor, mit, rules, led)
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub(super) fn apply_with_types(
         &mut self,
@@ -571,7 +589,19 @@ impl TargetState {
         // reduced by it without knowing it exists.
         let led_guardian = if p.guardian_aura { 1.0 - crate::target::GUARDIAN_AURA_DR } else { 1.0 };
         passed *= led_guardian;
-        if passed > 0.0 {
+        let mut sentient_parts = None;
+        if let Some(adapt) = p.sentient_adaptation.as_ref().filter(|_| fixed.is_none() && passed > 0.) {
+            led_armor_effective = p.queried_armor(self.scaled_armor * mit.armor_multiplier);
+            let leak = if p.shield_gating_enabled && !head_direct { ENEMY_SHIELD_GATE_LEAK } else { 1. };
+            let (shield, health, callback) = self.sentient_pools(
+                p, adapt, gated, passed, led_guardian, shares, led_armor_effective, ignores_armor, mit,
+                leak, drain_health_share.unwrap_or(1.), by_type.as_deref_mut(),
+            );
+            shield_part = shield.effective;
+            health_part = health.effective;
+            callback_shield = callback;
+            sentient_parts = Some((shield, health));
+        } else if passed > 0.0 {
             let col = &p.type_mods.faction;
             let (whole, mut bypass, mut blocked) = shares.pool_portions(col);
             if fixed.is_some() {
@@ -620,7 +650,7 @@ impl TargetState {
                         led_shield_cap = self.shield / to_shield;
                         led_past_shield = overflow / to_shield;
                     }
-                    led_gate_leak = if fixed.is_some() || head_direct { 1.0 } else { ENEMY_SHIELD_GATE_LEAK };
+                    led_gate_leak = if !p.shield_gating_enabled || fixed.is_some() || head_direct { 1.0 } else { ENEMY_SHIELD_GATE_LEAK };
                     // KEPT APART FROM THE TOXIN THAT BYPASSED. Both end up in
                     // health and they got there by different routes: Toxin
                     // never met the shield, this crossed a broken one — so it
@@ -796,6 +826,10 @@ impl TargetState {
                 let share = shares.share(ty);
                 if share <= 0.0 { continue; }
                 let og_weight = share * p.type_mods.overguard.get(ty) / og_total.max(1e-12);
+                if sentient_parts.is_some() {
+                    out.add(ty, og_part * og_weight);
+                    continue;
+                }
                 let bypass = ty == DamageType::Toxin || (fixed.is_some() && ty == DamageType::Cinematic);
                 let rest_weight = if bypass { 0.0 } else {
                     share * p.type_mods.faction.get(ty) / non_toxin.max(1e-12)
@@ -839,7 +873,7 @@ impl TargetState {
             broken: None,
         };
         let Some(b) = led else {
-            return Self::finish(self, p, now, og_part, shield_part, health_part, out);
+            return self.finish(p, now, og_part, shield_part, health_part, out, rules.resets_sentient_adaptation);
         };
         // EMPTIED FIRST — the slot is reused for every instance in the fight,
         // so a breakdown that only ever appended would grow into a record of
@@ -864,6 +898,11 @@ impl TargetState {
             pool_remaining: led_og_remaining,
             effective: og_part,
         });
+        if let Some((shield, health)) = sentient_parts {
+            b.push(shield);
+            b.push(health);
+            return self.finish(p, now, og_part, shield_part, health_part, out, rules.resets_sentient_adaptation);
+        }
         b.push(Portion {
             pool: Pool::Shield,
             dtype: led_sh_dtype,
@@ -931,7 +970,7 @@ impl TargetState {
             effective: leak_effective,
         });
 
-        out = Self::finish(self, p, now, og_part, shield_part, health_part, out);
+        out = self.finish(p, now, og_part, shield_part, health_part, out, rules.resets_sentient_adaptation);
         out
     }
 
@@ -939,6 +978,7 @@ impl TargetState {
     /// early exit and the full path must not be two spellings of the pool
     /// arithmetic — a fight whose numbers depended on whether anyone was
     /// watching would be the one bug this whole feature exists to prevent.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn finish(
         &mut self,
         p: &Foe,
@@ -947,9 +987,11 @@ impl TargetState {
         shield_part: f64,
         health_part: f64,
         mut out: Settled,
+        reset_adaptation: bool,
     ) -> Settled {
         if self.glass.is_some() && (og_part > 0.0 || shield_part > 0.0 || health_part > 0.0) { self.glass = None; }
         if p.mode == TargetMode::InfiniteHealth {
+            if reset_adaptation { self.sentient.clear_adapted_resistances(); }
             return out;
         }
 
@@ -969,7 +1011,7 @@ impl TargetState {
             if self.shield <= 0.0 {
                 out.spilled += -self.shield;
                 self.shield = 0.0; // no spill
-                self.gate_until = now + 0.1;
+                if p.shield_gating_enabled { self.gate_until = now + 0.1; }
                 out.broken = Some(if out.broken == Some(BrokenPool::Overguard) {
                     BrokenPool::ShieldAndOverguard
                 } else {
@@ -978,6 +1020,9 @@ impl TargetState {
             }
         }
         self.health -= health_part;
+        if let Some(adapt) = &p.sentient_adaptation {
+            self.sentient.on_damaged(self.health, self.max_health, reset_adaptation, &adapt.thresholds);
+        }
         if self.health <= 0.0 {
             // READ BEFORE THE RESPAWN WIPES IT. Whichever instance takes the
             // bar past zero owns the whole excess — a DoT tick as much as a
@@ -1006,6 +1051,7 @@ impl TargetState {
                 self.scaled_armor = p.armor_with_base(p.base_armor);
                 self.removed_base_armor = 0.0;
             }
+            self.sentient = Default::default();
             self.projector = Default::default();
             self.generation = self.generation.wrapping_add(1);
             self.phase = Phase::Physical;

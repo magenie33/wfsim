@@ -28,6 +28,7 @@ combo_duration_seconds: 5.0
 co_behavior: additive_with_base_damage
 
 bespoke:
+  resets_sentient_adaptation: true
   sentient_damage_bonus: 0.6
 
 attack:

@@ -126,6 +126,7 @@ fn an_unaimed_attack_decides_where_its_own_strikes_land() {
                         is_head: true,
                         is_weak_point: true,
                         crit_bonus: false,
+                        ..Default::default()
                     },
                     BodyPart {
                         name: "body".into(),
@@ -134,6 +135,7 @@ fn an_unaimed_attack_decides_where_its_own_strikes_land() {
                         is_head: false,
                         is_weak_point: false,
                         crit_bonus: false,
+                        ..Default::default()
                     },
                 ],
                 ..orb_thrower()
@@ -192,6 +194,7 @@ fn an_orb_strike_on_an_eligible_head_folds_the_crit_in() {
                     is_head: true,
                     is_weak_point: true,
                     crit_bonus,
+                    ..Default::default()
                 }],
                 ..orb_thrower()
             },
@@ -511,6 +514,7 @@ fn a_round_leaves_after_the_windup_and_the_interval_is_still_the_rates() {
                 is_head: false,
                 is_weak_point: false,
                 crit_bonus: false,
+                ..Default::default()
             }],
             crit_multiplier: 1.0,
             base_crit_chance: 0.0,
@@ -976,6 +980,7 @@ fn a_beams_dot_scales_with_multishot_squared() {
             is_head: false,
             is_weak_point: false,
             crit_bonus: false,
+            ..Default::default()
         }];
         p
     };
@@ -1119,6 +1124,7 @@ fn m133_beam_ramp_scales_dot_seeds_and_resets_per_target() {
         is_head: false,
         is_weak_point: false,
         crit_bonus: false,
+        ..Default::default()
     }];
     // Single first tick at Phantasma Prime's real 12/s fire rate and 0.02 ramp floor:
     // mult_1 = 0.02 + 0.98 * ((1/12) / 0.6) = 0.156111... -> 90 * mult_1 = 14.05 (M133: 14).
@@ -1231,6 +1237,7 @@ fn planar_beam_ramps_track_chain_targets_independently() {
         is_head: false,
         is_weak_point: false,
         crit_bonus: false,
+        ..Default::default()
     }];
     let mut tank = p.foe.clone();
     tank.base_health = 1e9;
@@ -1313,6 +1320,7 @@ fn continuous_punch_through_never_re_rolls_multishot() {
         is_head: false,
         is_weak_point: false,
         crit_bonus: false,
+        ..Default::default()
     }];
     p.others = vec![crate::formation::FoeSpec {
         id: "behind".into(),

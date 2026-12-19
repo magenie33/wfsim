@@ -83,6 +83,11 @@ pub const ANCIENT_PROTECTOR_OVERGUARD: f64 = 8.0;
 /// and the spec brought to a level and ready to be fought.
 #[derive(Debug, Clone)]
 pub struct Foe {
+    pub sentient_adaptation: Option<SentientAdaptation>,
+    pub persistent_melee_multiplier: Option<f64>,
+    pub suppress_void_attractor: bool,
+    pub shield_gating_enabled: bool,
+    pub proxy_body_parts: Vec<Option<String>>,
     pub sever_body_chance: f64,
     pub proc_handlers: Option<crate::rules::status::SceneProcHandlers>,
     pub valid_double_procs: u32,
@@ -457,6 +462,19 @@ impl ShieldRecharge {
 
 #[wfsim_gas_macro::metered]
 impl Foe {
+    pub fn body_part_for_proxy<'a>(&self, proxy_index: usize, parts: &'a [BodyPart]) -> Option<&'a BodyPart> {
+        let name = self.proxy_body_parts.get(proxy_index)?.as_ref()?;
+        parts.iter().find(|part| part.name == *name)
+    }
+
+    pub(crate) fn melee_damage_multiplier(&self, player_melee: bool) -> f64 {
+        if player_melee && self.persistent_spawn_squad.is_some() {
+            self.persistent_melee_multiplier.unwrap_or(1.0)
+        } else {
+            1.0
+        }
+    }
+
     /// Explicit graphs override the scene eligibility fallback, independently of immunity.
     #[inline]
     pub fn proc_handlers(&self) -> crate::rules::status::SceneProcHandlers {
@@ -474,6 +492,11 @@ impl Foe {
             proc_handlers: None,
             name: "training dummy".into(),
             magnetic_break_proxy: None,
+            sentient_adaptation: None,
+            persistent_melee_multiplier: None,
+            suppress_void_attractor: false,
+            shield_gating_enabled: true,
+            proxy_body_parts: Vec::new(),
             // A DUMMY DIES ONCE, like everything but a Thrax.
             spectral: None,
             base_level: 1,
@@ -655,6 +678,8 @@ pub enum TargetMode {
 
 pub use crate::data::enemies::AttenuationSpec as Attenuation;
 
+pub use crate::data::enemies::SentientAdaptationSpec as SentientAdaptation;
+
 /// Per-unit status stack caps (Acolytes: general 4, Impact and Puncture 3).
 #[derive(Debug, Clone, Copy)]
 pub struct StackCaps {
@@ -664,8 +689,11 @@ pub struct StackCaps {
 }
 
 /// One aimable location on the target (wiki `Enemy_Body_Parts`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct BodyPart {
+    pub flat_crit_chance: f64,
+    pub crit_damage_multiplier: Option<f64>,
+    pub radial_preserves_crit: bool,
     pub name: String,
     /// Relative probability of a shot landing here (weights are normalized).
     pub aim_weight: f64,
@@ -754,6 +782,11 @@ pub fn weak_point_damage_rate(part: &BodyPart) -> f64 {
 
 #[wfsim_gas_macro::metered]
 impl BodyPart {
+    pub(crate) fn critical_damage(&self, head_mult: f64, damage: f64) -> f64 {
+        let ordinary = if self.crit_bonus && head_mult > 1. && self.multiplier > 1. { 2. } else { 1. };
+        self.crit_damage_multiplier.unwrap_or(ordinary) * damage
+    }
+
     /// A generic humanoid: body 1x, head 3x (headshot-triggering, crit-bonus
     /// eligible), aimed at 50/50.
     pub fn humanoid() -> Vec<BodyPart> {
@@ -765,6 +798,7 @@ impl BodyPart {
                 is_head: false,
                 is_weak_point: false,
                 crit_bonus: false,
+                ..Default::default()
             },
             BodyPart {
                 name: "head".into(),
@@ -773,6 +807,7 @@ impl BodyPart {
                 is_head: true,
                 is_weak_point: true,
                 crit_bonus: true,
+                ..Default::default()
             },
         ]
     }
@@ -810,7 +845,7 @@ impl crate::data::enemies::EnemySpec {
                 return Err(format!("{}: shield recharge needs finite nonnegative rates", self.name));
             }
         }
-        // The damage table's fifteen columns are the whole system; a faction it
+        // The damage table defines the columns. A faction it
         // does not name takes every type as written, so this cannot fail.
         // A CUSTOM ENEMY MAY BRING ITS OWN COLUMN, and then it is the answer —
         // see `damage_modifiers`. The Overguard pool keeps the table's own
@@ -825,7 +860,21 @@ impl crate::data::enemies::EnemySpec {
         } else {
             crate::data::factions::columns_for(self.damage_column_key())
         };
+        let mut sentient_adaptation = self.sentient_adaptation.clone();
+        if let Some(spec) = &mut sentient_adaptation {
+            if spec.thresholds.len() > 4 || spec.thresholds.iter().any(|th|
+                !(0.0..=1.0).contains(&th.health_pct) || !(0.0..=1.0).contains(&th.damage_resistance)
+            ) {
+                return Err(format!("{}: invalid adaptation thresholds", self.name));
+            }
+            spec.thresholds.sort_by(|a, b| b.health_pct.total_cmp(&a.health_pct));
+        }
         Ok(Foe {
+            sentient_adaptation,
+            persistent_melee_multiplier: self.persistent_melee_multiplier,
+            suppress_void_attractor: self.suppress_void_attractor,
+            shield_gating_enabled: self.shield_gating_enabled,
+            proxy_body_parts: self.hit_proxies.iter().map(|p| p.body_part.clone()).collect(),
             proc_handlers: None,
             sever_body_chance: self.sever_body_chance,
             valid_double_procs: match &self.valid_double_procs {
@@ -943,6 +992,9 @@ impl crate::data::enemies::EnemySpec {
                     is_head: p.is_head,
                     is_weak_point: p.is_weak_point(),
                     crit_bonus: p.crit_bonus,
+                    flat_crit_chance: p.flat_crit_chance,
+                    crit_damage_multiplier: p.crit_damage_multiplier,
+                    radial_preserves_crit: p.radial_preserves_crit,
                 })
             })
             .collect()

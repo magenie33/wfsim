@@ -294,6 +294,7 @@ fn incarnon_cycle_alternates_forms_deterministically() {
         is_head: true,
         is_weak_point: true,
         crit_bonus: false,
+        ..Default::default()
     }];
     let base_form = FightParams {
         damage: DamageVector::new().with(DamageType::Impact, 50.0),
@@ -608,6 +609,7 @@ fn deadhead_adds_base_damage_stacks_and_headshot_bonus() {
             is_head: true,
             is_weak_point: true,
             crit_bonus: false,
+            ..Default::default()
         }],
         ..no_status()
     };
@@ -1016,6 +1018,7 @@ fn weakpoint_damage_adds_into_the_part_multiplier_at_1_5x() {
             is_head: true,
             is_weak_point: true,
             crit_bonus: false,
+            ..Default::default()
         }],
         ..flat_base()
     };
@@ -1053,6 +1056,7 @@ fn a_weapon_may_overrule_what_a_head_is_worth() {
             is_head: true,
             is_weak_point: true,
             crit_bonus: true,
+            ..Default::default()
         }],
         ..flat_base()
     };
@@ -1094,6 +1098,7 @@ fn a_weapon_may_overrule_what_a_head_is_worth() {
                 is_head: false,
                 is_weak_point: false,
                 crit_bonus: false,
+                ..Default::default()
             }],
             ..head3x(m, 0.0)
         })
@@ -1125,6 +1130,7 @@ fn weakpoint_crit_chance_applies_on_weakpoint_pellets_only() {
             is_head: true,
             is_weak_point: true,
             crit_bonus: false,
+            ..Default::default()
         }],
         ..no_status()
     };
@@ -1326,6 +1332,7 @@ fn a_broken_shield_leaks_and_the_window_costs_gunfire_nothing() {
             is_head: true,
             is_weak_point: true,
             crit_bonus: false,
+            ..Default::default()
         }],
         ..p
     };
@@ -1401,6 +1408,7 @@ fn crosshairs_buff_is_refreshed_by_headshot_hits() {
             is_head: true,
             is_weak_point: true,
             crit_bonus: false,
+            ..Default::default()
         }],
         duration_seconds: 20.0,
         ..no_status()
@@ -1554,8 +1562,8 @@ fn longbow_sharpshot_arms_the_shot_after_a_weak_point() {
     let with = |head: f64, bonus: f64| FightParams {
         arcane: ArcaneFx { weakpoint_next_shot_damage: bonus, ..ArcaneFx::none() },
         body_parts: vec![
-            BodyPart { name: "head".into(), aim_weight: head, multiplier: 1.0, is_head: true, is_weak_point: true, crit_bonus: false },
-            BodyPart { name: "body".into(), aim_weight: 1.0 - head, multiplier: 1.0, is_head: false, is_weak_point: false, crit_bonus: false },
+            BodyPart { name: "head".into(), aim_weight: head, multiplier: 1.0, is_head: true, is_weak_point: true, crit_bonus: false, ..Default::default() },
+            BodyPart { name: "body".into(), aim_weight: 1.0 - head, multiplier: 1.0, is_head: false, is_weak_point: false, crit_bonus: false, ..Default::default() },
         ],
         ..flat_base()
     };
@@ -1657,6 +1665,7 @@ fn seek_scales_with_strength_and_only_adds_to_weak_points() {
             body_parts: vec![BodyPart {
                 name: "test part".into(), aim_weight: 1., multiplier: 3.,
                 is_head: head, is_weak_point: weak, crit_bonus: false,
+                ..Default::default()
             }],
             ..flat_base()
         };

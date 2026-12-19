@@ -1161,6 +1161,7 @@ fn a_punched_body_inherits_the_headshot_and_a_bounce_does_not() {
             is_head: head,
             is_weak_point: head,
             crit_bonus: false,
+            ..Default::default()
         }];
         p
     };
@@ -1455,6 +1456,7 @@ fn a_punched_bodys_burn_is_the_size_the_aimed_bodys_is() {
             is_head: true,
             is_weak_point: true,
             crit_bonus: true,
+            ..Default::default()
         }];
         let r = run_once(&p, &mut Rng::new(0x5EED));
         let (aimed, behind) = (r.taken.by_body().0[0], r.taken.by_body().0[1]);
@@ -1773,6 +1775,7 @@ fn the_tail_drains_the_crowd_and_not_only_the_aimed_body() {
         is_head: true,
         is_weak_point: true,
         crit_bonus: true,
+        ..Default::default()
     }];
     // OUT OF AMMO EARLY, AND A LONG CLOCK AFTER IT.
     p.infinite_reserve = false;
@@ -1881,6 +1884,7 @@ fn planar_beam_chains_use_body_crit_not_headshot_crit_doubling() {
         is_head: true,
         is_weak_point: true,
         crit_bonus: true,
+        ..Default::default()
     }];
     arena.others = vec![crate::formation::FoeSpec {
         id: "e2".into(),

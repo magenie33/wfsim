@@ -33,6 +33,7 @@ fn plain_parts() -> Vec<BodyPart> {
         is_head: false,
         is_weak_point: false,
         crit_bonus: false,
+        ..Default::default()
     }]
 }
 

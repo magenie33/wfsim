@@ -147,6 +147,7 @@ fn zenurik_temporal_shot_multiplies_headshots_and_dots_after_deadhead() {
             is_head: true,
             is_weak_point: true,
             crit_bonus: false,
+            ..Default::default()
         }],
         duration_seconds: 5.0,
         arcane: ArcaneFx::none(),

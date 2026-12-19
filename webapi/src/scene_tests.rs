@@ -1217,7 +1217,7 @@ fn shotgun_vendetta_respects_5m_distance_in_3d() {
 }
 
 #[test]
-fn all_twelve_selectable_enemies_resolve_in_source_default_with_box_and_normal_hit_proxies() {
+fn source_default_resolves_box_and_normal_hit_proxies() {
     let mut babau_contact = request("laetum", 1, false);
     babau_contact["enemy"] = json!("techrot_babau");
     babau_contact["eximus"] = json!(false);
@@ -1225,12 +1225,12 @@ fn all_twelve_selectable_enemies_resolve_in_source_default_with_box_and_normal_h
     let babau_scene = params(&babau_contact).scene_3d.unwrap();
     assert!((babau_scene.root(0).0[2] - 1.47).abs() < 1e-4, "babau contact z={:?}", babau_scene.root(0));
 
-    let all_twelve = [
+    let enemies = [
         "angst", "corrupted_heavy_gunner", "crewman", "demolisher_devourer",
         "legacyte", "malice", "mania", "misery", "techrot_babau",
         "thrax_centurion", "torment", "violence",
     ];
-    for enemy in all_twelve {
+    for enemy in enemies {
         let mut v = request("laetum", 1, false);
         v["enemy"] = json!(enemy);
         v["eximus"] = json!(false);
@@ -1257,6 +1257,95 @@ fn all_twelve_selectable_enemies_resolve_in_source_default_with_box_and_normal_h
             assert_eq!(proxies[11].part, 0, "mTreatHeadshotAsNormalHit suppresses headshot part");
         }
         assert!(direct(&record(&p)).contains(&(0, true)), "{enemy} head hit");
+    }
+}
+
+#[test]
+fn hokra_standing_profiles_receive_direct_fire_at_ten_metres() {
+    for (enemy, count) in [
+        ("hokra_zef", 31), ("hokra_sten", 32), ("hokra_skoth", 28),
+        ("hokra_ruuv", 24), ("hokra_vekk", 30),
+    ] {
+        let mut v = request("laetum", 1, false);
+        v["enemy"] = json!(enemy);
+        v["target_at"] = json!([0., 10.]);
+        v["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "supplied"}});
+        let mut p = params(&v);
+        p.spread = None;
+        let scene = p.scene_3d.as_ref().unwrap();
+        assert_eq!(scene.input().enemies[0].proxies.len(), count, "{enemy}");
+        let weakpoint = p.foe.body_part_for_proxy(0, &p.body_parts).unwrap();
+        assert!(weakpoint.is_weak_point && !weakpoint.is_head && weakpoint.radial_preserves_crit);
+        assert_eq!(weakpoint.flat_crit_chance, 1.);
+        assert_eq!(weakpoint.crit_damage_multiplier, Some(2.));
+        let face = p.foe.body_part_for_proxy(scene.input().head_proxy, &p.body_parts).unwrap();
+        assert!(face.is_head && face.is_weak_point && !face.radial_preserves_crit);
+        assert_eq!(face.multiplier, 3.);
+        assert_eq!(face.crit_damage_multiplier, Some(2.));
+        // The first surface on a ray aimed at a weakpoint can be a body proxy.
+        assert!(direct(&record(&p)).iter().any(|&(i, _)| i == 0), "{enemy}");
+    }
+}
+
+#[test]
+fn hokra_control_8_standing_10m_rays_and_magnetic_break_match_native() {
+    use wfsim_engine::rules::geometry::{self as query, Vec3};
+    type RayCase = (&'static str, [f64; 3], usize, f64, usize, f64, [f64; 3], [f64; 3], usize, f64);
+    let cases: &[RayCase] = &[
+        ("hokra_zef", [0.000169, 5.730941, 10.665437], 25, 9.4038, 25, 9.7614, [0.000169, 5.730941, 13.665437], [0., 0., -1.], 28, 1.7215),
+        ("hokra_zef", [0.000063, 4.659050, 9.570029], 25, 9.1925, 1, 9.7095, [0.000063, 4.659050, 6.570029], [0., 0., 1.], 25, 2.6224),
+        ("hokra_zef", [0.0, 2.747545, 9.55], 9, 8.8872, 8, 8.9835, [0.0, 2.747545, 6.55], [0., 0., 1.], 8, 2.3372),
+        ("hokra_sten", [0.000190, 5.932318, 10.542905], 25, 9.7890, 25, 9.8956, [0.000190, 5.932318, 13.542905], [0., 0., -1.], 29, 2.3089),
+        ("hokra_sten", [0.000063, 4.659050, 9.570029], 25, 9.1925, 1, 9.7095, [0.000063, 4.659050, 6.570029], [0., 0., 1.], 25, 2.6224),
+        ("hokra_sten", [0.0, 2.747545, 9.55], 8, 8.8872, 8, 8.9835, [0.0, 2.747545, 6.55], [0., 0., 1.], 8, 2.3372),
+        ("hokra_skoth", [0.000108, 5.110225, 9.653937], 24, 9.1015, 24, 9.6950, [0.000108, 5.110225, 6.653937], [0., 0., 1.], 24, 2.4475),
+        ("hokra_skoth", [0.000243, 6.466794, 10.130642], 27, 9.7732, 27, 10.7627, [0.000243, 6.466794, 13.130642], [0., 0., -1.], 27, 2.6426),
+        ("hokra_skoth", [0.0, 2.747545, 9.55], 7, 8.8872, 7, 8.9835, [0.0, 2.747545, 6.55], [0., 0., 1.], 7, 2.3372),
+        ("hokra_ruuv", [0.000095, 4.978887, 9.925737], 18, 8.8790, 18, 9.3401, [0.000095, 4.978887, 6.925737], [0., 0., 1.], 18, 1.9533),
+        ("hokra_ruuv", [0.000243, 6.466794, 10.130642], 23, 9.7732, 23, 10.7627, [0.000243, 6.466794, 13.130642], [0., 0., -1.], 23, 2.6426),
+        ("hokra_ruuv", [0.0, 2.747545, 9.55], 7, 8.8872, 7, 8.9835, [0.0, 2.747545, 6.55], [0., 0., 1.], 7, 2.3372),
+        ("hokra_vekk", [0.000010, 4.104037, 9.773987], 0, 9.4140, 0, 9.7296, [0.000010, 4.104037, 6.773987], [0., 0., 1.], 0, 2.6400),
+        ("hokra_vekk", [0.000063, 4.659050, 9.570029], 28, 8.9555, 1, 9.7095, [0.000063, 4.659050, 6.570029], [0., 0., 1.], 28, 2.3855),
+        ("hokra_vekk", [0.0, 2.747545, 9.55], 8, 8.8872, 8, 8.9835, [0.0, 2.747545, 6.55], [0., 0., 1.], 8, 2.3372),
+    ];
+    for enemy in ["hokra_zef", "hokra_sten", "hokra_skoth", "hokra_ruuv", "hokra_vekk"] {
+        let mut v = request("laetum", 1, false);
+        v["enemy"] = json!(enemy);
+        v["target_at"] = json!([0., 10.]);
+        v["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "supplied"}});
+        let p = params(&v);
+        assert_eq!(p.foe.magnetic_break_proxy.map(|m| m.weakness), Some(1.), "{enemy}");
+        let model = &p.scene_3d.as_ref().unwrap().input().enemies[0];
+        let world_proxies: Vec<query::Proxy> = model.proxies.iter().map(|pr| query::Proxy {
+            world: model.world.compose(pr.world),
+            ..pr.clone()
+        }).collect();
+        let cast = |orig: [f64; 3], dir: [f64; 3]| -> (usize, f64) {
+            let d = Vec3(dir);
+            let len = d.length();
+            let dir_n = Vec3([dir[0] / len, dir[1] / len, dir[2] / len]);
+            let ray = query::Ray {
+                origin: Vec3(orig), direction: dir_n, maximum: 100., previous_best: 100., excluded_parts: 0,
+            };
+            match query::refine(0, &world_proxies, ray, query::Gate::Active) {
+                query::Refinement::Contact(c) => (c.cache_index, c.distance),
+                other => panic!("{enemy} ray miss: {other:?}"),
+            }
+        };
+        for &(who, center, lvl_idx, lvl_d, eye_idx, eye_d, d3_o, d3_dir, d3_idx, d3_d) in cases.iter().filter(|c| c.0 == enemy) {
+            let sym_leg = |got: usize, want: usize| {
+                got == want || (center[0] == 0. && (got == want + 1 || want == got + 1))
+            };
+            let (i1, dist1) = cast([center[0], center[1], 0.], [0., 0., 1.]);
+            assert!(sym_leg(i1, lvl_idx), "{who} lvl got {i1} want {lvl_idx}");
+            assert!((dist1 - lvl_d).abs() < 2e-3, "{who} lvl d={dist1} want={lvl_d}");
+            let (i2, dist2) = cast([0., 1.6, 0.], [center[0], center[1] - 1.6, center[2]]);
+            assert!(sym_leg(i2, eye_idx), "{who} eye got {i2} want {eye_idx}");
+            assert!((dist2 - eye_d).abs() < 2e-3, "{who} eye d={dist2} want={eye_d}");
+            let (i3, dist3) = cast(d3_o, d3_dir);
+            assert!(sym_leg(i3, d3_idx), "{who} dir3 got {i3} want {d3_idx}");
+            assert!((dist3 - d3_d).abs() < 2e-3, "{who} dir3 d={dist3} want={d3_d}");
+        }
     }
 }
 

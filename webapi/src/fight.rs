@@ -171,6 +171,9 @@ fn build_body_parts(spec: &EnemySpec, headshot_pct: f64) -> Vec<BodyPart> {
         is_head: b.is_head,
         is_weak_point: b.is_weak_point(),
         crit_bonus: b.crit_bonus,
+        flat_crit_chance: b.flat_crit_chance,
+        crit_damage_multiplier: b.crit_damage_multiplier,
+        radial_preserves_crit: b.radial_preserves_crit,
     };
 
     let mut out = Vec::new();
@@ -1437,6 +1440,32 @@ fn aimed_body(
 mod the_demolisher_ruler {
     
     use serde_json::json;
+
+    #[test]
+    fn hokra_preview_and_fight_apply_persistent_squad_scaling_once() {
+        let spec = crate::registry::enemies().into_iter().find(|e| e.id == "hokra_zef").unwrap();
+        for (steel, level) in [(false, 70), (true, 170), (true, 300)] {
+            for squad in 1..=4 {
+                let v = json!({
+                    "weapon":"braton", "enemy":spec.id, "level":level, "duration":1,
+                    "steel_path":steel, "squad_size":squad
+                });
+                let fight = super::parse_fight(&v).unwrap();
+                let preview = crate::targets_json(&v);
+                let row = preview["targets"].as_array().unwrap().iter().find(|r| r["id"] == spec.id).unwrap();
+                let target = &fight.arena.target;
+                let expected = spec.target_params_in_squad(level, steel, false, super::TargetMode::InstantRespawn, squad).unwrap();
+                assert_eq!(target.persistent_spawn_squad, steel.then_some(squad));
+                assert_eq!(target.base_health, spec.stats.health);
+                assert_eq!(target.max_health(), expected.max_health());
+                assert_eq!(row["health"], target.max_health());
+                assert_eq!(row["shield"], target.max_shield());
+                if !steel {
+                    assert_eq!(target.max_health().round(), 724150.);
+                }
+            }
+        }
+    }
 
     #[test]
     fn squad_sizes_match_between_target_preview_and_fight() {

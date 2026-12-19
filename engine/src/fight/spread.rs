@@ -582,7 +582,8 @@ pub(super) fn spread_hit(
     } else {
         1.0
     };
-    let raw = raw_per_bucket * faction_ratio * composition_ratio * bucket.bucket * inst.share * inst.part_factor * careen * dauntless_scale * hunter_mult * mecha_mult * aero_mult;
+    let melee_mult = spec.params.melee_damage_multiplier(active.player_melee(seat));
+    let raw = raw_per_bucket * faction_ratio * composition_ratio * bucket.bucket * inst.share * inst.part_factor * careen * dauntless_scale * hunter_mult * mecha_mult * aero_mult * melee_mult;
     if raw <= 0.0 {
         return Landed::default();
     }
@@ -596,7 +597,8 @@ pub(super) fn spread_hit(
     let col = foe.state.incoming_column(spec.params);
     let target_had_overguard = foe.state.overguard > 0.0;
     let mut breakdown = watching(rec);
-    let settled = foe.state.apply(
+    let mut settled_types = None;
+    let settled = foe.state.apply_weapon(
         raw,
         shares,
         // THE SHIELD GATE'S QUESTION, and the only thing this bool decides: a
@@ -616,6 +618,7 @@ pub(super) fn spread_hit(
         &mit,
         active.ranged_rules(seat, active.fire_rate),
         breakdown.as_mut(),
+        &mut settled_types,
     );
     let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
     if !killed && eff > 0.0 && was_aero_slept {
@@ -689,6 +692,7 @@ pub(super) fn spread_hit(
                 (crate::record::Factor::HopFalloff, inst.share),
                 (crate::record::Factor::BodyPart, inst.part_factor),
                 (crate::record::Factor::ArcaneFinal, careen),
+                (crate::record::Factor::TargetMultiplier, melee_mult),
             ]),
             head: inst.headshot,
             // …AND THE TIER, so the row states the multiplier it was built
@@ -721,7 +725,9 @@ pub(super) fn spread_hit(
         r.sources.direct += eff;
         &mut r.sources.direct_by_type
     };
-    if let Some(e) = echo.as_deref() {
+    if let Some(types) = settled_types {
+        for (ty, value) in types.iter_nonzero() { by_type[ty as usize] += value; }
+    } else if let Some(e) = echo.as_deref() {
         if e.draw.is_some() {
             add_positive_by_type(by_type, &shares, eff, &col, &e.damage_types[..e.positive]);
         } else {
@@ -1139,7 +1145,7 @@ pub(super) struct Melee3dSpread<'a> {
     pub hits: &'a [crate::rules::geometry::MeleeSweepHit],
     pub ignore_headshot_bonus: bool,
     pub qtotal: f64,
-    pub first_shard_tiers: u32,
+    pub first_local_tiers: u32,
     pub non_crit_non_part_scale: f64,
     pub crit_damage_total: f64,
     pub hb_head: f64,
@@ -1195,10 +1201,9 @@ pub(super) fn spread_from_melee(
             }
             let Some(spec) = params.body(sidx) else { continue };
             let head_raw = hit.part == 1 && !m3d.ignore_headshot_bonus;
-            let part_n = spec
-                .body_parts
-                .iter()
-                .find(|p| p.is_head == head_raw)
+            let part_n = spec.params.body_part_for_proxy(hit.proxy, spec.body_parts)
+                .filter(|_| !m3d.ignore_headshot_bonus)
+                .or_else(|| spec.body_parts.iter().find(|p| p.is_head == head_raw))
                 .unwrap_or(&spec.body_parts[0]);
             let (part_factor_n, status_landing_n, crit_damage_n, headshot_flag) = if m3d.ignore_headshot_bonus {
                 (1.0, 1.0, m3d.crit_damage_total, false)
@@ -1214,16 +1219,13 @@ pub(super) fn spread_from_melee(
                 let pf = wp_mult * (1.0 + hb) * (1.0 + hi);
                 let sl = (1.0 + hb) * (1.0 + hi);
                 let head_mult = active.headshot_multiplier.unwrap_or(part_n.multiplier);
-                let cd_here = if part_n.crit_bonus && head_mult > 1.0 && part_n.multiplier > 1.0 {
-                    2.0 * m3d.crit_damage_total
-                } else {
-                    m3d.crit_damage_total
-                };
+                let cd_here = part_n.critical_damage(head_mult, m3d.crit_damage_total);
                 (pf, sl, cd_here, part_n.is_head)
             };
             let shard_bonus = bodies[sidx].debuffs.shard_proxies.iter()
                 .map(|p| p.bonus(t, hit.proxy, hit.point, None)).fold(0.0, f64::max);
-            let crit_tier = crit_tier.saturating_sub(m3d.first_shard_tiers) + shard_bonus as u32;
+            let crit_tier = crit_tier.saturating_sub(m3d.first_local_tiers)
+                + shard_bonus as u32 + part_n.flat_crit_chance as u32;
             let cm_n = f64::from(crate::rules::critical::factor(crit_tier, crit_damage_n as f32));
             let raw_per_bucket_n =
                 f64::from(crate::rules::critical::apply_factor(m3d.qtotal as f32, cm_n as f32))

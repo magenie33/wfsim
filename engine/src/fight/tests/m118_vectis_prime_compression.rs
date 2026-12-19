@@ -74,6 +74,7 @@ fn fight(
         is_head: head,
         is_weak_point: head,
         crit_bonus: part.crit_bonus,
+        ..Default::default()
     }];
     let rec = record(&p, 3, 0.0, f64::INFINITY, 10_000, 0);
     let mut out: Vec<(f64, bool, f64)> = Vec::new();

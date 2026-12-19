@@ -23,6 +23,7 @@ fn the_sim_actually_applies_the_radial() {
         is_head: false,
         is_weak_point: false,
         crit_bonus: false,
+        ..Default::default()
     }];
     let params =
         FightParams::from_panel(&p, &crate::arena::Arena { body_parts: parts, ..crate::arena::Arena::training(10.0) }, &crate::data::arcanes::ArcaneFx::none());
@@ -60,6 +61,7 @@ fn direct_then_radial_lands_at_the_declared_ratio() {
         name: "body".into(), aim_weight: 1.0, multiplier: 1.0,
         is_head: false,
         is_weak_point: false, crit_bonus: false,
+        ..Default::default()
     }];
     let params = FightParams::from_panel(&p, &crate::arena::Arena { target, body_parts: parts, ..crate::arena::Arena::training(30.0) }, &crate::data::arcanes::ArcaneFx::none());
     let s = monte_carlo(&params, 40, 3);
@@ -112,6 +114,7 @@ fn overwhelming_attrition_earns_and_pays_out() {
         is_head: false,
         is_weak_point: false,
         crit_bonus: false,
+        ..Default::default()
     }];
     let run = |evos: &[&str]| {
         let b = WeaponBase::from_data("laetum_incarnon", true, evos);
@@ -144,6 +147,7 @@ fn lethal_rearmament_shortens_the_cycle_not_just_reloads() {
         is_head: true,
         is_weak_point: true,
         crit_bonus: false,
+        ..Default::default()
     }];
     let run = |evos: &[&str]| {
         let b = WeaponBase::from_data("laetum_incarnon", true, evos);
@@ -178,6 +182,7 @@ fn a_reload_buff_shortens_the_transmutes_but_never_the_gauge() {
         is_head: true,
         is_weak_point: true,
         crit_bonus: false,
+        ..Default::default()
     }];
     let params = |evos: &[&str], pin: bool| {
         let inc = WeaponBase::from_data("laetum_incarnon", true, evos);
@@ -251,6 +256,7 @@ fn overwhelming_attrition_is_diluted_by_base_damage_mods() {
         is_head: false,
         is_weak_point: false,
         crit_bonus: false,
+        ..Default::default()
     }];
     let pool = crate::data::mods::pistol_pool();
     let hornet: Vec<&crate::model::ModDef> =
@@ -329,6 +335,7 @@ fn condition_overload_is_adding_direct_only_and_devouring_stacks_on_top() {
         is_head: false,
         is_weak_point: false,
         crit_bonus: false,
+        ..Default::default()
     }];
     let sources = |evos: &[&str], mods: &[&crate::model::ModDef]| {
         let b = WeaponBase::from_data("laetum_incarnon", true, evos);

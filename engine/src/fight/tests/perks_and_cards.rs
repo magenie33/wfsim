@@ -43,6 +43,7 @@ fn cernos_primes_innate_headshot_bonus_multiplies_instead_of_adding() {
             is_head: true,
             is_weak_point: true,
             crit_bonus: false,
+            ..Default::default()
         }],
         ..no_status()
     };
@@ -322,6 +323,7 @@ fn lingering_judgement_adds_to_deadheads_bracket_instead_of_multiplying_it() {
             is_head: true,
             is_weak_point: true,
             crit_bonus: false,
+            ..Default::default()
         }],
         headshot_streak: perk.then_some(streak),
         arcane: crate::data::arcanes::ArcaneFx {
@@ -832,6 +834,7 @@ fn a_transform_on_a_full_magazine_is_not_a_reload_from_empty() {
         name: "head".into(), aim_weight: 1.0, multiplier: 1.0,
         is_head: true,
         is_weak_point: true, crit_bonus: false,
+        ..Default::default()
     }];
     let buff = |id: &'static str, trigger| crate::model::StackingBuff {
         id,
@@ -944,6 +947,7 @@ fn kings_gambit_kills_body_crits_and_pays_the_weak_point_additively() {
         p.body_parts = vec![BodyPart {
             name: (if head { "head" } else { "body" }).into(),
             aim_weight: 1.0, multiplier: 1.0, is_head: head, is_weak_point: head, crit_bonus: false,
+            ..Default::default()
         }];
         p.duration_seconds = 20.0;
         let s = monte_carlo(&p, 8, 5);
@@ -1451,6 +1455,7 @@ fn sequential_skullbuster_is_a_streak_and_lands_in_the_additive_bracket() {
             name: "head".into(), aim_weight: 1.0, multiplier: 2.0,
             is_head: true,
             is_weak_point: true, crit_bonus: false,
+            ..Default::default()
         }],
         ..flat_base()
     };
@@ -1470,10 +1475,10 @@ fn sequential_skullbuster_is_a_streak_and_lands_in_the_additive_bracket() {
         body_parts: vec![
             BodyPart { name: "head".into(), aim_weight: 1.0, multiplier: 2.0,
                        is_head: true,
-                       is_weak_point: true, crit_bonus: false },
+                       is_weak_point: true, crit_bonus: false, ..Default::default() },
             BodyPart { name: "body".into(), aim_weight: 1.0, multiplier: 1.0,
                        is_head: false,
-                       is_weak_point: false, crit_bonus: false },
+                       is_weak_point: false, crit_bonus: false, ..Default::default() },
         ],
         ..all_head.clone()
     };
@@ -1918,10 +1923,10 @@ fn a_consecutive_weakpoint_buff_is_undone_by_a_body_shot() {
         p.body_parts = vec![
             BodyPart { name: "head".into(), aim_weight: head_share, multiplier: 1.0,
                        is_head: true,
-                       is_weak_point: true, crit_bonus: false },
+                       is_weak_point: true, crit_bonus: false, ..Default::default() },
             BodyPart { name: "body".into(), aim_weight: 1.0 - head_share, multiplier: 1.0,
                        is_head: false,
-                       is_weak_point: false, crit_bonus: false },
+                       is_weak_point: false, crit_bonus: false, ..Default::default() },
         ];
         let s = monte_carlo(&p, 16, 0x5B15);
         s.mean_damage / s.mean_pellets.max(1e-9)

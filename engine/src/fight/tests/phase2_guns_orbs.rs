@@ -472,6 +472,7 @@ fn zylok_duplex_cadence_and_precisions_payoff_headshot_pairs() {
         is_head: true,
         is_weak_point: true,
         crit_bonus: false,
+        ..Default::default()
     }];
 
     let mut p_body = p_head.clone();
@@ -687,6 +688,7 @@ fn tysis_and_coda_tysis_deal_three_embedded_corrosive_ticks_and_scale_with_valen
                 is_head: true,
                 is_weak_point: true,
                 crit_bonus: false,
+                ..Default::default()
             }];
         }
         if let Some(em) = p.embed.as_mut() {
@@ -762,6 +764,7 @@ fn zymos_headshots_suppress_contact_blast_burrow_explode_and_compound_spore_crit
         is_head: true,
         is_weak_point: true,
         crit_bonus: false,
+        ..Default::default()
     }];
     let got_head = run_once(&head, &mut Rng::new(7)).effective_damage();
     assert!(

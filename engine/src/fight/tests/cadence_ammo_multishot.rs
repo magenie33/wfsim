@@ -680,6 +680,7 @@ fn faction_mult_scales_direct_damage_linearly() {
         is_head: false,
         is_weak_point: false,
         crit_bonus: false,
+        ..Default::default()
     });
     let boosted = FightParams {
         faction_multiplier: 1.30,
@@ -1147,6 +1148,7 @@ fn a_locked_stat_ignores_the_live_sources_too() {
         is_head: true,
         is_weak_point: true,
         crit_bonus: true,
+        ..Default::default()
     }];
     // ---- FIRE RATE: the buff bar's Frenzy multiplier.
     let fr = |frenzy: bool, locked: bool| {
@@ -1236,6 +1238,7 @@ fn a_zero_cost_shot_fires_off_an_empty_magazine_instead_of_reloading() {
         is_head: true,
         is_weak_point: true,
         crit_bonus: true,
+        ..Default::default()
     }];
     let p = |frenzy: bool| FightParams {
         frenzy,
@@ -1845,6 +1848,7 @@ fn primary_crux_stacks_status_chance_on_weakpoint_hits() {
             is_head,
             is_weak_point: is_head,
             crit_bonus: false,
+            ..Default::default()
         }]
     };
     // Stacks are EARNED (docs/BUFFS.md), so this reads the trigger with
@@ -1912,6 +1916,7 @@ fn primary_crux_ammo_efficiency_stretches_the_magazine() {
             is_head: true,
             is_weak_point: true,
             crit_bonus: true,
+            ..Default::default()
         }],
         ..no_status()
     };
@@ -1948,6 +1953,7 @@ fn a_weak_point_that_is_not_a_head_triggers_what_a_head_triggers() {
             is_head,
             is_weak_point,
             crit_bonus: false,
+            ..Default::default()
         }]
     };
 

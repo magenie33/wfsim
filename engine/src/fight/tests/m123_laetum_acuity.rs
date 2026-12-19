@@ -31,6 +31,7 @@ fn runner_head() -> Vec<BodyPart> {
         is_head: true,
         is_weak_point: true,
         crit_bonus: true,
+        ..Default::default()
     }]
 }
 

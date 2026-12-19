@@ -70,8 +70,10 @@ pub(crate) fn magnetic_break_pool_sum(shield: f64, overguard: f64, stacks: usize
 }
 
 /// Declared proxy values used before Magnetic's body-part classification (M8).
-#[derive(Debug, Clone, Copy, serde::Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct HitProxy {
+    #[serde(default)]
+    pub body_part: Option<String>,
     pub weakness: f64,
     #[serde(default)]
     pub damage_multiplier: Option<f64>,
@@ -86,22 +88,22 @@ pub fn magnetic_break_proxy(proxies: &[HitProxy]) -> Option<HitProxy> {
         let weakness = proxy.weakness as f32;
         if weakness > greatest {
             greatest = weakness;
-            selected = Some(*proxy);
+            selected = Some(proxy);
         }
     }
-    selected
+    selected.cloned()
 }
 
 /// M8: normalize and round the packet, then apply the selected generic modifier.
 #[wfsim_gas_macro::metered]
-pub fn magnetic_break_proxy_source(source: f64, weapon_weakness_bonus: f64, proxy: HitProxy) -> f64 {
+pub fn magnetic_break_proxy_source(source: f64, weapon_weakness_bonus: f64, proxy: &HitProxy) -> f64 {
     let Some(damage_multiplier) = proxy.damage_multiplier else { return source; };
     (magnetic_break_normalized_source(source, weapon_weakness_bonus, proxy) * damage_multiplier as f32) as f64
 }
 
 /// The parent query consumes the rounded source before the generic proxy modifier.
 #[wfsim_gas_macro::metered]
-pub fn magnetic_break_normalized_source(source: f64, weapon_weakness_bonus: f64, proxy: HitProxy) -> f32 {
+pub fn magnetic_break_normalized_source(source: f64, weapon_weakness_bonus: f64, proxy: &HitProxy) -> f32 {
     if proxy.damage_multiplier.is_none() { return source as f32; }
     let divisor = 1.0_f32 + (weapon_weakness_bonus as f32).max(0.0) * proxy.weakness as f32;
     ((source as f32 / divisor) + 0.5_f32).floor()
@@ -527,12 +529,12 @@ mod tests {
 mod magnetic_break_tests {
     #[test]
     fn magnetic_proxy_selection_keeps_the_first_positive_maximum() {
-        let proxy = |weakness, multiplier| super::HitProxy { weakness, damage_multiplier: Some(multiplier) };
+        let proxy = |weakness, multiplier| super::HitProxy { body_part: None, weakness, damage_multiplier: Some(multiplier) };
         assert!(super::magnetic_break_proxy(&[proxy(0.0, 3.0), proxy(-1.0, 4.0)]).is_none());
         let selected = super::magnetic_break_proxy(&[proxy(0.05, 1.0), proxy(1.0, 2.0), proxy(1.0, 4.0)]).unwrap();
         assert_eq!(selected.damage_multiplier, Some(2.0));
-        assert_eq!(super::magnetic_break_proxy_source(5181.0, -1.0, selected), 10362.0);
-        assert_eq!(super::magnetic_break_proxy_source(5181.0, 0.2, selected), 8636.0);
+        assert_eq!(super::magnetic_break_proxy_source(5181.0, -1.0, &selected), 10362.0);
+        assert_eq!(super::magnetic_break_proxy_source(5181.0, 0.2, &selected), 8636.0);
     }
 
     #[test]

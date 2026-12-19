@@ -142,6 +142,8 @@ fn warfan_slams_emit_secondary_fixed_impact_component_and_paracesis_boosts_senti
     let mut p_g = FightParams::from_panel(&panel, &arena, &ArcaneFx::none());
     p_g.foe = frail_target(TargetMode::InfiniteHealth, 0.0, 0.0);
     p_g.foe.faction = Faction::Grineer;
+    assert!(p_g.resets_sentient_adaptation);
+    assert_eq!(p_g.faction_multiplier_for(Faction::TauSentient), 1.60);
     let mut p_s = p_g.clone();
     p_s.foe.faction = Faction::Sentient;
     p_s.faction_multiplier = panel
@@ -234,6 +236,7 @@ fn chamber_cascade_overdrive_and_concealed_explosives_operate_in_combat() {
         is_head: true,
         is_weak_point: true,
         crit_bonus: true,
+        ..Default::default()
     }];
     let mut ath = FightParams::from_panel(&panel, &arena, &ArcaneFx::none());
     ath.foe = frail_target(TargetMode::InstantRespawn, 1.0, 0.0);
@@ -371,6 +374,7 @@ fn exalted_weapons_scale_with_strength_augments_and_bespoke_ricochet() {
         is_head: true,
         is_weak_point: true,
         crit_bonus: true,
+        ..Default::default()
     }];
 
     let mut p_body = p_head.clone();

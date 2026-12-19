@@ -463,6 +463,7 @@ mod tests {
                     name: "body".into(), aim_weight: 1.0, multiplier: 1.0,
                     is_head: false,
                     is_weak_point: false, crit_bonus: false,
+                    ..Default::default()
                 }],
                 duration_seconds: 2.0,
                 ..Arena::training(2.0)

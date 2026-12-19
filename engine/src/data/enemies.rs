@@ -149,6 +149,12 @@ pub struct StatsSpec {
 /// not enemy state — supply them when building a run).
 #[derive(Debug, Clone, Deserialize)]
 pub struct BodyPartSpec {
+    #[serde(default)]
+    pub flat_crit_chance: f64,
+    #[serde(default)]
+    pub crit_damage_multiplier: Option<f64>,
+    #[serde(default)]
+    pub radial_preserves_crit: bool,
     pub name: String,
     pub multiplier: f64,
     #[serde(default)]
@@ -181,10 +187,33 @@ pub struct ShieldRechargeSpec {
     pub percent: f32,
 }
 
+fn default_true() -> bool { true }
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+pub struct SentientThresholdSpec {
+    pub health_pct: f32,
+    pub damage_resistance: f32,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct SentientAdaptationSpec {
+    pub thresholds: Vec<SentientThresholdSpec>,
+    #[serde(default = "default_true")]
+    pub health_only: bool,
+}
+
 /// An enemy entry from `data/enemies/`. Unknown YAML fields (source,
 /// mechanics, notes, ...) are ignored by the loader.
 #[derive(Debug, Clone, Deserialize)]
 pub struct EnemySpec {
+    #[serde(default)]
+    pub sentient_adaptation: Option<SentientAdaptationSpec>,
+    #[serde(default)]
+    pub persistent_melee_multiplier: Option<f64>,
+    #[serde(default)]
+    pub suppress_void_attractor: bool,
+    #[serde(default = "default_true")]
+    pub shield_gating_enabled: bool,
     #[serde(default)]
     pub sever_body_chance: f64,
     #[serde(default)]

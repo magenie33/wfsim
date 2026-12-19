@@ -950,6 +950,7 @@ fn death_knell_adds_its_stacks_to_the_finished_crit_multiplier() {
             is_head: head,
             is_weak_point: head,
             crit_bonus: false,
+            ..Default::default()
         }],
         ..FightParams::default()
     };
@@ -1008,6 +1009,7 @@ fn gotva_super_crit_arms_on_status_and_only_on_status() {
             is_head: false,
             is_weak_point: false,
             crit_bonus: false,
+            ..Default::default()
         }],
         ..FightParams::default()
     };
@@ -1048,6 +1050,7 @@ fn gotva_super_crit_arms_on_status_and_only_on_status() {
             is_head: head,
             is_weak_point: head,
             crit_bonus: false,
+            ..Default::default()
         }],
         ..build(1.0, true)
     };

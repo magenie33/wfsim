@@ -2155,6 +2155,7 @@ fn an_ability_weapon_is_multiplied_by_its_combo_and_never_spends_it() {
         is_head: false,
         is_weak_point: false,
         crit_bonus: false,
+        ..Default::default()
     }];
     let p = FightParams::for_panel(&panel, &arena, &crate::data::arcanes::ArcaneFx::none(), || panel.clone());
     let mut flat = p.clone();
@@ -2330,7 +2331,7 @@ fn flat_base_armor_strip_scales_before_the_cap_and_resets_on_respawn() {
     target.strip_base_armor(&foe, 6.0);
     assert_eq!(target.scaled_armor, 0.0);
     let health = target.health;
-    assert!(target.finish(&foe, 1.0, 0.0, 0.0, health, Default::default()).killed);
+    assert!(target.finish(&foe, 1.0, 0.0, 0.0, health, Default::default(), false).killed);
     assert_eq!(target.scaled_armor, foe.armor());
 }
 

@@ -18,7 +18,7 @@ fn params(weapon: &str, ids: &[&str], positions: &[(f64, f64)]) -> FightParams {
     let mut arena = crate::arena::Arena::training(0.01);
     arena.target_at = Vec2::new(0.0, 10.0);
     arena.body_parts = vec![BodyPart { name: "torso".into(), aim_weight: 1.0,
-        multiplier: 1.0, is_head: false, is_weak_point: false, crit_bonus: false }];
+        multiplier: 1.0, is_head: false, is_weak_point: false, crit_bonus: false, ..Default::default() }];
     arena.others = positions.iter().enumerate().map(|(i, &(x, y))| crate::formation::FoeSpec {
         id: format!("body{i}"), params: Foe::training_dummy(), body_parts: arena.body_parts.clone(),
         at: Vec2::new(x, y),

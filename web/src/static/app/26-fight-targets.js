@@ -82,7 +82,7 @@ function renderEnemyAll() {
         const parts = s.body_parts.map((b) => `${escHtml(b.name)} ×${b.multiplier}`).join(", ");
         return `<div class="en-row" data-en="${escHtml(p.id)}">
           <span class="nm">${escHtml(p.name)}</span>
-          <span class="sm">${escHtml(s.faction || "unknown")} · ${s.stats.health} HP · ${s.stats.armor} ${escHtml(tr("Armor"))} · ${s.stats.shield} ${escHtml(tr("Shield"))}</span>
+          <span class="sm">${escHtml(enemyFactionLabel(s.faction || "unknown"))} · ${s.stats.health} HP · ${s.stats.armor} ${escHtml(tr("Armor"))} · ${s.stats.shield} ${escHtml(tr("Shield"))}</span>
           <span class="sm">${parts}</span>
           ${enemyId(p.id) === sim.enemy ? `<span class="sm">✓ ${escHtml(tr("in the current fight"))}</span>` : ""}
         </div>`;
@@ -227,6 +227,10 @@ function renderEnemyTools() {
   });
 }
 
+function enemyFactionLabel(id) {
+  return tr(id.split("_").map(cap1).join(" "));
+}
+
 function renderEnemyForm() {
   const box = $("enemy-form");
   if (!box) return;
@@ -236,12 +240,12 @@ function renderEnemyForm() {
   const own = d.damage_modifiers;
   const num = (k, label, val, step) =>
     `<label>${escHtml(label)}<input type="number" data-en-k="${k}" value="${val}" step="${step || 1}" min="0"></label>`;
-  const opts = (list, cur) => list.map((x) =>
-    `<option value="${escHtml(x)}"${x === cur ? " selected" : ""}>${escHtml(x)}</option>`).join("");
+  const opts = (list, cur, label = x => x) => list.map((x) =>
+    `<option value="${escHtml(x)}"${x === cur ? " selected" : ""}>${escHtml(label(x))}</option>`).join("");
   box.innerHTML =
     `<div class="en-grid">
       <label>${escHtml(tr("Faction"))}
-        <select data-en-k="faction">${opts(["unknown"].concat((META.factions || []).map((f) => f.id)), d.faction || "unknown")}</select></label>
+        <select data-en-k="faction">${opts(["unknown"].concat((META.factions || []).map((f) => f.id)), d.faction || "unknown", enemyFactionLabel)}</select></label>
       <label>${escHtml(tr("Level scaling"))}
         <select data-en-k="scaling_faction">${opts(SCALING_FACTIONS, d.scaling_faction)}</select></label>
       ${num("stats.base_level", tr("Base level"), d.stats.base_level)}

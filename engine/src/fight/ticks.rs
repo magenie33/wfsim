@@ -682,7 +682,9 @@ pub(super) fn process_due_ticks(
             debuffs.external[i].next += 1.;
             let mit = debuffs.mitigation(s.next, status_damage, params.armor_strip_per_puncture, params.squad.enemy_armor_multiplier);
             let bleed = s.ty == DamageType::Slash;
-            let shares = TypeShares::single(if bleed { DamageType::Cinematic } else { s.ty });
+            let shares = TypeShares::single(if !bleed { s.ty } else if p.sentient_adaptation.is_some() {
+                DamageType::True
+            } else { DamageType::Cinematic });
             let mut breakdown = watching(rec);
             let rules = WeaponDamageRules { owner: Seat::EXTERNAL, ..1.0.into() };
             let settled = target.apply(s.per_stack * s.stacks as f64, shares, false, s.next, p, bleed, &mit, rules, breakdown.as_mut());
@@ -1221,7 +1223,9 @@ pub(super) fn process_due_ticks(
                         });
                     }
                 }
-                let hit_type = if ignores_armor {
+                let hit_type = if dtype == DamageType::Slash && p.sentient_adaptation.is_some() {
+                    DamageType::True
+                } else if ignores_armor {
                     DamageType::Cinematic
                 } else {
                     dtype

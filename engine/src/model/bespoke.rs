@@ -619,6 +619,8 @@ pub struct BespokeSpec {
     pub combo_max_multiplier: f64,
     pub slash_duration_multiplier: f64,
     pub sentient_damage_bonus: f64,
+    #[serde(default)]
+    pub resets_sentient_adaptation: bool,
     pub aimed_headshot_crit_chance_bonus: f64,
     pub hip_ammo_efficiency_bonus: f64,
     pub magazine_fraction_damage: bool,

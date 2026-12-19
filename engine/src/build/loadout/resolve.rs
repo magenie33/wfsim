@@ -1201,10 +1201,12 @@ pub fn resolve_for(
     if let Some(b) = base.bespoke.as_deref() {
         initial_combo += b.innate_initial_combo;
         if b.sentient_damage_bonus != 0.0 {
-            if let Some(x) = faction_bonus.iter_mut().find(|(f, _)| *f == Faction::Sentient) {
-                x.1 += b.sentient_damage_bonus;
-            } else {
-                faction_bonus.push((Faction::Sentient, b.sentient_damage_bonus));
+            for faction in [Faction::Sentient, Faction::TauSentient] {
+                if let Some(x) = faction_bonus.iter_mut().find(|(f, _)| *f == faction) {
+                    x.1 += b.sentient_damage_bonus;
+                } else {
+                    faction_bonus.push((faction, b.sentient_damage_bonus));
+                }
             }
         }
         if tenno.state.aiming {

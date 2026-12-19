@@ -1364,6 +1364,13 @@ ui:
   "Select": "选择"
   "Self-Stagger Reduction": 自我击退减免
   "Sentient": 意识体
+  "Sentient adaptation": Sentient 适应
+  "No Void attractor": 无虚空子弹吸引
+  "Tau Sentient": 熔城溺亡党
+  "Tau Sentients": 熔城溺亡党
+  "Drone detachment disables upper weakpoint and head hitboxes and spawns a separate drone": 无人机分离时，上部弱点和头部的命中判定失效，并生成一架独立的无人机
+  "Siphon Guard 5 s body immunity, 7,500 HP core, and reflective sword healing": Siphon Guard 使本体免疫伤害 5 秒，核心有 7,500 点生命值，击中反射剑会使本体恢复生命值
+  "Orbiting shield barriers that block shots and punch-through": 环绕本体的护盾屏障会阻挡射击，弹体无法穿透
   "Sentinel Weapons": 守护武器
   Shield: 护盾
   "Shot Combo Counter": 射击连击计数

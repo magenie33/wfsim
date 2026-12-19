@@ -65,7 +65,7 @@ fn a_projectile_spends_combo_at_release_before_its_delayed_hit() {
     p.initial_combo = 100.0;
     p.projectile_speed_mps = Some(1.0);
     p.spread = None;
-    p.body_parts = vec![BodyPart { name: "body".into(), multiplier: 1.0, aim_weight: 1.0, crit_bonus: false, is_head: false, is_weak_point: false }];
+    p.body_parts = vec![BodyPart { name: "body".into(), multiplier: 1.0, aim_weight: 1.0, crit_bonus: false, is_head: false, is_weak_point: false, ..Default::default() }];
     p.target_at = crate::rules::space::Vec2::new(0.0, 5.0);
     for h in &mut p.combo_script { h.windup_seconds = 0.0; }
     let rec = record(&p, 7, 0.0, 10.0, 20_000, 0);

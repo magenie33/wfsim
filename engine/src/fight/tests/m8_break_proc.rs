@@ -459,6 +459,7 @@ fn m8_body_break_resets_the_pile_and_a_new_head_electric_proc_restores_it() {
         let mut q = Probe::new();
         q.p.weakness_bonus = Some(0.5);
         q.p.foe.magnetic_break_proxy = Some(crate::rules::status::HitProxy {
+            body_part: None,
             weakness: 1.0, damage_multiplier: Some(2.0),
         });
         q.p.arcane = arc("secondary_deadhead");
@@ -929,7 +930,7 @@ fn crewman_recharge_matches_native_frame_controls_and_preserves_pool_ownership()
     ] {
         q.body.state = TargetState::spawn(&foe, q.p.target_at);
         let shield = q.body.state.shield;
-        q.body.state.finish(&foe, 0.0, 0.0, depletion, 0.0, Default::default());
+        q.body.state.finish(&foe, 0.0, 0.0, depletion, 0.0, Default::default(), false);
         assert_eq!(shield, 120.0);
         if blocked {
             let mit = q.body.debuffs.mitigation(0.0, 1.0, 0.0, 1.0);
@@ -972,8 +973,8 @@ fn shield_recharge_uses_enemy_level_curves_and_the_receivers_own_clock() {
     let mut b = a.clone();
     let og = a.overguard;
     let max = a.max_shield;
-    a.finish(&foe, 0.0, og, max, 0.0, Default::default());
-    b.finish(&foe, 0.0, og, max, 0.0, Default::default());
+    a.finish(&foe, 0.0, og, max, 0.0, Default::default(), false);
+    b.finish(&foe, 0.0, og, max, 0.0, Default::default(), false);
     let mut debuffs = DebuffState::default();
     debuffs.disrupt.push(6.0);
     a.sync_shield_block(&foe, 0.0, &debuffs);

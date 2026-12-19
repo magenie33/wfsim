@@ -2767,11 +2767,7 @@ fn advance_mod_set_timers(
                         r.note_kills(1, pop_at, in_reach);
                         body.debuffs.on_death(pop_at, seat, None, spec.params);
                     } else if !spec.params.status_immunities.contains(&DamageType::Corrosive) {
-                        let base_cap = TEN_STACK_CAP + params.squad.cap_bonus("corrosion");
-                        let cap = spec.params.stack_caps.as_ref().map_or(
-                            base_cap,
-                            |c| c.general.min(base_cap),
-                        );
+                        let cap = params.corrosion_cap(spec.params.stack_caps.map(|c| c.general));
                         body.debuffs.push_proc_stack(
                             super::debuffs::ProcStackKind::Corrosion,
                             pop_at + corr_dur,

@@ -194,6 +194,7 @@ fn multishot_multiplies_the_direct_hit_and_not_the_explosion() {
             is_head: false,
             is_weak_point: false,
             crit_bonus: false,
+            ..Default::default()
         }]
     };
     let pool = crate::data::mods::pool_for_weapon("burston_prime_incarnon");

@@ -1259,6 +1259,7 @@ impl FightParams {
         WeaponDamageRules {
             owner,
             rate: if self.form.is_melee() { 1. } else { rate as f32 },
+            resets_sentient_adaptation: self.resets_sentient_adaptation,
             native_multishot: !self.form.is_melee() && self.base_multishot > 1.,
             ..self.weapon_damage_rules()
         }
@@ -2181,6 +2182,8 @@ impl FightParams {
             crit_damage_below_status_count: panel.crit_damage_below_status_count,
             super_crit_on_status: panel.super_crit_on_status,
             bespoke: panel.bespoke.clone(),
+            is_melee_weapon: panel.slot == "melee",
+            resets_sentient_adaptation: panel.bespoke.as_ref().is_some_and(|b| b.resets_sentient_adaptation),
             empty_reload_radial: panel.empty_reload_radial,
             heavy_status: panel.heavy_status,
             weakpoint_stacks: panel.weakpoint_stacks,

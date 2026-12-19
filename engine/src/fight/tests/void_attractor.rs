@@ -35,7 +35,7 @@ fn scene_single_at_z(z_m: f64, weakpoint_aim: f64) -> Arc<Scene> {
     )
 }
 
-fn xatas_whisper_abilities() -> Vec<crate::data::abilities::ActiveAbility> {
+pub(super) fn xatas_whisper_abilities() -> Vec<crate::data::abilities::ActiveAbility> {
     resolve_abilities(
         &[AbilityPick {
             id: "xatas_whisper",

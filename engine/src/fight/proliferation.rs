@@ -198,10 +198,7 @@ impl DebuffState {
         let stagger_cap = caps.map_or(STAGGER_CAP, |c| STAGGER_CAP.min(c.impact));
         let weakened_cap = caps.map_or(WEAKENED_CAP, |c| WEAKENED_CAP.min(c.puncture))
             + active.puncture_max_stacks_bonus;
-        let corrosion_cap = {
-            let c = TEN_STACK_CAP + params.squad.cap_bonus("corrosion");
-            general_cap.map_or(c, |g| c.min(g))
-        };
+        let corrosion_cap = params.corrosion_cap(general_cap);
         let dur_mult = params.status_duration_multiplier;
         let exp = |base: f64| at + super::debuffs::proc_duration(base, dur_mult);
 
@@ -382,10 +379,7 @@ pub(super) fn deliver_proliferation(
         let stagger_cap = caps.map_or(STAGGER_CAP, |c| STAGGER_CAP.min(c.impact));
         let weakened_cap = caps.map_or(WEAKENED_CAP, |c| WEAKENED_CAP.min(c.puncture))
             + active.puncture_max_stacks_bonus;
-        let corrosion_cap = {
-            let c = TEN_STACK_CAP + params.squad.cap_bonus("corrosion");
-            general_cap.map_or(c, |g| c.min(g))
-        };
+        let corrosion_cap = params.corrosion_cap(general_cap);
 
         let mut needs_immediate_tick = false;
         let mut recipient_died = false;
@@ -1015,10 +1009,7 @@ pub(super) fn deliver_mecha_spread(
         let ten_cap = general_cap.map_or(TEN_STACK_CAP, |g| TEN_STACK_CAP.min(g));
         let stagger_cap = caps.map_or(STAGGER_CAP, |c| STAGGER_CAP.min(c.impact));
         let weakened_cap = caps.map_or(WEAKENED_CAP, |c| WEAKENED_CAP.min(c.puncture));
-        let corrosion_cap = {
-            let c = TEN_STACK_CAP + params.squad.cap_bonus("corrosion");
-            general_cap.map_or(c, |g| c.min(g))
-        };
+        let corrosion_cap = params.corrosion_cap(general_cap);
 
         // 1. Combined custom DoT per active DoT type for remaining duration.
         for (idx, dtype) in DOT_TYPES.into_iter().enumerate() {
@@ -1089,10 +1080,13 @@ pub(super) fn deliver_mecha_spread(
             dbf.push_proc_stack(ProcStackKind::Corrosion, at + CORROSION_DURATION, corrosion_cap, at);
         }
         if apply_non_dot(13, DamageType::Void) {
-            let end = at + 3.0;
-            dbf.apply_radiant_attractor(at, end, crate::scene::AttractorPart::AnyPart);
-            dbf.attractor.clear();
-            dbf.attractor.push(end);
+            if fp.sentient_adaptation.is_some() { here.state.sentient.clear_adapted_resistances(); }
+            if !fp.suppress_void_attractor {
+                let end = at + 3.0;
+                dbf.apply_radiant_attractor(at, end, crate::scene::AttractorPart::AnyPart);
+                dbf.attractor.clear();
+                dbf.attractor.push(end);
+            }
         }
         if apply_non_dot(14, DamageType::Tau) {
             dbf.push_proc_stack(ProcStackKind::Tau, at + 8.0, ten_cap, at);

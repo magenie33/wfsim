@@ -87,6 +87,7 @@ fn params(abilities: &[(&'static str, Option<f64>)], strength: f64) -> FightPara
             is_head: false,
             is_weak_point: false,
             crit_bonus: false,
+            ..Default::default()
         }],
         abilities: resolve(&picks, &Caster { strength, ..Default::default() }, "", "primary"),
         ..FightParams::default()
@@ -611,6 +612,7 @@ fn the_extra_hit_takes_the_body_part_multiplier_a_second_time() {
             is_head: true,
             is_weak_point: true,
             crit_bonus: false,
+            ..Default::default()
         }];
         let r = run_once(&p, &mut crate::rules::rng::Rng::new(3));
         r.sources.extra_hit / r.sources.direct
@@ -636,6 +638,7 @@ fn only_xatas_whisper_takes_the_body_part_a_second_time() {
                 is_head: true,
                 is_weak_point: true,
                 crit_bonus: false,
+                ..Default::default()
             }];
             let r = run_once(&p, &mut crate::rules::rng::Rng::new(3));
             r.sources.extra_hit / r.sources.direct
@@ -1094,6 +1097,7 @@ fn non_xata_extra_hits_respect_shield_gate_and_body_part_on_headshots() {
             is_head: true,
             is_weak_point: true,
             crit_bonus: false,
+            ..Default::default()
         }];
         // Level 1 non-SP InstantRespawn so shields drain (InfiniteHealth freezes
         // shields). Direct headshot deals 200 Impact to shields, leaving 10
@@ -1159,6 +1163,7 @@ fn extra_hit_headshot_kills_do_not_arm_weakpoint_kill_arcanes() {
             is_head: true,
             is_weak_point: true,
             crit_bonus: false,
+            ..Default::default()
         }];
         // Level 1 non-SP so max_health == 300. Primary Deadhead adds +30%
         // headshot multiplier so shot 1 direct headshot deals 260 (survives

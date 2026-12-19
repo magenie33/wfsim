@@ -3,6 +3,7 @@
 
 use super::*;
 
+mod sentient_controller;
 mod battery_recharge;
 mod event_order;
 mod irradiate_beam;
@@ -365,6 +366,8 @@ impl Default for FightParams {
             crit_chance_per_hit_held: false,
             super_crit_on_status: None,
             bespoke: None,
+            resets_sentient_adaptation: false,
+            is_melee_weapon: false,
             empty_reload_radial: None,
             weakpoint_stacks: None,
             spawn_on_kill: None,
@@ -553,6 +556,7 @@ fn a_bouncing_projectile_in_a_crowd(n: usize, head_chance: f64) -> FightParams {
         is_head: false,
         is_weak_point: false,
         crit_bonus: false,
+        ..Default::default()
     }];
     p.ricochet = Some(crate::model::Ricochet {
         reflects_from_surfaces: false,
@@ -604,6 +608,7 @@ pub(super) fn all_head() -> Vec<BodyPart> {
         is_head: true,
         is_weak_point: true,
         crit_bonus: false,
+        ..Default::default()
     }]
 }
 
@@ -615,6 +620,7 @@ pub(super) fn mono_body(multiplier: f64) -> Vec<BodyPart> {
         is_head: false,
         is_weak_point: false,
         crit_bonus: false,
+        ..Default::default()
     }]
 }
 
@@ -749,6 +755,7 @@ fn orb_thrower() -> FightParams {
             is_head: false,
             is_weak_point: false,
             crit_bonus: false,
+            ..Default::default()
         }],
         magazine_size: 1.0,
         reload_seconds: 999.0, // exactly one orb inside the window
@@ -784,6 +791,11 @@ fn frail_target(mode: TargetMode, armor: f64, overguard: f64) -> Foe {
         sever_body_chance: 0.0,
         valid_double_procs: crate::model::ProcCounters::ORDINARY_MASK,
         magnetic_break_proxy: None,
+        sentient_adaptation: None,
+        persistent_melee_multiplier: None,
+        suppress_void_attractor: false,
+        shield_gating_enabled: true,
+        proxy_body_parts: Vec::new(),
         name: "test target".into(),
         spectral: None,
         guardian_aura: false, starting_conditions: None,

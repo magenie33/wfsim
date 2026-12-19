@@ -828,6 +828,8 @@ pub struct FightParams {
     /// "Set Critical Chance ignores all other modifiers".
     pub super_crit_on_status: Option<crate::model::SuperCritSpec>,
     pub bespoke: Option<Box<crate::model::BespokeSpec>>,
+    pub resets_sentient_adaptation: bool,
+    pub is_melee_weapon: bool,
     pub empty_reload_radial: Option<crate::build::loadout::ResolvedRadial>,
     pub heavy_status: Option<crate::model::HeavyStatusSpec>,
     /// See `build::loadout::WeaponBase::weakpoint_stacks` — the Knell's Death Knell.
@@ -1027,6 +1029,17 @@ impl std::ops::Deref for AbilitiesNow<'_> {
 
 #[wfsim_gas_macro::metered]
 impl FightParams {
+    /// DamageProc::GetMaxStacks adds WEAPON_PROC_MAX_STACK to the handler's own limit.
+    pub(super) fn corrosion_cap(&self, general: Option<usize>) -> usize {
+        general.unwrap_or(TEN_STACK_CAP) + self.squad.cap_bonus("corrosion")
+    }
+
+    pub(super) fn player_melee(&self, seat: crate::record::Seat) -> bool {
+        use crate::model::FormKind;
+        seat == crate::record::Seat::WIELDER && !matches!(self.form, FormKind::TapCast | FormKind::HoldCast)
+            && (self.is_melee_weapon || self.form.is_melee())
+    }
+
     #[inline(always)]
     pub(super) fn has_any_abilities(&self) -> bool {
         !self.abilities.is_empty() || self.abilities_live.is_some()

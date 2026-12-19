@@ -77,7 +77,7 @@ fn nunchasa_cycle_needs_ten_body_hits_or_five_weakpoint_hits() {
     for (heads, first_fill) in [(false, 10), (true, 5)] {
         let mut p = cycle("nunchasa", 40.0);
         p.body_parts = vec![BodyPart { name: "part".into(), aim_weight: 1.0, multiplier: 1.0,
-            is_head: heads, is_weak_point: heads, crit_bonus: false }];
+            is_head: heads, is_weak_point: heads, crit_bonus: false, ..Default::default() }];
         p.gauge_charging_body_parts = p.body_parts.clone();
         p.cycle.as_mut().unwrap().base_form.body_parts = p.body_parts.clone();
         p.foe.base_health = 1e12;
@@ -136,7 +136,7 @@ fn nunchasa_multishot_and_punch_through_charge_every_contact() {
     p.spread = None;
     p.projectile_speed_mps = None;
     p.body_parts = vec![BodyPart { name: "body".into(), aim_weight: 1.0, multiplier: 1.0,
-        is_head: false, is_weak_point: false, crit_bonus: false }];
+        is_head: false, is_weak_point: false, crit_bonus: false, ..Default::default() }];
     p.gauge_charging_body_parts = p.body_parts.clone();
     p.others = vec![crate::formation::FoeSpec { id: "back".into(), params: p.foe.clone(),
         body_parts: p.body_parts.clone(), at: crate::rules::space::Vec2::new(0.0, 5.5) }];

@@ -21,6 +21,7 @@ pub enum Faction {
     Corrupted,
     Murmur,
     Sentient,
+    TauSentient,
     HiveDrowned,
     Techrot,
     Scaldra,
@@ -38,7 +39,8 @@ impl Faction {
             "infested" => Faction::Infested,
             "corrupted" | "orokin" => Faction::Corrupted,
             "murmur" | "the_murmur" | "the murmur" => Faction::Murmur,
-            "sentient" | "tausentient" => Faction::Sentient,
+            "sentient" => Faction::Sentient,
+            "tau_sentient" | "tausentient" => Faction::TauSentient,
             "rainmad" => Faction::HiveDrowned,
             "techrot" => Faction::Techrot,
             "scaldra" => Faction::Scaldra,
@@ -51,6 +53,7 @@ impl Faction {
 impl std::fmt::Display for Faction {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::TauSentient => f.write_str("Tau Sentients"),
             Self::HiveDrowned => f.write_str("Hive-Drowned Sentients"),
             _ => write!(f, "{self:?}"),
         }

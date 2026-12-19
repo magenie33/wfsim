@@ -27,6 +27,7 @@ fn leaving_the_incarnon_form_clears_hata_satyas_pile() {
         is_head: true,
         is_weak_point: true,
         crit_bonus: false,
+        ..Default::default()
     }];
     let base_form = FightParams {
         damage: DamageVector::new().with(DamageType::Impact, 50.0),
@@ -184,6 +185,7 @@ fn eximus_advantage_needs_an_eximus_and_a_weak_point() {
                     is_head: true,
                     is_weak_point: true,
                     crit_bonus: false,
+                    ..Default::default()
                 },
                 BodyPart {
                     name: "body".into(),
@@ -192,6 +194,7 @@ fn eximus_advantage_needs_an_eximus_and_a_weak_point() {
                     is_head: false,
                     is_weak_point: false,
                     crit_bonus: false,
+                    ..Default::default()
                 },
             ],
             foe: frail_target(TargetMode::InstantRespawn, 0.0, 0.0),

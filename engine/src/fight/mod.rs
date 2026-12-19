@@ -39,6 +39,7 @@ mod pools;
 mod attenuation;
 mod target_state;
 mod takedown;
+mod sentient;
 mod shield_recharge;
 mod dot;
 mod bumps;

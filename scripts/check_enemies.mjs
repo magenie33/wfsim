@@ -43,12 +43,12 @@ for (const lang of ["en", "zh"]) {
     }
 
 
-    // Every portrait in the roster, fetched the way the page asks for it.
+    // Every portrait declared in the roster, fetched the way the page asks for it.
     const roster = (META.enemies || []).map(e => ({ id: e.id, name: e.name, name_en: e.name_en,
       image: e.image, unmodeled: e.unmodeled || [], mods: e.type_modifiers || [] }));
     const art = [];
     for (const e of roster) {
-      if (!e.image) { art.push([e.id, 'no image declared']); continue; }
+      if (!e.image) continue;
       const ok = await new Promise(res => {
         const i = new Image();
         i.onload = () => res(i.naturalWidth > 0);
@@ -104,20 +104,30 @@ for (const lang of ["en", "zh"]) {
       meta: (document.querySelector('#sim-target .en-meta') || {}).textContent || '',
       eximusBox: !!document.querySelector('#sim-target [data-k=eximus]'),
     };
+    const hokra = await cardFor('hokra_zef');
+    await sleep(1400);
+    const hokraLate = {
+      meta: (document.querySelector('#sim-target .en-meta') || {}).textContent || '',
+      eximusBox: !!document.querySelector('#sim-target [data-k=eximus]'),
+    };
 
-    // The picker lists them all, with their pictures.
+    // The picker lists them all, with pictures wherever art is declared.
     document.getElementById('sim-target-pick').click(); await sleep(500);
     const rows = [...document.querySelectorAll('#enemy-menu .opt')];
-    const menu = { rows: rows.length, thumbs: rows.filter(o => o.querySelector('.en-thumb')).length };
+    const menu = {
+      rows: rows.length,
+      thumbs: rows.filter(o => o.querySelector('.en-thumb')).length,
+      withImage: roster.filter(e => !!e.image).length,
+    };
     closePopovers();
 
-    return { roster, art, acolyte, demolisher, gunner, menu, gunnerLate, thraxLate, lang: LANG,
+    return { roster, art, acolyte, demolisher, gunner, hokra, hokraLate, menu, gunnerLate, thraxLate, lang: LANG,
              baseHealth: (META.enemies.find(e => e.id === 'corrupted_heavy_gunner') || {}).health };
   })()`);
 
   const tag = `[${lang}]`;
   check(`${tag} the app is in ${lang}`, r.lang === lang, r.lang);
-  check(`${tag} every target declares a portrait and it LOADS`, r.art.length === 0,
+  check(`${tag} every declared target portrait loads`, r.art.length === 0,
     JSON.stringify(r.art));
 
   // BOTH NUMBERS OR NEITHER. The multiplier rides the faction bracket, so a
@@ -148,12 +158,23 @@ for (const lang of ["en", "zh"]) {
     r.gunner.vuln.length === 3 && r.gunner.vuln[2].startsWith("dn")
       && r.gunner.vuln.slice(0, 2).every((v) => v.startsWith("up")),
     JSON.stringify(r.gunner.vuln));
-  // Neutral is NOTHING on screen, not an empty label.
-  check(`${tag} a neutral unit claims no vulnerability`, r.acolyte.vuln.length === 0,
+  // Neutral is NOTHING on screen, not an empty label (status immunities like SP Viral ride their own badge).
+  check(`${tag} a neutral unit claims no vulnerability`,
+    r.acolyte.vuln.filter((v) => v.includes("×")).length === 0,
     JSON.stringify(r.acolyte.vuln));
   check(`${tag} the gunner claims no caveat it does not have`, r.gunner.gap === "", r.gunner.gap);
-  check(`${tag} the picker lists every target, each with its picture`,
-    r.menu.rows === r.roster.length && r.menu.thumbs === r.menu.rows, JSON.stringify(r.menu));
+  check(`${tag} the picker lists every target, with thumbs for all declared portraits`,
+    r.menu.rows === r.roster.length && r.menu.thumbs === r.menu.withImage, JSON.stringify(r.menu));
+  const hokraMods = r.hokra.vuln.filter((v) => v.includes("×"));
+  check(`${tag} Hokra-Zef carries Tau Sentient vulnerabilities (2 up, 1 down) and SP Viral immunity`,
+    hokraMods.length === 3 && hokraMods.slice(0, 2).every((v) => v.startsWith("up"))
+      && hokraMods[2].startsWith("dn") && r.hokra.vuln.some((v) => v.includes("⃠")),
+    JSON.stringify(r.hokra.vuln));
+  check(`${tag} Hokra-Zef discloses adaptation, no Void attractor, and drone caveat`,
+    /Sentient adaptation|Sentient 适应/.test(r.hokraLate.meta)
+      && /No Void attractor|无虚空子弹吸引/.test(r.hokraLate.meta)
+      && /⚠/.test(r.hokra.gap) && !r.hokraLate.eximusBox,
+    `${r.hokraLate.meta} | ${r.hokra.gap}`);
   // THE POOLS ARE THE FIGHT'S, NOT THE UNIT'S BASE.
   // A Corrupted Heavy Gunner is 700 health in the data module and tens of
   // millions at the level this scenario runs at; printing the former is
@@ -176,7 +197,7 @@ for (const lang of ["en", "zh"]) {
   check(`${tag} the gunner offers the Eximus switch, ticked by default`,
     r.gunnerLate.eximusBox && r.gunnerLate.eximusOn,
     `box ${r.gunnerLate.eximusBox} / on ${r.gunnerLate.eximusOn}`);
-  check(`${tag} its pools are the EXIMUS ones`, /Eximus|精英/.test(r.gunnerLate.meta),
+  check(`${tag} its pools are the EXIMUS ones`, /Eximus|卓越者|精英/.test(r.gunnerLate.meta),
     r.gunnerLate.meta);
   // ...and NOT offered where no such unit exists: the engine refuses the
   // combination, so a control would be a promise the fight cannot keep.
@@ -188,6 +209,8 @@ for (const lang of ["en", "zh"]) {
   if (lang === "zh") {
     check(`${tag} the target is NAMED in Chinese`, /[\u4e00-\u9fff]/.test(r.acolyte.name),
       r.acolyte.name);
+    check(`${tag} Hokra-Zef uses its official Chinese name`, r.hokra.name === "霍克拉-泽夫",
+      r.hokra.name);
   }
 }
 

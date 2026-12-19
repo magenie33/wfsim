@@ -2144,6 +2144,11 @@ weapons:
   vondar_alt: 万噩
 
 enemies:
+  hokra_zef: 霍克拉-泽夫
+  hokra_sten: 霍克拉-斯滕
+  hokra_skoth: 霍克拉-斯科斯
+  hokra_ruuv: 霍克拉-鲁弗
+  hokra_vekk: 霍克拉-维克
   demolisher_devourer: 爆破型吞噬者
   thrax_centurion: 凶魂百夫长
   corrupted_heavy_gunner: 堕落重型机枪手

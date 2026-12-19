@@ -14,6 +14,7 @@ fn frenzy_ammo_efficiency_prevents_reloads() {
             is_head: true,
             is_weak_point: true,
             crit_bonus: true,
+            ..Default::default()
         }],
         ..no_status()
     };
@@ -52,6 +53,7 @@ fn headshot_infinite_ammo_buff_refreshes_and_prevents_reloads() {
             is_head: true,
             is_weak_point: true,
             crit_bonus: true,
+            ..Default::default()
         }],
         ..no_status()
     };
@@ -120,6 +122,7 @@ fn frenzy_accelerates_fire_rate_on_headshots() {
             is_head: true,
             is_weak_point: true,
             crit_bonus: true,
+            ..Default::default()
         }],
         ..no_status()
     };
@@ -855,6 +858,7 @@ fn non_head_weak_spot_never_triggers_headshot() {
         is_head: false,
         is_weak_point: false,
         crit_bonus: false,
+        ..Default::default()
     });
     let s = monte_carlo(&p, 2000, 11);
     assert_eq!(s.mean_headshot_rate, 0.0);
@@ -877,6 +881,7 @@ fn helmeted_head_triggers_headshot_without_crit_bonus() {
         is_head: true,
         is_weak_point: true,
         crit_bonus: false,
+        ..Default::default()
     });
     let s = monte_carlo(&p, 2000, 13);
     assert_eq!(s.mean_headshot_rate, 1.0);
@@ -899,6 +904,7 @@ fn one_x_location_gets_no_crit_bonus_even_if_flagged() {
         is_head: false,
         is_weak_point: false,
         crit_bonus: true,
+        ..Default::default()
     });
     let s = monte_carlo(&p, 2000, 17);
     assert!(

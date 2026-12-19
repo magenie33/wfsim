@@ -17,11 +17,7 @@
 //! - The column is chosen by the POOL as well as the enemy: damage landing on
 //!   Overguard reads the Overguard column (neutral but ×1.5 Void), never the
 //!   enemy's own, which is why [`Columns`] carries both.
-//! - **The table is COMPLETE at fifteen columns and everything else is
-//!   neutral.** `Damage/Overview_Table` publishes exactly those fifteen, and
-//!   the seven faction values with no column are units the game gives no
-//!   vulnerability to — so an unlisted key is the answer rather than an error,
-//!   and [`columns_for`] returns it.
+//! - Unlisted factions are neutral.
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -175,7 +171,7 @@ fn table() -> &'static Table {
 
 /// The column for a faction key (`FactionDamageOverride ?? Faction`, lowercase
 /// as the data files spell it). A key the table does not name takes every
-/// damage type as written — see the module note; the fifteen are all there is.
+/// damage type as written.
 pub fn column(key: &str) -> Column {
     table().factions.get(key).copied().unwrap_or(Column::NEUTRAL)
 }
@@ -233,17 +229,13 @@ mod tests {
         assert_eq!(column("zariman").get(DamageType::Void), 1.5);
     }
 
-    /// The wiki's Damage/Overview_Table publishes fifteen columns and that is
-    /// the whole system, so this list is not a sample — it is the set. Locked
-    /// here because the rule "everything else is neutral" is only safe while
-    /// the fifteen are actually present.
     #[test]
-    fn the_table_is_exactly_the_wikis_fifteen_columns() {
+    fn the_table_contains_the_published_columns() {
         let mut have: Vec<&str> = table().factions.keys().map(|k| k.as_str()).collect();
         have.sort_unstable();
         let mut want = [
             "tenno", "grineer", "kuva_grineer", "corpus", "corpus_amalgam", "infested",
-            "infested_deimos", "orokin", "sentient", "narmer", "the_murmur", "zariman",
+            "infested_deimos", "orokin", "sentient", "tau_sentient", "narmer", "the_murmur", "zariman",
             "scaldra", "techrot", "anarchs",
         ];
         want.sort_unstable();
@@ -281,6 +273,12 @@ mod tests {
             let key = e.damage_column_key();
             let listed = column(key).listed();
             match e.id.as_str() {
+                "hokra_zef" | "hokra_sten" | "hokra_skoth" | "hokra_ruuv" | "hokra_vekk" => {
+                    assert_eq!(key, "tau_sentient");
+                    assert_eq!(listed, vec![
+                        (DamageType::Cold, 1.5), (DamageType::Electricity, 1.5), (DamageType::Toxin, 0.5),
+                    ]);
+                }
                 "thrax_centurion" => assert_eq!(listed, vec![(DamageType::Void, 1.5)], "{key}"),
                 "corrupted_heavy_gunner" => assert_eq!(listed.len(), 3, "{key}"),
                 // THE ROSTER'S FIRST GRINEER UNIT, so the first to carry that

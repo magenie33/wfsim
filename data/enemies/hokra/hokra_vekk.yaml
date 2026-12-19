@@ -1,0 +1,91 @@
+id: hokra_vekk
+name: Hokra-Vekk
+faction: tau_sentient
+scaling_faction: unaffiliated
+can_be_eximus: false
+mercy_eligible: false
+tether_immune: true
+cannot_be_frozen: true
+suppress_void_attractor: true
+shield_gating_enabled: false
+nullified_status_effects: [impact]
+steel_path_persistent_spawn: true
+persistent_melee_multiplier: 0.5
+shield_recharge: { flat: 250, percent: 0.75 }
+
+stats:
+  base_level: 1
+  health: 10000
+  shield: 1750
+  armor: 1000
+  overguard: 0
+  affinity: 750
+
+status_stack_caps:
+  general: 4
+  impact: 3
+  puncture: 3
+
+sentient_adaptation:
+  health_only: true
+  thresholds:
+    - { health_pct: 0.89999998, damage_resistance: 0.94999999 }
+    - { health_pct: 0.75, damage_resistance: 0.94999999 }
+    - { health_pct: 0.64999998, damage_resistance: 0.89999998 }
+    - { health_pct: 0.44999999, damage_resistance: 0.89999998 }
+
+hit_proxies:
+  - { weakness: 1.0, body_part: weakpoint }
+  - { weakness: 0.0, damage_multiplier: 2.0, body_part: face }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, body_part: body }
+  - { weakness: 0.0, damage_multiplier: 2.0, body_part: face }
+  - { weakness: 1.0, body_part: weakpoint }
+
+body_parts:
+  - name: body
+    multiplier: 1.0
+    is_head: false
+    weak_point: false
+    crit_bonus: false
+  - name: face
+    multiplier: 3.0
+    is_head: true
+    weak_point: true
+    crit_bonus: true
+    crit_damage_multiplier: 2.0
+  - name: weakpoint
+    multiplier: 1.0
+    is_head: false
+    weak_point: true
+    crit_bonus: false
+    flat_crit_chance: 1.0
+    crit_damage_multiplier: 2.0
+    radial_preserves_crit: true
+
+source:
+  url: https://wiki.warframe.com/w/Hokra_Brothers

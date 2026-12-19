@@ -1014,7 +1014,9 @@ function paintTargetMeta() {
 function enemyMeta(en) {
   if (!en) return "";
   const bits = [];
-  if (en.faction && en.faction !== "unknown") bits.push(tr(cap1(en.faction)));
+  if (en.faction && en.faction !== "unknown") bits.push(enemyFactionLabel(en.faction));
+  if (en.sentient_adaptation) bits.push(tr("Sentient adaptation"));
+  if (en.suppress_void_attractor) bits.push(tr("No Void attractor"));
   // The pools a build has to get through. AT THE FIGHT'S LEVEL when the engine
   // has told us (`loadTargetStats`), falling back to the unit's base numbers
   // before that answer arrives — never a mix of the two, because a row reading
@@ -1093,7 +1095,7 @@ function openEnemyPicker(anchor) {
 function renderEnemyMenu(query) {
   const menu = $("enemy-menu");
   const q = (query || "").trim().toLowerCase();
-  const blob = (e) => [e.name, e.name_en, e.id, e.faction, e.scaling]
+  const blob = (e) => [e.name, e.name_en, e.id, e.faction, e.faction && enemyFactionLabel(e.faction), e.scaling]
     .filter(Boolean).join(" ").toLowerCase();
   const hits = allEnemies().filter((e) => !q || blob(e).includes(q));
   menu.innerHTML = hits.length

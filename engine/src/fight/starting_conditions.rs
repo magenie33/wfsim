@@ -65,6 +65,7 @@ pub(super) fn spawn(foe: &Foe, at: crate::rules::space::Vec2) -> Body {
             DamageType::Magnetic => (K::Disrupt, ten),
             DamageType::Radiation => (K::Confusion, ten),
             DamageType::Corrosive => (K::Corrosion, ten),
+            DamageType::Void if foe.suppress_void_attractor => continue,
             DamageType::Void => (K::Attractor, 1),
             DamageType::Tau => (K::Tau, ten),
             DamageType::TauImpact => (K::TauImpact, ten),
