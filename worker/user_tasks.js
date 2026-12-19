@@ -15,6 +15,22 @@ const taskKeepMs = kind => kind === "simulation" ? USER_TASK_KEEP_MS : COMPUTATI
 const UUID = /^[a-f0-9-]{36}$/;
 const OWNER = /^[a-f0-9]{64}$/;
 const VERBS = { simulation: "simulate_report", optimization: "optimize_report", appraisal: "optimize_report" };
+// The standard search runs 1,000 fights for each of ten finalists. Bound
+// both the final pass and the candidate sweeps, including elemental branches.
+// One batch of eight saved rivens fits the ordinary search allowance.
+const MAX_FINAL_RUNS = 1000;
+const MAX_SEARCH_LOAD = 20_000;
+const UNANSWERED_MS = 24 * 3_600_000;
+function withinSearchBudget({ runs, starts, candidate_runs = 10, finalists = 10, search_strategy, rivens = [], duration = 180 }) {
+  if (runs > MAX_FINAL_RUNS || !Number.isSafeInteger(candidate_runs) || candidate_runs < 1 || candidate_runs > 10
+      || !Number.isSafeInteger(finalists) || finalists < 1 || finalists > 100 || !Array.isArray(rivens)
+      || !Number.isFinite(duration) || duration <= 0 || starts.length > 32
+      || starts.some(start => !start || typeof start !== "object" || Array.isArray(start))) return false;
+  const branches = Math.max(1, starts.length) * (search_strategy === "four_elements" ? 5 : 1);
+  const sweeps = branches * candidate_runs * Math.max(1, Math.ceil(rivens.length / 8));
+  return (runs * finalists + 100 * sweeps) * Math.max(1, duration / 180) <= MAX_SEARCH_LOAD;
+}
+
 // Wall-clock cost is observation, never part of the reproduced calculation.
 export function calculationReport(value) {
   if (Array.isArray(value)) return value.map(calculationReport);
@@ -24,9 +40,23 @@ export function calculationReport(value) {
 }
 export function reportCanon(result, work) { return canon({ report: calculationReport(result.report || null), work }); }
 const wanted = async (env, demand) => {
-  const row = await env.LIBRARY.prepare("SELECT engine FROM entity_user_calculation_requests WHERE id = ? AND state = 'waiting' AND expires_at > ?")
-    .bind(demand.ref, iso(Date.now())).first();
-  return !!row;
+  const now = Date.now(), db = env.LIBRARY;
+  const row = await db.prepare("SELECT kind,created_at,question FROM entity_user_calculation_requests WHERE id = ? AND state = 'waiting' AND expires_at > ?")
+    .bind(demand.ref, iso(now)).first();
+  if (!row) return false;
+  if (row.kind === "simulation" || Date.parse(row.created_at) > now - UNANSWERED_MS) return true;
+  // Stop retrying only after an actual lease expires without a candidate.
+  // The ledger withdraws this consumer and preserves any other live demand.
+  const failed = await db.prepare(`WITH stalled AS (
+      SELECT q.id FROM state_compute_scheduling q WHERE q.id=?1::text AND q.state='open'
+        AND q.verb='optimize_report' AND q.opened_at<=?2::text AND q.leased_at IS NOT NULL
+        AND q.lease_until<?3::text AND NOT EXISTS (
+          SELECT 1 FROM factory_task_answers(q.id,q.task_id) a WHERE a.void=0)
+        FOR UPDATE OF q)
+    UPDATE entity_user_calculation_requests t SET state='failed',completed_at=?3::text
+      FROM stalled WHERE t.id=?4::text AND t.question=stalled.id AND t.state='waiting' RETURNING t.id`)
+    .bind(row.question, iso(now - UNANSWERED_MS), iso(now), demand.ref).first();
+  return !failed;
 };
 export const USER_TASK_PRODUCERS = { user_calculation: {
   still_wanted: wanted,
@@ -130,8 +160,8 @@ export async function userTasksRoute(request, env, path) {
   if (path === "/api/user-tasks/accept") {
     if (body.input_schema !== COMPUTATION_INPUT_SCHEMA)
       return json({ok:false,error:"Reload this page before sending a calculation to community compute."},409);
-    if (!UUID.test(body.id || "") || !UUID.test(body.task || "") || !VERBS[body.kind] || !ENGINE_ID.test(body.engine || "")
-        || !body.request || typeof body.request !== "object" || !body.request.weapon)
+    if (!UUID.test(body.id || "") || !UUID.test(body.task || "") || typeof body.kind !== "string" || !Object.hasOwn(VERBS, body.kind) || !ENGINE_ID.test(body.engine || "")
+        || !body.request || typeof body.request !== "object" || typeof body.request.weapon !== "string" || !body.request.weapon.trim())
       return json({ ok: false, error: "invalid calculation" }, 400);
     if (!Number.isSafeInteger(body.request.runs) || body.request.runs < 1 || body.request.runs > 1_000_000
         || (body.kind !== "simulation" && (body.request.strategy !== "quick" || !Array.isArray(body.request.starts))))
@@ -142,6 +172,8 @@ export async function userTasksRoute(request, env, path) {
     const cancelled = await db.prepare("SELECT id FROM state_request_cancellation_tombstones WHERE id = ? AND owner = ?").bind(body.id, owner).first();
     if (cancelled) return json({ ok: false, error: "This community request has ended." }, 410);
     const old = await db.prepare("SELECT * FROM entity_user_calculation_requests WHERE id = ?").bind(body.id).first();
+    if (!old && body.kind !== "simulation" && !withinSearchBudget(body.request))
+      return json({ ok: false, error: "Community optimization exceeds the search budget. Use up to 1000 runs and 10 candidate runs, or reduce starts, finalists, rivens or duration." }, 400);
     const keepMs = taskKeepMs(body.kind), execution = body.request;
     const question = await questionId(VERBS[body.kind], execution);
     const retained = await db.prepare("SELECT r.retained_from FROM state_current_calculation_reports r JOIN state_compute_scheduling q ON q.id=r.question AND q.fact_engine=r.engine WHERE r.question=?")
@@ -219,6 +251,7 @@ export async function userTasksRoute(request, env, path) {
     return { id: row.id, task: row.task, ...(candidate ? { candidate } : {}),
     state: Date.parse(row.expires_at) <= now ? "expired" : row.state === "waiting" && ["disputed", "nondeterministic", "withdrawn"].includes(row.question_state) ? "failed" : row.state,
     ...(row.state === "waiting" && row.question_state === "withdrawn" ? { error: "The engine refused this calculation." } : {}),
+    ...(row.state === "failed" ? { error: "Community optimization timed out without an answer. Reduce the search or run it locally." } : {}),
     execution_state: row.computing ? "running" : "queued",
     phase: row.computing ? "Computing and verifying" : "Waiting for community compute", engine: row.engine, submitted_engine: row.submitted_engine, keep_until: row.expires_at,
     ...(report ? { result: report, delivery: source } : body.include_results === true && row.state === "succeeded" && row.result && Date.parse(row.expires_at) > now

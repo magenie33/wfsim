@@ -38,8 +38,12 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
         continue;
       }
       const lease = newLease();
+      // Report submissions only accept the current holder, including after a
+      // handoff at the ceiling. Leave no prior claim for a sync to renew.
+      const handoff = q.verb === "simulate_report" || q.verb === "optimize_report"
+        ? "lease_prev=NULL, leased_to_prev=NULL, lease_prev_until=NULL" : SUPERSEDE;
       // THE RACE IS THE DATABASE'S, and so is the cap on what one witness holds.
-      const took = await db.prepare(`UPDATE state_compute_work SET ${SUPERSEDE}, lease = ?2::text, lease_until = ?3::text, leased_to = ?4::text, leased_at = ?1::text
+      const took = await db.prepare(`UPDATE state_compute_work SET ${handoff}, lease = ?2::text, lease_until = ?3::text, leased_to = ?4::text, leased_at = ?1::text
           WHERE id = ?5::text AND state = ?6::text AND factory_takeable(lease_until, leased_at, ?1::text, ?8::bigint)
             AND (SELECT count(*) FROM state_compute_work h WHERE h.leased_to = ?4::text AND h.lease_until > ?1::text) < ?7::bigint RETURNING zone,zone_position::text AS position`)
         .bind(at, lease, iso(now + verbs[q.verb].lease_ms), w.device, q.id, q.state, most, ceilingS(d.row_ceiling_ms)).first();
@@ -149,7 +153,7 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
 
   /// ONE ROW OF A PACK KEPT while its page is computing it — renewed even once
   /// its lease ran out, as long as nobody took it since, and as the holder
-  /// before (`SUPERSEDE`) once another took it past the ceiling. Returns `{ held }`.
+  /// before (`SUPERSEDE`) for board work. Reports require the current lease at submission.
   async function renewRow(env, device, lease, question, now = Date.now()) {
     const db = env.LIBRARY, most = "GREATEST", renewMs = (await dialsOf(env, now)).renew_ms;
     const [kept, before] = await db.batch([
@@ -157,7 +161,8 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
                    WHERE id = ?1 AND lease = ?2 AND leased_to = ?3 RETURNING id`)
         .bind(question, lease, device, iso(now + renewMs)),
       db.prepare(`UPDATE state_compute_work SET lease_prev_until = ${most}(lease_prev_until, ?4)
-                   WHERE id = ?1 AND lease_prev = ?2 AND leased_to_prev = ?3 RETURNING id`)
+                   WHERE id = ?1 AND lease_prev = ?2 AND leased_to_prev = ?3
+                     AND verb NOT IN ('simulate_report','optimize_report') RETURNING id`)
         .bind(question, lease, device, iso(now + renewMs)),
     ]);
     return { held: kept.results.length > 0 || before.results.length > 0 };

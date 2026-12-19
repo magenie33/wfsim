@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { testDb } from "./pg/test_db.mjs";
 import { userTasksRoute, calculationReport, reportCanon, purgeUserCalculations, USER_TASK_PRODUCERS, USER_TASK_KEEP_MS } from "../worker/user_tasks.js";
 import { COMPUTATION_KEEP_MS } from "../worker/computation_records.js";
+import { verifyRoute } from "../worker/verify.js";
 import { syncRoute } from "../worker/sync.js";
 import { setDial } from "../worker/dials.js";
 import { facts } from "../worker/factory.js";
@@ -219,6 +220,87 @@ await check("queued inputs survive a deployment change", async () => {
   assert.ok(work); await facts().release(env, witness('6').device, work.lease);
   await call('cancel', { owner, ids: [pending.id] });
   env.ASSETS = prior;
+});
+const quick = { weapon: "torid", runs: 1000, strategy: "quick", search_strategy: "four_elements",
+  candidate_runs: 10, finalists: 10, duration: 180, starts: [{}] };
+await check("community search bounds combined work and accepts built-in presets", async () => {
+  for (const change of [{ runs: 1001 }, { starts: Array(5).fill({}) }, { finalists: 100 },
+    { candidate_runs: 100 }, { candidate_runs: 1.5 }, { duration: 3600 }, { rivens: Array(40).fill({}) }]) {
+    const pending = accepted("optimization", { ...quick, ...change });
+    const result = await call("accept", pending);
+    assert.equal(result.status, 400, JSON.stringify(change));
+    assert.match(result.error, /budget/i);
+    assert.equal((await db.get("SELECT count(*) AS n FROM entity_user_calculation_requests WHERE id=?", pending.id)).n, 0);
+  }
+  for (const pending of [accepted("optimization", quick), accepted("appraisal", { ...quick, finalists: 1, rivens: [{ id: "appraisal" }] })]) {
+    assert.equal((await call("accept", pending)).ok, true);
+    await call("cancel", { owner, ids: [pending.id] });
+  }
+});
+await check("only the current report holder can renew after a handoff", async () => {
+  const pending = accepted("optimization", { ...quick, unique: "renew" });
+  const { question } = await call("accept", pending);
+  const first = witness("4"), second = witness("5");
+  const renew = async (who, lease) => {
+    const path = "/api/board/renew";
+    const response = await verifyRoute(new Request("https://wfsim.test" + path, { method: "POST",
+      body: JSON.stringify({ verifier: who.device, lease, question }) }), env, path);
+    return (await response.json()).held;
+  };
+  const a = await facts().next(env, first, engine);
+  assert.equal(await renew(first, a.lease), true);
+  await db.run("UPDATE state_compute_scheduling SET leased_at=? WHERE id=?", new Date(Date.now() - 3 * 3600000).toISOString(), question);
+  const b = await facts().next(env, second, engine);
+  assert.equal(b.question, question);
+  assert.equal(await renew(first, a.lease), false);
+  assert.deepEqual(await facts().renewMany(env, first.device, [{ lease: a.lease, question }], 300000), []);
+  // A preserved prior holder can still exist on an in-flight report.
+  await db.run("UPDATE state_compute_scheduling SET lease_prev=?,leased_to_prev=?,lease_prev_until=lease_until WHERE id=?",
+    a.lease, first.device, question);
+  assert.equal(await renew(first, a.lease), false);
+  assert.equal(await renew(second, b.lease), true);
+  await call("cancel", { owner, ids: [pending.id] });
+});
+await check("an expired unanswered optimization stops cycling while a fresh consumer can still run", async () => {
+  const input = { ...quick, unique: "timeout" }, pending = accepted("optimization", input);
+  const { question } = await call("accept", pending);
+  const old = new Date(Date.now() - 2 * 86400000).toISOString();
+  await db.run("UPDATE entity_user_calculation_requests SET created_at=? WHERE id=?", old, pending.id);
+  await db.run("UPDATE state_compute_scheduling SET opened_at=? WHERE id=?", old, question);
+  const work = await facts().next(env, witness("4"), engine);
+  assert.equal(work.question, question);
+  assert.equal(await USER_TASK_PRODUCERS.user_calculation.still_wanted(env, { ref: pending.id }), true);
+  await db.run("UPDATE state_compute_scheduling SET leased_at=?,lease_until=? WHERE id=?", old, new Date(Date.now()-3600000).toISOString(), question);
+  const fresh = accepted("optimization", input);
+  assert.equal((await call("accept", fresh)).question, question);
+  const retry = await facts().next(env, witness("5"), engine);
+  assert.deepEqual(retry.demands.map(d => d.ref), [fresh.id]);
+  const status = (await call("status", { owner, ids: [pending.id] })).tasks[0];
+  assert.equal(status.state, "failed");
+  assert.match(status.error, /timed out/i);
+  await call("cancel", { owner, ids: [fresh.id] });
+});
+await check("an unanswered expired lease ends retries but a candidate keeps verification open", async () => {
+  const old = new Date(Date.now() - 2 * 86400000).toISOString();
+  for (const answered of [false, true]) {
+    const pending = accepted("optimization", { ...quick, unique: "verify-" + answered });
+    const { question } = await call("accept", pending);
+    if (answered) {
+      const who = witness("6"), work = await facts().next(env, who, engine);
+      assert.equal((await facts().answer(env, who, { lease: work.lease, engine, result: { report }, work: 100 })).taken, true);
+    }
+    const held = await facts().next(env, witness("4"), engine);
+    assert.equal(held.question, question);
+    await db.run("UPDATE entity_user_calculation_requests SET created_at=? WHERE id=?", old, pending.id);
+    await db.run("UPDATE state_compute_scheduling SET opened_at=?,leased_at=?,lease_until=? WHERE id=?", old, old, old, question);
+    const retry = await facts().next(env, witness("5"), engine);
+    if (answered) assert.equal(retry.question, question);
+    else {
+      assert.equal(retry, null);
+      assert.equal((await db.get("SELECT state FROM state_compute_scheduling WHERE id=?", question)).state, "withdrawn");
+    }
+    await call("cancel", { owner, ids: [pending.id] });
+  }
 });
 await check("engine refusals end an invalid request without publishing a number", async () => {
   const pending = accepted('simulation', { weapon: 'unknown-weapon', runs: 1 }); await call('accept', pending);
