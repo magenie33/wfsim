@@ -1,6 +1,6 @@
 # Coda Bassocyst
 
-Localized names: zh: 终幕·低音爆囊 · tc: 勾瘩 孢索肢囊 · ko: 코다 바소시스트 · pt: Bassocisto Coda · es: Bassocyst Coda · ru: Бассоцист Кода
+Localized names: zh: 终幕·低音爆囊 · tc: 勾瘩 孢索肢囊 · ko: 코다 바소시스트 · pt: Bassocisto Coda · es: Bassocyst Coda · ru: Бассоцист Кода · cn: 终幕·低音爆囊
 
 Shotgun · Primary · Mastery Rank 17. 808 base damage (blast 789, radiation 19), 18% crit chance, 2.2x crit multiplier, 40% status chance.
 

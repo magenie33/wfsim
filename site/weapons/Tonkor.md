@@ -1,6 +1,6 @@
 # Tonkor
 
-Localized names: zh: 征服榴炮 · tc: 征服榴炮 · ko: 톤코어 · ru: Тонкор
+Localized names: zh: 征服榴炮 · tc: 征服榴炮 · ko: 톤코어 · ru: Тонкор · cn: 征服榴炮
 
 Launcher · Primary · Mastery Rank 5. 75 base damage (puncture 75), 25% crit chance, 2.5x crit multiplier, 10% status chance.
 

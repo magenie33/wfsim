@@ -1,6 +1,6 @@
 # Sweeper Prime
 
-Localized names: zh: 扫除者 Prime · tc: 掃除者 Prime · ko: 스위퍼 프라임 · pt: Varredora Prime · es: Barredora Prime · ru: Чистильщик Прайм
+Localized names: zh: 扫除者 Prime · tc: 掃除者 Prime · ko: 스위퍼 프라임 · pt: Varredora Prime · es: Barredora Prime · ru: Чистильщик Прайм · cn: 圣装清道夫
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 45 base damage x6 multishot (impact 38.25, puncture 2.25, slash 4.5), 10% crit chance, 2.25x crit multiplier, 5% status chance.
 

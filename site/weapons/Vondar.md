@@ -1,6 +1,6 @@
 # Vondar
 
-Localized names: zh: 万噩 · tc: 萬達 · ko: 본다르 · ru: Вондар
+Localized names: zh: 万噩 · tc: 萬達 · ko: 본다르 · ru: Вондар · cn: 万噩
 
 Shotgun · Primary · Mastery Rank 14. 128 base damage x6 multishot (impact 102.4, puncture 25.6), 27% crit chance, 2.3x crit multiplier, 11% status chance.
 

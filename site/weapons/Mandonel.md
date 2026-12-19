@@ -1,6 +1,6 @@
 # Mandonel
 
-Localized names: zh: 辐光弩炮 · tc: 曼多重砲 · ko: 만도넬 · ru: Мандонель
+Localized names: zh: 辐光弩炮 · tc: 曼多重砲 · ko: 만도넬 · ru: Мандонель · cn: 辐光弩炮
 
 Archgun · Archgun · Mastery Rank 10. 1800 base damage (heat 600, puncture 400, radiation 800), 30% crit chance, 2.5x crit multiplier, 20% status chance.
 

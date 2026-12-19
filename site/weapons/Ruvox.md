@@ -1,6 +1,6 @@
 # Ruvox
 
-Localized names: zh: 古声 · tc: 史韻 · ko: 루복스 · ru: Рувокс
+Localized names: zh: 古声 · tc: 史韻 · ko: 루복스 · ru: Рувокс · cn: 古声
 
 Fist · Melee · Mastery Rank 14. 170 base damage (impact 170), 26% crit chance, 2.2x crit multiplier, 20% status chance.
 

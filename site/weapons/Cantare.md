@@ -1,6 +1,6 @@
 # Cantare
 
-Localized names: zh: 歌颂 · tc: 高歌 · ko: 칸타레 · pt: Cantiga · ru: Кантаре
+Localized names: zh: 歌颂 · tc: 高歌 · ko: 칸타레 · pt: Cantiga · ru: Кантаре · cn: 歌颂
 
 Pistol · Secondary · Mastery Rank 10. 90 base damage (puncture 27, slash 63), 18% crit chance, 2x crit multiplier, 22% status chance.
 

@@ -1,6 +1,6 @@
 # Epitaph Prime
 
-Localized names: zh: 葬铭 Prime · tc: 墓悼者 Prime · ko: 에피타프 프라임 · ru: Эпитаф Прайм
+Localized names: zh: 葬铭 Prime · tc: 墓悼者 Prime · ko: 에피타프 프라임 · ru: Эпитаф Прайм · cn: 葬铭 Prime
 
 Pistol · Secondary · Mastery Rank 14. 315 base damage (impact 126, puncture 47.25, slash 141.75), 50% crit chance, 3x crit multiplier, 14% status chance.
 

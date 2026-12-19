@@ -1,6 +1,6 @@
 # Ninkondi Prime
 
-Localized names: zh: 降灵追猎者 Prime · tc: 降靈追獵者 Prime · ko: 닌콘디 프라임 · ru: Нинконди Прайм
+Localized names: zh: 降灵追猎者 Prime · tc: 降靈追獵者 Prime · ko: 닌콘디 프라임 · ru: Нинконди Прайм · cn: 圣装翠玉双截棍
 
 Nunchaku · Melee · Mastery Rank 14. 234 base damage (electricity 90, impact 66, puncture 28, slash 50), 22% crit chance, 2.4x crit multiplier, 36% status chance.
 

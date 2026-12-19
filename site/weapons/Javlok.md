@@ -1,6 +1,6 @@
 # Javlok
 
-Localized names: zh: 燃焰标枪 · tc: 燃焰標槍 · ko: 자블락 · ru: Джавлок
+Localized names: zh: 燃焰标枪 · tc: 燃焰標槍 · ko: 자블락 · ru: Джавлок · cn: 爆燃矛枪
 
 Rifle · Primary · Mastery Rank 7. 160 base damage (heat 160), 20% crit chance, 2x crit multiplier, 25% status chance.
 

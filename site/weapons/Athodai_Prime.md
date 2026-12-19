@@ -1,6 +1,6 @@
 # Athodai Prime
 
-Localized names: zh: 阿索代 Prime · tc: 厄索戴 Prime · ko: 아쏘다이 프라임 · ru: Атодай Прайм
+Localized names: zh: 阿索代 Prime · tc: 厄索戴 Prime · ko: 아쏘다이 프라임 · ru: Атодай Прайм · cn: 阿索代 Prime
 
 Pistol · Secondary · Mastery Rank 14. 80 base damage (heat 56, puncture 24), 40% crit chance, 2x crit multiplier, 10% status chance.
 

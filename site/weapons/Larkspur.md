@@ -1,6 +1,6 @@
 # Larkspur
 
-Localized names: zh: 翠雀 · tc: 翠雀 · ko: 라크스퍼 · ru: Ларкспур
+Localized names: zh: 翠雀 · tc: 翠雀 · ko: 라크스퍼 · ru: Ларкспур · cn: 翠雀
 
 Archgun · Archgun · Mastery Rank 8. 180 base damage (impact 20, radiation 160), 10% crit chance, 1.4x crit multiplier, 50% status chance.
 

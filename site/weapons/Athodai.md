@@ -1,6 +1,6 @@
 # Athodai
 
-Localized names: zh: 阿索代 · tc: 厄索戴 · ko: 아쏘다이 · ru: Атодай
+Localized names: zh: 阿索代 · tc: 厄索戴 · ko: 아쏘다이 · ru: Атодай · cn: 阿索代
 
 Pistol · Secondary · Mastery Rank 10. 70 base damage (heat 48, puncture 22), 32% crit chance, 2x crit multiplier, 8% status chance.
 

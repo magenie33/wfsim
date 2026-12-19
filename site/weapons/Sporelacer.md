@@ -1,6 +1,6 @@
 # Sporelacer
 
-Localized names: zh: 孢射 · tc: 攙孢 · ko: 스포어레이서 · ru: Споромет
+Localized names: zh: 孢射 · tc: 攙孢 · ko: 스포어레이서 · ru: Споромет · cn: 孢射
 
 Shotgun · Primary · Mastery Rank 0. 21 base damage (impact 21), 21% crit chance, 2x crit multiplier, 21% status chance.
 

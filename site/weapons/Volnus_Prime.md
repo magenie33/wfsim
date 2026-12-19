@@ -1,6 +1,6 @@
 # Volnus Prime
 
-Localized names: zh: 创伤 Prime · tc: 創傷 Prime · ko: 볼누스 프라임 · ru: Вольнус Прайм
+Localized names: zh: 创伤 Prime · tc: 創傷 Prime · ko: 볼누스 프라임 · ru: Вольнус Прайм · cn: 圣装裂伤战锤
 
 Hammer · Melee · Mastery Rank 14. 250 base damage (impact 55, puncture 80, slash 115), 20% crit chance, 1.8x crit multiplier, 34% status chance.
 

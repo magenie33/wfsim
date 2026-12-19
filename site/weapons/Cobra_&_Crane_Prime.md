@@ -1,6 +1,6 @@
 # Cobra & Crane Prime
 
-Localized names: zh: 眼镜蛇 & 鹤 Prime · tc: 眼鏡蛇 & 鶴 Prime · ko: 코브라 & 크레인 프라임 · ru: Кобра и Журавль Прайм
+Localized names: zh: 眼镜蛇 & 鹤 Prime · tc: 眼鏡蛇 & 鶴 Prime · ko: 코브라 & 크레인 프라임 · ru: Кобра и Журавль Прайм · cn: 眼镜蛇 & 鹤 Prime
 
 Sword And Shield · Melee · Mastery Rank 14. 300 base damage (impact 210, puncture 90), 18% crit chance, 2x crit multiplier, 38% status chance.
 

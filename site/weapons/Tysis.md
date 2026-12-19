@@ -1,6 +1,6 @@
 # Tysis
 
-Localized names: zh: 啐沫者 · tc: 啐沫者 · ko: 타이시스 · ru: Тайсис
+Localized names: zh: 啐沫者 · tc: 啐沫者 · ko: 타이시스 · ru: Тайсис · cn: 泰希斯异形
 
 Pistol · Secondary · Mastery Rank 9. 49 base damage (impact 9, puncture 23, slash 17), 3% crit chance, 1.5x crit multiplier, 50% status chance.
 

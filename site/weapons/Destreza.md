@@ -1,6 +1,6 @@
 # Destreza
 
-Localized names: zh: 技巧之剑 · tc: 技巧之劍 · ko: 데스트레자 · ru: Дестреза
+Localized names: zh: 技巧之剑 · tc: 技巧之劍 · ko: 데스트레자 · ru: Дестреза · cn: 护手刺剑
 
 Rapier · Melee · Mastery Rank 7. 158 base damage (impact 3.95, puncture 134.3, slash 19.75), 28% crit chance, 2x crit multiplier, 14% status chance.
 

@@ -1,6 +1,6 @@
 # Battacor
 
-Localized names: zh: 武使之力 · tc: 武使之力 · ko: 바타코어 · ru: Баттакор
+Localized names: zh: 武使之力 · tc: 武使之力 · ko: 바타코어 · ru: Баттакор · cn: 纷争能量枪
 
 Rifle · Primary · Mastery Rank 10. 66 base damage (magnetic 42, puncture 24), 32% crit chance, 2.4x crit multiplier, 18% status chance.
 

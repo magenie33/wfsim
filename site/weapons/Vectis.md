@@ -1,6 +1,6 @@
 # Vectis
 
-Localized names: zh: 守望者 · tc: 守望者 · ko: 벡티스 · ru: Вектис
+Localized names: zh: 守望者 · tc: 守望者 · ko: 벡티스 · ru: Вектис · cn: 守望者
 
 Sniper · Primary · Mastery Rank 2. 225 base damage (impact 90, puncture 78.75, slash 56.25), 25% crit chance, 2x crit multiplier, 30% status chance.
 

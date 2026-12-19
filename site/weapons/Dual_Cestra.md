@@ -1,6 +1,6 @@
 # Dual Cestra
 
-Localized names: zh: 锡斯特双枪 · tc: 錫斯特雙槍 · ko: 듀얼 세스트라 · pt: Cestras Duplas · es: Cestras dobles · ru: Парные цестры
+Localized names: zh: 锡斯特双枪 · tc: 錫斯特雙槍 · ko: 듀얼 세스트라 · pt: Cestras Duplas · es: Cestras dobles · ru: Парные цестры · cn: 双持逆转聚能炮
 
 Dual Pistols · Secondary · Mastery Rank 7. 26 base damage (impact 5.2, puncture 20.8), 6% crit chance, 1.6x crit multiplier, 20% status chance.
 

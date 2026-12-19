@@ -1,6 +1,6 @@
 # Corinth Prime
 
-Localized names: zh: 科林斯 Prime · tc: 科林斯 Prime · ko: 코린트 프라임 · ru: Коринф Прайм
+Localized names: zh: 科林斯 Prime · tc: 科林斯 Prime · ko: 코린트 프라임 · ru: Коринф Прайм · cn: 圣装科林斯泵动式霰弹枪
 
 Shotgun · Primary · Mastery Rank 14. 90 base damage x6 multishot (impact 25.2, puncture 37.8, slash 27), 30% crit chance, 2.8x crit multiplier, 9% status chance.
 

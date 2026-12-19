@@ -1,6 +1,6 @@
 # Boar
 
-Localized names: zh: 野猪 · tc: 野豬 · ko: 보어 · ru: Вепрь
+Localized names: zh: 野猪 · tc: 野豬 · ko: 보어 · ru: Вепрь · cn: 雄猪霰弹枪
 
 Shotgun · Primary · Mastery Rank 2. 22 base damage x8 multishot (impact 12.1, puncture 3.3, slash 6.6), 10% crit chance, 1.5x crit multiplier, 7.5% status chance.
 

@@ -1,6 +1,6 @@
 # Dual Toxocyst
 
-Localized names: zh: 毒囊双枪 · tc: 毒囊雙槍 · ko: 듀얼 톡소시스트 · pt: Toxocistas Duplas · es: Toxocyst Dobles · ru: Парные Токсоцисты
+Localized names: zh: 毒囊双枪 · tc: 毒囊雙槍 · ko: 듀얼 톡소시스트 · pt: Toxocistas Duplas · es: Toxocyst Dobles · ru: Парные Токсоцисты · cn: 毒刺双枪
 
 Dual Pistols · Secondary · Mastery Rank 11. 75 base damage (impact 7.5, puncture 60, slash 7.5), 5% crit chance, 2x crit multiplier, 37% status chance.
 

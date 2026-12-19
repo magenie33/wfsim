@@ -1,6 +1,6 @@
 # Steflos
 
-Localized names: zh: 石晶之花 · tc: 奇葩 · ko: 스테플로스 · ru: Стефлос
+Localized names: zh: 石晶之花 · tc: 奇葩 · ko: 스테플로스 · ru: Стефлос · cn: 石晶之花
 
 Shotgun · Primary · Mastery Rank 8. 320 base damage (heat 190, impact 130), 14% crit chance, 2.2x crit multiplier, 22% status chance.
 

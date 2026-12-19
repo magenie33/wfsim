@@ -1,6 +1,6 @@
 # Torid
 
-Localized names: zh: 托里德 · tc: 托里德 · ko: 토리드 · ru: Торид
+Localized names: zh: 托里德 · tc: 托里德 · ko: 토리드 · ru: Торид · cn: 爆裂生化炮
 
 Launcher · Primary · Mastery Rank 4. 100 base damage (toxin 100), 15% crit chance, 2x crit multiplier, 23% status chance.
 

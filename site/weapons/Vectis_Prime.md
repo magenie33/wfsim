@@ -1,6 +1,6 @@
 # Vectis Prime
 
-Localized names: zh: 守望者 Prime · tc: 守望者 Prime · ko: 벡티스 프라임 · ru: Вектис Прайм
+Localized names: zh: 守望者 Prime · tc: 守望者 Prime · ko: 벡티스 프라임 · ru: Вектис Прайм · cn: 圣装守望者
 
 Sniper · Primary · Mastery Rank 14. 350 base damage (impact 140, puncture 157.5, slash 52.5), 30% crit chance, 2x crit multiplier, 30% status chance.
 

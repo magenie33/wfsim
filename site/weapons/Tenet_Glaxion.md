@@ -1,6 +1,6 @@
 # Tenet Glaxion
 
-Localized names: zh: 信条·冷冻光束步枪 · tc: 教條 冷凍光束步槍 · ko: 테넷 글랙시온 · pt: Glaxion Tenet · es: Glaxion Tenet · ru: Глаксион Догмат
+Localized names: zh: 信条·冷冻光束步枪 · tc: 教條 冷凍光束步槍 · ko: 테넷 글랙시온 · pt: Glaxion Tenet · es: Glaxion Tenet · ru: Глаксион Догмат · cn: 信条·冷冻光束步枪
 
 Rifle · Primary · Mastery Rank 16. 34 base damage (cold 34), 20% crit chance, 2.2x crit multiplier, 40% status chance.
 

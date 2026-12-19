@@ -1,6 +1,6 @@
 # Ballistica Prime
 
-Localized names: zh: 布里斯提卡 Prime · tc: 布里斯提卡 Prime · ko: 발리스티카 프라임 · ru: Баллистика Прайм
+Localized names: zh: 布里斯提卡 Prime · tc: 布里斯提卡 Prime · ko: 발리스티카 프라임 · ru: Баллистика Прайм · cn: 圣装惊惧手弩
 
 Pistol · Secondary · Mastery Rank 14. 152 base damage x4 multishot (impact 7.6, puncture 83.6, slash 60.8), 20% crit chance, 2x crit multiplier, 15% status chance.
 

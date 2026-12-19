@@ -1,6 +1,6 @@
 # Azima
 
-Localized names: zh: 方位角 · tc: 方位角 · ko: 아지마 · ru: Азима
+Localized names: zh: 方位角 · tc: 方位角 · ko: 아지마 · ru: Азима · cn: 日冕
 
 Pistol · Secondary · Mastery Rank 6. 20 base damage (impact 2, puncture 5, slash 13), 16% crit chance, 2x crit multiplier, 16% status chance.
 

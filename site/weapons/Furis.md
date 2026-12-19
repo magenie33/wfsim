@@ -1,6 +1,6 @@
 # Furis
 
-Localized names: zh: 盗贼 · tc: 盜賊 · ko: 퓨리스 · ru: Фурис
+Localized names: zh: 盗贼 · tc: 盜賊 · ko: 퓨리스 · ru: Фурис · cn: 弗里斯手枪
 
 Pistol · Secondary · Mastery Rank 1. 20 base damage (impact 3, puncture 14, slash 3), 5% crit chance, 2x crit multiplier, 12% status chance.
 

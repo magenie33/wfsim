@@ -1,6 +1,6 @@
 # Corufell
 
-Localized names: zh: 闪劫 · tc: 輝伐 · ko: 코루펠 · ru: Коруфелл
+Localized names: zh: 闪劫 · tc: 輝伐 · ko: 코루펠 · ru: Коруфелл · cn: 闪劫
 
 Heavy Scythe · Melee · Mastery Rank 8. 200 base damage (impact 96, puncture 68, slash 36), 26% crit chance, 2.4x crit multiplier, 14% status chance.
 

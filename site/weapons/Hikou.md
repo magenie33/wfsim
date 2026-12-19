@@ -1,6 +1,6 @@
 # Hikou
 
-Localized names: zh: 飞扬 · tc: 飛揚 · ko: 히코우 · ru: Хико
+Localized names: zh: 飞扬 · tc: 飛揚 · ko: 히코우 · ru: Хико · cn: 星镖
 
 Pistol · Secondary · Mastery Rank 2. 26 base damage (impact 2.6, puncture 15.6, slash 7.8), 4% crit chance, 1.6x crit multiplier, 10% status chance.
 

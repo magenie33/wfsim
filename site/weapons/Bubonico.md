@@ -1,6 +1,6 @@
 # Bubonico
 
-Localized names: zh: 横痃重炮 · tc: 疫囊毒砲 · ko: 뷰보니코 · pt: Bubônico · ru: Бубонико
+Localized names: zh: 横痃重炮 · tc: 疫囊毒砲 · ko: 뷰보니코 · pt: Bubônico · ru: Бубонико · cn: 横痃重炮
 
 Shotgun · Primary · Mastery Rank 13. 41 base damage x7 multishot (impact 2, puncture 13, slash 19, toxin 7), 25% crit chance, 2.3x crit multiplier, 9.28571% status chance.
 

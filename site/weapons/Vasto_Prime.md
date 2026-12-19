@@ -1,6 +1,6 @@
 # Vasto Prime
 
-Localized names: zh: 瓦斯托 Prime · tc: 瓦斯托 Prime · ko: 바스토 프라임 · ru: Васто Прайм
+Localized names: zh: 瓦斯托 Prime · tc: 瓦斯托 Prime · ko: 바스토 프라임 · ru: Васто Прайм · cn: 圣装瓦斯托
 
 Pistol · Secondary · Mastery Rank 10. 110 base damage (impact 16.5, puncture 16.5, slash 77), 22% crit chance, 2.4x crit multiplier, 22% status chance.
 

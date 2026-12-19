@@ -1,6 +1,6 @@
 # Vinquibus
 
-Localized names: zh: 制胜者 · tc: 剋魘 · ko: 빈퀴부스 · ru: Винквибус
+Localized names: zh: 制胜者 · tc: 剋魘 · ko: 빈퀴부스 · ru: Винквибус · cn: 制胜者
 
 Rifle · Primary · Mastery Rank 14. 400 base damage (puncture 280, slash 120), 40% crit chance, 3.2x crit multiplier, 20% status chance.
 

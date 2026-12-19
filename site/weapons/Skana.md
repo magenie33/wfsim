@@ -1,6 +1,6 @@
 # Skana
 
-Localized names: zh: 空刃 · tc: 空刃 · ko: 스카나 · ru: Скана
+Localized names: zh: 空刃 · tc: 空刃 · ko: 스카나 · ru: Скана · cn: 空灵刃
 
 Sword · Melee · Mastery Rank 0. 120 base damage (impact 18, puncture 18, slash 84), 5% crit chance, 1.5x crit multiplier, 16% status chance.
 

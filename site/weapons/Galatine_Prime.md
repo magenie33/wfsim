@@ -1,6 +1,6 @@
 # Galatine Prime
 
-Localized names: zh: 迦伦提恩 Prime · tc: 迦倫提恩 Prime · ko: 갈라틴 프라임 · ru: Галатин Прайм
+Localized names: zh: 迦伦提恩 Prime · tc: 迦倫提恩 Prime · ko: 갈라틴 프라임 · ru: Галатин Прайм · cn: 圣装加拉丁暗影
 
 Heavy Blade · Melee · Mastery Rank 13. 280 base damage (impact 7, puncture 7, slash 266), 26% crit chance, 2x crit multiplier, 26% status chance.
 

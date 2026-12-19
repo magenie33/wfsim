@@ -1,6 +1,6 @@
 # Tenet Detron
 
-Localized names: zh: 信条·德特昂 · tc: 教條 德特昂 · ko: 테넷 데트론 · pt: Detron Tenet · es: Detron Tenet · ru: Детрон Догмат
+Localized names: zh: 信条·德特昂 · tc: 教條 德特昂 · ko: 테넷 데트론 · pt: Detron Tenet · es: Detron Tenet · ru: Детрон Догмат · cn: 信条迪特隆
 
 Shotgun Sidearm · Secondary · Mastery Rank 16. 26 base damage x10 multishot (radiation 26), 18% crit chance, 2x crit multiplier, 10% status chance.
 

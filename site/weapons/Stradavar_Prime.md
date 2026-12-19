@@ -1,6 +1,6 @@
 # Stradavar Prime
 
-Localized names: zh: 斯特拉迪瓦 Prime · tc: 斯特拉迪瓦 Prime · ko: 스트라다바 프라임 · ru: Страдавар Прайм
+Localized names: zh: 斯特拉迪瓦 Prime · tc: 斯特拉迪瓦 Prime · ko: 스트라다바 프라임 · ru: Страдавар Прайм · cn: 圣装斯特拉迪瓦
 
 Rifle · Primary · Mastery Rank 12. 30 base damage (impact 10.5, puncture 10.5, slash 9), 24% crit chance, 2.6x crit multiplier, 12% status chance.
 

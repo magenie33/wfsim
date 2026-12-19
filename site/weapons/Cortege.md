@@ -1,6 +1,6 @@
 # Cortege
 
-Localized names: zh: 送葬者 · tc: 頌葬者 · ko: 코르테지 · ru: Кортеж
+Localized names: zh: 送葬者 · tc: 頌葬者 · ko: 코르테지 · ru: Кортеж · cn: 送葬者
 
 Archgun · Archgun · Mastery Rank 14. 180 base damage (heat 180), 20% crit chance, 1.9x crit multiplier, 40% status chance.
 

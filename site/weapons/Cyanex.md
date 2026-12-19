@@ -1,6 +1,6 @@
 # Cyanex
 
-Localized names: zh: 氰毒 · tc: 氰毒 · ko: 사이아넥스 · ru: Цианекс
+Localized names: zh: 氰毒 · tc: 氰毒 · ko: 사이아넥스 · ru: Цианекс · cn: 氰毒
 
 Pistol · Secondary · Mastery Rank 8. 50 base damage (impact 50), 8% crit chance, 1.4x crit multiplier, 32% status chance.
 

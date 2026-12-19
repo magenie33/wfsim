@@ -1,6 +1,6 @@
 # Aksondol
 
-Localized names: zh: 寒怨刺 · tc: 厲風 · ko: 아크손돌 · ru: Аксондол
+Localized names: zh: 寒怨刺 · tc: 厲風 · ko: 아크손돌 · ru: Аксондол · cn: 寒怨刺
 
 Dual Pistols · Secondary · Mastery Rank 14. 140 base damage (cold 70, puncture 70), 24% crit chance, 2.6x crit multiplier, 22% status chance.
 

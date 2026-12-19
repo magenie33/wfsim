@@ -1,6 +1,6 @@
 # Multron
 
-Localized names: zh: 多连穿甲枪 · tc: 多連穿甲槍 · ko: 멀트론 · ru: Мультрон
+Localized names: zh: 多连穿甲枪 · tc: 多連穿甲槍 · ko: 멀트론 · ru: Мультрон · cn: 多连穿甲枪
 
 Sentinel Weapon · Sentinel · Mastery Rank 3. 10 base damage (puncture 10), 15% crit chance, 2x crit multiplier, 22% status chance.
 

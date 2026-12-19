@@ -1,6 +1,6 @@
 # Dehtat (Rapier)
 
-Localized names: tc: 德塔特 · ja: Dehtat · ko: 데흐탓 · pt: Dehtat · es: Dehtat · ru: Дехтат
+Localized names: zh: 德塔特 (细剑) · tc: 德塔特 · ja: Dehtat · ko: 데흐탓 · pt: Dehtat · es: Dehtat · ru: Дехтат · cn: 德塔特 (细剑)
 
 Rapier · Melee · Mastery Rank 0. 220 base damage (impact 22, puncture 110, slash 88), 18% crit chance, 2x crit multiplier, 18% status chance.
 

@@ -1,6 +1,6 @@
 # Prova Vandal
 
-Localized names: zh: 普罗沃·破坏者 · tc: 普羅沃 破壞者 · ko: 프로바 반달 · pt: Prova Vandalizada · es: Prova Vándalo · ru: Прова Вандал
+Localized names: zh: 普罗沃·破坏者 · tc: 普羅沃 破壞者 · ko: 프로바 반달 · pt: Prova Vandalizada · es: Prova Vándalo · ru: Прова Вандал · cn: 镇暴高压电棒
 
 Machete · Melee · Mastery Rank 8. 198 base damage (electricity 118, impact 80), 14% crit chance, 2x crit multiplier, 32% status chance.
 

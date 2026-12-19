@@ -1,6 +1,6 @@
 # Bolto
 
-Localized names: zh: 螺钉手枪 · tc: 螺釘手槍 · ko: 볼토 · ru: Болто
+Localized names: zh: 螺钉手枪 · tc: 螺釘手槍 · ko: 볼토 · ru: Болто · cn: 角犀
 
 Pistol · Secondary · Mastery Rank 7. 64 base damage (impact 6.4, puncture 57.6), 16% crit chance, 2.4x crit multiplier, 2.2% status chance.
 

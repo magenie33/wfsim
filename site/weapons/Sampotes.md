@@ -1,6 +1,6 @@
 # Sampotes
 
-Localized names: zh: 三宝聚 · tc: 三破 · ko: 삼포테스 · ru: Сампот
+Localized names: zh: 三宝聚 · tc: 三破 · ko: 삼포테스 · ru: Сампот · cn: 三宝聚
 
 Hammer · Melee · Mastery Rank 0. 248 base damage (impact 173.6, puncture 37.2, slash 37.2), 30% crit chance, 3x crit multiplier, 28% status chance.
 

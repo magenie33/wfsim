@@ -1,6 +1,6 @@
 # Cedo Prime
 
-Localized names: zh: 塞多 Prime · tc: 席多 Prime · ko: 세도 프라임 · ru: Седо Прайм
+Localized names: zh: 塞多 Prime · tc: 席多 Prime · ko: 세도 프라임 · ru: Седо Прайм · cn: 塞多 Prime
 
 Shotgun · Primary · Mastery Rank 15. 32 base damage x7 multishot (puncture 32), 24% crit chance, 2.4x crit multiplier, 2% status chance.
 

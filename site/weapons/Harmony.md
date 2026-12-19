@@ -1,6 +1,6 @@
 # Harmony
 
-Localized names: zh: 和谐 · tc: 和睦 · ko: 하모니 · pt: Harmonia · ru: Гармония
+Localized names: zh: 和谐 · tc: 和睦 · ko: 하모니 · pt: Harmonia · ru: Гармония · cn: 和谐
 
 Scythe · Melee · Mastery Rank 10. 240 base damage (puncture 168, slash 72), 20% crit chance, 2.2x crit multiplier, 36% status chance.
 

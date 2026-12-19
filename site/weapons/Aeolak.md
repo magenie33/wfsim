@@ -1,6 +1,6 @@
 # Aeolak
 
-Localized names: zh: 风鸣 · tc: 馭風 · ko: 아이올락 · ru: Эолак
+Localized names: zh: 风鸣 · tc: 馭風 · ko: 아이올락 · ru: Эолак · cn: 风鸣
 
 Rifle · Primary · Mastery Rank 10. 60 base damage (impact 15, puncture 23, radiation 5, slash 17), 21% crit chance, 2.3x crit multiplier, 33% status chance.
 

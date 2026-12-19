@@ -1,6 +1,6 @@
 # Imperator Vandal
 
-Localized names: zh: 凯旋将军·破坏者 · tc: 凱旋將軍 破壞者 · ko: 임페라토르 반달 · pt: Imperator Vandalizada · es: Imperator Vándalo · ru: Император Вандал
+Localized names: zh: 凯旋将军·破坏者 · tc: 凱旋將軍 破壞者 · ko: 임페라토르 반달 · pt: Imperator Vandalizada · es: Imperator Vándalo · ru: Император Вандал · cn: 镇暴皇蟒
 
 Archgun · Archgun · Mastery Rank 5. 100 base damage (impact 40, puncture 35, slash 25), 28% crit chance, 2.4x crit multiplier, 12% status chance.
 

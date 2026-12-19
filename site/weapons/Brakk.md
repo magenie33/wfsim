@@ -1,6 +1,6 @@
 # Brakk
 
-Localized names: zh: 布拉克 · tc: 布拉克 · ko: 브락 · ru: Бракк
+Localized names: zh: 布拉克 · tc: 布拉克 · ko: 브락 · ru: Бракк · cn: 布拉克
 
 Shotgun Sidearm · Secondary · Mastery Rank 6. 20 base damage x10 multishot (impact 9, puncture 5, slash 6), 17% crit chance, 2x crit multiplier, 5.1% status chance.
 

@@ -1,6 +1,6 @@
 # Ack & Brunt
 
-Localized names: zh: 认知 & 冲击 · tc: 認知 & 衝擊 · ko: 아크 & 브런트 · ru: Ак и Брант
+Localized names: zh: 认知 & 冲击 · tc: 認知 & 衝擊 · ko: 아크 & 브런트 · ru: Ак и Брант · cn: 龟背盾斧
 
 Sword And Shield · Melee · Mastery Rank 3. 149 base damage (impact 14.9, puncture 14.9, slash 119.2), 20% crit chance, 2x crit multiplier, 10% status chance.
 

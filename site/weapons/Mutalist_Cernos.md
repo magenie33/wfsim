@@ -1,6 +1,6 @@
 # Mutalist Cernos
 
-Localized names: zh: 异融西诺斯 · tc: 異融西諾斯 · ko: 뮤탈리스트 세르노스 · pt: Cernos Mutalista · es: Cernos Mutalítica · ru: Муталист Кернунн
+Localized names: zh: 异融西诺斯 · tc: 異融西諾斯 · ko: 뮤탈리스트 세르노스 · pt: Cernos Mutalista · es: Cernos Mutalítica · ru: Муталист Кернунн · cn: 异融瑟诺斯长弓
 
 Bow · Primary · Mastery Rank 7. 410 base damage (impact 369, puncture 20.5, slash 20.5), 15% crit chance, 2x crit multiplier, 49% status chance.
 

@@ -1,5 +1,7 @@
 # Huras Claws
 
+Localized names: zh: 匿踪利爪 · cn: 匿踪利爪
+
 Beast Claws · Sentinel · Mastery Rank 0. 350 base damage (slash 350), 20% crit chance, 3.5x crit multiplier, 5% status chance.
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=huras_claws

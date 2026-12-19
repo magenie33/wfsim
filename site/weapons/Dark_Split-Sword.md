@@ -1,6 +1,6 @@
 # Dark Split-Sword
 
-Localized names: zh: 暗黑分合剑 · tc: 暗黑分合劍 · ko: 다크 스플릿-소드 · pt: Espada Intercalar Soturna · es: Espada Oscura Dividida · ru: Тёмный двухклинковый меч
+Localized names: zh: 暗黑分合剑 · tc: 暗黑分合劍 · ko: 다크 스플릿-소드 · pt: Espada Intercalar Soturna · es: Espada Oscura Dividida · ru: Тёмный двухклинковый меч · cn: 暗影子母剑
 
 Heavy Blade · Melee · Mastery Rank 5. 230 base damage (puncture 78, radiation 100, slash 52), 15% crit chance, 2x crit multiplier, 25% status chance.
 

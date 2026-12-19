@@ -1,6 +1,6 @@
 # Syam
 
-Localized names: zh: 业珀 · tc: 噬暗 · ko: 시암 · ru: Сиам
+Localized names: zh: 业珀 · tc: 噬暗 · ko: 시암 · ru: Сиам · cn: 业珀
 
 Nikana · Melee · Mastery Rank 0. 270 base damage (impact 54, puncture 108, slash 108), 22% crit chance, 2x crit multiplier, 34% status chance.
 

@@ -1,6 +1,6 @@
 # Stubba
 
-Localized names: zh: 史度巴 · tc: 史度巴 · ko: 스터바 · ru: Стабба
+Localized names: zh: 史度巴 · tc: 史度巴 · ko: 스터바 · ru: Стабба · cn: 斯图巴冲锋手枪
 
 Pistol · Secondary · Mastery Rank 7. 33 base damage (impact 14.19, puncture 3.3, slash 15.51), 23% crit chance, 1.9x crit multiplier, 13% status chance.
 

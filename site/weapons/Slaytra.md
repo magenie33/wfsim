@@ -1,6 +1,6 @@
 # Slaytra
 
-Localized names: zh: 屠煞 · tc: 慘殺 · ko: 슬레이트라 · ru: Слайтра
+Localized names: zh: 屠煞 · tc: 慘殺 · ko: 슬레이트라 · ru: Слайтра · cn: 屠煞
 
 Machete · Melee · Mastery Rank 13. 333 base damage (impact 73.26, puncture 93.24, slash 166.5), 21% crit chance, 1.9x crit multiplier, 35% status chance.
 

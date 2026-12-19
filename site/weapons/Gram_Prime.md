@@ -1,6 +1,6 @@
 # Gram Prime
 
-Localized names: zh: 格拉姆 Prime · tc: 格拉姆 Prime · ko: 그람 프라임 · ru: Грэм Прайм
+Localized names: zh: 格拉姆 Prime · tc: 格拉姆 Prime · ko: 그람 프라임 · ru: Грэм Прайм · cn: 圣装格拉姆
 
 Heavy Blade · Melee · Mastery Rank 14. 300 base damage (impact 60, puncture 15, slash 225), 32% crit chance, 2.6x crit multiplier, 32% status chance.
 

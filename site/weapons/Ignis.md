@@ -1,6 +1,6 @@
 # Ignis
 
-Localized names: zh: 伊格尼斯 · tc: 伊格尼斯 · ko: 이그니스 · ru: Игнис
+Localized names: zh: 伊格尼斯 · tc: 伊格尼斯 · ko: 이그니스 · ru: Игнис · cn: 爆燃喷射器
 
 Rifle · Primary · Mastery Rank 5. 33 base damage (heat 33), 11% crit chance, 2x crit multiplier, 27% status chance.
 

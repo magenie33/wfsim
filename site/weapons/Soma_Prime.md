@@ -1,6 +1,6 @@
 # Soma Prime
 
-Localized names: zh: 月神 Prime · tc: 月神 Prime · ko: 소마 프라임 · ru: Сома Прайм
+Localized names: zh: 月神 Prime · tc: 月神 Prime · ko: 소마 프라임 · ru: Сома Прайм · cn: 圣装索玛
 
 Rifle · Primary · Mastery Rank 7. 12 base damage (impact 1.2, puncture 4.8, slash 6), 30% crit chance, 3x crit multiplier, 10% status chance.
 

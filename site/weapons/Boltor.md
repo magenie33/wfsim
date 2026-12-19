@@ -1,6 +1,6 @@
 # Boltor
 
-Localized names: zh: 螺钉步枪 · tc: 螺釘步槍 · ko: 볼터 · ru: Болтор
+Localized names: zh: 螺钉步枪 · tc: 螺釘步槍 · ko: 볼터 · ru: Болтор · cn: 波尔托骨刺
 
 Rifle · Primary · Mastery Rank 2. 25 base damage (impact 2.5, puncture 20, slash 2.5), 10% crit chance, 1.8x crit multiplier, 14% status chance.
 

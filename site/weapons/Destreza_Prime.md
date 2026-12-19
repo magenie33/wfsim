@@ -1,6 +1,6 @@
 # Destreza Prime
 
-Localized names: zh: 技巧之剑 Prime · tc: 技巧之劍 Prime · ko: 데스트레자 프라임 · ru: Дестреза Прайм
+Localized names: zh: 技巧之剑 Prime · tc: 技巧之劍 Prime · ko: 데스트레자 프라임 · ru: Дестреза Прайм · cn: 圣装护手刺剑
 
 Rapier · Melee · Mastery Rank 10. 170 base damage (impact 20.4, puncture 119, slash 30.6), 32% crit chance, 3x crit multiplier, 20% status chance.
 

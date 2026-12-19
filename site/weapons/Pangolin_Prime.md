@@ -1,6 +1,6 @@
 # Pangolin Prime
 
-Localized names: zh: 鲮鲤剑 Prime · tc: 鯪鯉劍 Prime · ko: 팽골린 프라임 · es: Pangolín Prime · ru: Панголин Прайм
+Localized names: zh: 鲮鲤剑 Prime · tc: 鯪鯉劍 Prime · ko: 팽골린 프라임 · es: Pangolín Prime · ru: Панголин Прайм · cn: 圣装鲮鲤
 
 Sword · Melee · Mastery Rank 14. 248 base damage (impact 12.4, puncture 37.2, slash 198.4), 26% crit chance, 2.2x crit multiplier, 30% status chance.
 

@@ -1,6 +1,6 @@
 # Telos Boltor
 
-Localized names: zh: 终极·螺钉步枪 · tc: 終極 螺釘步槍 · ko: 텔로스 볼터 · pt: Boltor Telos · es: Boltor Telos · ru: Телос Болтор
+Localized names: zh: 终极·螺钉步枪 · tc: 終極 螺釘步槍 · ko: 텔로스 볼터 · pt: Boltor Telos · es: Boltor Telos · ru: Телос Болтор · cn: 终极波尔托骨刺
 
 Rifle · Primary · Mastery Rank 12. 30 base damage (impact 3, puncture 27), 30% crit chance, 2.4x crit multiplier, 16% status chance.
 

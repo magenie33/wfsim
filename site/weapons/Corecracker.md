@@ -1,6 +1,6 @@
 # Corecracker
 
-Localized names: zh: 破核 · tc: 破核者 · ko: 코어크래커 · pt: Destrutora de Núcleo · es: Rompenúcleos · ru: Ядрокол
+Localized names: zh: 破核 · tc: 破核者 · ko: 코어크래커 · pt: Destrutora de Núcleo · es: Rompenúcleos · ru: Ядрокол · cn: 破核
 
 Pistol · Exalted · Mastery Rank 0. 550 base damage (impact 400, puncture 75, slash 75), 40% crit chance, 3.5x crit multiplier, 35% status chance.
 

@@ -1,6 +1,6 @@
 # Sporothrix
 
-Localized names: zh: 孢丝感染枪 · tc: 毒孢步槍 · ko: 스포로트릭스 · ru: Споротрикс
+Localized names: zh: 孢丝感染枪 · tc: 毒孢步槍 · ko: 스포로트릭스 · ru: Споротрикс · cn: 孢丝感染枪
 
 Sniper · Primary · Mastery Rank 13. 371 base damage (impact 100.17, puncture 115.01, slash 155.82), 1% crit chance, 3x crit multiplier, 53% status chance.
 

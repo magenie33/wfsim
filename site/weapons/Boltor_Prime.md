@@ -1,6 +1,6 @@
 # Boltor Prime
 
-Localized names: zh: 螺钉步枪 Prime · tc: 螺釘步槍 Prime · ko: 볼터 프라임 · ru: Болтор Прайм
+Localized names: zh: 螺钉步枪 Prime · tc: 螺釘步槍 Prime · ko: 볼터 프라임 · ru: Болтор Прайм · cn: 圣装波尔托骨刺
 
 Rifle · Primary · Mastery Rank 13. 46 base damage (impact 4.6, puncture 41.4), 12% crit chance, 2x crit multiplier, 34% status chance.
 

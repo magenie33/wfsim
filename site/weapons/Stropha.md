@@ -1,6 +1,6 @@
 # Stropha
 
-Localized names: zh: 诡计之刃 · tc: 詭詐鋒刃 · ko: 스트로파 · ru: Строфа
+Localized names: zh: 诡计之刃 · tc: 詭詐鋒刃 · ko: 스트로파 · ru: Строфа · cn: 诡计之刃
 
 Gunblade · Melee · Mastery Rank 10. 220 base damage (impact 61.6, puncture 74.8, slash 83.6), 30% crit chance, 2.4x crit multiplier, 14% status chance.
 

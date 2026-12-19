@@ -1,6 +1,6 @@
 # Paris Prime
 
-Localized names: zh: 帕里斯 Prime · tc: 帕里斯 Prime · ko: 패리스 프라임 · ru: Парис Прайм
+Localized names: zh: 帕里斯 Prime · tc: 帕里斯 Prime · ko: 패리스 프라임 · ru: Парис Прайм · cn: 圣装帕里斯长弓
 
 Bow · Primary · Mastery Rank 8. 360 base damage (impact 9, puncture 288, slash 63), 45% crit chance, 2x crit multiplier, 20% status chance.
 

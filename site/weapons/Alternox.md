@@ -1,6 +1,6 @@
 # Alternox
 
-Localized names: zh: 电幻步枪 · tc: 交電步槍 · ko: 알터녹스 · ru: Альтернокс
+Localized names: zh: 电幻步枪 · tc: 交電步槍 · ko: 알터녹스 · ru: Альтернокс · cn: 电幻步枪
 
 Rifle · Primary · Mastery Rank 8. 62 base damage (electricity 62), 14% crit chance, 2.2x crit multiplier, 30% status chance.
 

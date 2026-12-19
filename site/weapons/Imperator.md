@@ -1,6 +1,6 @@
 # Imperator
 
-Localized names: zh: 凯旋将军 · tc: 凱旋將軍 · ko: 임페라토르 · ru: Император
+Localized names: zh: 凯旋将军 · tc: 凱旋將軍 · ko: 임페라토르 · ru: Император · cn: 皇蟒
 
 Archgun · Archgun · Mastery Rank 0. 100 base damage (impact 40, puncture 35, slash 25), 24% crit chance, 2x crit multiplier, 12% status chance.
 

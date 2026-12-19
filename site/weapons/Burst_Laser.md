@@ -1,6 +1,6 @@
 # Burst Laser
 
-Localized names: zh: 激光点发 · tc: 雷射點發 · ko: 버스트 레이저 · pt: Rajada a Laser · es: Láser de ráfagas · ru: Лазерный пистолет
+Localized names: zh: 激光点发 · tc: 雷射點發 · ko: 버스트 레이저 · pt: Rajada a Laser · es: Láser de ráfagas · ru: Лазерный пистолет · cn: 爆发激光发射器
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 20 base damage (impact 2, puncture 17, slash 1), 15% crit chance, 2x crit multiplier, 10% status chance.
 

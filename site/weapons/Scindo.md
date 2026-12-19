@@ -1,6 +1,6 @@
 # Scindo
 
-Localized names: zh: 分裂斩斧 · tc: 分裂斬斧 · ko: 신도 · ru: Сциндо
+Localized names: zh: 分裂斩斧 · tc: 分裂斬斧 · ko: 신도 · ru: Сциндо · cn: 神罚巨斧
 
 Heavy Blade · Melee · Mastery Rank 2. 200 base damage (impact 20, puncture 20, slash 160), 15% crit chance, 1.5x crit multiplier, 10% status chance.
 

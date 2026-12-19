@@ -1,6 +1,6 @@
 # Sancti Castanas
 
-Localized names: zh: 圣洁·雷爆信镖 · tc: 聖潔 雷爆信鏢 · ko: 생티 캐스타나스 · pt: Castanas Sancti · es: Castanas Sancti · ru: Санкти Кастанас
+Localized names: zh: 圣洁·雷爆信镖 · tc: 聖潔 雷爆信鏢 · ko: 생티 캐스타나스 · pt: Castanas Sancti · es: Castanas Sancti · ru: Санкти Кастанас · cn: 圣洁分体式处理信标
 
 Pistol · Secondary · Mastery Rank 10. 0 base damage (impact 0), 24% crit chance, 2x crit multiplier, 34% status chance.
 

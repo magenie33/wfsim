@@ -1,6 +1,6 @@
 # Cerata
 
-Localized names: zh: 裸鳃刃 · tc: 裸鰓刃 · ko: 세라타 · ru: Церата
+Localized names: zh: 裸鳃刃 · tc: 裸鰓刃 · ko: 세라타 · ru: Церата · cn: 蛟鳃刃
 
 Glaive · Melee · Mastery Rank 7. 183 base damage (impact 19, puncture 36, slash 52, toxin 76), 15% crit chance, 2x crit multiplier, 30% status chance.
 

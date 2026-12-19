@@ -1,6 +1,6 @@
 # Nami Skyla Prime
 
-Localized names: zh: 海波斯库拉对剑 Prime · tc: 海波斯庫拉對劍 Prime · ko: 나미 스카일라 프라임 · ru: Нами Скила Прайм
+Localized names: zh: 海波斯库拉对剑 Prime · tc: 海波斯庫拉對劍 Prime · ko: 나미 스카일라 프라임 · ru: Нами Скила Прайм · cn: 圣装纳米斯凯拉
 
 Dual Swords · Melee · Mastery Rank 11. 180 base damage (impact 18, puncture 36, slash 126), 22% crit chance, 2x crit multiplier, 34% status chance.
 

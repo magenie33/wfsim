@@ -1,6 +1,6 @@
 # Evensong
 
-Localized names: zh: 晚祷 · tc: 晚禱 · ko: 이븐송 · pt: Liturgia · ru: Вечерня
+Localized names: zh: 晚祷 · tc: 晚禱 · ko: 이븐송 · pt: Liturgia · ru: Вечерня · cn: 晚祷
 
 Bow · Primary · Mastery Rank 10. 500 base damage (puncture 150, slash 350), 25% crit chance, 2.2x crit multiplier, 38% status chance.
 

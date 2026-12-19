@@ -1,6 +1,6 @@
 # Bo
 
-Localized names: zh: 玻之武杖 · tc: 玻之武杖 · ko: 보 · ru: Бо
+Localized names: zh: 玻之武杖 · tc: 玻之武杖 · ko: 보 · ru: Бо · cn: 破禅武杖
 
 Staff · Melee · Mastery Rank 0. 140 base damage (impact 126, puncture 14), 12.5% crit chance, 2x crit multiplier, 20% status chance.
 

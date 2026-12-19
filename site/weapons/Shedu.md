@@ -1,6 +1,6 @@
 # Shedu
 
-Localized names: zh: 舍杜 · tc: 舍杜 · ko: 세두 · ru: Шиду
+Localized names: zh: 舍杜 · tc: 舍杜 · ko: 세두 · ru: Шиду · cn: 舍杜
 
 Rifle · Primary · Mastery Rank 13. 71 base damage (heat 71), 25% crit chance, 2.1x crit multiplier, 23% status chance.
 

@@ -1,6 +1,6 @@
 # Akbolto Prime
 
-Localized names: zh: 螺钉双枪 Prime · tc: 螺釘雙槍 Prime · ko: 아크볼토 프라임 · ru: Акболто Прайм
+Localized names: zh: 螺钉双枪 Prime · tc: 螺釘雙槍 Prime · ko: 아크볼토 프라임 · ru: Акболто Прайм · cn: 圣装双持角犀
 
 Dual Pistols · Secondary · Mastery Rank 13. 44 base damage (impact 4.4, puncture 37.84, slash 1.76), 36% crit chance, 2.8x crit multiplier, 14% status chance.
 

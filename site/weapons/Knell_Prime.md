@@ -1,6 +1,6 @@
 # Knell Prime
 
-Localized names: zh: 丧钟 Prime · tc: 喪鐘 Prime · ko: 넬 프라임 · ru: Предвестник Прайм
+Localized names: zh: 丧钟 Prime · tc: 喪鐘 Prime · ko: 넬 프라임 · ru: Предвестник Прайм · cn: 圣装噩兆
 
 Pistol · Secondary · Mastery Rank 14. 180 base damage (impact 75.6, puncture 82.8, slash 21.6), 40% crit chance, 2x crit multiplier, 10% status chance.
 

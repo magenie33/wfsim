@@ -1,6 +1,6 @@
 # Coda Mire
 
-Localized names: zh: 终幕·米尔 · tc: 勾瘩 米爾 · ko: 코다 마이어 · pt: Mire Coda · es: Mire Coda · ru: Майр Кода
+Localized names: zh: 终幕·米尔 · tc: 勾瘩 米爾 · ko: 코다 마이어 · pt: Mire Coda · es: Mire Coda · ru: Майр Кода · cn: 终幕·米尔
 
 Sword · Melee · Mastery Rank 17. 235 base damage (impact 45, puncture 45, slash 66, toxin 79), 18% crit chance, 2.4x crit multiplier, 40% status chance.
 

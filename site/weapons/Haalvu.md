@@ -1,6 +1,6 @@
 # Haalvu
 
-Localized names: zh: 哈尔武 · tc: 合武 · ko: 하알부 · ru: Хаалву
+Localized names: zh: 哈尔武 · tc: 合武 · ko: 하알부 · ru: Хаалву · cn: 哈尔武
 
 Rifle · Primary · Mastery Rank 14. 33 base damage (tau 33), 25% crit chance, 2.5x crit multiplier, 19% status chance.
 

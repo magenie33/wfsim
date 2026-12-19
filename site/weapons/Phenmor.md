@@ -1,6 +1,6 @@
 # Phenmor
 
-Localized names: zh: 凤殁 · tc: 梵魔 · ko: 펜모어 · ru: Фенмор
+Localized names: zh: 凤殁 · tc: 梵魔 · ko: 펜모어 · ru: Фенмор · cn: 凤殁
 
 Rifle · Primary · Mastery Rank 14. 140 base damage (puncture 42, slash 98), 20% crit chance, 2x crit multiplier, 20% status chance.
 

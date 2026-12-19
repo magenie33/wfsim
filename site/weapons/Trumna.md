@@ -1,6 +1,6 @@
 # Trumna
 
-Localized names: zh: 灭杀者 · tc: 創痍者 · ko: 트럼나 · ru: Трумна
+Localized names: zh: 灭杀者 · tc: 創痍者 · ko: 트럼나 · ru: Трумна · cn: 灭杀者
 
 Rifle · Primary · Mastery Rank 13. 82 base damage (heat 53, impact 29), 24% crit chance, 2.2x crit multiplier, 30% status chance.
 

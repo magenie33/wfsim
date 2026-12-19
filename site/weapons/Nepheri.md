@@ -1,6 +1,6 @@
 # Nepheri
 
-Localized names: zh: 赤炎流星 · tc: 狼炎刃 · ko: 네페리 · ru: Нефери
+Localized names: zh: 赤炎流星 · tc: 狼炎刃 · ko: 네페리 · ru: Нефери · cn: 赤炎流星
 
 Dual Daggers · Melee · Mastery Rank 13. 261 base damage (heat 92, impact 21, puncture 63, slash 85), 21% crit chance, 2.3x crit multiplier, 33% status chance.
 

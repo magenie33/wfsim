@@ -1,6 +1,6 @@
 # Higasa
 
-Localized names: zh: 晴日伞 · tc: 保護傘 · ko: 히가사 · ru: Хигаса
+Localized names: zh: 晴日伞 · tc: 保護傘 · ko: 히가사 · ru: Хигаса · cn: 晴日伞
 
 Rifle · Primary · Mastery Rank 2. 26 base damage (puncture 15.6, slash 10.4), 24% crit chance, 2x crit multiplier, 18% status chance.
 

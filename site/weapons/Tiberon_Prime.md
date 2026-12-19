@@ -1,6 +1,6 @@
 # Tiberon Prime
 
-Localized names: zh: 狂鲨 Prime · tc: 狂鯊 Prime · ko: 티버론 프라임 · ru: Тайберон Прайм
+Localized names: zh: 狂鲨 Prime · tc: 狂鯊 Prime · ko: 티버론 프라임 · ru: Тайберон Прайм · cn: 圣装提贝隆枪刺
 
 Rifle · Primary · Mastery Rank 14. 48 base damage (impact 14.4, puncture 19.2, slash 14.4), 28% crit chance, 3x crit multiplier, 20% status chance.
 

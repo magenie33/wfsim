@@ -1,6 +1,6 @@
 # Tigris Prime
 
-Localized names: zh: 猛虎 Prime · tc: 猛虎 Prime · ko: 티그리스 프라임 · ru: Тигрис Прайм
+Localized names: zh: 猛虎 Prime · tc: 猛虎 Prime · ko: 티그리스 프라임 · ru: Тигрис Прайм · cn: 圣装泰格里斯
 
 Shotgun · Primary · Mastery Rank 13. 195 base damage x8 multishot (impact 19.5, puncture 19.5, slash 156), 10% crit chance, 2x crit multiplier, 11.25% status chance.
 

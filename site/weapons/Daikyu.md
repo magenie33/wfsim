@@ -1,6 +1,6 @@
 # Daikyu
 
-Localized names: zh: 大久和弓 · tc: 大久和弓 · ko: 다이큐 · ru: Дайкю
+Localized names: zh: 大久和弓 · tc: 大久和弓 · ko: 다이큐 · ru: Дайкю · cn: 大久和弓
 
 Bow · Primary · Mastery Rank 10. 700 base damage (impact 210, puncture 280, slash 210), 34% crit chance, 2x crit multiplier, 46% status chance.
 

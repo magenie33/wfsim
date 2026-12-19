@@ -1,6 +1,6 @@
 # Dragon Nikana
 
-Localized names: zh: 龙之侍刃 · tc: 龍之侍刃 · ko: 드래곤 니카나 · pt: Nikana Dracônica · es: Nikana Dragón · ru: Дракон Никана
+Localized names: zh: 龙之侍刃 · tc: 龍之侍刃 · ko: 드래곤 니카나 · pt: Nikana Dracônica · es: Nikana Dragón · ru: Дракон Никана · cn: 龙之侍刃
 
 Nikana · Melee · Mastery Rank 8. 188 base damage (impact 9.4, puncture 18.8, slash 159.8), 22% crit chance, 2x crit multiplier, 22% status chance.
 

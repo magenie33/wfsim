@@ -1,6 +1,6 @@
 # Balla (Dagger)
 
-Localized names: tc: 寶拉 · ja: Balla · ko: 발라 · pt: Balla · es: Balla · ru: Балла
+Localized names: zh: 宝拉 (匕首) · tc: 寶拉 · ja: Balla · ko: 발라 · pt: Balla · es: Balla · ru: Балла · cn: 宝拉 (匕首)
 
 Dagger · Melee · Mastery Rank 0. 220 base damage (impact 11, puncture 132, slash 77), 18% crit chance, 2x crit multiplier, 18% status chance.
 

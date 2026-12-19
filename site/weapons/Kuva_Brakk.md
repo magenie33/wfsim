@@ -1,6 +1,6 @@
 # Kuva Brakk
 
-Localized names: zh: 赤毒·布拉克 · tc: 赤毒 布拉克 · ko: 쿠바 브락 · pt: Brakk Kuva · es: Brakk Kuva · ru: Бракк Кува
+Localized names: zh: 赤毒·布拉克 · tc: 赤毒 布拉克 · ko: 쿠바 브락 · pt: Brakk Kuva · es: Brakk Kuva · ru: Бракк Кува · cn: 赤毒·布拉克
 
 Shotgun Sidearm · Secondary · Mastery Rank 13. 15 base damage x10 multishot (impact 6.75, puncture 3.75, slash 4.5), 29% crit chance, 2x crit multiplier, 11.1% status chance.
 

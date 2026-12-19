@@ -1,6 +1,6 @@
 # Lato
 
-Localized names: zh: 拉托 · tc: 拉托 · ko: 라토 · ru: Лато
+Localized names: zh: 拉托 · tc: 拉托 · ko: 라토 · ru: Лато · cn: 拉托
 
 Pistol · Secondary · Mastery Rank 0. 40 base damage (impact 10, puncture 10, slash 20), 10% crit chance, 1.8x crit multiplier, 6% status chance.
 

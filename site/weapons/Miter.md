@@ -1,6 +1,6 @@
 # Miter
 
-Localized names: zh: 米特尔 · tc: 米特爾 · ko: 마이터 · ru: Митра
+Localized names: zh: 米特尔 · tc: 米特爾 · ko: 마이터 · ru: Митра · cn: 米特锯刃发射器
 
 Rifle · Primary · Mastery Rank 6. 500 base damage (impact 25, puncture 25, slash 450), 10% crit chance, 2x crit multiplier, 50% status chance.
 

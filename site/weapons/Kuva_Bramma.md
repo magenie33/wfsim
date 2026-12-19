@@ -1,6 +1,6 @@
 # Kuva Bramma
 
-Localized names: zh: 赤毒·布拉玛 · tc: 赤毒 布拉瑪 · ko: 쿠바 브람마 · pt: Bramma Kuva · es: Bramma Kuva · ru: Брамма Кува
+Localized names: zh: 赤毒·布拉玛 · tc: 赤毒 布拉瑪 · ko: 쿠바 브람마 · pt: Bramma Kuva · es: Bramma Kuva · ru: Брамма Кува · cn: 赤毒·布拉玛
 
 Bow · Primary · Mastery Rank 15. 187 base damage (impact 187), 35% crit chance, 2.1x crit multiplier, 21% status chance.
 

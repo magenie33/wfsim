@@ -1,6 +1,6 @@
 # Nukor
 
-Localized names: zh: 努寇微波枪 · tc: 努寇微波槍 · ko: 뉴코어 · ru: Нюкор
+Localized names: zh: 努寇微波枪 · tc: 努寇微波槍 · ko: 뉴코어 · ru: Нюкор · cn: 努克微波
 
 Pistol · Secondary · Mastery Rank 4. 22 base damage (radiation 22), 3% crit chance, 4x crit multiplier, 29% status chance.
 

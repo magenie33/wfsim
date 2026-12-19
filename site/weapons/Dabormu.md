@@ -1,6 +1,6 @@
 # Dabormu
 
-Localized names: zh: 达博姆 · tc: 達伯穆 · ko: 다보르무 · ru: Даборму
+Localized names: zh: 达博姆 · tc: 達伯穆 · ko: 다보르무 · ru: Даборму · cn: 达博姆
 
 Tonfa · Melee · Mastery Rank 14. 215 base damage (puncture 53.75, slash 161.25), 18% crit chance, 2.7x crit multiplier, 24% status chance.
 

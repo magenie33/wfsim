@@ -1,6 +1,6 @@
 # Seer
 
-Localized names: zh: 预言者 · tc: 預言者 · ko: 시어 · ru: Пророк
+Localized names: zh: 预言者 · tc: 預言者 · ko: 시어 · ru: Пророк · cn: 希尔先知
 
 Pistol · Secondary · Mastery Rank 0. 101.01 base damage (impact 33.67, puncture 33.67, slash 33.67), 5% crit chance, 1.5x crit multiplier, 13% status chance.
 

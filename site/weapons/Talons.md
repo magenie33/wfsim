@@ -1,6 +1,6 @@
 # Talons
 
-Localized names: zh: 鹰爪 · tc: 鷹爪 · ko: 탈론즈 · ru: Талоны
+Localized names: zh: 鹰爪 · tc: 鷹爪 · ko: 탈론즈 · ru: Талоны · cn: 鹰爪飞镖
 
 Pistol · Secondary · Mastery Rank 8. 0 base damage (impact 0), 22% crit chance, 2x crit multiplier, 26% status chance.
 

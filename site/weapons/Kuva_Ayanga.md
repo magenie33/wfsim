@@ -1,6 +1,6 @@
 # Kuva Ayanga
 
-Localized names: zh: 赤毒·怒雷 · tc: 赤毒 阿陽加 · ko: 쿠바 아얀가 · pt: Ayanga Kuva · es: Ayanga Kuva · ru: Аянга Кува
+Localized names: zh: 赤毒·怒雷 · tc: 赤毒 阿陽加 · ko: 쿠바 아얀가 · pt: Ayanga Kuva · es: Ayanga Kuva · ru: Аянга Кува · cn: 赤毒·怒雷
 
 Archgun · Archgun · Mastery Rank 13. 130 base damage (impact 130), 35% crit chance, 2x crit multiplier, 20% status chance.
 

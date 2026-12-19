@@ -1,6 +1,6 @@
 # Phage
 
-Localized names: zh: 噬菌者 · tc: 噬菌者 · ko: 페이지 · ru: Фаг
+Localized names: zh: 噬菌者 · tc: 噬菌者 · ko: 페이지 · ru: Фаг · cn: 菲姬噬菌体
 
 Shotgun · Primary · Mastery Rank 11. 5 base damage x7 multishot (viral 5), 19% crit chance, 2x crit multiplier, 15.5% status chance.
 

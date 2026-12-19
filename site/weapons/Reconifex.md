@@ -1,6 +1,6 @@
 # Reconifex
 
-Localized names: zh: 侦察者 · tc: 偵察佐 · ko: 리코니펙스 · ru: Реконифекс
+Localized names: zh: 侦察者 · tc: 偵察佐 · ko: 리코니펙스 · ru: Реконифекс · cn: 侦察者
 
 Rifle · Primary · Mastery Rank 14. 40 base damage (impact 16, puncture 24), 28% crit chance, 2.8x crit multiplier, 16% status chance.
 

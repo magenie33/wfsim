@@ -1,6 +1,6 @@
 # Lanka
 
-Localized names: zh: 兰卡 · tc: 蘭卡 · ko: 란카 · ru: Ланка
+Localized names: zh: 兰卡 · tc: 蘭卡 · ko: 란카 · ru: Ланка · cn: 兰卡原能加速枪
 
 Sniper · Primary · Mastery Rank 10. 525 base damage (electricity 525), 25% crit chance, 2x crit multiplier, 25% status chance.
 

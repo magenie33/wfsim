@@ -1,6 +1,6 @@
 # Euphona Prime
 
-Localized names: zh: 悦音 Prime · tc: 悅音 Prime · ko: 유포나 프라임 · ru: Юфона Прайм
+Localized names: zh: 悦音 Prime · tc: 悅音 Prime · ko: 유포나 프라임 · ru: Юфона Прайм · cn: 圣装仙乐奏鸣
 
 Shotgun Sidearm · Secondary · Mastery Rank 14. 325 base damage (impact 292.5, puncture 16.25, slash 16.25), 30% crit chance, 2.5x crit multiplier, 2% status chance.
 

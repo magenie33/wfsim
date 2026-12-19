@@ -1,6 +1,6 @@
 # Fragor Prime
 
-Localized names: zh: 重击巨锤 Prime · tc: 重擊巨鎚 Prime · ko: 프레거 프라임 · ru: Фрагор Прайм
+Localized names: zh: 重击巨锤 Prime · tc: 重擊巨鎚 Prime · ko: 프레거 프라임 · ru: Фрагор Прайм · cn: 圣装悲悯
 
 Hammer · Melee · Mastery Rank 12. 270 base damage (impact 189, puncture 40.5, slash 40.5), 40% crit chance, 2.5x crit multiplier, 18% status chance.
 

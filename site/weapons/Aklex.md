@@ -1,6 +1,6 @@
 # Aklex
 
-Localized names: zh: 雷克斯双枪 · tc: 雷克斯雙槍 · ko: 아클렉스 · ru: Аклекс
+Localized names: zh: 雷克斯双枪 · tc: 雷克斯雙槍 · ko: 아클렉스 · ru: Аклекс · cn: 双持秩序之握
 
 Dual Pistols · Secondary · Mastery Rank 4. 130 base damage (impact 13, puncture 104, slash 13), 20% crit chance, 2x crit multiplier, 10% status chance.
 

@@ -1,6 +1,6 @@
 # Stug
 
-Localized names: zh: 史特克 · tc: 史特克 · ko: 스터그 · ru: Стаг
+Localized names: zh: 史特克 · tc: 史特克 · ko: 스터그 · ru: Стаг · cn: 斯塔格
 
 Pistol · Secondary · Mastery Rank 2. 4 base damage (corrosive 4), 5% crit chance, 1.5x crit multiplier, 10% status chance.
 

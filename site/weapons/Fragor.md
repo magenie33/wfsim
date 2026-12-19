@@ -1,6 +1,6 @@
 # Fragor
 
-Localized names: zh: 重击巨锤 · tc: 重擊巨鎚 · ko: 프레거 · ru: Фрагор
+Localized names: zh: 重击巨锤 · tc: 重擊巨鎚 · ko: 프레거 · ru: Фрагор · cn: 悲悯
 
 Hammer · Melee · Mastery Rank 2. 200 base damage (impact 140, puncture 30, slash 30), 20% crit chance, 2x crit multiplier, 10% status chance.
 

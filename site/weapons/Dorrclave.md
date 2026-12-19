@@ -1,6 +1,6 @@
 # Dorrclave
 
-Localized names: zh: 怒斩 · tc: 剁劊 · ko: 도르클라베 · ru: Доррклав
+Localized names: zh: 怒斩 · tc: 剁劊 · ko: 도르클라베 · ru: Доррклав · cn: 怒斩
 
 Blade And Whip · Melee · Mastery Rank 8. 222 base damage (slash 222), 26% crit chance, 2.2x crit multiplier, 24% status chance.
 

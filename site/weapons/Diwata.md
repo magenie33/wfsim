@@ -1,6 +1,6 @@
 # Diwata
 
-Localized names: zh: 仙女 · tc: 仙女 · ko: 디와타 · ru: Дивата
+Localized names: zh: 仙女 · tc: 仙女 · ko: 디와타 · ru: Дивата · cn: 仙女
 
 Sword · Exalted · Mastery Rank 0. 200 base damage (impact 30, puncture 150, slash 20), 20% crit chance, 2x crit multiplier, 10% status chance.
 

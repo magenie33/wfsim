@@ -1,6 +1,6 @@
 # Skana Prime
 
-Localized names: zh: 空刃 Prime · tc: 空刃 Prime · ko: 스카나 프라임 · ru: Скана Прайм
+Localized names: zh: 空刃 Prime · tc: 空刃 Prime · ko: 스카나 프라임 · ru: Скана Прайм · cn: 空刃 Prime
 
 Sword · Melee · Mastery Rank 12. 210 base damage (impact 31.5, puncture 31.5, slash 147), 26% crit chance, 2.6x crit multiplier, 26% status chance.
 

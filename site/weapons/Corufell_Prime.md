@@ -1,6 +1,6 @@
 # Corufell Prime
 
-Localized names: zh: 闪劫 Prime · tc: 輝伐 Prime · ko: 코루펠 프라임 · ru: Коруфелл Прайм
+Localized names: zh: 闪劫 Prime · tc: 輝伐 Prime · ko: 코루펠 프라임 · ru: Коруфелл Прайм · cn: 闪劫 Prime
 
 Heavy Scythe · Melee · Mastery Rank 16. 225 base damage (impact 108, puncture 76.5, slash 40.5), 30% crit chance, 2.5x crit multiplier, 20% status chance.
 

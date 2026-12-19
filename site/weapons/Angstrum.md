@@ -1,6 +1,6 @@
 # Angstrum
 
-Localized names: zh: 安格斯壮 · tc: 安格斯壯 · ko: 앙스트럼 · ru: Ангстрем
+Localized names: zh: 安格斯壮 · tc: 安格斯壯 · ko: 앙스트럼 · ru: Ангстрем · cn: 将军手持短炮
 
 Pistol · Secondary · Mastery Rank 4. 200 base damage (blast 200), 16% crit chance, 2x crit multiplier, 22% status chance.
 

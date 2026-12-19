@@ -1,6 +1,6 @@
 # Cyath (Polearm)
 
-Localized names: tc: 西亞甚 · ja: Cyath · ko: 시아트 · pt: Cyath · es: Cyath · ru: Циат
+Localized names: zh: 西亚什 (长柄武器) · tc: 西亞甚 · ja: Cyath · ko: 시아트 · pt: Cyath · es: Cyath · ru: Циат · cn: 西亚什 (长柄武器)
 
 Polearm · Melee · Mastery Rank 0. 244.08 base damage (impact 48.816, puncture 12.204, slash 183.06), 18% crit chance, 2x crit multiplier, 18% status chance.
 

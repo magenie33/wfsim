@@ -1,6 +1,6 @@
 # Tipedo Prime
 
-Localized names: zh: 提佩多 Prime · tc: 提佩多 Prime · ko: 티페도 프라임 · ru: Типедо Прайм
+Localized names: zh: 提佩多 Prime · tc: 提佩多 Prime · ko: 티페도 프라임 · ru: Типедо Прайм · cn: 圣装提佩多
 
 Staff · Melee · Mastery Rank 10. 170 base damage (impact 17, puncture 17, slash 136), 24% crit chance, 2.4x crit multiplier, 24% status chance.
 

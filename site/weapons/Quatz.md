@@ -1,6 +1,6 @@
 # Quatz
 
-Localized names: zh: 夸兹 · tc: 夸茲 · ko: 콰츠 · ru: Кватц
+Localized names: zh: 夸兹 · tc: 夸茲 · ko: 콰츠 · ru: Кватц · cn: 夸兹
 
 Pistol · Secondary · Mastery Rank 9. 29 base damage (electricity 11, impact 9, puncture 2, slash 7), 13% crit chance, 1.5x crit multiplier, 27% status chance.
 

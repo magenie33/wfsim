@@ -1,6 +1,6 @@
 # Secura Penta
 
-Localized names: zh: 保障·潘塔 · tc: 保障 潘塔 · ko: 세큐라 펜타 · pt: Penta Secura · es: Penta Secura · ru: Секура Пента
+Localized names: zh: 保障·潘塔 · tc: 保障 潘塔 · ko: 세큐라 펜타 · pt: Penta Secura · es: Penta Secura · ru: Секура Пента · cn: 瑟古拉五芒星榴弹炮
 
 Launcher · Primary · Mastery Rank 12. 75 base damage (impact 75), 26% crit chance, 2x crit multiplier, 26% status chance.
 

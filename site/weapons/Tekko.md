@@ -1,6 +1,6 @@
 # Tekko
 
-Localized names: zh: 铁钩手甲 · tc: 鐵鉤手甲 · ko: 텟코 · ru: Тэкко
+Localized names: zh: 铁钩手甲 · tc: 鐵鉤手甲 · ko: 텟코 · ru: Тэкко · cn: 刺蛇
 
 Fist · Melee · Mastery Rank 6. 160 base damage (impact 32, puncture 16, slash 112), 30% crit chance, 2x crit multiplier, 10% status chance.
 

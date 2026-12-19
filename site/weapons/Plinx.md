@@ -1,6 +1,6 @@
 # Plinx
 
-Localized names: zh: 漫射者 · tc: 漫射者 · ko: 플링크스 · ru: Плинкс
+Localized names: zh: 漫射者 · tc: 漫射者 · ko: 플링크스 · ru: Плинкс · cn: 漫射者
 
 Pistol · Secondary · Mastery Rank 6. 46 base damage (heat 20, puncture 26), 32% crit chance, 3x crit multiplier, 4% status chance.
 

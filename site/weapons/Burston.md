@@ -1,6 +1,6 @@
 # Burston
 
-Localized names: zh: 伯斯顿 · tc: 伯斯頓 · ko: 버스튼 · ru: Бёрстон
+Localized names: zh: 伯斯顿 · tc: 伯斯頓 · ko: 버스튼 · ru: Бёрстон · cn: 伯斯顿步枪
 
 Rifle · Primary · Mastery Rank 0. 30 base damage (impact 10, puncture 10, slash 10), 6% crit chance, 1.6x crit multiplier, 18% status chance.
 

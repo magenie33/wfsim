@@ -1,6 +1,6 @@
 # Corinth
 
-Localized names: zh: 科林斯 · tc: 科林斯 · ko: 코린트 · ru: Коринф
+Localized names: zh: 科林斯 · tc: 科林斯 · ko: 코린트 · ru: Коринф · cn: 科林斯泵动式霰弹枪
 
 Shotgun · Primary · Mastery Rank 8. 90 base damage x6 multishot (impact 25.2, puncture 37.8, slash 27), 30% crit chance, 2.8x crit multiplier, 6% status chance.
 
