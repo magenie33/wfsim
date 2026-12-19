@@ -50,7 +50,7 @@ export async function feedbackRoute(request, env, path) {
   const route = line(b.route, 300);
   const share = line(b.share, SHARE_MAX);
   const release = line(b.release, 64);
-  const lang = b.lang === "zh" ? "zh" : "en";
+  const lang = b.lang === "zh" || b.lang === "cn" ? b.lang : "en";
 
   const row = await env.ACCOUNTS.prepare(`INSERT INTO entity_feedback (account, created_at, text, route, share, release, lang, images)
       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) RETURNING id`)

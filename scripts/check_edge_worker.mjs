@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { edgeServe, localizeHtml } from "../worker/pages.js";
+import { edgeServe, localizeHtml, SHORT_SHARE_PATH } from "../worker/pages.js";
 import edge from "../worker/edge.js";
 import { websiteRequest } from "../worker/website_proxy.js";
 
@@ -204,8 +204,8 @@ await edge.fetch(get("/pkg/live.wasm"), env);
 await edge.fetch(get("/weapons/Braton"), env);
 check("the page and the engine never do", asked.length === before, asked.slice(before).join(" "));
 
-const localeRoutes = ["/en", "/en/*", "/zh", "/zh/*", "/tc", "/tc/*", "/ja", "/ja/*", "/ko", "/ko/*", "/pt", "/pt/*", "/es", "/es/*", "/ru", "/ru/*"];
-check("edge routes /en redirect and all 7 localized SEO prefixes through the worker first",
+const localeRoutes = ["/en", "/en/*", "/zh", "/zh/*", "/cn", "/cn/*", "/tc", "/tc/*", "/ja", "/ja/*", "/ko", "/ko/*", "/pt", "/pt/*", "/es", "/es/*", "/ru", "/ru/*"];
+check("edge routes /en redirect and all localized SEO prefixes through the worker first",
   localeRoutes.every((r) => (front.assets.run_worker_first || []).includes(r)),
   JSON.stringify(front.assets.run_worker_first));
 
@@ -214,12 +214,15 @@ const seoFixture = {
     zh: { html_lang: "zh-Hans", home_title: "WFSim — 首页", home_desc: "中文描述",
       weapon_title: "{name} 最佳配装 | WFSim", weapon_desc: "{name} 配装计算",
       weapon_modules: { "riven-analyst": "{name} 紫卡分析 | WFSim" }, pages: {} },
+    cn: { html_lang: "zh-Hans-CN", home_title: "WFSim — 首页", home_desc: "中文描述",
+      weapon_title: "{name} 最佳配装 | WFSim", weapon_desc: "{name} 配装计算",
+      warframe_title: "{name} 战甲配装 | WFSim", warframe_desc: "{name} 配装计算", pages: {} },
     ja: { html_lang: "ja", home_title: "WFSim — ホーム", home_desc: "日本語説明",
       weapon_title: "{name} ビルド | WFSim", weapon_desc: "{name} 計算",
       weapon_modules: { "riven-analyst": "{name} Riven分析 | WFSim" }, pages: {} },
   },
-  weapons: { Torid: { en: "Torid", zh: "托里德", ja: "トリード" } },
-  warframes: {},
+  weapons: { Torid: { en: "Torid", zh: "托里德", cn: "爆裂生化炮", ja: "トリード" } },
+  warframes: { Mesa: { en: "Mesa", cn: "圣枪弥撒" } },
   companions: {},
 };
 const sampleHtml = '<!doctype html><html lang="en"><head><title>Torid Best Builds | WFSim</title>'
@@ -237,11 +240,32 @@ const seoEnv = {
       const p = new URL(req.url).pathname;
       if (p === "/seo-i18n.json") return new Response(JSON.stringify(seoFixture), { status: 200, headers: { "content-type": "application/json" } });
       if (p === "/weapons/Torid.md") return new Response("# Torid\n", { status: 200, headers: { "content-type": "text/markdown" } });
-      return new Response(sampleHtml, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+      const html = p === "/warframes/Mesa" ? sampleHtml.replace('id="w-name"', 'id="wf-name"') : sampleHtml;
+      return new Response(html, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
     },
   },
   BACKEND: env.BACKEND,
 };
+for (const [path, title, heading] of [
+  ["/cn", "WFSim — 首页"],
+  ["/cn/weapons/Torid", "爆裂生化炮 (Torid) 最佳配装 | WFSim", '<h1 id="w-name">爆裂生化炮 (Torid)</h1>'],
+  ["/cn/warframes/Mesa", "圣枪弥撒 (Mesa) 战甲配装 | WFSim", '<h1 id="wf-name">圣枪弥撒 (Mesa)</h1>'],
+]) {
+  const res = await edgeServe(get(path), seoEnv);
+  const html = await res?.text();
+  check(path + " uses China server names and shared mechanics links",
+    res?.status === 200 && html.includes('<html lang="zh-Hans-CN">') &&
+    html.includes("<title>" + title + "</title>") && (!heading || html.includes(heading)) &&
+    html.includes('window.__wfsimRouteLang="cn"') && html.includes('href="/zh/mechanics/beam-weapons"'));
+}
+for (const doc of ["/mechanics", "/mechanics/beam-weapons.md", "/method.md", "/reuse"]) {
+  const res = await edgeServe(get("/cn" + doc + "?from=app"), seoEnv);
+  check("/cn" + doc + " redirects to the shared article with its query",
+    res?.status === 308 && res.headers.get("location") === "https://wfsim.app/zh" + doc + "?from=app");
+}
+const cnSharePath = "/cn/weapons/Torid/s/AAAAAAAAAA";
+check("China server short shares pass through to the backend",
+  SHORT_SHARE_PATH.test(cnSharePath) && await edgeServe(get(cnSharePath), seoEnv) === null);
 const zhTorid = await edgeServe(get("/zh/weapons/Torid"), seoEnv);
 const zhBody = zhTorid && await zhTorid.text();
 check("edge /zh/weapons/Torid serves zh-Hans title, canonical, localized H1, JSON-LD, Link headers and localized mechanics links",

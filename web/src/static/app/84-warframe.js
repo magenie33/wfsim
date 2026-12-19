@@ -65,6 +65,7 @@ async function readWarframeCatalog() {
   const c = await api("/api/warframe/catalog", {});
   if (!c || !Array.isArray(c.mods)) throw new Error((c && c.error) || "the Warframe catalog did not load");
   const over = (x, table) => { x.name_en = x.name; x.name = LN(table, x.id, x.name); };
+  (c.frames || []).forEach((f) => over(f, "warframes"));
   c.mods.forEach((m) => over(m, I18N && (I18N.auras || {})[m.id] ? "auras" : "warframe_mods"));
   c.arcanes.forEach((a) => over(a, "warframe_arcanes"));
   c.abilities.forEach((a) => over(a, "warframe_abilities"));

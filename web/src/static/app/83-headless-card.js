@@ -82,6 +82,8 @@ function headlessApplyNames(meta, i18n) {
     }
     for (const t of w.evolutions || []) for (const o of t.options || []) over(o, "evolutions");
   }
+  for (const f of meta.warframes || []) over(f, "warframes");
+  for (const f of meta.frames || []) over(f, "warframes");
   for (const e of meta.enemies || []) over(e, "enemies");
   for (const c of meta.companions || []) over(c, "companions");
   for (const pool of Object.values(meta.mod_pools || {})) for (const m of pool) over(m, "mods");
@@ -315,7 +317,7 @@ function headlessNonaHelp(say, riven, topic = "commands") {
   const complex=all.find(b=>b.base==="standard_multi_target" && b.cell?.scene==="archimedea500" && b.cell?.shooting==="aimed_body")
     || all.find(b=>b.cell?.scene && b.cell?.shooting) || primary;
   const other=all.find(b=>b.id==="demolisher") || primary;
-  const words=say.lang==="zh" ? {positive:"双暴 多重",any:"负任意",negative:"负弹匣",riven:"裂罅"} :
+  const words = say.lang === "zh" || say.lang === "cn" ? {positive:"双暴 多重",any:"负任意",negative:"负弹匣",riven:"裂罅"} :
     {positive:"critical chance critical damage multishot",any:"any negative",negative:"-magazine capacity",riven:"riven"};
   const fx=riven?.ok && !riven.illegal?.length && riven.stats?.length === 4
     ? `fx ${name} ${complex?.id || ""} ${riven.stats.map(stat=>say.tf(stat.text)).join(" ")}` : "";
@@ -801,7 +803,7 @@ function headlessRivenGrade(score, free, riven) {
 /// WHAT THE GRADE STOOD ON, every term of it: the formula, the two numbers it
 /// divides, how many rivens the board had, when, and what is approximate.
 function headlessRivenGradeNotes(say, v) {
-  const locale = say.lang === "zh" ? "zh-CN" : "en-US";
+  const locale = say.lang === "zh" || say.lang === "cn" ? "zh-CN" : "en-US";
   const when = (t) => {
     const zone = new Intl.DateTimeFormat(locale, { timeZoneName: "short", timeZone: say.zone }).formatToParts(new Date(t)).find((x) => x.type === "timeZoneName");
     return `${measuredText(t, say.zone)}${zone ? ` (${zone.value})` : ""}`;

@@ -28,7 +28,7 @@
                          "/reuse", "/reuse/*", "/reuse.md",
                          "/mechanics", "/mechanics/*", "/mechanics.md",
                          "/en", "/en/*",
-                         "/zh", "/zh/*", "/tc", "/tc/*", "/ja", "/ja/*", "/ko", "/ko/*",
+                         "/zh", "/zh/*", "/cn", "/cn/*", "/tc", "/tc/*", "/ja", "/ja/*", "/ko", "/ko/*",
                          "/pt", "/pt/*", "/es", "/es/*", "/ru", "/ru/*",
                          "/.well-known/*", "/llms-full.txt", "/og/s/*", "/auth.md", "/privacy", "/terms", "/refunds",
                          "/board/*", "/board.meta.json",

@@ -1671,6 +1671,7 @@ SEO_TEMPLATES = {
         },
     },
 }
+SEO_TEMPLATES["cn"] = {**SEO_TEMPLATES["zh"], "html_lang": "zh-Hans-CN", "hreflang": "zh-Hans-CN"}
 
 
 def hreflang_links(path: str) -> str:
@@ -1895,12 +1896,19 @@ def titled_page(subject: str, what: str | None = None, zh: str | None = None) ->
 
 @functools.cache
 def all_locale_names() -> dict[str, dict]:
-    """Load `data/i18n/<lang>/names.yaml` for every edge-localized SEO locale."""
+    """Load localized weapon, Warframe and companion name tables for every edge-localized locale."""
     out = {}
-    for code, _html_lang, _hreflang in SEO_LOCALES:
-        p = ROOT / "data" / "i18n" / code / "names.yaml"
-        if p.exists():
-            out[code] = yload(p.read_text(encoding="utf-8")) or {}
+    for code in SEO_TEMPLATES:
+        tables = {}
+        for filename in ("beast_claws.yaml", "companions.yaml", "names.yaml", "special_heavy.yaml", "zaws.yaml"):
+            p = ROOT / "data" / "i18n" / code / filename
+            if p.exists():
+                names = yload(p.read_text(encoding="utf-8")) or {}
+                for key in ("weapons", "warframes", "companions"):
+                    tables.setdefault(key, {}).update(names.get(key) or {})
+        out[code] = tables
+    for key, names in out["zh"].items():
+        out["cn"][key] = {**names, **out["cn"].get(key, {})}
     return out
 
 
@@ -1918,14 +1926,22 @@ def localized_weapon_names(spec: dict) -> dict[str, str]:
     return out
 
 
-def localized_companion_names(cid: str, name: str) -> dict[str, str]:
+def localized_entity_names(table: str, entity_id: str, name: str) -> dict[str, str]:
     """Locale -> official localized companion name (only entries differing from English)."""
     out = {}
     for code, tbl in all_locale_names().items():
-        val = (tbl.get("companions") or {}).get(cid)
+        val = (tbl.get(table) or {}).get(entity_id)
         if val and val != name:
             out[code] = str(val)
     return out
+
+
+def localized_warframe_names(fid: str, name: str) -> dict[str, str]:
+    return localized_entity_names("warframes", fid, name)
+
+
+def localized_companion_names(cid: str, name: str) -> dict[str, str]:
+    return localized_entity_names("companions", cid, name)
 
 
 def prerender(flagged: str, catalog: Path, release: str) -> None:
@@ -2151,7 +2167,7 @@ def prerender(flagged: str, catalog: Path, release: str) -> None:
         spec = yload(f.read_text(encoding="utf-8"))
         name = spec["name"]
         slug = wiki_slug(name)
-        seo_warframes[slug] = {"en": name}
+        seo_warframes[slug] = {"en": name, **localized_warframe_names(spec["id"], name)}
         file = "warframes/" + slug
         path = url_path("/" + file)
         stat_bits = [f"{k.title()} {spec[k]:g}" for k in ("health", "shield", "armor", "energy", "sprint") if spec.get(k) is not None]
@@ -2208,8 +2224,8 @@ def prerender(flagged: str, catalog: Path, release: str) -> None:
     # Compact edge SEO localization dictionary read once per Worker isolate.
     weapon_count = len(roster())
     locales_out = {}
-    for code, _hl, _hfl in SEO_LOCALES:
-        t = dict(SEO_TEMPLATES[code])
+    for code, template in SEO_TEMPLATES.items():
+        t = dict(template)
         t["pages"] = {
             p: [pair[0].replace("{n}", str(weapon_count)), pair[1]]
             for p, pair in t["pages"].items()
@@ -2782,7 +2798,7 @@ def ship_privacy(flagged: str) -> None:
 # /method, each locale that translates it at /<code>/method, each with its
 # markdown twin. A locale's name as its own readers write it, as the app's
 # language menu lists it (`10-weapon-search.js`).
-LOCALE_NAMES = {"en": "English", "zh": "简体中文", "tc": "繁體中文", "pt": "Português", "es": "Español", "ja": "日本語", "ko": "한국어", "ru": "Русский"}
+LOCALE_NAMES = {"en": "English", "zh": "简体中文", "cn": "简体中文（国服）", "tc": "繁體中文", "pt": "Português", "es": "Español", "ja": "日本語", "ko": "한국어", "ru": "Русский"}
 SOURCE = "https://github.com/magenie33/wfsim/blob/main/"
 
 

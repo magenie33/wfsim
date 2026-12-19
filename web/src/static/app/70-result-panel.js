@@ -133,7 +133,7 @@ function renderStoredSimResult() {
 }
 
 /// "3 Oct 15:26" in the page's language; a record that never said when is "—".
-const resultTime = (at) => (at ? new Date(at).toLocaleString(LANG === "zh" ? "zh-CN" : "en-GB",
+const resultTime = (at) => (at ? new Date(at).toLocaleString(isZhLocale() ? "zh-CN" : "en-GB",
   { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");
 
 /// THE OPEN BUILD'S HISTORY: every run kept, newest first, each opening in the

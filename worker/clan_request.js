@@ -10,6 +10,6 @@ export async function requestClanInvite(env, { name: raw, identity, lang, replac
   if (!name || name.length > CLAN_NAME_MAX) return { ok: false, reason: "bad_ign" };
   const again = replaces === true ? " — replaces their previous one" : "";
   const sent = await cloudTell(env,
-    `Clan invite: \`${name}\` — ${identity} (${lang === "zh" ? "zh" : "en"})${again}`);
+    `Clan invite: \`${name}\` — ${identity} (${lang === "zh" || lang === "cn" ? lang : "en"})${again}`);
   return sent ? { ok: true, name } : { ok: false, reason: "tell_failed" };
 }

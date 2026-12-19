@@ -91,7 +91,7 @@ server {
     location = /en { return 308 /$is_args$args; }
     location = /en/ { return 308 /$is_args$args; }
     location ~ ^/en(?<en_tail>/.+?)/?$ { return 308 $en_tail$is_args$args; }
-    location ~ ^/(zh|tc|ja|ko|pt|es|ru)(/|$) { include /etc/nginx/wfsim-backend.conf; }
+    location ~ ^/(zh|cn|tc|ja|ko|pt|es|ru)(/|$) { include /etc/nginx/wfsim-backend.conf; }
     location ~ ^/weapons/[^/]+/s/ { include /etc/nginx/wfsim-backend.conf; }
     location ~ ^/(board\.meta\.json|privacy|terms|refunds|auth\.md)$ { include /etc/nginx/wfsim-backend.conf; }
     location ~ ^/(asset|pkg|ocr|lib)/ {

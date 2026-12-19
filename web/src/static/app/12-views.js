@@ -152,7 +152,8 @@ async function route() {
   const wfRoute = appPath.match(/^\/warframes\/([^/]+?)(?:\/(?:builder|build-library|exalted|simulator))?\/?$/);
   const wfSlug = wfRoute && decodeURIComponent(wfRoute[1]).trim().toLowerCase().replace(/[\s-]+/g, "_");
   const wfHit = wfSlug && wfFrames().find((f) =>
-    f.id === wfSlug || f.name.toLowerCase().replace(/[\s-]+/g, "_") === wfSlug) || null;
+    f.id === wfSlug || (f.name_en || f.name).toLowerCase().replace(/[\s-]+/g, "_") === wfSlug ||
+    f.name.toLowerCase().replace(/[\s-]+/g, "_") === wfSlug) || null;
   const opRoute = /^\/operator\/?$/.test(appPath);
   // `/companions/<Name>` — a companion host, the layer between a robotic weapon
   // and the Warframe that owns it.

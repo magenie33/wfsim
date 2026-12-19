@@ -326,6 +326,19 @@ Statues (`…/ShipDecos/Acolyte*BobbleHead`, "Noggle Statue - Angst" →
 - **Scan Aquatic Lifeforms** has no joined DE export entry; its companion
   card stays English until an official client string is available.
 
+#### China server locale
+
+`data/i18n/cn/locale.yaml` declares `extends: zh`. The overlay stores only
+verified differences. `python3 scripts/cn_i18n.py sync` matches English names
+and dictionary keys, using the WeGame dictionary before DictCY. Shared keys
+require a matching Chinese reference. Weapon forms keep the suffix from
+`zh` when their base name changes.
+
+`sync --dict vendor/cn-dict/dict.cn.json` gives local client names priority.
+The JSON maps `uniqueName` (matched to `internal_name`) or unambiguous English
+names to Chinese names. `python3 scripts/cn_i18n.py check` validates the
+overlay offline and reports coverage.
+
 ### A card is TWO fields, and we were reading one
 
 DE's export carries a mod's localized card in two places, and DE decides

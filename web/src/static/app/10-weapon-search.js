@@ -194,6 +194,7 @@ function initWeaponSearch() {
       items: [
         { value: "en", label: "English" },
         { value: "zh", label: "简体中文" },
+        { value: "cn", label: "简体中文（国服）" },
         { value: "tc", label: "繁體中文" },
         { value: "pt", label: "Português" },
         { value: "es", label: "Español" },
@@ -280,7 +281,7 @@ function applyCommunityOrder() {
   const primary = $("community-primary"), alt = $("community-alt");
   const qq = document.querySelector(".qq-link"), dc = document.querySelector(".dc-link");
   if (!primary || !alt || !qq || !dc) return;
-  const [near, far] = LANG === "zh" ? [qq, dc] : [dc, qq];
+  const [near, far] = isZhLocale() ? [qq, dc] : [dc, qq];
   primary.appendChild(near);
   alt.appendChild(far);
 }

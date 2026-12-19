@@ -122,8 +122,8 @@ function renderArbitrations() {
   const rows = all.filter((x) => (arbitrationMission === "all" || x.attributes.mission === arbitrationMission)
     && (arbitrationFaction === "all" || x.attributes.faction === arbitrationFaction));
   // ONE GROUP PER DAY, in the reader's own time zone; the hour open now first.
-  const day = (ms) => new Date(ms).toLocaleDateString(LANG === "zh" ? "zh-CN" : "en-GB", { weekday: "long", month: "long", day: "numeric" });
-  const hour = (ms) => new Date(ms).toLocaleTimeString(LANG === "zh" ? "zh-CN" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+  const day = (ms) => new Date(ms).toLocaleDateString(isZhLocale() ? "zh-CN" : "en-GB", { weekday: "long", month: "long", day: "numeric" });
+  const hour = (ms) => new Date(ms).toLocaleTimeString(isZhLocale() ? "zh-CN" : "en-GB", { hour: "2-digit", minute: "2-digit" });
   let html = "", group = null;
   for (const a of rows) {
     const open = a.started_at_ms <= now;

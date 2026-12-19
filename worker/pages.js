@@ -91,8 +91,8 @@ const HASHED = ["/asset/", "/pkg/", "/ocr/"];
 
 // A module opens at its own address with the weapon's document and canonical.
 const WEAPON_MODULE = /^(\/weapons\/[^/]+)\/(builder|build-library|simulator|optimizer|rivens|riven-analyst|enemies|benchmark|card)\/?$/;
-const SEO_LOCALE = /^\/(zh|tc|ja|ko|pt|es|ru)(?:\/(.*))?$/;
-export const SHORT_SHARE_PATH = /^(?:\/(zh|tc|ja|ko|pt|es|ru))?\/weapons\/([^/]+)\/s\/([0-9A-Za-z]{10})(?:\/[0-9A-Za-z]{8})?\/?$/;
+const SEO_LOCALE = /^\/(zh|cn|tc|ja|ko|pt|es|ru)(?:\/(.*))?$/;
+export const SHORT_SHARE_PATH = /^(?:\/(zh|cn|tc|ja|ko|pt|es|ru))?\/weapons\/([^/]+)\/s\/([0-9A-Za-z]{10})(?:\/[0-9A-Za-z]{8})?\/?$/;
 const EN_MODULE_TITLES = {
   builder: "{name} Build Editor & Stats Calculator | WFSim",
   simulator: "{name} 3D Combat & DPS Simulator | WFSim",
@@ -100,7 +100,7 @@ const EN_MODULE_TITLES = {
   rivens: "{name} Riven Mod Simulator | WFSim",
   "riven-analyst": "{name} Riven Analyst & Roll Calculator | WFSim",
 };
-const CJK_CYR = new Set(["zh", "tc", "ja", "ko", "ru"]);
+const CJK_CYR = new Set(["zh", "cn", "tc", "ja", "ko", "ru"]);
 const SITE_ORIGIN = "https://wfsim.app";
 
 let seoI18nCache = null;
@@ -221,9 +221,10 @@ export function localizeHtml(html, lang, basePath, modName, seo) {
   } else if (loc.pages && loc.pages[basePath]) {
     [title, desc] = loc.pages[basePath];
   }
+  const docLang = lang === "cn" ? "zh" : lang;
   return rewriteHead(html, {
     htmlLang: loc.html_lang, title, desc, canonical, routeLang: lang, basePath, modSuffix, headingId, headingText,
-  }).replace(/href="\/mechanics\/([a-z0-9-]+)"/g, `href="/${lang}/mechanics/$1"`);
+  }).replace(/href="\/mechanics\/([a-z0-9-]+)"/g, `href="/${docLang}/mechanics/$1"`);
 }
 
 /// The response for a request the site's files answer alone, or null for one
@@ -256,6 +257,10 @@ export async function edgeServe(request, env) {
     const lang = locMatch[1];
     let rest = "/" + (locMatch[2] || "");
     if (rest.length > 1 && rest.endsWith("/")) rest = rest.slice(0, -1);
+    if (lang === "cn" && /^\/(mechanics|method|reuse)(?:\/.*|\.md)?$/.test(rest)) {
+      url.pathname = "/zh" + rest;
+      return Response.redirect(url.toString(), 308);
+    }
     if (path.endsWith("/") && markdownTwin("/" + lang + rest)) {
       url.pathname = path.slice(0, -1);
       return Response.redirect(url.toString(), 308);

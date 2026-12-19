@@ -22,7 +22,7 @@ let utilityShortcuts = [];
 let utilityPanel = null;
 
 /// A NAME FROM THE WORKER is `{en, zh}`; a missing one is the id it names.
-const worldName = (n, id) => (n && (n[LANG] || n.en)) || id || "";
+const worldName = (n, id) => (n && (n[LANG] || n[baseLocale(LANG)] || n.en)) || id || "";
 
 /// TIME LEFT, as h:mm:ss — the same in every language.
 function utilityLeft(ms) {
@@ -738,6 +738,7 @@ function showDictionary() {
       const { languages, rows } = await response.json();
       data = { languages, ...dictionaryIndex(rows) };
       pageLanguage = languages.findIndex(([code]) => code === LANG);
+      if (pageLanguage < 0) pageLanguage = languages.findIndex(([code]) => code === baseLocale(LANG));
       english = languages.findIndex(([code]) => code === "en");
       openDictionaryRoute();
     } catch (_) {
@@ -1092,7 +1093,7 @@ function showDrops() {
         if (typeof it[6] === "number" && it[6] >= 0) relicSlug.set(it[6], it[0]);
       }
       data = { ...raw, bySlug, byEn, itemKeys, relicSlug };
-      langIdx = Math.max(0, raw.langs.indexOf(LANG));
+      langIdx = Math.max(0, raw.langs.indexOf(raw.langs.includes(LANG) ? LANG : baseLocale(LANG)));
       openDropsRoute();
     } catch (_) {
       status.textContent = tr("Drop tables could not be loaded.");

@@ -3,7 +3,7 @@
 //!
 //! English is not a locale here — it is the source of truth on each entity's
 //! `name` field. Overlay files exist only for other languages, may be
-//! arbitrarily incomplete (missing entries fall back to English), and never
+//! arbitrarily incomplete (missing entries fall back through parents to English), and never
 //! touch ids; every key must be a real id.
 //!
 //! **A locale is a DIRECTORY, and its files are merged** — because the content
@@ -25,8 +25,10 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 
-#[derive(Debug, Default, Deserialize, serde::Serialize)]
+#[derive(Clone, Debug, Default, Deserialize, serde::Serialize)]
 pub struct LocaleSpec {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extends: Option<String>,
     #[serde(default)]
     pub weapons: BTreeMap<String, String>,
     #[serde(default)]
@@ -45,9 +47,7 @@ pub struct LocaleSpec {
     /// is where it bites hardest: Roar is 战吼 and Eclipse is 黯然失色, neither
     /// of which anyone derives from the English. They come from the export's
     /// own `i18n.json`, off the frame's ability list and the augment mods'
-    /// cards. The FRAME names are deliberately absent: DE's Chinese client
-    /// leaves them in English ("Rhino"), so translating them would be adding a
-    /// word DE did not write.
+    /// cards.
     #[serde(default)]
     pub abilities: BTreeMap<String, String>,
     /// AURAS (`data/auras/`), keyed by id — DE's OWN client strings, joined on
@@ -66,10 +66,12 @@ pub struct LocaleSpec {
     /// no DE source and is ours, in DE's stat words (`data/i18n/zh/names.yaml`).
     #[serde(default)]
     pub shards: BTreeMap<String, String>,
+    /// Display names keyed by frame id. The zh client uses English names.
+    #[serde(default)]
+    pub warframes: BTreeMap<String, String>,
     /// THE WARFRAME BUILDER'S cards — `data/warframe_mods/`,
     /// `data/warframe_arcanes/` and `data/warframe_abilities/` — joined on
-    /// `internal_name` like every other DE string. No `warframes` table: DE's
-    /// Chinese client leaves a frame's name in English.
+    /// `internal_name` like every other DE string.
     #[serde(default)]
     pub warframe_mods: BTreeMap<String, String>,
     #[serde(default)]
@@ -187,6 +189,13 @@ impl LocaleSpec {
                 assert!(into.insert(k.clone(), v).is_none(), "{path}: duplicate {table} key '{k}'");
             }
         }
+        if other.extends.is_some() {
+            assert!(
+                self.extends.is_none() || self.extends == other.extends,
+                "{path}: conflicting locale parents {:?} and {:?}", self.extends, other.extends
+            );
+            self.extends = other.extends;
+        }
         maps(&mut self.weapons, other.weapons, path, "weapons");
         maps(&mut self.enemies, other.enemies, path, "enemies");
         maps(&mut self.damage_types, other.damage_types, path, "damage_types");
@@ -196,6 +205,7 @@ impl LocaleSpec {
         maps(&mut self.abilities, other.abilities, path, "abilities");
         maps(&mut self.auras, other.auras, path, "auras");
         maps(&mut self.shards, other.shards, path, "shards");
+        maps(&mut self.warframes, other.warframes, path, "warframes");
         maps(&mut self.warframe_mods, other.warframe_mods, path, "warframe_mods");
         maps(&mut self.warframe_arcanes, other.warframe_arcanes, path, "warframe_arcanes");
         maps(&mut self.warframe_abilities, other.warframe_abilities, path, "warframe_abilities");
@@ -226,6 +236,73 @@ impl LocaleSpec {
         // files is asking for an order it cannot see, so: don't.
         self.effect_phrases.extend(other.effect_phrases);
     }
+
+    fn overlay_on(&self, base: &LocaleSpec) -> LocaleSpec {
+        let mut out = base.clone();
+        out.extends = None;
+        out.weapons.extend(self.weapons.clone());
+        out.enemies.extend(self.enemies.clone());
+        out.damage_types.extend(self.damage_types.clone());
+        out.mods.extend(self.mods.clone());
+        out.arcanes.extend(self.arcanes.clone());
+        out.evolutions.extend(self.evolutions.clone());
+        out.abilities.extend(self.abilities.clone());
+        out.auras.extend(self.auras.clone());
+        out.shards.extend(self.shards.clone());
+        out.warframes.extend(self.warframes.clone());
+        out.warframe_mods.extend(self.warframe_mods.clone());
+        out.warframe_arcanes.extend(self.warframe_arcanes.clone());
+        out.warframe_abilities.extend(self.warframe_abilities.clone());
+        out.artifacts.extend(self.artifacts.clone());
+        out.artifact_mods.extend(self.artifact_mods.clone());
+        out.artifact_arcanes.extend(self.artifact_arcanes.clone());
+        out.focus_nodes.extend(self.focus_nodes.clone());
+        out.warframe_mod_descriptions.extend(self.warframe_mod_descriptions.clone());
+        out.warframe_arcane_descriptions.extend(self.warframe_arcane_descriptions.clone());
+        out.warframe_ability_descriptions.extend(self.warframe_ability_descriptions.clone());
+        out.warframe_passives.extend(self.warframe_passives.clone());
+        out.companion_mods.extend(self.companion_mods.clone());
+        out.companions.extend(self.companions.clone());
+        out.companion_parts.extend(self.companion_parts.clone());
+        out.companion_mod_descriptions.extend(self.companion_mod_descriptions.clone());
+        out.catalogue.extend(self.catalogue.clone());
+        out.catalogue_descriptions.extend(self.catalogue_descriptions.clone());
+        out.ui.extend(self.ui.clone());
+        out.mod_descriptions.extend(self.mod_descriptions.clone());
+        out.arcane_descriptions.extend(self.arcane_descriptions.clone());
+        out.evolution_descriptions.extend(self.evolution_descriptions.clone());
+        out.riven_words.extend(self.riven_words.clone());
+
+        for (key, words) in &self.riven_query_words {
+            let merged = out.riven_query_words.entry(key.clone()).or_default();
+            for word in words {
+                if !merged.contains(word) {
+                    merged.push(word.clone());
+                }
+            }
+        }
+        out.effect_phrases.splice(..0, self.effect_phrases.iter().cloned());
+        out
+    }
+}
+
+fn resolve_inheritance(raw: &mut [(String, LocaleSpec)]) {
+    // Each pass resolves children whose parents are complete, preserving directory order.
+    loop {
+        let mut progress = false;
+        for i in 0..raw.len() {
+            let (code, child) = &raw[i];
+            let Some(parent) = &child.extends else { continue };
+            let (_, base) = raw.iter().find(|(c, _)| c == parent)
+                .unwrap_or_else(|| panic!("i18n/{code}: unknown parent locale '{parent}'"));
+            if base.extends.is_none() {
+                raw[i].1 = child.overlay_on(base);
+                progress = true;
+            }
+        }
+        let Some((code, _)) = raw.iter().find(|(_, spec)| spec.extends.is_some()) else { break };
+        assert!(progress, "i18n/{code}: cycle in locale inheritance");
+    }
 }
 
 /// Every overlay locale, `(code, spec)` — the code is the DIRECTORY name
@@ -235,7 +312,7 @@ impl LocaleSpec {
 pub fn locales() -> &'static [(String, LocaleSpec)] {
     static L: OnceLock<Vec<(String, LocaleSpec)>> = OnceLock::new();
     L.get_or_init(|| {
-        let mut out: Vec<(String, LocaleSpec)> = Vec::new();
+        let mut raw: Vec<(String, LocaleSpec)> = Vec::new();
         for (p, text) in crate::data::files_under("i18n/").filter(|(p, _)| p.ends_with(".yaml")) {
             let rest = p.strip_prefix("i18n/").unwrap_or(p);
             let code = rest
@@ -244,12 +321,13 @@ pub fn locales() -> &'static [(String, LocaleSpec)] {
                 .0;
             let spec = serde_norway::from_str::<LocaleSpec>(text)
                 .unwrap_or_else(|e| panic!("parse {p}: {e}"));
-            match out.iter_mut().find(|(c, _)| c == code) {
+            match raw.iter_mut().find(|(c, _)| c == code) {
                 Some((_, acc)) => acc.merge(spec, p),
-                None => out.push((code.to_string(), spec)),
+                None => raw.push((code.to_string(), spec)),
             }
         }
-        for (_, spec) in &mut out {
+        // A child's claw translations take precedence over inherited weapon mod cards.
+        for (_, spec) in &mut raw {
             for m in crate::data::mods::class_pool("beast_claws") {
                 if let Some(name) = spec.companion_mods.get(m.id) {
                     spec.mods.entry(m.id.to_string()).or_insert_with(|| name.clone());
@@ -259,13 +337,81 @@ pub fn locales() -> &'static [(String, LocaleSpec)] {
                 }
             }
         }
-        out
+        resolve_inheritance(&mut raw);
+        raw
     })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn spec(yaml: &str) -> LocaleSpec {
+        serde_norway::from_str(yaml).unwrap()
+    }
+
+    #[test]
+    fn overlay_inheritance_merges_base_and_overrides_child() {
+        let base = spec("
+            weapons: {a: first, b: second}
+            ui: {Save: save, Load: load}
+            effect_phrases: [[pattern, fallback]]
+            riven_query_words: {malus: [one, two]}
+            mod_descriptions: {a: [zero, one]}
+        ");
+        let mut child = spec("extends: base");
+        child.merge(spec("
+            extends: base
+            warframes: {excalibur: sword}
+            weapons: {a: custom}
+            ui: {Save: store}
+            effect_phrases: [[pattern, preferred]]
+            riven_query_words: {malus: [two, three, three], no_malus: [none]}
+            mod_descriptions: {a: [replacement]}
+        "), "child/names.yaml");
+        let merged = child.overlay_on(&base);
+        assert!(merged.extends.is_none());
+        assert_eq!(merged.warframes["excalibur"], "sword");
+        assert_eq!(merged.weapons["a"], "custom");
+        assert_eq!(merged.weapons["b"], "second");
+        assert_eq!(merged.ui["Save"], "store");
+        assert_eq!(merged.ui["Load"], "load");
+        assert_eq!(merged.effect_phrases, [["pattern", "preferred"], ["pattern", "fallback"]]);
+        assert_eq!(merged.riven_query_words["malus"], ["one", "two", "three"]);
+        assert_eq!(merged.riven_query_words["no_malus"], ["none"]);
+        assert_eq!(merged.mod_descriptions["a"], ["replacement"]);
+
+        let mut raw = [
+            ("leaf".into(), spec("extends: child")),
+            ("child".into(), child),
+            ("base".into(), base),
+        ];
+        resolve_inheritance(&mut raw);
+        assert!(raw.iter().all(|(_, locale)| locale.extends.is_none()));
+        assert_eq!(raw[0].1.weapons, merged.weapons);
+        assert_eq!(raw[0].1.warframes, merged.warframes);
+    }
+
+    #[test]
+    #[should_panic(expected = "cycle in locale inheritance")]
+    fn rejects_inheritance_cycle() {
+        resolve_inheritance(&mut [
+            ("a".into(), spec("extends: b")),
+            ("b".into(), spec("extends: a")),
+        ]);
+    }
+
+    #[test]
+    #[should_panic(expected = "unknown parent locale 'missing'")]
+    fn rejects_unknown_parent() {
+        resolve_inheritance(&mut [("a".into(), spec("extends: missing"))]);
+    }
+
+    #[test]
+    #[should_panic(expected = "conflicting locale parents")]
+    fn rejects_conflicting_parents() {
+        spec("extends: a").merge(spec("extends: b"), "child/names.yaml");
+    }
 
     /// A RIVEN WORD NAMES REAL STATS: an id no pool holds would make a query
     /// silently match nothing, and a grammar key the query does not read is a
@@ -533,7 +679,7 @@ mod tests {
                     "i18n/{code}: unknown Warframe ability id '{id}'"
                 );
             }
-            for id in spec.warframe_passives.keys() {
+            for id in spec.warframes.keys().chain(spec.warframe_passives.keys()) {
                 assert!(
                     crate::data::warframes::warframe(id).is_some(),
                     "i18n/{code}: unknown Warframe id '{id}'"
@@ -895,15 +1041,8 @@ mod tests {
         }
     }
 }
-    /// EVERY TABLE ON THE SPEC IS MERGED. Adding one is two edits — the field
-    /// and the fold — and the second is easy to forget: `abilities` was
-    /// declared, filled with DE's own names, served by the api, read by the
-    /// page, and dropped on the floor by `merge`, so the section rendered in
-    /// English on a Chinese page and nothing anywhere said why.
-    ///
-    /// This asserts it the only way that survives the next table: every
-    /// non-empty map in the file is non-empty after the merge that produced
-    /// the locale.
+
+    /// The zh client supplies every keyed table except frame names.
     #[test]
     fn a_declared_table_is_actually_folded_in() {
         let zh = locales()
@@ -911,19 +1050,15 @@ mod tests {
             .find(|(c, _)| c == "zh")
             .map(|(_, s)| s)
             .expect("zh locale");
-        // DERIVED FROM THE STRUCT, not listed. This test caught a table
-        // declared and never folded in — and then failed to catch the next two
-        // (`auras`, `shards`), because a hand list cannot report what is not on
-        // it. Serializing the merged spec asks the question of every field
-        // there is, including one added tomorrow by somebody who never read
-        // this file.
         let v = serde_norway::to_value(zh).expect("the locale serializes");
         let serde_norway::Value::Mapping(m) = v else { panic!("a locale is a mapping") };
         let mut checked = 0;
         for (k, val) in &m {
             let name = k.as_str().unwrap_or("?");
-            // `effect_phrases` is a LIST and is allowed to be empty in a locale
-            // that needs no fallback substitutions; every keyed TABLE is not.
+            if name == "warframes" {
+                assert!(zh.warframes.is_empty());
+                continue;
+            }
             let n = match val {
                 serde_norway::Value::Mapping(x) => x.len(),
                 _ => continue,

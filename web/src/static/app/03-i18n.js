@@ -3,9 +3,8 @@
 // other languages are overlays. UI strings: tr() over the catalog below.
 // Game-entity names: LN() over /api/i18n (data/i18n/<locale>.yaml — ids are
 // never translated; missing entries fall back to English).
-// The language on a FIRST visit is the browser's, not English. Every zh-* maps to our one Chinese: a reader of Traditional
-// is closer to Simplified than to English, and the choice is one click away
-// either way.
+// Browser detection selects Simplified or Traditional Chinese. China server
+// terminology requires an explicit language choice or a /cn route.
 //
 // The detected value is deliberately NOT written to storage. The key holds a
 // CHOICE and nothing else, so "never picked" stays distinguishable from
@@ -13,10 +12,13 @@
 // fixes it is remembered, and one who never touches it follows their
 // browser if they later switch systems. Writing the guess would make those
 // two states the same and freeze the guess forever.
-const LOCALES = ["en", "zh", "tc", "pt", "es", "ja", "ko", "ru"];
-const LOCALE_BCP47 = { en: "en-US", zh: "zh-CN", tc: "zh-TW", pt: "pt-BR", es: "es-ES", ja: "ja-JP", ko: "ko-KR", ru: "ru-RU" };
-const LOCALE_HTML_LANG = { en: "en", zh: "zh-Hans", tc: "zh-Hant", pt: "pt-BR", es: "es", ja: "ja", ko: "ko", ru: "ru" };
-const URL_LOCALE_RE = /^\/(zh|tc|pt|es|ja|ko|ru)(?=\/|$)/;
+const LOCALES = ["en", "zh", "cn", "tc", "pt", "es", "ja", "ko", "ru"];
+const LOCALE_BCP47 = { en: "en-US", zh: "zh-CN", cn: "zh-CN", tc: "zh-TW", pt: "pt-BR", es: "es-ES", ja: "ja-JP", ko: "ko-KR", ru: "ru-RU" };
+const LOCALE_HTML_LANG = { en: "en", zh: "zh-Hans", cn: "zh-Hans-CN", tc: "zh-Hant", pt: "pt-BR", es: "es", ja: "ja", ko: "ko", ru: "ru" };
+const LOCALE_BASE = { cn: "zh" };
+const baseLocale = (l = LANG) => LOCALE_BASE[l] || l;
+const isZhLocale = (l = LANG) => l === "zh" || l === "cn";
+const URL_LOCALE_RE = /^\/(zh|cn|tc|pt|es|ja|ko|ru)(?=\/|$)/;
 function urlLocaleOf(path = location.pathname) {
   const m = String(path || "").match(URL_LOCALE_RE);
   return m ? m[1] : "";
@@ -44,7 +46,7 @@ function detectLang() {
     const tag = String(raw).toLowerCase();
     if (LOCALES.includes("tc") && (tag === "tc" || /^zh-(?:hant|tw|hk|mo)(?:-|$)/.test(tag))) return "tc";
     if (tag === "zh" || tag.startsWith("zh-")) return "zh";
-    const hit = LOCALES.find((l) => l !== "en" && l !== "zh" && l !== "tc" && (tag === l || tag.startsWith(l + "-")));
+    const hit = LOCALES.find((l) => l !== "en" && l !== "zh" && l !== "cn" && l !== "tc" && (tag === l || tag.startsWith(l + "-")));
     if (hit) return hit;
     if (tag === "en" || tag.startsWith("en-")) return "en";
   }
@@ -76,6 +78,8 @@ function clearSearchBlobs() {
   if (!META) return;
   const drop = (list) => { if (Array.isArray(list)) for (const x of list) if (x && x._search) delete x._search; };
   drop(META.weapons);
+  drop(META.warframes);
+  drop(META.frames);
   drop(META.arcanes);
   drop(META.auras);
   drop(META.companions);
@@ -295,8 +299,8 @@ function applyI18n() {
     if (!el.dataset.i18nHrefEn) el.dataset.i18nHrefEn = el.getAttribute("href");
     const tmpl = el.dataset.i18nHref;
     const localized = tmpl.includes("{lang}")
-      ? (LANG && LANG !== "en" ? tmpl.replace("{lang}", LANG) : el.dataset.i18nHrefEn)
-      : (LANG === "zh" ? tmpl : el.dataset.i18nHrefEn);
+      ? (LANG && LANG !== "en" ? tmpl.replace("{lang}", baseLocale(LANG)) : el.dataset.i18nHrefEn)
+      : (isZhLocale() ? tmpl : el.dataset.i18nHrefEn);
     el.setAttribute("href", localized);
   });
   if (typeof renderPartners === "function") renderPartners();

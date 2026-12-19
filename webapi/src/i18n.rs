@@ -35,6 +35,7 @@ fn names_map(l: &LocaleSpec) -> Map<String, Value> {
     // composite key it sends.
     m.insert("auras".into(), json!(l.auras));
     m.insert("shards".into(), json!(l.shards));
+    m.insert("warframes".into(), json!(l.warframes));
     m.insert("warframe_mods".into(), json!(l.warframe_mods));
     m.insert("warframe_arcanes".into(), json!(l.warframe_arcanes));
     m.insert("warframe_abilities".into(), json!(l.warframe_abilities));
@@ -131,6 +132,8 @@ mod tests {
         let cards = i18n_locale_cards_json("zh").expect("zh cards");
         let core_obj = core.as_object().expect("core object");
         let cards_obj = cards.as_object().expect("cards object");
+        assert!(core_obj.contains_key("warframes"));
+        assert!(!cards_obj.contains_key("warframes"));
         assert!(!core_obj.contains_key("mod_descriptions"));
         assert!(cards_obj.contains_key("mod_descriptions"));
         assert!(cards_obj.contains_key("warframe_mod_descriptions"));
@@ -149,6 +152,7 @@ mod tests {
         let names = i18n_names_json();
         let zh = names.get("zh").and_then(Value::as_object).expect("zh names");
         assert!(zh.contains_key("weapons"));
+        assert!(zh.contains_key("warframes"));
         assert!(zh.contains_key("mods"));
         assert!(zh.contains_key("riven_words"));
         assert!(zh.contains_key("effect_phrases"));
