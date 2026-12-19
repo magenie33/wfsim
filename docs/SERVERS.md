@@ -294,7 +294,7 @@ For a large stock after an order cut, install `deploy/stock_epoch_index.sql`
 and `deploy/stock_epoch_due_index.sql` with the active `cutoff`, target
 `tablespace` and `lock_wait` for the online build, plus covering partial
 indexes on `state_compute_scheduling` (`state IN ('disputed','spot','nondeterministic')`
-with `INCLUDE (task_id, opened_at)`, `state = 'open' AND task_id <= cutoff`,
+with `INCLUDE (task_id, opened_at, fact_engine)`, `state = 'open' AND task_id <= cutoff`,
 and `verb IN ('simulate_report','optimize_report')`) and `entity_compute_specs`
 (`verb IN ('simulate_report','optimize_report')`). The stock-epoch indexes
 cover only new open tasks; protected older tasks keep their separate ordered

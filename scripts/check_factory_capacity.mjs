@@ -364,6 +364,7 @@ await A.exec(`INSERT INTO record_candidate_answers (question,engine,device,owner
 const unsettledFindings = await f.audit({ LIBRARY: observed }, now);
 assert.equal(unsettledFindings.find(x => x.kind === "unsettled")?.questions, 1);
 assert.ok(unsettledSql, "capture the official settlement observation");
+assert.match(unsettledSql, /s\.state IN \('disputed', 'spot', 'nondeterministic'\)/, "generic plans must prove the partial index predicate");
 await A.exec(`PREPARE unsettled_audit AS ${placeholders(unsettledSql)}`);
 for (const mode of ["force_generic_plan", "force_custom_plan"]) {
   await A.exec(`SET plan_cache_mode=${mode}`);
@@ -387,6 +388,8 @@ await A.exec(`PREPARE dense_unsettled_audit AS ${placeholders(unsettledSql)}`);
 const unsettledPlan = async mode => {
   await A.exec(`SET plan_cache_mode=${mode}`);
   const plan = await A.get(`EXPLAIN (ANALYZE,FORMAT JSON,TIMING OFF) EXECUTE dense_unsettled_audit(${unsettledArgs.map(literal).join(",")})`);
+  if (unsettledArgs[1]) assert.match(JSON.stringify(plan), /compute_scheduling_official_states/,
+    `${mode}: the official partial index must remain usable`);
   const answerScans = node => [
     ...(node["Relation Name"] === "record_candidate_answers" && node["Actual Loops"] ? [node] : []),
     ...(node.Plans || []).flatMap(answerScans),
@@ -395,26 +398,27 @@ const unsettledPlan = async mode => {
 };
 for (const mode of ["force_generic_plan", "force_custom_plan"]) {
   const scans = await unsettledPlan(mode);
-  const recent = scans.find(node => node["Index Name"] === "answers_by_at");
-  assert.equal(recent?.["Actual Rows"], 257 * 16 + 1, `${mode}: the recent range must stop at the bulk-scan bound`);
-  assert.ok(scans.some(node => node["Index Name"] === "answers_by_question" && node["Actual Loops"] === 257),
-    `${mode}: the wide recent range must use keyed checks for the official questions`);
+  assert.deepEqual(scans.map(n => [n["Index Name"], n["Actual Loops"]]), [["answers_by_question", 257]],
+    `${mode}: dense settlement must probe only the official questions`);
 }
-await A.run(`DELETE FROM record_candidate_answers
-  WHERE question NOT IN (SELECT 'audit-'||n FROM generate_series(1,514) n)`);
-await A.exec("ANALYZE record_candidate_answers");
-assert.equal((await f.audit({ LIBRARY: observed }, now)).find(x => x.kind === "unsettled")?.questions, 2);
+await A.exec("DEALLOCATE dense_unsettled_audit; RESET plan_cache_mode");
+const aged = new Date(now - 4 * 3_600_000).toISOString();
+await seedComputeWorkMany(A, Array.from({length:512}, (_, i) =>
+  ({id:"historical-"+i, state:"spot", opened_at:aged, due_at:aged})));
+await A.exec(`CREATE INDEX compute_scheduling_official_states ON state_compute_scheduling(state,id)
+  INCLUDE(task_id,opened_at,fact_engine) WHERE state IN ('disputed','spot','nondeterministic')`);
+for (const [id, state, fact_engine] of [["current-spot","spot","current"], ["old-dispute","disputed","old"],
+  ["old-unstable","nondeterministic","old"]])
+  await seedComputeWork(A, { id, state, fact_engine, opened_at: aged, fact_at: aged });
+await A.exec("ANALYZE state_compute_scheduling");
+const scoped = await f.audit({ LIBRARY: observed }, now, "current");
+assert.deepEqual(scoped.find(x => x.kind === "unsettled"),
+  {kind:"unsettled", questions:5, checks:3, disputes:1, unstable:1});
+await A.exec(`PREPARE dense_unsettled_audit AS ${placeholders(unsettledSql)}`);
 for (const mode of ["force_generic_plan", "force_custom_plan"]) {
   const scans = await unsettledPlan(mode);
-  assert.deepEqual(scans.map(node => node["Actual Loops"]), [1], `${mode}: moderately wider recent answers must still share one recent answer read`);
-}
-await A.run(`DELETE FROM record_candidate_answers
-  WHERE question NOT IN (SELECT id FROM state_compute_scheduling WHERE state='spot')`);
-await A.exec("ANALYZE record_candidate_answers");
-assert.equal((await f.audit({ LIBRARY: observed }, now)).find(x => x.kind === "unsettled")?.questions, 2);
-for (const mode of ["force_generic_plan", "force_custom_plan"]) {
-  const scans = await unsettledPlan(mode);
-  assert.deepEqual(scans.map(node => node["Actual Loops"]), [1], `${mode}: many official questions must share one recent answer read`);
+  assert.deepEqual(scans.map(n => [n["Index Name"], n["Actual Loops"]]), [["answers_by_question", 260]],
+    `${mode}: no historical spot should cause an answer lookup`);
 }
 await A.exec("DEALLOCATE dense_unsettled_audit; RESET plan_cache_mode");
 const day = 24 * 3_600_000;
@@ -428,10 +432,10 @@ for (const [id, state, age, odd] of [
   await seedComputeWork(A, { id, state, odd, fact_at: new Date(now - age).toISOString() });
 }
 const oddFinding = (await f.audit({ LIBRARY: A }, now)).find(x => x.kind === "nondeterministic");
-assert.equal(oddFinding?.questions, 3);
+assert.equal(oddFinding?.questions, 4, "the scoped unstable fixture and three day-window cases");
 await A.close();
 console.log("ok: the watchdog counts silent producers without reading healthy producers' overdue questions");
-console.log("ok: sparse official settlement observations seek by question, dense observations share one recent answer read");
+console.log("ok: sparse official settlement observations seek by question, dense observations exclude historical spot checks");
 console.log("ok: the watchdog counts every nondeterministic state once and odd facts inside its day");
 
 const C = await testDb("library");

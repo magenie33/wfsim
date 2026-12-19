@@ -986,6 +986,9 @@ jobs:
       - name: Background capacity yields to requests and shares the same public counts
         if: matrix.group == 'inventory-1'
         run: node scripts/check_factory_capacity.mjs
+      - name: Delivered historical spot checks retire with evidence and a receipt
+        if: matrix.group == 'inventory-1'
+        run: node scripts/check_retire_stale_spot.mjs
       - name: The factory deploy carries its dependencies and keeps credentials outside the artifact
         if: matrix.group == 'inventory-1'
         run: python scripts/check_factory_deploy.py

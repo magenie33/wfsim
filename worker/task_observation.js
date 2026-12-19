@@ -2,10 +2,7 @@
 // Read-only task health observations.
 import { iso } from "./instant.js";
 import { dialsOf } from "./dials.js";
-import { OFFICIAL_STATES, ceilingS, OVERDUE_MAX, OVERDUE_HOURS_MS, UNSETTLED_MS, DISAGREE_MIN, DISAGREE_SHARE } from "./task_contract.js";
-
-const UNSETTLED_POINT_LOOKUPS = 128;
-const UNSETTLED_BULK_FACTOR = 16;
+import { ceilingS, OVERDUE_MAX, OVERDUE_HOURS_MS, UNSETTLED_MS, DISAGREE_MIN, DISAGREE_SHARE } from "./task_contract.js";
 
 export function watchdogFailure(step, error) {
   const code = error?.code === "57014" ? "timeout" : ["40P01", "55P03"].includes(error?.code) ? "lock"
@@ -112,48 +109,26 @@ export function createObservation() {
         .bind(iso(now - 24 * 3_600_000)).first()).n;
       if (odd) out.push({ kind: "nondeterministic", questions: odd });
     });
-    // WAITING ON THE OFFICIAL MACHINES since its last answer put it there: a
-    // dispute nobody settles is the one place a question can still wait for ever.
-    // A recent answer can move an old open question to spot. Keyed lookups
-    // serve small sets. Larger sets share a recent range when it is cheaper.
-    // An official state can only be hidden by an explicit order cancellation.
+    // Only spot checks depend on the served engine. Keep disputes, unstable
+    // results and unknown engines visible. The literal states match the partial
+    // index even on a generic plan. Fence each answer lookup by question so a
+    // last-answer aggregate cannot walk the global time index backwards.
     await observe("unsettled", async () => {
-      const cutoff = iso(now - UNSETTLED_MS);
-      const boundary = `?${OFFICIAL_STATES.length + 1}::text`;
       const unsettled = await db.prepare(
       `WITH settlement_cut AS MATERIALIZED (SELECT id FROM compute_order_cut()),
         official AS MATERIALIZED (
           SELECT s.id,s.opened_at,s.state FROM state_compute_scheduling s
-          WHERE s.state IN (${OFFICIAL_STATES.map((_, i) => `?${i + 1}`).join(", ")})
+          WHERE s.state IN ('disputed', 'spot', 'nondeterministic')
+            AND (s.state<>'spot' OR ?2::text IS NULL OR s.fact_engine IS NULL OR s.fact_engine=?2::text)
             AND NOT EXISTS (SELECT 1 FROM record_compute_order_cancellations c
               WHERE (c.question,c.task_id,c.cut_id)=(s.id,s.task_id,(SELECT id FROM settlement_cut)))
-        ),
-        scope AS MATERIALIZED (
-          SELECT count(*) AS questions FROM official
-        ),
-        recent_sample AS MATERIALIZED (
-          SELECT a.question FROM record_candidate_answers a
-          WHERE a.at>=${boundary} AND (SELECT questions>${UNSETTLED_POINT_LOOKUPS} FROM scope)
-          ORDER BY a.at LIMIT (SELECT questions*${UNSETTLED_BULK_FACTOR}+1 FROM scope)
-        ),
-        strategy AS MATERIALIZED (
-          SELECT CASE WHEN questions>${UNSETTLED_POINT_LOOKUPS}
-            THEN (SELECT count(*) FROM recent_sample)<=questions*${UNSETTLED_BULK_FACTOR} ELSE false END AS bulk FROM scope
-        ),
-        answered AS MATERIALIZED (
-          SELECT DISTINCT question FROM recent_sample WHERE (SELECT bulk FROM strategy)
-        ),
-        quiet AS MATERIALIZED (
-          SELECT q.id,q.opened_at,q.state FROM official q LEFT JOIN answered a ON a.question=q.id WHERE a.question IS NULL
-            AND CASE WHEN (SELECT bulk FROM strategy) THEN true ELSE NOT EXISTS (
-              SELECT 1 FROM (SELECT at FROM record_candidate_answers WHERE question=q.id OFFSET 0) recent
-              WHERE recent.at>=${boundary}) END
         )
         SELECT count(*) AS n,count(*) FILTER (WHERE state='spot') AS checks,
           count(*) FILTER (WHERE state='disputed') AS disputes,
-          count(*) FILTER (WHERE state='nondeterministic') AS unstable FROM quiet q WHERE CASE WHEN q.opened_at<${boundary} THEN true ELSE
-          EXISTS (SELECT 1 FROM record_candidate_answers a WHERE a.question=q.id LIMIT 1 OFFSET 0) END`)
-        .bind(...OFFICIAL_STATES, cutoff).first();
+          count(*) FILTER (WHERE state='nondeterministic') AS unstable
+        FROM official q WHERE coalesce((SELECT max(at) FROM
+          (SELECT at FROM record_candidate_answers WHERE question=q.id OFFSET 0) answers),q.opened_at)<?1::text`)
+        .bind(iso(now - UNSETTLED_MS), engine).first();
       if (unsettled.n) out.push({ kind: "unsettled", questions: unsettled.n, checks: unsettled.checks,
         disputes: unsettled.disputes, unstable: unsettled.unstable });
     });
