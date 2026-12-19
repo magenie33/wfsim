@@ -43,13 +43,21 @@ try {
   put('scripts/order_credit.mjs', readFileSync(process.env.WFSIM_ORDER_CREDIT_SOURCE || new URL('./order_credit.mjs', import.meta.url), 'utf8'));
   put('worker/board_kinds.js', readFileSync(new URL('../worker/board_kinds.js', import.meta.url), 'utf8'));
   put('scripts/wasm_witness.mjs', `import {appendFileSync,writeFileSync} from 'node:fs';
-export async function witness() { return { engine: 'fixture-engine', row: async () => {
+export async function witness() { return { engine: process.env.FIXTURE_MODE==='bad-engine' ? '' : '0123456789ab', row: async row => {
+  appendFileSync('inputs',JSON.stringify(row)+'\\n');
   appendFileSync('fought','row\\n');return {score:1,metric:'kpm',work:1};
 }, close: async () => {writeFileSync('closed','yes');} }; }`);
   put('scripts/ship_facts.sh', '#!/usr/bin/env bash\necho bypass > direct-shipment\n');
   put('transport.mjs', `import {appendFileSync,writeFileSync} from 'node:fs';
 const mode=process.env.FIXTURE_MODE;
-const tasks=['sweep','board_review','build_workflow'].map((producer,i)=>({
+const orders=mode==='orders'||mode==='refuse-order';
+const tasks=orders ? ['disputed','spot','nondeterministic'].map((state,i)=>({
+  state,question:'order-'+i,task_id:201+i,lease:'order-lease-'+i,
+  request:{record:{i},ruler:'r',mode:'base'},
+  demands:[...(i===0?[{producer:'sweep',state:'served',ref:'old|r|base',payload:{identity:'old'}}]:[]),
+    {producer:'board_order',state:i?'served':'live',ref:'batch|'+i,
+      payload:{order_id:'batch',ordinal:i,identity:'build-'+i,ruler:'r',mode:'base'}}]
+})) : ['sweep','board_review','build_workflow'].map((producer,i)=>({
   question:'question-'+i,task_id:101+i,lease:'captured-'+i,state:'spot',
   request:{record:{},ruler:'fixture-ruler',mode:'base'},
   demands:[{producer,ref:producer==='sweep'?'fixture-build|fixture-ruler|base':producer,
@@ -66,6 +74,7 @@ globalThis.fetch=async(url,options)=>{
     writeFileSync('released','yes');return reply({});
   }
   if(what==='claim'){
+    if(orders&&!body.producers.includes('board_order'))throw Error('missing order producer');
     if(mode==='fallback-failure'&&!body.states.includes('spot'))return new Response(JSON.stringify({ok:false,error:'fixture fallback unavailable'}),{status:503});
     const selected=mode==='empty'||!body.states.includes('spot')?[]:structuredClone(tasks);
     if(mode==='fallback-failure')selected.splice(1);
@@ -74,12 +83,12 @@ globalThis.fetch=async(url,options)=>{
     return reply({tasks:selected});
   }
   if(what!=='answer')throw Error('unexpected official action '+what);
-  const kind=body.answers[0].ref==='build_workflow'?'workflow':body.answers[0].ref==='board_review'?'review':'board';
+  const kind=orders?'order':body.answers[0].ref==='build_workflow'?'workflow':body.answers[0].ref==='board_review'?'review':'board';
   if(mode==='transport-failure')return new Response(JSON.stringify({ok:false,error:'fixture: database refused delivery'}),{status:503});
   if(mode==='missing-'+kind)return reply({});
   if(mode==='short-'+kind)return reply({states:[]});
   const states=body.answers.map(answer=>{
-    const task=tasks.find(t=>t.demands[0].ref===answer.ref);
+    const task=tasks.find(t=>t.demands.some(d=>d.ref===answer.ref));
     const current=task.task_id+(mode==='late-round'?1:0);
     const valid=answer.question===task.question&&answer.task_id===current&&answer.lease===task.lease;
     if(!valid||mode==='refuse-'+kind)return null;
@@ -88,7 +97,7 @@ globalThis.fetch=async(url,options)=>{
   return reply({states});
 };`);
   const clean = () => {
-    for (const file of ['calls','fought','closed','released','acknowledged','direct-shipment','facts.ndjson.credited']) rmSync(join(dir,file),{force:true});
+    for (const file of ['calls','inputs','fought','closed','released','acknowledged','direct-shipment','facts.ndjson.credited']) rmSync(join(dir,file),{force:true});
     rmSync(join(dir,'work'),{recursive:true,force:true});
   };
   const rows = file => existsSync(join(dir,file)) ? readFileSync(join(dir,file),'utf8').trim().split('\n').filter(Boolean).map(JSON.parse) : [];
@@ -103,7 +112,7 @@ globalThis.fetch=async(url,options)=>{
     const accepted=rows('acknowledged');assert.equal(accepted.length,3);
     for(const {answer} of accepted){assert.match(answer.question,/^question-[012]$/);assert.match(answer.lease,/^captured-[012]$/);assert.equal(answer.work,1);}
     const board=accepted.find(x=>x.kind==='board').answer;
-    assert.equal(board.task_id,101);assert.equal(board.result.measurement.measured_by,'fixture-engine');
+    assert.equal(board.task_id,101);assert.equal(board.result.measurement.measured_by,'0123456789ab');
     assert.ok(Date.parse(board.result.measurement.started_at)<=Date.parse(board.result.measurement.finished_at));
     assert.equal(existsSync(join(dir,'direct-shipment')),false);
     assert.equal(existsSync(join(dir,'released')),true);assert.equal(existsSync(join(dir,'closed')),true);
@@ -111,7 +120,28 @@ globalThis.fetch=async(url,options)=>{
     assert.deepEqual(released,[0,1,2].map(i=>({question:'question-'+i,task_id:101+i,lease:'captured-'+i})));
     assert.deepEqual(rows('work/claimed-leases.ndjson'),released);
   });
-  for(const mode of ['refuse-workflow','refuse-review','refuse-board','missing-workflow','short-review','missing-board','late-round'])check(mode+' fails without direct shipment and releases its claims',()=>{
+  check('board orders use native measurements and prefer live orders over served sweeps',()=>{
+    const r=run('orders');assert.equal(r.status,0,r.stderr);
+    const calls=rows('calls').filter(c=>c.what!=='release');
+    assert.ok(calls.every(c=>c.body.engine==='0123456789ab'));
+    assert.deepEqual(calls[0].body.states,['disputed','spot','nondeterministic']);
+    assert.deepEqual(calls[1].body.producers,['board_order']);
+    assert.match(r.stderr,/acknowledged 3 board_order/);
+    assert.deepEqual(rows('inputs'),[0,1,2].map(i=>({record:{i},identity:'build-'+i,ruler:'r',mode:'base'})));
+    const accepted=rows('acknowledged');assert.equal(accepted.length,3);
+    for(const [i,{answer}] of accepted.entries()){
+      const {measurement}=answer.result;
+      assert.equal(measurement.measured_by,'0123456789ab');
+      assert.ok(measurement.cost_seconds>=0 && Date.parse(measurement.started_at)<=Date.parse(measurement.finished_at));
+      assert.deepEqual(answer,{question:'order-'+i,task_id:201+i,lease:'order-lease-'+i,ref:'batch|'+i,
+        result:{score:1,metric:'kpm',measurement},work:1});
+    }
+  });
+  check('an invalid WASM engine closes the witness before claiming',()=>{
+    const r=run('bad-engine');assert.notEqual(r.status,0);assert.equal(rows('calls').length,0);
+    assert.ok(existsSync(join(dir,'closed')));
+  });
+  for(const mode of ['refuse-order','refuse-workflow','refuse-review','refuse-board','missing-workflow','short-review','missing-board','late-round'])check(mode+' fails without direct shipment and releases its claims',()=>{
     const r=run(mode);assert.notEqual(r.status,0,r.stderr);
     assert.match(r.stderr,/not fully acknowledged/);
     assert.equal(existsSync(join(dir,'direct-shipment')),false);

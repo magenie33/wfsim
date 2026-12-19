@@ -235,7 +235,10 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
     // array lets a generic prepared plan scan and sort the whole table. Limits
     // are safe integers in the SQL so that plan knows the candidate budget.
     // Spare candidates cover held rows; the lock rechecks eligibility.
-    const stateOf = (state) => `q.state = '${state}'${state === "open" ? " AND q.due_at < ?3::text" : ""}`;
+    const stateOf = state => {
+      if (state === "spot") return "q.state = 'spot' AND (q.fact_engine IS NULL OR q.fact_engine = ?4::text)";
+      return `q.state = '${state}'${state === "open" ? " AND q.due_at < ?3::text" : ""}`;
+    };
     const blocked = Object.keys(verbs).filter(verb => verbs[verb].official_producers
       && !verbs[verb].official_producers.some(p => selected?.includes(p)));
     // Producer constants let generic plans seek a sparse producer's demands;
@@ -247,7 +250,8 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
     // absent from statistics can otherwise read the closed field per candidate.
     const capabilities=Array.isArray(w.capabilities)?w.capabilities:[];
     const capable=capabilities.length ? `q.required_capability IN (${capabilities.map(literal).join(',')})` : 'FALSE';
-    const takeable = `(q.required_capability IS NULL OR ${capable}) AND q.verb NOT IN (SELECT value FROM jsonb_array_elements_text((?5::text)::jsonb))
+    const takeable = `(q.required_engine IS NULL OR q.required_engine = ?4::text)
+            AND (q.required_capability IS NULL OR ${capable}) AND q.verb NOT IN (SELECT value FROM jsonb_array_elements_text((?5::text)::jsonb))
             AND (q.lease_until IS NULL OR q.lease_until < ?3::text)
             AND compute_order_stock_dispatchable(q.task_id,q.zone)
             AND ${producer}
@@ -325,7 +329,7 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
       const mine = ds.filter((d) => d.question === q.id);
       const kept = mine.some((d) => d.state !== "withdrawn") ? mine.filter((d) => d.state !== "withdrawn") : mine;
       return { question: q.id, task_id: q.task_id, verb: q.verb, state: q.state, lease: q.lease, request: JSON.parse(q.request),
-        demands: kept.map((d) => ({ producer: d.producer, ref: d.ref, payload: JSON.parse(d.payload) })) };
+        demands: kept.map((d) => ({ producer: d.producer, ref: d.ref, state: d.state, payload: JSON.parse(d.payload) })) };
     });
   }
 

@@ -364,7 +364,7 @@ await A.exec(`INSERT INTO record_candidate_answers (question,engine,device,owner
 const unsettledFindings = await f.audit({ LIBRARY: observed }, now);
 assert.equal(unsettledFindings.find(x => x.kind === "unsettled")?.questions, 1);
 assert.ok(unsettledSql, "capture the official settlement observation");
-assert.match(unsettledSql, /s\.state IN \('disputed', 'spot', 'nondeterministic'\)/, "generic plans must prove the partial index predicate");
+assert.match(unsettledSql, /s\.state IN \('disputed', 'nondeterministic'\)[\s\S]*UNION ALL[\s\S]*s\.state = 'spot'/);
 await A.exec(`PREPARE unsettled_audit AS ${placeholders(unsettledSql)}`);
 for (const mode of ["force_generic_plan", "force_custom_plan"]) {
   await A.exec(`SET plan_cache_mode=${mode}`);
@@ -388,8 +388,10 @@ await A.exec(`PREPARE dense_unsettled_audit AS ${placeholders(unsettledSql)}`);
 const unsettledPlan = async mode => {
   await A.exec(`SET plan_cache_mode=${mode}`);
   const plan = await A.get(`EXPLAIN (ANALYZE,FORMAT JSON,TIMING OFF) EXECUTE dense_unsettled_audit(${unsettledArgs.map(literal).join(",")})`);
-  if (unsettledArgs[1]) assert.match(JSON.stringify(plan), /compute_scheduling_official_states/,
-    `${mode}: the official partial index must remain usable`);
+  if (unsettledArgs[1]) {
+    for (const index of ["compute_scheduling_official_states", "compute_scheduling_spot_engine"])
+      assert.ok(JSON.stringify(plan).includes(index), `${mode}: expected ${index}`);
+  }
   const answerScans = node => [
     ...(node["Relation Name"] === "record_candidate_answers" && node["Actual Loops"] ? [node] : []),
     ...(node.Plans || []).flatMap(answerScans),
@@ -406,7 +408,10 @@ const aged = new Date(now - 4 * 3_600_000).toISOString();
 await seedComputeWorkMany(A, Array.from({length:512}, (_, i) =>
   ({id:"historical-"+i, state:"spot", opened_at:aged, due_at:aged})));
 await A.exec(`CREATE INDEX compute_scheduling_official_states ON state_compute_scheduling(state,id)
-  INCLUDE(task_id,opened_at,fact_engine) WHERE state IN ('disputed','spot','nondeterministic')`);
+  INCLUDE(task_id,opened_at) WHERE state IN ('disputed','spot','nondeterministic')`);
+const spotIndex = readFileSync(new URL("../docs/SERVERS.md", import.meta.url), "utf8")
+  .match(/CREATE INDEX CONCURRENTLY compute_scheduling_spot_engine[^;]+;/)[0];
+await A.exec(spotIndex.replace("INDEX CONCURRENTLY", "INDEX"));
 for (const [id, state, fact_engine] of [["current-spot","spot","current"], ["old-dispute","disputed","old"],
   ["old-unstable","nondeterministic","old"]])
   await seedComputeWork(A, { id, state, fact_engine, opened_at: aged, fact_at: aged });
@@ -520,6 +525,15 @@ assert.ok(overduePlan?.includes("e.task_id>100"));
 assert.deepEqual(indexed?.producers.toSorted((a,b) => a.producer.localeCompare(b.producer)),
   fallback.producers.toSorted((a,b) => a.producer.localeCompare(b.producer)));
 assert.equal(indexed?.questions, fallback.questions);
+for (const [id,state,fact_engine] of [
+  ["active-check","spot","current"], ["past-check","spot","past"], ["cancelled-check","spot","current"],
+  ["past-dispute","disputed","past"], ["past-unstable","nondeterministic","past"], ["cancelled-dispute","disputed","past"],
+]) await seedComputeWork(O, { id, state, fact_engine, opened_at: aged, fact_at: aged });
+await O.exec(`INSERT INTO record_compute_order_cancellations(question,task_id,cut_id,at)
+  SELECT id,task_id,'overdue','2026-11-23' FROM state_compute_scheduling WHERE id IN ('cancelled-check','cancelled-dispute')`);
+const officialCounts = async engine => (await f.audit({LIBRARY:O},now,engine)).find(x => x.kind === "unsettled");
+assert.deepEqual(await officialCounts("current"), {kind:"unsettled",questions:3,checks:1,disputes:1,unstable:1});
+assert.deepEqual(await officialCounts(null), {kind:"unsettled",questions:4,checks:2,disputes:1,unstable:1});
 await O.close();
 console.log("ok: the indexed overdue read preserves retained work, cancellations, live consumers and the due boundary");
 console.log("factory capacity checks passed");

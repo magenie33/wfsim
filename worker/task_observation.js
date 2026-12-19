@@ -117,11 +117,15 @@ export function createObservation() {
       const unsettled = await db.prepare(
       `WITH settlement_cut AS MATERIALIZED (SELECT id FROM compute_order_cut()),
         official AS MATERIALIZED (
-          SELECT s.id,s.opened_at,s.state FROM state_compute_scheduling s
-          WHERE s.state IN ('disputed', 'spot', 'nondeterministic')
-            AND (s.state<>'spot' OR ?2::text IS NULL OR s.fact_engine IS NULL OR s.fact_engine=?2::text)
-            AND NOT EXISTS (SELECT 1 FROM record_compute_order_cancellations c
-              WHERE (c.question,c.task_id,c.cut_id)=(s.id,s.task_id,(SELECT id FROM settlement_cut)))
+          SELECT q.id,q.opened_at,q.state FROM (
+            SELECT s.id,s.task_id,s.opened_at,s.state FROM state_compute_scheduling s
+            WHERE s.state IN ('disputed', 'nondeterministic')
+            UNION ALL
+            SELECT s.id,s.task_id,s.opened_at,'spot'::text FROM state_compute_scheduling s
+            WHERE s.state = 'spot' AND (?2::text IS NULL OR s.fact_engine IS NULL OR s.fact_engine = ?2::text)
+          ) q
+          WHERE NOT EXISTS (SELECT 1 FROM record_compute_order_cancellations c
+              WHERE (c.question,c.task_id,c.cut_id)=(q.id,q.task_id,(SELECT id FROM settlement_cut)))
         )
         SELECT count(*) AS n,count(*) FILTER (WHERE state='spot') AS checks,
           count(*) FILTER (WHERE state='disputed') AS disputes,

@@ -1278,7 +1278,9 @@ await runCase("fixed:official-claim-books", async () => {
         producer: pick(r, ["p", "q"]), waits: pick(r, [0, 1]), due: NOW + pick(r, [-1000, 1000]),
         held: r() < 0.25, answered: r() < 0.25, old: r() < 0.5 };
       rows.push(q);
-      await (async (fixtureDb,args)=>{await seedComputeWork(fixtureDb,{id:args[0],verb:"simulate",request:"{}",state:args[1],due_at:args[2],opened_at:args[3],waits:args[4],lease_until:args[5]});})(db,[q.id,q.state,iso(q.due),iso(NOW - 2000),q.waits,q.held ? iso(NOW + 1000) : null]);
+      await seedComputeWork(db, { id:q.id, verb:"simulate", state:q.state, due_at:iso(q.due),
+        opened_at:iso(NOW - 2000), waits:q.waits, lease_until:q.held ? iso(NOW + 1000) : null,
+        fact_engine:q.old ? "e0" : "e1" });
       await db.run(`INSERT INTO relation_task_consumers (producer, ref, question, state, asked_at, due_at)
         VALUES (?, ?, ?, 'live', ?, ?)`, q.producer, q.id, q.id, iso(NOW - 2000), iso(q.due));
       if (q.answered) await db.run(`INSERT INTO record_candidate_answers (question, engine, device, owner, net, canon, result, work, at)
@@ -1287,7 +1289,7 @@ await runCase("fixed:official-claim-books", async () => {
     const states = pick(r, [["open"], ["disputed", "spot", "nondeterministic"], ["open", "spot", "disputed"], [], ["fact", "spot", "spot", "'invalid"]]);
     const producers = pick(r, [null, [], ["p"], ["q"]]), max = 1 + Math.floor(r() * 5);
     const expected = rows.filter((q) => states.includes(q.state) && ["open", "disputed", "spot", "nondeterministic"].includes(q.state)
-      && (q.state !== "open" || q.due < NOW) && !q.held && !(q.answered && !q.old) && (!producers || producers.includes(q.producer)))
+      && (q.state !== "spot" || !q.old) && (q.state !== "open" || q.due < NOW) && !q.held && !(q.answered && !q.old) && (!producers || producers.includes(q.producer)))
       .sort((a, b) => a.zone-b.zone || a.position-b.position).slice(0, max).map((q) => q.id);
     const actual = (await f.claim(env, { device: "official" }, { states, producers, max }, "e1", NOW)).map((q) => q.question);
     if (JSON.stringify(actual) !== JSON.stringify(expected)) { bad++; first ||= `trial ${trial}: ${actual} vs ${expected}`; }

@@ -20,6 +20,8 @@ import { official, tell, releaseClaims } from "./order_credit.mjs";
 import { BOARD_WORK_KINDS } from "../worker/board_kinds.js";
 import { witness } from "./wasm_witness.mjs";
 
+const SETTLE_PRODUCERS = [...BOARD_WORK_KINDS, "build_workflow", "board_order"];
+const OPEN_PRODUCERS = ["board_review", "build_workflow"];
 const SETTLE_PER_CYCLE = 3;
 const [mode, work, arg] = process.argv.slice(2);
 const WITNESS = process.env.WITNESS || "official:live";
@@ -40,7 +42,7 @@ async function settle() {
   const dir = join(work, "settle");
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  const facts = [], reviews = [], workflows = [], held = [], claims = new Map();
+  const facts = [], orders = [], reviews = [], workflows = [], held = [], claims = new Map();
   const capture = tasks => {
     let invalid = false;
     const rows = [];
@@ -58,15 +60,17 @@ async function settle() {
     const { states } = await official("answer", { witness: WITNESS, engine: w.engine, producers: [producer], answers });
     if (!Array.isArray(states) || states.length !== answers.length || states.some(state => !["fact", "spot"].includes(state)))
       throw Error("official results not fully acknowledged");
+    console.error(`orders: acknowledged ${states.length} ${producer} on ${w.engine}`);
   };
   let claimed = 0;
   try {
     try {
+      if (typeof w.engine !== "string" || !/^[0-9a-f]{12}$/.test(w.engine)) throw Error("invalid WASM witness engine");
       const { tasks } = await official("claim", { witness: WITNESS, engine: w.engine, states: ["disputed", "spot", "nondeterministic"],
-        producers: [...BOARD_WORK_KINDS,"build_workflow"], capabilities:["fixed-board-input-v1"], max: SETTLE_PER_CYCLE, lease_ms: 2 * SETTLE_FIGHT_MS });
+        producers: SETTLE_PRODUCERS, capabilities:["fixed-board-input-v1"], max: SETTLE_PER_CYCLE, lease_ms: 2 * SETTLE_FIGHT_MS });
       capture(tasks);
       if (tasks.length < SETTLE_PER_CYCLE) {
-        const fallback = await official("claim", { witness: WITNESS, engine: w.engine, states: ["open"], producers: ["board_review","build_workflow"], capabilities:["fixed-board-input-v1"],
+        const fallback = await official("claim", { witness: WITNESS, engine: w.engine, states: ["open"], producers: OPEN_PRODUCERS, capabilities:["fixed-board-input-v1"],
           max: SETTLE_PER_CYCLE - tasks.length, lease_ms: 2 * SETTLE_FIGHT_MS });
         capture(fallback.tasks);
         tasks.push(...fallback.tasks);
@@ -74,7 +78,11 @@ async function settle() {
       claimed = tasks.length;
       for (const t of tasks) {
         const receipt = { question: t.question, task_id: t.task_id, lease: t.lease };
-        const d = t.demands[0];
+        // Shared questions may retain served demands alongside the live order.
+        const producers = t.state === "open" ? OPEN_PRODUCERS : SETTLE_PRODUCERS;
+        const matching = t.demands.filter(d => producers.includes(d.producer) && d.ref && d.payload?.identity
+          && (d.producer === "build_workflow" || (t.request.record && d.payload.ruler === t.request.ruler && d.payload.mode === t.request.mode)));
+        const d = matching.find(d => d.state === "live") || matching[0];
         if (!d) { console.error(`orders: ${t.question.slice(0, 8)} came with no demand — skipped`); continue; }
         const row = d.producer==="build_workflow"
           ? {...d.payload,fight:t.request} : {record:t.request.record,identity:d.payload.identity,ruler:t.request.ruler,mode:t.request.mode};
@@ -90,6 +98,13 @@ async function settle() {
         if (stuck) break;
         if (!got) continue;
         const done = new Date();
+        if (d.producer === "board_order") {
+          if (!Number.isFinite(got.score) || typeof got.metric !== "string") throw Error("invalid official order result");
+          const measurement = { measured_by: w.engine, cost_seconds: (done - began) / 1000,
+            started_at: began.toISOString(), finished_at: done.toISOString() };
+          orders.push({ ref: d.ref, ...receipt, result: { score: got.score, metric: got.metric, measurement }, work: got.work });
+          continue;
+        }
         if (d.producer === "build_workflow") {
           workflows.push({ref:d.ref,...receipt,result:{score:got.score,metric:got.metric},work:got.work});
           continue;
@@ -99,10 +114,11 @@ async function settle() {
           continue;
         }
         claims.set(`${row.identity}|${row.ruler}|${row.mode}`, receipt);
-        facts.push({ identity: row.identity, ruler: row.ruler, metric: got.metric, mode: row.mode, measured_by: w.engine || "",
+        facts.push({ identity: row.identity, ruler: row.ruler, metric: got.metric, mode: row.mode, measured_by: w.engine,
           score: got.score, cost_seconds: (done - began) / 1000, started_at: began.toISOString(), finished_at: done.toISOString(), work: got.work });
       }
     } finally { await w.close(); }
+    await answer("board_order", orders);
     await answer("build_workflow", workflows);
     await answer("board_review", reviews);
     if (facts.length) {

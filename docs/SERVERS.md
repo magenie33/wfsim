@@ -294,11 +294,22 @@ For a large stock after an order cut, install `deploy/stock_epoch_index.sql`
 and `deploy/stock_epoch_due_index.sql` with the active `cutoff`, target
 `tablespace` and `lock_wait` for the online build, plus covering partial
 indexes on `state_compute_scheduling` (`state IN ('disputed','spot','nondeterministic')`
-with `INCLUDE (task_id, opened_at, fact_engine)`, `state = 'open' AND task_id <= cutoff`,
+with `INCLUDE (task_id, opened_at)`, `state = 'open' AND task_id <= cutoff`,
 and `verb IN ('simulate_report','optimize_report')`) and `entity_compute_specs`
 (`verb IN ('simulate_report','optimize_report')`). The stock-epoch indexes
 cover only new open tasks; protected older tasks keep their separate ordered
 read, and a cut earlier than the installed index uses the canonical picker.
+
+The unsettled watchdog reads disputes and unstable results across engines.
+Its separate spot branch includes the served engine and unknown engines.
+Install the covering spot index as the table owner outside a transaction.
+Verify the index is ready and valid before checking both prepared plan modes.
+
+```sql
+CREATE INDEX CONCURRENTLY compute_scheduling_spot_engine
+  ON state_compute_scheduling (fact_engine, id) INCLUDE (task_id, opened_at)
+  WHERE state = 'spot';
+```
 
 Ranking readers, catalog batches and capture jobs use `WFSIM_BOARD_DATA_RESERVE_BYTES`
 for the mounted Data volume. The default is 32 GiB and the minimum is 16 GiB.

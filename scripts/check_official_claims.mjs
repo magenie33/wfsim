@@ -25,9 +25,9 @@ export async function officialClaimGuardCases(db) {
   const now=Date.parse('2026-11-14T08:00:00.000Z'),at=new Date(now).toISOString();
   const old='2026-11-13T08:00:00.000Z',future='2026-11-15T08:00:00.000Z';
   const f=factory({verbs:{simulate:{cap:2,canon:r=>canon(r)}},producers:{common:{},selected:{}}});
-  const ids=['unrelated','leased','answered','incapable','future','multi','withdrawn-source','duplicate','spot'];
+  const ids=['unrelated','leased','answered','incapable','future','pinned','multi','withdrawn-source','duplicate','spot'];
   for(const [position,id] of ids.entries()) {
-    await seedComputeWork(db,{id,verb:'simulate',producer:'common',state:id==='spot'?'spot':'open',
+    await seedComputeWork(db,{id,verb:'simulate',producer:'common',state:id==='spot'?'spot':'open',fact_engine:'7bd3c7f00f18',
       due_at:id==='future'?future:old,opened_at:old,lease_until:id==='leased'?future:null});
     await db.run('UPDATE state_compute_scheduling SET zone=1,zone_position=? WHERE id=?',position,id);
     await db.run(`INSERT INTO relation_task_consumers(producer,ref,question,state,asked_at,due_at)
@@ -35,6 +35,7 @@ export async function officialClaimGuardCases(db) {
     if(id!=='unrelated')await db.run(`INSERT INTO relation_task_consumers(producer,ref,question,state,asked_at,due_at)
       VALUES('selected',?,?,?,?,?)`,id,id,id==='withdrawn-source'?'withdrawn':'live',old,old);
   }
+  await db.run("UPDATE state_compute_work SET required_engine='different' WHERE id='pinned'");
   await db.run("UPDATE state_compute_work SET required_capability='other-capability' WHERE id='incapable'");
   await db.run(`INSERT INTO relation_task_consumers(producer,ref,question,state,asked_at,due_at)
     VALUES('selected','duplicate-again','duplicate','live',?,?)`,old,old);
@@ -44,8 +45,11 @@ export async function officialClaimGuardCases(db) {
     await db.run(`UPDATE state_compute_work SET lease=NULL,lease_until=NULL,leased_to=NULL WHERE id IN('multi','withdrawn-source','duplicate','spot')`);
     const jobs=await f.claim({LIBRARY:db},{device:'official:guard',capabilities:['fixed-board-input-v1']},
       {states:['open','spot'],producers:['selected'],max:4},engine,now);
-    assert.deepEqual(jobs.map(job=>job.question),['multi','withdrawn-source','duplicate','spot']);
-    assert.equal(new Set(jobs.map(job=>job.question)).size,4);
+    const expected=['multi','withdrawn-source','duplicate'];
+    if(engine==='7bd3c7f00f18')expected.push('spot');
+    assert.deepEqual(jobs.map(job=>job.question),expected);
+    assert.equal(jobs[0].demands[0].state,'live');
+    assert.equal(new Set(jobs.map(job=>job.question)).size,expected.length);
     assert(jobs.every(job=>job.lease));
     assert.equal((await db.get("SELECT lease_until FROM state_compute_work WHERE id='leased'")).lease_until,future);
   }
