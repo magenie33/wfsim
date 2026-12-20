@@ -2933,7 +2933,7 @@ ui:
   "Ranking": 排行
   "On the ranking": 排行榜
   "Your name is shown": 显示你的名字
-  "A browser you are signed in on counts its compute here, and it is on the public ranking without your name unless you choose to show it. What it computes is free for everyone and never sold.": "登录了这个账号的浏览器，计算量记在这里，并以匿名方式出现在公开的贡献榜上，除非你选择显示名字。它算出来的东西对所有人免费，永远不会卖钱。"
+  "A browser you are signed in on counts its compute here, and it is on the public ranking without your name unless you choose to show it. Named rankings may be used by WFSim and community stats tools; what it computes is free for everyone and never sold.": "登录了这个账号的浏览器，计算量记在这里，并以匿名方式出现在公开的贡献榜上，除非你选择显示名字。公开署名的榜单成绩可供 WFSim 和社区统计工具展示趋势；它算出来的东西对所有人免费，永远不会卖钱。"
   "Contributors": 贡献者
   "Nobody yet.": 还没有人。
   "All time": 全部
@@ -3051,7 +3051,7 @@ ui:
   "Hide my name": 隐藏我的名字
   "Keep it anonymous": 保持匿名
   "You have {n} points, on the ranking without your name. Show your name there?": "你有 {n} 积分，目前在贡献榜上是匿名的。要显示你的名字吗？"
-  "Shown, it is your display name, or your username if you have none, with any mark your account carries. You can change it any time.": "显示的是你的显示名，没有显示名就显示用户名，以及你账号带有的标识。随时可以更改。"
+  "Shown, it is your display name, or your username if you have none, with any mark your account carries. Public named rankings may be used by WFSim and community stats tools for trends and curves; you can switch back to anonymous any time.": "显示的是你的显示名，没有显示名就显示用户名，以及你账号带有的标识。公开署名的榜单成绩可供 WFSim 和社区统计工具展示趋势与曲线；随时可以切回匿名。"
   "You are on the contributors' ranking without your name. Show it?": "你在贡献榜上是匿名的。要显示你的名字吗？"
   "This browser: {n} points.": "这台浏览器：{n} 积分。"
   "Pending verification: +{n} points.": "待验证：+{n} 积分。"

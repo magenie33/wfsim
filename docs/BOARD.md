@@ -2014,6 +2014,15 @@ are written to the public bucket under `stats/` and read from
   and neither may reach the Hetzner box. Its rows are `everyoneOf`'s, the
   ones every answer is cut from, ordered per period by the same `ordered`:
   `{ ok, v: 1, at, day, computing, pool, rankings: { all, recent, week } }`.
+  `rankings.all` includes every contributor with at least one whole point, with
+  no top-N truncation.
+- **Community statistics feeds.** `stats/contributors.json` and
+  `stats/tally.json` are public CDN feeds open to third-party statistics tools
+  for long-term aggregate trends, distributions and named-contributor curves
+  under the three boundaries in `docs/ACCOUNTS.md` §"Contributor statistics and
+  third-party tools" (no cross-day stitching of anonymous rows, no external
+  session or callback coupling, and stopping/hiding personal curves on the next
+  regular poll once a contributor leaves the named list).
 - **A RANKING WITHOUT ITS MARKS IS NOT WRITTEN.** The cron waits for the paid
   half however long it takes (a reader's ask waits four seconds), and when it
   does not answer the last file stays served: a badge gone for ten minutes

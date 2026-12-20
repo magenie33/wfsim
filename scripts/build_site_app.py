@@ -2526,8 +2526,18 @@ joins its random id to your account, with a name for it that your browser
 guesses from its system and browser (such as "Mac · Chrome") and you can change
 or remove, and the work it computed is counted under your account. Your points then appear on the public
 contributors' ranking without your name. Only if you choose to show it does the
-ranking show your display name (or your username, if you have none) and any
-mark your account carries; you can take it back at any time. A calculation signature identifies work on a score. It never identifies a build submitter.
+ranking show your display name (or your username, if you have none), your public
+profile link and any mark your account carries; you can take it back at any time.
+Public ranking entries for named contributors (points, ranks and changes over
+time) and site-wide totals are public community data that WFSim and community
+statistics tools may archive and display for trends, distributions and curves.
+Switching back to anonymous hides your name on WFSim right away and removes it
+from the next published ranking so compliant tools stop updating and hide your
+personal curve, though WFSim cannot delete copies independently saved elsewhere.
+Anonymous rows are never named, use a daily-rotating key, and are counted only
+in totals, distributions and unnamed slots. Your devices, hourly ledger,
+exploration history and Merit ledger stay private to your signed-in account on
+WFSim and are never shared with third-party tools. A calculation signature identifies work on a score. It never identifies a build submitter.
 Those points also mint your account's merit: WFSim keeps its balance and a
 record of each time it was minted or spent, which only you can see; only the
 totals over everyone are public.</p>
@@ -2647,7 +2657,7 @@ point-in-time history for up to 30 days, after which no copy remains.</li>
 <ul>
 <li><b>不登录时：</b>配装、场景、裂罅只保存在你自己的浏览器里。使用统计记在浏览器保存的一个随机编号下，不设置 cookie，只用于了解 WFSim 自身的使用情况，从不共享、出售或与其他信息合并；不保存 IP 地址，只在统计到达时由连接判断所在国家或地区，与统计一起保存。每条统计以编号的哈希（而不是编号本身）保存 90 天，之后只留下不指向任何人的每日总数；Cloudflare 的统计服务另存一份三个月，其中单个浏览器的记录无法删除。编号满 13 个月会自动更换。浏览器开启「请勿追踪」或「全球隐私控制」时完全不统计；在
 <a href="/support#usage">支持页面</a>可以查看统计内容、关闭统计，或删除 WFSim 数据库里这个编号下的统计记录。提交到排行榜的只有配装本身。</li>
-<li><b>帮忙计算：</b>默认关闭，你在页面右下角或「我的计算」里开启后才会运行；只在电脑上开着 WFSim 时计算排行榜和裂罅收益；你在用电脑时只占一个核心、使用计算器时立刻让路，电脑空闲时最多使用 30% 的核心（可在顶部计算菜单调整），用电池时暂停，手机上从不运行，随时可在顶部菜单或「我的计算」关闭。开启后浏览器会保存一个它自己生成的随机编号、你同意的说明版本和时间、按天的积分和最后完成时间；不发送电脑的其他任何信息，也不与你关联，除非你登录并认领这台设备。</li>
+<li><b>帮忙计算与贡献榜统计：</b>默认关闭，你在页面右下角或「我的计算」里开启后才会运行；只在电脑上开着 WFSim 时计算排行榜和裂罅收益；你在用电脑时只占一个核心、使用计算器时立刻让路，电脑空闲时最多使用 30% 的核心（可在顶部计算菜单调整），用电池时暂停，手机上从不运行，随时可在顶部菜单或「我的计算」关闭。开启后浏览器会保存一个它自己生成的随机编号、你同意的说明版本和时间、按天的积分和最后完成时间；不发送电脑的其他任何信息，也不与你关联，除非你登录并认领这台设备。登录并认领后，你的积分默认以匿名方式出现在公开贡献榜上（匿名行仅使用按天轮换的临时标识，只计入全站总量、分布与无名榜位）。只有你主动开启「显示我的名字」后，榜单才会公开显示你的显示名（或用户名）、公开主页和账号标识，你可以随时切回匿名。公开署名的榜单成绩及其随时间的变化与全站汇总属于公开社区数据，WFSim 及社区统计工具可用于长期留档、全站分布、增速、分差与个人曲线展示；切回匿名或删除账号后，WFSim 会立即隐藏你的名字并在下一次榜单发布时移除署名，合规的社区统计工具也会在常规同步后停止更新并隐藏你的个人曲线（WFSim 无法代为删除外部已自行保存的副本）。你的设备列表、按小时算力账本、探索记录和功勋明细始终仅限本人在 WFSim 站内查看，绝不向第三方开放。</li>
 <li><b>九九：</b>九九使用你自己选择的 AI 服务和你提供的密钥。你的提问和她为回答而读取的页面内容由你的浏览器直接发给该服务（其中有中国大陆的服务，也有境外的），适用该服务自己的条款，WFSim 看不到。密钥只保存在这个浏览器里；对话和她记住的内容也只在这个浏览器里。WFSim 只统计九九被打开和提问的次数，从不记录内容。她的回答由 AI 生成，并会标明。</li>
 <li><b>QQ 机器人：</b>在 QQ 群或私聊里提到 WFSim 的机器人时，QQ 会把这条消息连同发送者和群的 openid 发给 WFSim；每条只保存一天用于回复，然后删除。你询问的裂罅收益也会把裂罅词条和回复位置保存一天。机器人运行在腾讯云广州的服务器上。</li>
 <li><b>存储位置：</b>网站、排行榜和账号数据由 Cloudflare 存储在中国大陆以外；注册账号即单独同意这一点。桌面客户端的更新文件由腾讯云上海提供，QQ 机器人运行在广州；除上面写明的内容外，它们不保存关于你的任何信息。</li>

@@ -574,7 +574,7 @@ function accountComputeBlock() {
       <a class="ghost-btn btn-sm" href="/contributors">${aT("Ranking")}</a></div>
     <div class="kv"><dt>${aT("On the ranking")}</dt><dd>${aT(d.named ? "Your name is shown" : "Anonymous")}</dd>
       ${contributionNameButton(d)}</div>${computeHonourHtml(d)}</dl>
-    <p class="set-note">${aT("A browser you are signed in on counts its compute here, and it is on the public ranking without your name unless you choose to show it. What it computes is free for everyone and never sold.")}</p></div></div>`;
+    <p class="set-note">${aT("A browser you are signed in on counts its compute here, and it is on the public ranking without your name unless you choose to show it. Named rankings may be used by WFSim and community stats tools; what it computes is free for everyone and never sold.")}</p></div></div>`;
 }
 
 /// THE ONE SWITCH for whether the ranking names this account — the same on the
@@ -824,7 +824,7 @@ function contributorsYouHtml() {
       escHtml(tr("You have {n} points, on the ranking without your name. Show your name there?").replace("{n}", d.points.toLocaleString(accountLocale())))}</p>
       <button class="ghost-btn btn-sm" data-auth="contribution-named" data-named="yes">${aT("Show my name")}</button>
       <button class="ghost-btn btn-sm" data-auth="contribution-named" data-named="no">${aT("Keep it anonymous")}</button>
-      <p class="set-note" style="margin:8px 0 0">${aT("Shown, it is your display name, or your username if you have none, with any mark your account carries. You can change it any time.")}</p></div></div>`;
+      <p class="set-note" style="margin:8px 0 0">${aT("Shown, it is your display name, or your username if you have none, with any mark your account carries. Public named rankings may be used by WFSim and community stats tools for trends and curves; you can switch back to anonymous any time.")}</p></div></div>`;
   }
   return `<div class="block"><div class="bb"><dl class="kvs"><div class="kv"><dt>${aT("Your points")}</dt>
       <dd>${escHtml(d.points.toLocaleString(accountLocale()))} · ${aT(d.named ? "Your name is shown" : "Anonymous")}</dd>

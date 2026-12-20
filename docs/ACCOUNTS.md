@@ -368,11 +368,51 @@ change that page in the commit that changes what is kept.
   sends it with each one (`verifiers`, docs/BOARD.md §"Compute orders"). A
   signed-in browser is claimed for its account (`devices`), so its work counts
   there (docs/BOARD.md §"Contribution"). Its points are on the public ranking
-  anonymously; its display name (else its username) is shown only once the
-  account agrees (`contribution_choice`). It is never joined to a submission.
+  anonymously; its display name (else its username), public profile link and
+  marks are shown only once the account agrees (`contribution_choice`). It is
+  never joined to a submission.
 - **An account is never joined to the usage count or to a board submission.**
   Both pages promise that nothing about the reader travels with them, and the
   session cookie reaching those endpoints is never read by them.
+
+### Contributor statistics and third-party tools
+
+Public contributor feeds are open for official and community statistics tools
+(trends, distributions, velocity, gaps, overtake projections, milestones and
+long-term charts):
+
+- **Single public-name switch.** Turning on `contribution_choice.named`
+  publishes that account's current ranking entry (`name`, `profile`, `points`,
+  `week`, `recent`, `last_week`, `contributor_rank`, `rank`, `mark`,
+  `developer_honors`, `volunteer`) in `/api/contributors` and
+  `cdn.wfsim.app/stats/contributors.json`. No separate curve switch is
+  required.
+- **Open aggregate and named history.** Tools may poll published public files
+  (`stats/contributors.json`, `stats/tally.json`, `/api/badges`,
+  `/release.json`) at sensible intervals, keep long-term history (no 30-day
+  cap), publish site-wide totals and point/rank distributions without
+  small-bucket merging thresholds, and plot named contributors' public score
+  and rank curves over time.
+- **Anonymous rows stay anonymous.** Anonymous entries (`name: null`) carry a
+  daily-rotating `key` and no profile link or mark. Tools may count them in
+  site-wide totals, participant counts, distributions and unnamed rank slots,
+  and must not stitch anonymous rows across UTC days, infer identity or build
+  personal curves for anonymous entries.
+- **Private account and device data stays first-party.** Sessions, account ids,
+  emails, OAuth identities, device ids/labels, IPs, exploration receipts, Merit
+  ledgers and `GET /api/account/ledger` remain strictly inside WFSim. WFSim
+  does not expose internal session checks or revocation callbacks to external
+  services; owner-only or per-device curves read `/api/account/ledger` inside
+  WFSim.
+- **Switching back to anonymous.** Turning `named` off or deleting an account
+  hides the name, profile link and marks on WFSim immediately and drops `name`
+  and `profile` from the next published `contributors.json` (`rankings.all`
+  includes every contributor with at least one whole point, with no top-N
+  truncation). Official integrations and community-directory tools stop
+  recording new points and hide that contributor's personal curve/view once
+  the account leaves the named list on their regular poll, without requiring
+  real-time webhooks or altering aggregate totals. WFSim cannot delete copies
+  independently saved by external parties.
 
 ## Notices
 
