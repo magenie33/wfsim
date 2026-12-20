@@ -293,6 +293,20 @@ fn assembly(b: &Build) -> Vec<Value> {
     out
 }
 
+fn emissive_element(b: &Build) -> Vec<Value> {
+    let Some(opt) = crate::tenno::weapon_emissive_option(b.req, b.info) else { return Vec::new() };
+    let mut out = Vec::new();
+    for &el in opt.kind.choices() {
+        if el == opt.value {
+            continue;
+        }
+        let mut req = json!({ "wielder": b.req.get("wielder").cloned().unwrap_or(Value::Null) });
+        crate::tenno::with_wielder_emissive(&mut req, el);
+        out.push(json!({ "id": el, "payload": { "wielder": req["wielder"] } }));
+    }
+    out
+}
+
 /// Every candidate for `axis` on the build in `v`, as `{ id, payload }`.
 pub fn candidates_json(v: &Value) -> Value {
     let b = match parse(v) {
@@ -306,6 +320,7 @@ pub fn candidates_json(v: &Value) -> Value {
         "evo" => evolutions(&b),
         "mode" => modes(&b),
         "valence" => valence(&b),
+        "emissive_element" => emissive_element(&b),
         "assembly" => assembly(&b),
         _ if idx < 10 => mods(&b, idx),
         _ => Vec::new(),

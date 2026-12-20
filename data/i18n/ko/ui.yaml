@@ -1,6 +1,10 @@
 # ko — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "Emissive element": "방사 에너지 속성"
+  "chosen by the Warframe's augment; replaces base IPS damage with this element": "워프레임 개조 모드로 기본 물리 피해를 이 속성으로 변환합니다"
+  "paid to Exalted Blade in the simulator's fight": "전투 시뮬레이션에서 익절티드 블레이드에 적용됩니다"
+  "every emissive element is excluded": "모든 방사 에너지 속성이 제외되었습니다"
   "This device is paused. Its settled points and counts are kept.": "이 기기는 작업 수신이 일시 중지되었습니다. 획득한 포인트와 누적 횟수는 유지됩니다."
   "The official pool holds {n} points.": "공식 풀에는 {n}포인트가 있습니다."
   "Linked devices can work on different tasks but cannot verify each other. Rechecks never reduce earned points or lifetime counts.": "연결된 기기는 서로 다른 작업을 할 수 있지만 서로의 결과를 검증할 수 없습니다. 재검증으로 획득한 포인트나 누적 횟수가 줄어들지 않습니다."

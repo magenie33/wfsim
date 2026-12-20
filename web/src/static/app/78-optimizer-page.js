@@ -90,6 +90,7 @@ function normalizeLimits(l) {
   out.exclude.evolutions = (ex.evolutions || []).filter((id) => evoIds.has(id));
   out.exclude.modes = (ex.modes || []).filter((id) => (w.modes || []).includes(id));
   out.exclude.valence = (ex.valence || []).filter((e) => ((valenceSpec(w.id) || {}).elements || []).includes(e));
+  out.exclude.emissive_element = (ex.emissive_element || []).filter((e) => ((w.emissive_option || {}).choices || []).includes(e));
   out.mods = Math.max(0, Math.min(8, l && l.mods != null ? l.mods : 8));
   out.exilus = !(l && l.exilus === false);
   out.arcane_seats = (w.arcane_pools || []).map((_, i) => !(l && (l.arcane_seats || [])[i] === false));
@@ -176,6 +177,11 @@ function renderOptLimits() {
     html += limitHead("element-block", "Valence") + `<div class="combo-menu opt-limit-list">${
       vs.elements.map((e) => plainRow("valence", e, DT(e))).join("")}</div>`;
   }
+  const em = activeWeaponEmissive(w, buildWielder);
+  if (em) {
+    html += limitHead("emissive-block", "Emissive element") + `<div class="combo-menu opt-limit-list">${
+      em.spec.choices.map((e) => plainRow("emissive_element", e, DT(e))).join("")}</div>`;
+  }
   // A CLICK REDRAWS THE BOX, and a redraw must not move the reader: each list
   // scrolls on its own, and a fresh one opens at its top — so a pick deep in
   // the mod list threw the reader back to its first row. Kept by position,
@@ -224,7 +230,9 @@ function toggleLimit(axis, id) {
   else {
     const w = weaponInfo($("weapon").value) || {};
     const tier = axis === "evolutions" ? weaponEvos(w.id).find((t) => t.options.some((o) => o.id === id)) : null;
-    const all = axis === "modes" ? (w.modes || []) : axis === "valence" ? ((valenceSpec(w.id) || {}).elements || [])
+    const all = axis === "modes" ? (w.modes || [])
+      : axis === "valence" ? ((valenceSpec(w.id) || {}).elements || [])
+      : axis === "emissive_element" ? ((w.emissive_option || {}).choices || [])
       : tier ? tier.options.map((o) => o.id) : null;
     if (all && all.filter((x) => !list.includes(x)).length <= 1) return;
     opt.limits.exclude[axis] = [...list, id];
@@ -268,6 +276,8 @@ function startConflicts(s) {
   if (b.mode && isOut("modes", b.mode)) note("mode:0", tr("{x} is excluded").replace("{x}", modeLabel(weaponInfo($("weapon").value) || {}, b.mode)));
   const el = (b.valence || {}).element;
   if (el && isOut("valence", el)) note("valence:0", tr("{x} is excluded").replace("{x}", DT(el)));
+  const emEl = b.emissive_element || b.wielder?.options?.emissive_element;
+  if (emEl && isOut("emissive_element", emEl)) note("emissive_element:0", tr("{x} is excluded").replace("{x}", DT(emEl)));
   out.blocked.push(...requiredConflicts(s));
   return out;
 }

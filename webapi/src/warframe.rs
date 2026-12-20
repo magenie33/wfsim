@@ -53,6 +53,10 @@ pub fn warframe_catalog_json() -> Value {
             "set": m.set,
             "augments": m.augments,
             "exclusive_to": m.exclusive_to,
+            "activates_options": m.effects.iter().filter_map(|e| match e {
+                wf::FrameEffect::ChromaticBlade { .. } => Some(wf::BuildOptionKind::EmissiveElement.id()),
+                _ => None,
+            }).collect::<Vec<_>>(),
             "image": if m.aura || a.auras.contains_key(&m.id) {
                 a.auras.get(&m.id)
             } else {
@@ -176,6 +180,12 @@ pub fn warframe_catalog_json() -> Value {
                 "text": w.text,
             })).collect::<Vec<_>>(),
         })).collect::<Vec<_>>(),
+        "options": wf::BuildOptionKind::ALL.iter().map(|k| json!({
+            "id": k.id(),
+            "label": k.label(),
+            "choices": k.choices(),
+            "default": k.default_value(),
+        })).collect::<Vec<_>>(),
         "abilities": wf::abilities().iter().map(|x| json!({
             "id": x.id,
             "name": x.name,
@@ -296,6 +306,15 @@ pub fn warframe_panel_json(v: &Value) -> Value {
                 "full": c.full, "seconds": c.seconds,
             })).collect::<Vec<_>>(),
         }),
+        "options": r.active_options.iter().map(|o| json!({
+            "id": o.kind.id(),
+            "label": o.kind.label(),
+            "value": o.value,
+            "default": o.kind.default_value(),
+            "choices": o.kind.choices(),
+            "sources": o.sources,
+            "weapons": o.weapons,
+        })).collect::<Vec<_>>(),
         "admissions": r.admissions.iter().map(|x| json!({
             "from": x.from,
             "text": x.text,

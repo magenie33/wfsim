@@ -44,7 +44,27 @@ function defaultWielder(weaponId, v) {
     ? info.companion_default
     : (allowed.length ? allowed[0] : PROTOTYPE_ID);
   const frame = v && holds(v.frame) ? v.frame : first;
-  return { frame, preset: v && v.frame === frame && v.preset ? v.preset : null };
+  const opts = v && v.frame === frame && v.options && typeof v.options === "object" && !Array.isArray(v.options)
+    ? Object.fromEntries(Object.entries(v.options).filter(([, val]) => typeof val === "string" && val))
+    : null;
+  return { frame, preset: v && v.frame === frame && v.preset ? v.preset : null, ...(opts && Object.keys(opts).length ? { options: opts } : {}) };
+}
+
+/// Active emissive-element option for `weapon` under wielder link `v`, or null
+/// when the linked Warframe build does not seat the triggering augment.
+function activeWeaponEmissive(weapon, v = buildWielder) {
+  const w = typeof weapon === "string" ? weaponInfo(weapon) : weapon;
+  const spec = w && w.emissive_option;
+  if (!spec || !v || isHostId(v.frame) || v.frame === PROTOTYPE_ID) return null;
+  const preset = wielderBuild(v);
+  if (!preset || !preset.state) return null;
+  const h = preset.state.helminth || {};
+  if (spec.ability_slot && Number(h.slot) === spec.ability_slot && h.ability && h.ability !== spec.ability) return null;
+  const seated = (preset.state.slots || []).some((s) => s && spec.mods.includes(s.mod));
+  if (!seated) return null;
+  const raw = (v.options && v.options[spec.id]) || (preset.state.options && preset.state.options[spec.id]) || spec.default;
+  const value = spec.choices.includes(raw) ? raw : spec.default;
+  return { spec, value, preset };
 }
 
 /// The linked build as the Warframe module reads it. ABSENT for the Prototype
@@ -64,7 +84,13 @@ function wielderPayloadOf(v) {
       gilded: compHost(v.frame)?.prototype_scope ? true : state.gilded !== false, gild_polarity: state.gild_polarity || compHost(v.frame)?.body?.gild_polarity || undefined, mods };
   }
   const b = wielderBuild(v);
-  if (b) return wfPayloadOf({ ...b.state, frame: v.frame });
+  if (b) {
+    const out = wfPayloadOf({ ...b.state, frame: v.frame });
+    if (v.options && Object.keys(v.options).length) {
+      out.options = { ...(out.options || {}), ...v.options };
+    }
+    return out;
+  }
   // THE BLANK BUILD STILL HAS AN OPERATOR: its link is unset, which is the first
   // Operator build (docs/WARFRAMES.md §Operator) — the same one the page shows.
   if (v.frame === PROTOTYPE_ID) return undefined;
@@ -201,7 +227,7 @@ window.addEventListener("storage", (e) => {
   wielderSync = setTimeout(() => {
     // A PRESET WRITTEN OR DELETED ELSEWHERE: the link resolves again when read,
     // so it lands on the default, or follows a new first, by itself.
-    if (META) { renderWielder(); renderSimBuild(); refreshPanel(); }
+    if (META) { renderWielder(); renderEmissive(); renderSimBuild(); renderOpt(); refreshPanel(); }
   }, 200);
 });
 
@@ -256,8 +282,10 @@ function setWielder(v) {
   if (officialBuildActive()) return;
   buildWielder = defaultWielder($("weapon").value, v);
   renderWielder();
+  renderEmissive();
   renderSimBuild();
   renderWeaponName();
+  renderOpt();
   markPresetDirty();
   refreshPanel();
 }

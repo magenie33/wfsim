@@ -527,7 +527,7 @@ function headlessBoardPayloadFromResult(res, ctx) {
   return { benchmark: ctx.benchmark || undefined, weapon: ctx.weapon, mode: res.mode || ctx.mode, mods,
     ...(ctx.rivens?.[riven] || { riven_pos: [], riven_neg: "" }),
     evolutions: (res.evolutions || []).slice(), arcanes: arcs.filter(id => id && id !== "none"),
-    valence: res.valence || ctx.valence, exilus, grip: parts.grip, loader: parts.loader, link: parts.link, wielder: ctx.wielder || undefined };
+    valence: res.valence || ctx.valence, exilus, grip: parts.grip, loader: parts.loader, link: parts.link, wielder: res.replay?.wielder || ctx.wielder || undefined };
 }
 
 // ---- words, for a surface with no page ---------------------------------------
@@ -1154,6 +1154,7 @@ function headlessBuildCardHtml(say, d) {
     section(say.t("Arcane"), d.arcanes, say.t("no arcane")),
     section(say.t("Evolutions"), d.evolutions, say.t("none selected")),
     d.valence ? section(say.t("Valence"), [{ label: d.valence, cls: d.valenceCls }]) : "",
+    d.emissive ? section(say.t("Emissive element"), [{ label: d.emissive, cls: d.emissiveCls }]) : "",
   ].join("");
 }
 
@@ -1193,6 +1194,7 @@ function headlessCardOfState(say, st, w, riven, pinned = () => "") {
     mode: headlessModeLabel(say, w, st.mode),
     modeCls: pinned("mode:0"),
     valenceCls: pinned("valence:0"),
+    emissiveCls: pinned("emissive_element:0"),
     ...headlessWeaponModSections(say.meta, w, st.slots || [], (s, i) => {
       if (s && String(s.mod || "").startsWith("riven:")) return { label: riven(s.mod).name || say.t("Riven"), cls: pinned("mods:" + i) };
       const m = s && s.mod && has.has(s.mod) && card(s.mod);
@@ -1211,6 +1213,8 @@ function headlessCardOfState(say, st, w, riven, pinned = () => "") {
     evolutions: w.uses_evo2 ? headlessEvoChips(w, Object.values(st.evoSel || {}).filter(Boolean)).map((e) => ({ ...e, cls: pinned("evo:0") })) : null,
     valence: w.valence && st.valence
       ? `${say.dt(st.valence.element)} +${Math.round(st.valence.bonus * 1000) / 10}%` : null,
+    emissive: w.emissive_option && (st.emissive_element || st.wielder?.options?.emissive_element)
+      ? say.dt(st.emissive_element || st.wielder?.options?.emissive_element) : null,
   });
 }
 
@@ -2596,6 +2600,9 @@ function headlessStateAxes(meta, p, weapon, exilusId) {
     mode: p.mode || null,
     valence: p.valence_element ? { element: p.valence_element, bonus: p.valence_bonus } : null,
     assembly: p.assembly || null,
+    ...((p.emissive_element || p.wielder?.options?.emissive_element)
+      ? { emissive_element: p.emissive_element || p.wielder?.options?.emissive_element }
+      : {}),
   };
 }
 
@@ -2772,6 +2779,9 @@ function headlessStartPayload(meta, s) {
     mode: b.mode || null,
     assembly: b.assembly ? { ...b.assembly } : null,
     valence_element: (b.valence || {}).element || null,
+    ...((b.emissive_element || b.wielder?.options?.emissive_element)
+      ? { emissive_element: b.emissive_element || b.wielder?.options?.emissive_element }
+      : {}),
     fixed: (s.fixed || []).map((k) => { const [kind, idx] = k.split(":");
       return { kind: kind === "slots" ? "mods" : kind, idx: Number(idx), ...(kind === "slots" ? { placement: "slot" } : {}) }; }),
   };
@@ -2785,7 +2795,7 @@ function headlessBuiltinStarts(meta, weapon, rivenMod, evoSel) {
 }
 
 /// What a search's limits may rule out, axis by axis.
-const HEADLESS_LIMIT_AXES = ["mods", "arcanes", "evolutions", "modes", "valence"];
+const HEADLESS_LIMIT_AXES = ["mods", "arcanes", "evolutions", "modes", "valence", "emissive_element"];
 /// A search's limits on `weapon` with nothing ruled out: every card, the
 /// exilus and every arcane seat.
 function headlessBlankLimits(meta, weapon) {

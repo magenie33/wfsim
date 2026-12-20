@@ -393,3 +393,67 @@ fn pinned_high_drain_umbra_build_fits_through_optimizer_and_simulator() {
     assert_eq!(sim["forma"]["legal"], true, "{sim}");
     assert!(sim["forma"]["umbra"].as_u64().unwrap() >= 1, "{sim}");
 }
+
+#[test]
+fn chromatic_blade_emissive_element_searches_pins_replays_and_gates_on_augment() {
+    let wielder_plain = json!({"frame": "excalibur_umbra", "mods": []});
+    let wielder_chroma = json!({
+        "frame": "excalibur_umbra",
+        "mods": [{"id": "chromatic_blade"}],
+        "options": {"emissive_element": "heat"},
+    });
+
+    let no_cand = crate::candidates::candidates_json(&json!({
+        "weapon": "exalted_blade",
+        "wielder": wielder_plain,
+        "axis": {"kind": "emissive_element", "idx": 0},
+    }));
+    assert_eq!(no_cand["candidates"].as_array().unwrap().len(), 0);
+
+    let cands = crate::candidates::candidates_json(&json!({
+        "weapon": "exalted_blade",
+        "wielder": wielder_chroma,
+        "axis": {"kind": "emissive_element", "idx": 0},
+    }));
+    let ids: Vec<&str> = cands["candidates"].as_array().unwrap().iter().filter_map(|c| c["id"].as_str()).collect();
+    assert_eq!(ids, vec!["cold", "electricity", "toxin"]);
+    assert_eq!(cands["candidates"][1]["payload"]["wielder"]["options"]["emissive_element"], "electricity");
+
+    let mut bad = json!({
+        "weapon": "exalted_blade",
+        "wielder": wielder_chroma,
+        "strategy": "quick",
+        "duration": 1, "runs": 2, "candidate_runs": 1,
+        "limits": {"exclude": {"emissive_element": ["heat", "cold", "electricity", "toxin"]}},
+    });
+    assert!(parse_optimize(&bad).is_err());
+
+    bad["limits"] = json!({"mods": 0, "exilus": false, "arcane_seats": [false]});
+    bad["starts"] = json!([{
+        "slots": [],
+        "emissive_element": "electricity",
+        "fixed": [{"kind": "emissive_element", "idx": 0}],
+    }]);
+    let out = run(&bad);
+    let row = &out["results"][0];
+    assert_eq!(row["emissive_element"], "electricity", "{row}");
+    assert_eq!(row["replay"]["wielder"]["options"]["emissive_element"], "electricity", "{row}");
+    let sim = crate::simulate::simulate_json(&row["replay"]);
+    assert_eq!(sim["score"], row["kill_progress"], "{row}");
+
+    let free = json!({
+        "weapon": "exalted_blade",
+        "wielder": wielder_chroma,
+        "strategy": "quick",
+        "duration": 1, "runs": 2, "candidate_runs": 1, "finalists": 4,
+        "limits": {"mods": 0, "exilus": false, "arcane_seats": [false]},
+        "starts": [{"slots": []}],
+    });
+    let plan = parse_optimize(&free).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(plan.emissive_elements, vec!["heat", "cold", "electricity", "toxin"]);
+    let free_out = run(&free);
+    assert_eq!(free_out["ok"], true, "{free_out}");
+    assert!(free_out["results"][0]["replay"]["wielder"]["options"]["emissive_element"].is_string());
+
+    assert_eq!(fleet(&bad)["start_results"], out["start_results"]);
+}

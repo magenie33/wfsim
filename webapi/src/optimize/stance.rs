@@ -57,7 +57,8 @@ pub(super) fn expand(
     base: &wfsim_engine::model::WeaponBase, variant: u32,
     forbidden: &[bool], innate: &[Option<wfsim_engine::rules::capacity::Polarity>],
     exilus: &[Option<&ModDef>], subset: &[usize],
-    scenario: &wfsim_optimizer::Scenario, out: &mut Vec<wfsim_optimizer::Candidate>,
+    tenno: &wfsim_engine::data::tenno::Tenno, policy: wfsim_engine::model::StackPolicy,
+    out: &mut Vec<wfsim_optimizer::Candidate>,
 ) {
     for &stance in stances {
         let seated = stance.map(|i| &pool[i]);
@@ -65,6 +66,6 @@ pub(super) fn expand(
         let mut cards = subset.to_vec();
         cards.extend(stance);
         wfsim_optimizer::expand_one(pool, base, None, variant, capacity(weapon, seated), innate,
-            exilus, &cards, &scenario.arena.tenno, scenario.policy, out);
+            exilus, &cards, tenno, policy, out);
     }
 }

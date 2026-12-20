@@ -332,11 +332,20 @@ fn exalted_weapons_scale_with_strength_augments_and_bespoke_ricochet() {
     );
     assert!(
         (p_chroma.damage.get(DamageType::Heat) - 500.0).abs() < 1e-6,
-        "Chromatic Blade converts IPS to Heat"
+        "Chromatic Blade converts IPS to Heat by default"
     );
     assert!(
         (p_chroma.status_chance - 0.15 * (1.0 + 6.0)).abs() < 1e-6,
         "Chromatic Blade adds +300% * Strength SC"
+    );
+
+    let mut excal_elec = tenno_for("excalibur_umbra", 2.0, &["chromatic_blade"]);
+    excal_elec.emissive_element = Some(DamageType::Electricity);
+    let p_elec = resolve_for(&eb, &[], StackPolicy::Emergent, &excal_elec);
+    assert!(
+        (p_elec.damage.get(DamageType::Electricity) - 500.0).abs() < 1e-6
+            && p_elec.damage.get(DamageType::Heat).abs() < 1e-9,
+        "Chromatic Blade converts IPS to the chosen emissive element"
     );
 
     // Desert Wind + Reactive Storm at 200% Strength

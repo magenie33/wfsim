@@ -51,6 +51,11 @@ pub(super) fn validate(v: &Value, scope: Scope<'_>) -> Result<(), Value> {
         if wfsim_engine::data::weapons::valence_of(&info.id).is_some_and(|s| s.elements.iter().all(|e| excluded("valence", e))) {
             return Err(fail("every progenitor element is excluded".into()));
         }
+        if crate::tenno::weapon_emissive_option(v, info)
+            .is_some_and(|opt| opt.kind.choices().iter().all(|e| excluded("emissive_element", e)))
+        {
+            return Err(fail("every emissive element is excluded".into()));
+        }
     }
     let lookup = |id: &str| pool.iter().chain(exilus.iter().flatten()).find(|m| m.id == id);
     let mut mandatory = Vec::new();
@@ -75,7 +80,7 @@ pub(super) fn validate(v: &Value, scope: Scope<'_>) -> Result<(), Value> {
                 "mods" => i < 10,
                 "assembly" => i < 2 && assemblies.iter().any(|a| !a.is_null()),
                 "arcane" => i < arcanes.first().map_or(0, Vec::len) as u64,
-                "evo" | "mode" | "valence" => i == 0,
+                "evo" | "mode" | "valence" | "emissive_element" => i == 0,
                 _ => false,
             });
             if !valid || p.get("placement").is_some_and(|v| kind != "mods" || !matches!(v.as_str(), Some("slot" | "contains"))) {
@@ -144,7 +149,11 @@ pub(super) fn validate(v: &Value, scope: Scope<'_>) -> Result<(), Value> {
             (!fixed("evo", 0) || pinned_evos.is_none_or(|a| a.iter().filter_map(Value::as_str).all(|id| evos[ei].iter().any(|e| e == id))))
                 && cards.iter().all(|m| pool.iter().position(|x| x.id == m.id).is_none_or(|i| !f[i]))
         }) { return Err(error("required or pinned mods conflict with the available evolutions".into())); }
-        for (kind, key, axis) in [("mode", "mode", "modes"), ("valence", "valence_element", "valence")] {
+        for (kind, key, axis) in [
+            ("mode", "mode", "modes"),
+            ("valence", "valence_element", "valence"),
+            ("emissive_element", "emissive_element", "emissive_elements"),
+        ] {
             if fixed(kind, 0) && s.get(key).and_then(Value::as_str).is_some_and(|id| v.get(axis).and_then(Value::as_object).is_some_and(|o| !o.contains_key(id))) {
                 return Err(error(format!("pinned {kind} is excluded or unavailable")));
             }

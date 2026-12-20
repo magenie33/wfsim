@@ -3840,6 +3840,11 @@ iframe.wld-frame{width:100%;height:480px;border:1px solid var(--line);border-rad
 .embed .topbar,.embed .footer,.embed .jump,.embed .nona-fab,.embed .nona{display:none!important}
 .wf-tau{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--text-2)}
 .wf-helminth{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.wf-options{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.wf-opt-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wf-opt-head{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.wf-opt-head b{color:var(--text);font-weight:600}
+.wf-opt-pills{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .wf-hl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .wf-abilities{display:flex;flex-direction:column;gap:10px}
 .wf-ab{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--panel2)}

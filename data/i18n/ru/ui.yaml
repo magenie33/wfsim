@@ -1,6 +1,10 @@
 # ru — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "Emissive element": "Элемент энергии"
+  "chosen by the Warframe's augment; replaces base IPS damage with this element": "задаётся аугментом варфрейма; заменяет базовый физический урон этим элементом"
+  "paid to Exalted Blade in the simulator's fight": "применяется к Величественному Клинку в симуляции боя"
+  "every emissive element is excluded": "исключены все элементы энергии"
   "This device is paused. Its settled points and counts are kept.": "Приём задач на этом устройстве приостановлен. Заработанные очки и общие счётчики сохранены."
   "The official pool holds {n} points.": "В официальном фонде {n} очков."
   "Linked devices can work on different tasks but cannot verify each other. Rechecks never reduce earned points or lifetime counts.": "Связанные устройства могут выполнять разные задачи, но не могут проверять результаты друг друга. Повторная проверка не уменьшает заработанные очки и общие счётчики."

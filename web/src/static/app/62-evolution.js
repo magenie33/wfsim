@@ -446,6 +446,70 @@ function setValence({ element, bonus }) {
   if (bonus != null && !startEdit && modSuffix() === "optimizer") renderOptStarts();
 }
 
+/// Conditional Warframe emissive element selector on an Exalted weapon page
+/// (e.g. Exalted Blade when the linked Excalibur build seats Chromatic Blade).
+function renderEmissive() {
+  const box = $("emissive-cfg");
+  const block = $("emissive-block");
+  if (!box || !block || !META) return;
+  const w = weaponInfo($("weapon").value) || {};
+  const act = activeWeaponEmissive(w, buildWielder);
+  show("emissive-block", !!act);
+  renumberBlocks();
+  const sub = $("emissive-sub");
+  if (!act) {
+    box.innerHTML = "";
+    if (sub) sub.textContent = "";
+    return;
+  }
+  const modNames = act.spec.mods.map((id) => LN("warframe_mods", id, prettify(id))).join(" · ");
+  if (sub) sub.textContent = `${modNames} — ${tr("chosen by the Warframe's augment; replaces base IPS damage with this element")}`;
+  const axis = { kind: "emissive_element", idx: 0 };
+  const cfgs = {
+    "dd-emissive": {
+      axis,
+      label: tr("Element"),
+      value: act.value,
+      removable: false,
+      items: act.spec.choices.map((e) => ({ key: e, value: e, label: DT(e) })),
+      card: { name: DT(act.value) },
+      onPick: (v) => { if (v && act.value !== v) setWeaponEmissive(v); },
+    },
+  };
+  box.innerHTML = rankedSlot("dd-emissive", cfgs["dd-emissive"]);
+  bindRankedSlots(box, cfgs);
+}
+
+function setWeaponEmissive(element) {
+  const w = weaponInfo($("weapon").value) || {};
+  const act = activeWeaponEmissive(w, buildWielder);
+  if (!act || !act.spec.choices.includes(element)) return;
+  if (startEdit || (buildWielder.options && buildWielder.options[act.spec.id])) {
+    buildWielder = {
+      ...buildWielder,
+      options: { ...(buildWielder.options || {}), [act.spec.id]: element },
+    };
+    if (!startEdit) markPresetDirty();
+  } else {
+    const list = presetListWithIds(WF_BUILDS, buildWielder.frame);
+    const target = list.find((p) => p.id === act.preset.id);
+    if (target) {
+      target.state = {
+        ...target.state,
+        options: { ...(target.state.options || {}), [act.spec.id]: element },
+      };
+      storePresetList(WF_BUILDS, list, buildWielder.frame);
+      const held = document.querySelector("#wielder-detail .wld-pane iframe");
+      if (held && held.contentWindow) {
+        try { held.contentWindow.location.reload(); } catch (_) {}
+      }
+    }
+  }
+  renderEmissive();
+  renderSimBuild();
+  refreshPanel();
+}
+
 /// HOW THE BUILD IS PLAYED, set by the dropdown and the agent door alike.
 function setMode(v) {
   mode = v;

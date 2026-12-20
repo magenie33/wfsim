@@ -244,6 +244,18 @@ module's `Subsumable` flag, which covers the Helminth's own abilities too.
   refused, the page does not offer it, and an infusion that takes its ability
   away empties its slot.
 
+## Build options
+
+A Warframe build may carry semantic `options` (such as `emissive_element`:
+`heat`, `cold`, `electricity` or `toxin`) instead of cosmetic colours. An
+option is active only while the resolved loadout carries a modelled source that
+reads it — `chromatic_blade` activates `emissive_element` for `exalted_blade`,
+converting its base IPS damage to the chosen primary element and adding
+rank-scaled Status Chance × Ability Strength (`heat` by default). Canonical
+Warframe library records and Exalted weapon board identities strip inactive
+options; non-default active options distinguish board identities while the
+default value preserves existing keys.
+
 ## Passives
 
 **A PASSIVE THE ENGINE DOES NOT RUN IS ADMITTED**, by `passive_unmodelled:` on

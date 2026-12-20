@@ -72,6 +72,10 @@ fn card_lines(effects: &[FrameEffect], description: &str, rank: u32, max_rank: u
                 let cd = (by_rank(ranks, rank) * 1000.0).round() / 10.0;
                 format!("+{cd}% Critical Damage when inside the Marked Zone.")
             }
+            FrameEffect::ChromaticBlade { status_chance, .. } => {
+                let sc = (by_rank(status_chance, rank) * 1000.0).round() / 10.0;
+                format!("Exalted Blade Augment: Exalted Blade's Damage Type changes depending on Excalibur's Emissive Color, and Status Chance is increased by {sc}%.")
+            }
             _ => line.to_string(),
         })
         .collect()

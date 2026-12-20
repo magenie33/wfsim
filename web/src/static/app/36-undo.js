@@ -490,7 +490,7 @@ function restoreState(st, weapon) {
   if (officialBuildActive()) autoForma({ alone: true }).then((r) => { if (r) renderMods(); });
   renderAssembly();
   renderWielder(); renderWeaponName();
-  renderMods(); renderArcanes(); renderEvo(); renderMode(); renderValence(); renderSim(); renderOpt(); refreshPanel();
+  renderMods(); renderArcanes(); renderEvo(); renderMode(); renderValence(); renderEmissive(); renderSim(); renderOpt(); refreshPanel();
   if ((st.slots || []).some((s) => isReadOnlyRivenId(s?.mod))) refreshRivenNames();
   renderStoredSimResult(); // the simulator shows THIS preset's last test
   if (absentOf(BUILDS, activePreset).length) {

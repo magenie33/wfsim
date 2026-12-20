@@ -324,6 +324,48 @@ addEventListener("storage", (e) => {
   wfOperatorSync = setTimeout(() => { renderWfOperator(); refreshWfPanel(); }, 200);
 });
 
+/// Active semantic build options triggered by the loadout's seated cards.
+function wfActiveOptions(s) {
+  if (!WFCAT || !Array.isArray(WFCAT.options) || !s) return [];
+  const carries = wfLoadoutOf(s).map((a) => a && a.id);
+  const sources = new Map();
+  for (const x of (s.slots || [])) {
+    const m = wfMod(x && x.mod);
+    if (!m || !wfModFitsFrame(m, s.frame) || (m.augments && !carries.includes(m.augments))) continue;
+    for (const optId of (m.activates_options || [])) {
+      if (!sources.has(optId)) sources.set(optId, []);
+      if (!sources.get(optId).includes(m.id)) sources.get(optId).push(m.id);
+    }
+  }
+  return WFCAT.options.filter((o) => sources.has(o.id)).map((o) => {
+    const cur = s.options && o.choices.includes(s.options[o.id]) ? s.options[o.id] : o.default;
+    return { ...o, value: cur, sources: sources.get(o.id) };
+  });
+}
+
+function renderWfOptions() {
+  const box = $("wf-options");
+  if (!box || !wf) return;
+  const active = wfActiveOptions(wf);
+  box.hidden = !active.length;
+  if (!active.length) { box.innerHTML = ""; return; }
+  box.innerHTML = active.map((o) => {
+    const from = o.sources.map((id) => (wfMod(id) || wfAbility(id) || {}).name || id).join(" · ");
+    const choiceLabel = (v) => (o.id === "emissive_element" ? DT(v) : tr(v));
+    return `<div class="wf-opt-row" data-wf-opt="${escHtml(o.id)}">`
+      + `<div class="wf-opt-head"><b>${escHtml(tr(o.label))}</b><span>${escHtml(from)}</span></div>`
+      + `<div class="wf-opt-pills">${o.choices.map((c) => `<button type="button" class="pchip${c === o.value ? " sel" : ""}" data-wf-opt-val="${escHtml(c)}" aria-pressed="${c === o.value}">${escHtml(choiceLabel(c))}</button>`).join("")}</div>`
+      + `</div>`;
+  }).join("");
+  box.querySelectorAll("[data-wf-opt-val]").forEach((btn) => btn.addEventListener("click", () => {
+    const row = btn.closest("[data-wf-opt]");
+    if (!row) return;
+    wf.options = wf.options || {};
+    wf.options[row.dataset.wfOpt] = btn.dataset.wfOptVal;
+    wfChanged();
+  }));
+}
+
 function renderWarframe() {
   const f = wfFrame(wf.frame);
   const img = $("wf-img");
@@ -337,6 +379,7 @@ function renderWarframe() {
   renderWfPresetBar();
   if (wfTabOf(f.id) === "library") return;
   renderWfMods();
+  renderWfOptions();
   renderWfArcanes();
   renderWfShards();
   renderWfOperator();
@@ -398,11 +441,13 @@ function warframeLibraryCard(state, frame = state?.frame || wf.frame) {
     const d = SHARDS().find(x => x.id === s.shard), o = d?.options.find(x => x.id === s.effect);
     return d && o ? wfShardLine(d,o,s.tauforged) : '';
   }).filter(Boolean);
+  const activeOpts = wfActiveOptions(st);
   return buildCardHtml({aura:[mod(st.slots[WF_AURA])].filter(Boolean), mods:st.slots.slice(0,8).map(mod).filter(Boolean),
     exilus:[mod(st.slots[WF_EXILUS])].filter(Boolean), arcanes:st.arcanes.map(a=>{
       const arc=wfArcane(a.id);return arc ? {label:arc.name,img:IMG(arc.image),rank:a.rank ?? arc.max_rank} : null;
     }).filter(Boolean)}) + chips(tr('Archon Shards'),shards)
     + chips(tr('Helminth'),st.helminth.ability ? [(wfAbility(st.helminth.ability)?.name || st.helminth.ability)] : [])
+    + activeOpts.map((o) => chips(tr(o.label), [o.id === "emissive_element" ? DT(o.value) : tr(o.value)])).join('')
     + chips(tr('Operator'),[opBuildOf(st.operator)?.name || tr('Default')]);
 }
 function renderWarframeLibrary() {

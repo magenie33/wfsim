@@ -37,6 +37,7 @@ pub(crate) struct QBuild {
     pub(crate) mode: usize,
     pub(crate) val: usize,
     pub(crate) assembly: usize,
+    pub(crate) emissive: usize,
     pub(crate) fixed_slots: u8,
 }
 
@@ -57,12 +58,13 @@ impl QBuild {
         v.extend([self.exilus, self.arcane, self.evo, self.mode, self.val, self.assembly].map(|x| x as i64));
         v.push(i64::from(self.fixed_slots));
         v.push(self.stance as i64);
+        v.push(self.emissive as i64);
         json!(v)
     }
 
     fn from_json(v: &Value) -> Option<Self> {
         let a: Vec<i64> = v.as_array()?.iter().map(|x| x.as_i64()).collect::<Option<_>>()?;
-        if !matches!(a.len(), 15 | 16) {
+        if !matches!(a.len(), 15..=17) {
             return None;
         }
         let mut mods = [None; 8];
@@ -70,7 +72,18 @@ impl QBuild {
             *m = usize::try_from(a[i]).ok();
         }
         let at = |i: usize| usize::try_from(a[i]).ok();
-        Some(QBuild { mods, exilus: at(8)?, stance: if a.len() == 16 { at(15)? } else { 0 }, arcane: at(9)?, evo: at(10)?, mode: at(11)?, val: at(12)?, assembly: at(13)?, fixed_slots: u8::try_from(a[14]).ok()? })
+        Some(QBuild {
+            mods,
+            exilus: at(8)?,
+            stance: if a.len() >= 16 { at(15)? } else { 0 },
+            arcane: at(9)?,
+            evo: at(10)?,
+            mode: at(11)?,
+            val: at(12)?,
+            assembly: at(13)?,
+            emissive: if a.len() >= 17 { at(16)? } else { 0 },
+            fixed_slots: u8::try_from(a[14]).ok()?,
+        })
     }
 }
 
@@ -154,13 +167,14 @@ pub(crate) struct QuickCtx<'a> {
     pub(crate) required: Vec<usize>,
     pub(crate) final_required: &'a [String],
     pub(crate) forms: &'a [wfsim_engine::model::WeaponBase],
-    pub(crate) variants: &'a [(usize, usize, usize, usize)],
+    pub(crate) variants: &'a [(usize, usize, usize, usize, usize)],
     pub(crate) assemblies: &'a [Value],
     pub(crate) variant_forbids: &'a [Vec<bool>],
     pub(crate) evo_sets: &'a [Vec<String>],
     pub(crate) mode_ids: Vec<String>,
     pub(crate) valences: &'a [String],
     pub(crate) valence_bonus: f64,
+    pub(crate) emissive_elements: &'a [String],
     pub(crate) arcane_sets: &'a [Vec<String>],
     pub(crate) exilus_defs: &'a [Option<ModDef>],
     pub(crate) exilus_refs: &'a [Option<&'a ModDef>],
@@ -256,7 +270,9 @@ fn split_rank(s: &str) -> (&str, Option<u64>) {
 
 impl QuickCtx<'_> {
     fn variant(&self, b: &QBuild) -> Option<usize> {
-        self.variants.iter().position(|&(m, e, l, a)| m == b.mode && e == b.evo && l == b.val && a == b.assembly)
+        self.variants.iter().position(|&(m, e, l, a, em)| {
+            m == b.mode && e == b.evo && l == b.val && a == b.assembly && em == b.emissive
+        })
     }
 
     /// Every distinct element order of the build that can exist — empty when
@@ -303,11 +319,15 @@ impl QuickCtx<'_> {
             return Vec::new();
         };
         let base = &self.forms[vi];
+        let tenno = crate::tenno::tenno_with_emissive(
+            &self.scenario.arena.tenno,
+            self.emissive_elements.get(b.emissive).map(String::as_str),
+        );
         let mut out = Vec::new();
         if b.fixed_slots != 0 {
             let x = exilus.first().copied().flatten();
             out = wfsim_optimizer::expand_with_slots(self.pool, base, vi as u32, cap,
-                self.innate, x, &subset, &b.mods, b.fixed_slots, &self.scenario.arena.tenno, self.scenario.policy);
+                self.innate, x, &subset, &b.mods, b.fixed_slots, &tenno, self.scenario.policy);
             for c in &mut out { c.exilus = b.exilus as u32; }
             return out;
         }
@@ -320,7 +340,7 @@ impl QuickCtx<'_> {
             self.innate,
             exilus,
             &subset,
-            &self.scenario.arena.tenno,
+            &tenno,
             self.scenario.policy,
             &mut out,
         );
@@ -387,7 +407,7 @@ impl QuickCtx<'_> {
                 (json!(id), r.map_or(Value::Null, |r| json!(r)))
             })
             .unzip();
-        json!({
+        let mut out = json!({
             "weapon": self.weapon_id,
             "slots": slots,
             "evo_sel": evo_sel,
@@ -399,7 +419,14 @@ impl QuickCtx<'_> {
             "assembly": self.assemblies[b.assembly],
             "rivens": self.request.get("rivens").cloned().unwrap_or(Value::Null),
             "axis": { "kind": p.kind, "idx": p.idx },
-        })
+        });
+        if let Some(wielder) = self.request.get("wielder").filter(|w| !w.is_null()) {
+            out["wielder"] = wielder.clone();
+            if let Some(el) = self.emissive_elements.get(b.emissive).filter(|s| !s.is_empty()) {
+                crate::tenno::with_wielder_emissive(&mut out, el);
+            }
+        }
+        out
     }
 
     /// The seat list a candidate names, spelled the way the plan's arcane sets
@@ -479,6 +506,14 @@ impl QuickCtx<'_> {
                 Some(v) => b.val = v,
                 None => unnamed.push(Position { kind: "valence", idx: 0 }),
             }
+            if self.emissive_elements.len() > 1 {
+                let start_em = str_of(s, "emissive_element")
+                    .or_else(|| s.pointer("/wielder/options/emissive_element").and_then(Value::as_str).map(str::to_string));
+                match start_em.and_then(|e| self.emissive_elements.iter().position(|x| *x == e)) {
+                    Some(em) => b.emissive = em,
+                    None => unnamed.push(Position { kind: "emissive_element", idx: 0 }),
+                }
+            }
             let mut fixed: Vec<Position> = s
                 .get("fixed")
                 .and_then(Value::as_array)
@@ -491,6 +526,7 @@ impl QuickCtx<'_> {
                         "evo" => "evo",
                         "mode" => "mode",
                         "valence" => "valence",
+                        "emissive_element" => "emissive_element",
                         "assembly" => "assembly",
                         _ => return None,
                     };
@@ -599,6 +635,7 @@ impl QuickCtx<'_> {
             mode: 0,
             val: 0,
             assembly: 0,
+            emissive: 0,
             fixed_slots: 0,
         }
     }
@@ -733,6 +770,9 @@ impl QuickSpace for QuickCtx<'_> {
         }
         if self.valences.len() > 1 {
             out.push(Position { kind: "valence", idx: 0 });
+        }
+        if self.emissive_elements.len() > 1 {
+            out.push(Position { kind: "emissive_element", idx: 0 });
         }
         if self.arcane_sets.len() > 1 {
             out.extend((0..self.arcane_sets[0].len()).map(|idx| Position { kind: "arcane", idx }));
@@ -873,7 +913,7 @@ impl QuickSpace for QuickCtx<'_> {
         } else {
             wfsim_engine::board::builds::preferred(&self.preference(a), &self.preference(b))
         };
-        order.then(a.mode.cmp(&b.mode)).then(a.val.cmp(&b.val))
+        order.then(a.mode.cmp(&b.mode)).then(a.val.cmp(&b.val)).then(a.emissive.cmp(&b.emissive))
     }
 
     /// Each free card slot, costliest card first, takes the costliest card
@@ -940,7 +980,7 @@ impl QuickSpace for QuickCtx<'_> {
             let mut mods: Vec<&str> = b.mods.iter().flatten().map(|&i| self.pool[i].id).collect();
             mods.sort_unstable();
             let slots: Vec<_> = (0..8).filter(|&i| b.fixed_slots & (1 << i) != 0).map(|i| (i, b.mods[i])).collect();
-            format!("{mods:?} x{} a{} e{} m{} v{} p{} t{} s{slots:?}", b.exilus, b.arcane, b.evo, b.mode, b.val, b.assembly, b.stance)
+            format!("{mods:?} x{} a{} e{} m{} v{} p{} t{} c{} s{slots:?}", b.exilus, b.arcane, b.evo, b.mode, b.val, b.assembly, b.stance, b.emissive)
         };
         if self.lead { LEAD_MEMO.with_borrow_mut(|m| memoized(&mut m.keys, b, make)) } else { make() }
     }
@@ -1093,6 +1133,13 @@ impl QuickCtx<'_> {
                 "valence" => match self.valences.iter().position(|v| v == id) {
                     Some(v) => {
                         n.val = v;
+                        true
+                    }
+                    None => false,
+                },
+                "emissive_element" => match self.emissive_elements.iter().position(|e| e == id) {
+                    Some(em) => {
+                        n.emissive = em;
                         true
                     }
                     None => false,
@@ -1396,6 +1443,9 @@ impl QuickCtx<'_> {
         if from.val != to.val {
             out.push(json!({ "axis": "valence", "from": self.valences.get(from.val), "to": self.valences.get(to.val) }));
         }
+        if from.emissive != to.emissive {
+            out.push(json!({ "axis": "emissive_element", "from": self.emissive_elements.get(from.emissive), "to": self.emissive_elements.get(to.emissive) }));
+        }
         out
     }
 }
@@ -1614,8 +1664,14 @@ pub(crate) fn whole_scope(v: &Value) -> Option<Value> {
             .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
             .unwrap_or_default()
     };
-    let (no_mods, no_arcanes, no_evos, no_modes, no_valence) =
-        (out_of("mods"), out_of("arcanes"), out_of("evolutions"), out_of("modes"), out_of("valence"));
+    let (no_mods, no_arcanes, no_evos, no_modes, no_valence, no_emissive) = (
+        out_of("mods"),
+        out_of("arcanes"),
+        out_of("evolutions"),
+        out_of("modes"),
+        out_of("valence"),
+        out_of("emissive_element"),
+    );
     let pool = crate::rivens::mod_pool_with_rivens(v, info, &[]);
     let pinned_empty = |kind: &str, idx: usize, field: &str| v.get("starts").and_then(Value::as_array).is_some_and(|a| a.iter().any(|s|
         s.get("fixed").and_then(Value::as_array).is_some_and(|f| f.iter().any(|p| p["kind"] == kind && p["idx"] == idx))
@@ -1681,6 +1737,9 @@ pub(crate) fn whole_scope(v: &Value) -> Option<Value> {
     let valence: serde_json::Map<String, Value> = wfsim_engine::data::weapons::valence_of(&info.id)
         .map(|s| s.elements.iter().filter(|e| !no_valence.iter().any(|x| x == *e)).map(|e| (e.to_string(), json!("search"))).collect())
         .unwrap_or_default();
+    let emissive_elements: serde_json::Map<String, Value> = crate::tenno::weapon_emissive_option(v, info)
+        .map(|opt| opt.kind.choices().iter().filter(|e| !no_emissive.iter().any(|x| x == *e)).map(|e| (e.to_string(), json!("search"))).collect())
+        .unwrap_or_default();
     let most = limits.get("mods").and_then(Value::as_u64).unwrap_or(8).min(8);
     let mut out = v.clone();
     let o = out.as_object_mut()?;
@@ -1693,6 +1752,9 @@ pub(crate) fn whole_scope(v: &Value) -> Option<Value> {
     }
     if !valence.is_empty() {
         o.insert("valence".into(), Value::Object(valence));
+    }
+    if !emissive_elements.is_empty() {
+        o.insert("emissive_elements".into(), Value::Object(emissive_elements));
     }
     if let Some(spec) = wfsim_engine::data::weapons::spec(&info.id).filter(|s| wfsim_engine::data::weapons::assembly::is_modular(s)) {
         let meta = crate::meta::assembly_meta(&spec.id);
@@ -1764,13 +1826,14 @@ mod tests {
             required: vec![],
             final_required: &[],
             forms,
-            variants: &[(0, 0, 0, 0)],
+            variants: &[(0, 0, 0, 0, 0)],
             assemblies: &NO_ASSEMBLY,
             variant_forbids,
             evo_sets: &EMPTY_AXIS,
             mode_ids: vec!["base".into()],
             valences: &[],
             valence_bonus: 0.0,
+            emissive_elements: &[],
             arcane_sets: &EMPTY_AXIS,
             exilus_defs,
             exilus_refs,
@@ -1829,6 +1892,7 @@ mod tests {
             mode: 0,
             val: 0,
             assembly: 0,
+            emissive: 0,
             fixed_slots: 0,
         }
     }

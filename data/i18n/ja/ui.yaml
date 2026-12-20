@@ -1,6 +1,10 @@
 # ja — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "Emissive element": "エミッシブ属性"
+  "chosen by the Warframe's augment; replaces base IPS damage with this element": "Warframeの増強MODにより基礎物理ダメージをこの属性に置換します"
+  "paid to Exalted Blade in the simulator's fight": "戦闘シミュレーションでExalted Bladeに適用されます"
+  "every emissive element is excluded": "すべてのエミッシブ属性が除外されています"
   "This device is paused. Its settled points and counts are kept.": "この端末の受注は一時停止中です。獲得済みのポイントと累計回数は維持されます。"
   "The official pool holds {n} points.": "公式プールには {n} ポイントあります。"
   "Linked devices can work on different tasks but cannot verify each other. Rechecks never reduce earned points or lifetime counts.": "関連付けられた端末では別々のタスクを実行できますが、互いの結果は検証できません。再検証で獲得ポイントや累計回数が減ることはありません。"

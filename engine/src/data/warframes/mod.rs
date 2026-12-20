@@ -15,6 +15,7 @@ use crate::data::auras::AuraEffect;
 use crate::data::shards::ShardPick;
 
 mod stats;
+mod options;
 mod focus;
 mod artifacts;
 mod cards;
@@ -27,6 +28,7 @@ mod describe;
 mod tests;
 
 pub use stats::*;
+pub use options::*;
 pub use focus::*;
 pub use artifacts::*;
 pub use cards::*;

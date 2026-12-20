@@ -179,6 +179,7 @@ function gainCandidateRequest(axis, build = buildPayload()) {
     valence_element: valence.element,
     valence_bonus: valence.bonus,
     assembly: assembly ? { ...assembly } : null,
+    wielder: build.wielder,
     rivens: build.rivens,
     every_rank: everyRank(),
     axis,

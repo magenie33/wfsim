@@ -73,6 +73,10 @@ pub struct Build {
     pub shards: Vec<ShardPick>,
     #[serde(default)]
     pub helminth: Option<HelminthPick>,
+    /// Semantic build options activated by equipped cards or abilities
+    /// (e.g. `emissive_element`: `"heat" | "cold" | "electricity" | "toxin"`).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub options: BTreeMap<String, String>,
 }
 
 /// One source's share of a stat.
@@ -248,6 +252,10 @@ pub struct Resolved {
     pub stagger_recovery_bonus: f64,
     /// `Biting Frost` `(crit_chance_bonus, crit_damage_bonus)` against frozen targets.
     pub biting_frost: Option<(f64, f64)>,
+    /// `Chromatic Blade` rank-scaled status chance multiplier before Ability Strength.
+    pub chromatic_blade_status: Option<f64>,
+    /// Semantic build options activated by this loadout's seated cards/abilities.
+    pub active_options: Vec<ActiveOption>,
 }
 
 pub(super) fn by_rank(ladder: &[f64], rank: u32) -> f64 {
@@ -257,6 +265,20 @@ pub(super) fn by_rank(ladder: &[f64], rank: u32) -> f64 {
 impl Resolved {
     pub fn stat(&self, s: FrameStat) -> &StatLine {
         self.stats.iter().find(|l| l.stat == s).expect("every stat is resolved")
+    }
+
+    pub fn active_option(&self, kind: BuildOptionKind) -> Option<&ActiveOption> {
+        self.active_options.iter().find(|o| o.kind == kind)
+    }
+
+    pub fn emissive_element(&self) -> Option<crate::rules::damage::DamageType> {
+        self.active_option(BuildOptionKind::EmissiveElement)
+            .and_then(|o| emissive_damage_type(o.value))
+    }
+
+    pub fn weapon_emissive_option(&self, weapon_group_id: &str) -> Option<&ActiveOption> {
+        self.active_option(BuildOptionKind::EmissiveElement)
+            .filter(|o| o.weapons.iter().any(|w| w == weapon_group_id))
     }
 }
 
@@ -402,6 +424,20 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
     let mut stagger_recovery_bonus = 0.0_f64;
     let mut biting_frost: Option<(f64, f64)> = None;
     let mut tek_collateral = 0.0f64;
+    let mut chromatic_blade_status: Option<f64> = None;
+    let mut activated: BTreeMap<BuildOptionKind, (Vec<String>, Vec<String>)> = BTreeMap::new();
+    let mut activate_option = |kind: BuildOptionKind, source: &str, weapon_group: Option<&str>| {
+        let entry = activated.entry(kind).or_default();
+        if !entry.0.iter().any(|s| s == source) {
+            entry.0.push(source.to_string());
+        }
+        if let Some(wg) = weapon_group {
+            if !entry.1.iter().any(|w| w == wg) {
+                entry.1.push(wg.to_string());
+            }
+        }
+    };
+    refused.extend(validate_options(&b.options));
 
     for (m, rank) in &seated {
         // A SET BONUS counts the set's cards seated, and adds a share of THIS
@@ -441,6 +477,15 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                     admissions.push(Admission {
                         from: m.id.clone(),
                         text: "paid to weapons in the simulator's fight inside a Tek Marked Zone".into(),
+                        kind: AdmissionKind::OutOfScope,
+                    });
+                }
+                FrameEffect::ChromaticBlade { status_chance, weapon_group } => {
+                    chromatic_blade_status = Some(by_rank(status_chance, *rank));
+                    activate_option(BuildOptionKind::EmissiveElement, &m.id, Some(weapon_group.as_str()));
+                    admissions.push(Admission {
+                        from: m.id.clone(),
+                        text: "paid to Exalted Blade in the simulator's fight".into(),
                         kind: AdmissionKind::OutOfScope,
                     });
                 }
@@ -493,7 +538,7 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                 FrameEffect::StaggerRecovery(v) => {
                     stagger_recovery_bonus += at_rank(*v, rank, a.max_rank);
                 }
-                FrameEffect::BitingFrost { .. } | FrameEffect::TekCollateral(_) => {}
+                FrameEffect::BitingFrost { .. } | FrameEffect::TekCollateral(_) | FrameEffect::ChromaticBlade { .. } => {}
                 FrameEffect::Unmodelled(t) => admissions.push(Admission {
                     from: a.id.clone(),
                     text: t.clone(),
@@ -628,7 +673,7 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                     }
                     FrameEffect::KnockdownRecovery(v) => knockdown_recovery_bonus += *v,
                     FrameEffect::StaggerRecovery(v) => stagger_recovery_bonus += *v,
-                    FrameEffect::BitingFrost { .. } | FrameEffect::TekCollateral(_) => {}
+                    FrameEffect::BitingFrost { .. } | FrameEffect::TekCollateral(_) | FrameEffect::ChromaticBlade { .. } => {}
                     FrameEffect::Unmodelled(_) | FrameEffect::OutOfScope(_) => {}
                     FrameEffect::Arcane(_) => unreachable!("refused on a node at load"),
                 }
@@ -889,6 +934,17 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
         .iter()
         .filter_map(|(m, _)| m.set.as_ref().map(|s| (s.clone(), m.id.clone())))
         .collect();
+    let active_options: Vec<ActiveOption> = activated
+        .into_iter()
+        .map(|(kind, (sources, weapons))| {
+            let value = b
+                .options
+                .get(kind.id())
+                .and_then(|v| kind.canonical_value(v))
+                .unwrap_or_else(|| kind.default_value());
+            ActiveOption { kind, value, sources, weapons }
+        })
+        .collect();
     Ok(Resolved {
         frame,
         stats,
@@ -908,6 +964,8 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
         knockdown_recovery_bonus,
         stagger_recovery_bonus,
         biting_frost,
+        chromatic_blade_status,
+        active_options,
     })
 }
 

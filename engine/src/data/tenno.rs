@@ -194,6 +194,12 @@ pub struct Tenno {
     /// `Biting Frost` `(crit_chance_bonus, crit_damage_bonus)` against frozen targets.
     #[serde(skip)]
     pub biting_frost: Option<(f64, f64)>,
+    /// Active Warframe emissive primary element (e.g. `Chromatic Blade`).
+    #[serde(skip)]
+    pub emissive_element: Option<DamageType>,
+    /// Rank-scaled `Chromatic Blade` status chance bonus before Ability Strength.
+    #[serde(skip)]
+    pub chromatic_blade_status: Option<f64>,
 }
 
 fn full_strength() -> f64 {

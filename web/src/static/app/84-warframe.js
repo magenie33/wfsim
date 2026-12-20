@@ -90,7 +90,7 @@ function wfBlank(id) {
   slots[WF_EXILUS].pol = f.exilus_polarity || null;
   slots[WF_AURA].pol = f.aura_polarity || null;
   return { frame: id, slots, arcanes: [{ id: null, rank: null }, { id: null, rank: null }],
-    shards: [null, null, null, null, null], helminth: { slot: 0, ability: null }, operator: null, exalted: {} };
+    shards: [null, null, null, null, null], helminth: { slot: 0, ability: null }, operator: null, exalted: {}, options: {} };
 }
 
 /// A stored build, repaired against today's catalogue: an id that is gone
@@ -131,6 +131,12 @@ function wfRepair(st, id) {
     exalted: s.exalted && typeof s.exalted === "object" && !Array.isArray(s.exalted)
       ? Object.fromEntries(Object.entries(s.exalted).filter(([, v]) => typeof v === "string" && v))
       : {},
+    options: s.options && typeof s.options === "object" && !Array.isArray(s.options)
+      ? Object.fromEntries(Object.entries(s.options).filter(([k, v]) => {
+          const def = (WFCAT?.options || []).find((o) => o.id === k);
+          return typeof v === "string" && (!def || def.choices.includes(v));
+        }))
+      : {},
   };
 }
 
@@ -160,6 +166,9 @@ function wfPayloadOf(s) {
   const pick = (x) => (x && x.mod ? { id: x.mod, rank: x.rank } : null);
   const slots = s.slots || [];
   const h = s.helminth || {};
+  const opts = s.options && typeof s.options === "object" && !Array.isArray(s.options)
+    ? Object.fromEntries(Object.entries(s.options).filter(([, v]) => typeof v === "string" && v))
+    : null;
   return {
     frame: s.frame,
     mods: slots.slice(0, 8).map(pick).filter(Boolean),
@@ -169,6 +178,7 @@ function wfPayloadOf(s) {
     shards: (s.shards || []).filter(Boolean),
     helminth: h.slot && h.ability ? { slot: h.slot, ability: h.ability } : null,
     operator: operatorPickFor(s.operator),
+    ...(opts && Object.keys(opts).length ? { options: opts } : {}),
   };
 }
 
@@ -747,7 +757,7 @@ const renderWfPresetBar = () => { if (wf) { renderPresetBarIn($("preset-bar-warf
 function wfLockDefault() {
   const cfg = wfBarCfg();
   const locked = cfg.active() === DEFAULT_PRESET_ID;
-  for (const id of ["wf-mod-block", "wf-arcane-block", "wf-shard-block", "wf-operator-block", "wf-helminth", "wf-forma-plan"]) {
+  for (const id of ["wf-mod-block", "wf-options", "wf-arcane-block", "wf-shard-block", "wf-operator-block", "wf-helminth", "wf-forma-plan"]) {
     lockReadOnly($(id), locked, wfBarCfg);
   }
 }
@@ -768,6 +778,7 @@ function wfChanged() {
   wfEditedFrame = wf ? wf.frame : null;
   wfShedAugments(wf);
   renderWfMods();
+  renderWfOptions();
   renderWfArcanes();
   renderWfShards();
   renderWfOperator();
@@ -776,6 +787,10 @@ function wfChanged() {
   refreshWfPanel();
   wfMarkDirty();
   scheduleEquipmentPublish("warframe", wfPayload());
+  if (wfExWeaponId) {
+    const w = wfExaltedWeapons(wf.frame).find((x) => x.id === wfExWeaponId);
+    if (w && wfExState) renderWfExaltedBody(w);
+  }
 }
 
 // ---- EXALTED WEAPON TAB (OPTION B: INDEPENDENT PRESETS) -----------------
@@ -1149,7 +1164,7 @@ function refreshWfExaltedPanel(w) {
     const dmgEntries = Object.entries(p.damage || {}).filter(([, v]) => v > 0);
     const wld = r.wielder;
     $("wf-ex-wielder-note").textContent = wld && wld.ability_strength != null
-      ? `${wfFrame(wf.frame).name} · ${tr("Ability Strength")} ${Math.round(wld.ability_strength * 100)}%`
+      ? `${wfFrame(wf.frame).name} · ${tr("Ability Strength")} ${Math.round(wld.ability_strength * 100)}%${wld.emissive_element ? ` · ${DT(wld.emissive_element)}` : ""}`
       : "";
     box.innerHTML = `<div class="stat-table">${rows.map(([k, v]) =>
       `<div class="row"><span class="k">${escHtml(k)}</span><span class="v"><b>${escHtml(v)}</b></span></div>`).join("")}</div>`
@@ -1187,6 +1202,12 @@ function renderWfExaltedBody(w) {
   const fr = wfFrame(wf.frame);
   const simHref = fr ? `${warframePath(fr)}/simulator` : "#";
   $("wf-ex-mode-sub").textContent = tr("how this build is played");
+  const exEmissive = w.emissive_option ? wfActiveOptions(wf).find((o) => o.id === w.emissive_option.id) : null;
+  const exEmissiveHtml = exEmissive ? `<label>${escHtml(tr(exEmissive.label))} ${ddButton("dd-wf-ex-emissive", {
+    value: exEmissive.value,
+    items: exEmissive.choices.map((c) => ({ value: c, label: DT(c) })),
+    onPick: (v) => { wf.options = wf.options || {}; wf.options[exEmissive.id] = v; wfChanged(); },
+  })}</label>` : "";
   $("wf-ex-mode-row").innerHTML = `<label>${escHtml(tr("Mode"))} ${ddButton("dd-wf-ex-mode", {
     value: wfExForm,
     items: modes.map(([id, label]) => ({ value: id, label: tr(label) })),
@@ -1198,7 +1219,7 @@ function renderWfExaltedBody(w) {
       }
       wfExChanged(w);
     },
-  })}</label><a class="ghost-btn small" href="${simHref}">${escHtml(tr("Edit APL in Simulator"))}</a>`;
+  })}</label>${exEmissiveHtml}<a class="ghost-btn small" href="${simHref}">${escHtml(tr("Edit APL in Simulator"))}</a>`;
   renderWfExPresetBar(w);
   refreshWfExaltedPanel(w);
 }

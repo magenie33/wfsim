@@ -17,7 +17,21 @@ impl ValidBuild {
     ) -> Result<Self, String> {
         self.wielder = if super::carries_wielder(&self.weapon) {
             match w {
-                Some(w) => Some(w.clone()),
+                Some(w) => {
+                    let mut clean = w.clone();
+                    if let Some(err) = crate::data::warframes::validate_options(&clean.options).into_iter().next() {
+                        return Err(err);
+                    }
+                    if let Ok(resolved) = crate::data::warframes::resolve(&clean) {
+                        clean.options = resolved
+                            .active_options
+                            .iter()
+                            .filter(|o| o.value != o.kind.default_value())
+                            .map(|o| (o.kind.id().to_string(), o.value.to_string()))
+                            .collect();
+                    }
+                    Some(clean)
+                }
                 None => return Err(format!(
                     "{} is an Exalted weapon: its row is its Warframe's too, and none was given",
                     self.weapon
@@ -245,11 +259,25 @@ fn wielder_key(w: &crate::data::warframes::Build) -> String {
             o.artifact.arcane.as_ref().map_or(String::new(), |a| format!("+{a}"))
         )
     });
-    format!(
+    let base = format!(
         "{};{mods};{};{};{arcs};{shards};{};{op}",
         w.frame,
         w.exilus.as_ref().map_or(String::new(), slot),
         w.aura.as_ref().map_or(String::new(), slot),
         w.helminth.as_ref().map_or(String::new(), |h| format!("{}:{}", h.slot, h.ability)),
-    )
+    );
+    let opts: Vec<String> = crate::data::warframes::resolve(w)
+        .map(|r| {
+            r.active_options
+                .into_iter()
+                .filter(|o| o.value != o.kind.default_value())
+                .map(|o| format!("{}={}", o.kind.id(), o.value))
+                .collect()
+        })
+        .unwrap_or_default();
+    if opts.is_empty() {
+        base
+    } else {
+        format!("{base};opt:{}", opts.join(","))
+    }
 }

@@ -1182,8 +1182,9 @@ pub fn resolve_for(
     }
 
     if base.group_id == "exalted_blade" && tenno.augments.iter().any(|a| a == "chromatic_blade") {
-        physical_conversion = Some(DamageType::Heat);
-        sc += 3.0 * strength;
+        let chosen = tenno.emissive_element.filter(|dt| dt.is_primary_element()).unwrap_or(DamageType::Heat);
+        physical_conversion = Some(chosen);
+        sc += tenno.chromatic_blade_status.unwrap_or(3.0) * strength;
     }
     if base.group_id == "desert_wind" && tenno.augments.iter().any(|a| a == "reactive_storm") {
         sc += 2.5 * strength;

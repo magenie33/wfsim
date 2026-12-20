@@ -45,6 +45,11 @@ pub fn canonical(input: &Value) -> Result<Value, String> {
             for shard in &mut b.shards { shard.tauforged = true; }
             let resolved = wf::resolve(&b)?;
             if !resolved.refused.is_empty() { return Err(resolved.refused.join("; ")); }
+            b.options = resolved
+                .active_options
+                .iter()
+                .map(|o| (o.kind.id().to_string(), o.value.to_string()))
+                .collect();
             b.mods.sort_by(|a, b| {
                 let (a, b) = (wf::mod_by_id(&a.id).unwrap(), wf::mod_by_id(&b.id).unwrap());
                 b.base_drain.cmp(&a.base_drain).then_with(|| a.name.cmp(&b.name)).then_with(|| a.id.cmp(&b.id))

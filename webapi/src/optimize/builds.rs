@@ -102,12 +102,18 @@ impl Replay {
             row["riven_neg"] = json!(spec.malus.as_ref().map(|stat| &stat.id));
             row["riven_rolls"] = json!(spec.bonuses.iter().chain(spec.malus.iter()).map(|stat| stat.roll).collect::<Vec<_>>());
         }
-        if let Some(wielder) = crate::tenno::wielder_build_of(&self.base) {
+        if let Some(mut wielder) = crate::tenno::wielder_build_of(&self.base) {
+            if let Some(el) = self.variant_emissive(c.variant) {
+                wielder.options.insert(
+                    wfsim_engine::data::warframes::EMISSIVE_ELEMENT_OPTION.into(),
+                    el.to_string(),
+                );
+            }
             row["wielder"] = serde_json::to_value(wielder).ok()?;
         }
         let assembly = row["assembly"].as_object().cloned();
         let object = row.as_object_mut()?;
-        for name in ["arcane", "arcane_rank", "assembly"] { object.remove(name); }
+        for name in ["arcane", "arcane_rank", "assembly", "emissive_element"] { object.remove(name); }
         if let Some(parts) = assembly { object.extend(parts); }
         if object.get("exilus").and_then(Value::as_str) == Some("none") { object.remove("exilus"); }
         let build = crate::board_rows::library_build(&row).ok()?;

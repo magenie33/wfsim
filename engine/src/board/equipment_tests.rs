@@ -72,3 +72,31 @@ fn companion_cards_are_validated_and_canonical() {
     source = normal; source["build"]["mods"].as_array_mut().unwrap().pop();
     assert!(canonical(&source).is_err());
 }
+
+#[test]
+fn warframe_options_strip_when_inactive_and_distinguish_when_active() {
+    let mut inactive = frame();
+    inactive["build"]["options"] = json!({"emissive_element": "electricity"});
+    let normal = canonical(&frame()).unwrap();
+    assert_eq!(canonical(&inactive).unwrap(), normal, "inactive option is stripped from canonical build");
+
+    let mut excal = frame();
+    excal["build"]["frame"] = json!("excalibur_umbra");
+    excal["build"]["mods"][0] = json!({"id": "chromatic_blade"});
+    let heat_default = canonical(&excal).unwrap();
+    assert_eq!(heat_default["build"]["options"], json!({"emissive_element": "heat"}));
+
+    let mut heat_explicit = excal.clone();
+    heat_explicit["build"]["options"] = json!({"emissive_element": "heat"});
+    assert_eq!(canonical(&heat_explicit).unwrap(), heat_default);
+
+    let mut elec = excal.clone();
+    elec["build"]["options"] = json!({"emissive_element": "electricity"});
+    let elec_canon = canonical(&elec).unwrap();
+    assert_eq!(elec_canon["build"]["options"], json!({"emissive_element": "electricity"}));
+    assert_ne!(build_id(&elec_canon), build_id(&heat_default));
+
+    let mut invalid = excal;
+    invalid["build"]["options"] = json!({"emissive_element": "radiation"});
+    assert!(canonical(&invalid).is_err());
+}

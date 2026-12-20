@@ -762,6 +762,13 @@
       <div class="bb"><div id="element-cfg" class="field-grid"></div></div>
     </section>
 
+    <!-- Conditional Warframe augment option (e.g. Chromatic Blade's element).
+         Shown only when the linked Warframe build activates it for this weapon. -->
+    <section class="block" data-module="builder" id="emissive-block" hidden>
+      <div class="bh"><span class="n">5</span><h2 data-i18n>Emissive element</h2><span class="sub" id="emissive-sub"></span></div>
+      <div class="bb"><div id="emissive-cfg" class="field-grid"></div></div>
+    </section>
+
     <!-- Block: Evolution (Incarnon weapons) -->
     <section class="block" data-module="builder" id="evo-block">
       <div class="bh"><span class="n">4</span><h2 data-i18n>Evolution</h2><span class="sub" data-i18n>Incarnon Genesis</span></div>
@@ -1129,6 +1136,7 @@
           <div class="exlabel" data-i18n>Exilus</div>
           <div id="wf-exilus" class="slots"></div>
         </div>
+        <div id="wf-options" class="wf-options" hidden></div>
       </div>
     </section>
 

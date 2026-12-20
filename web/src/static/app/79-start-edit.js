@@ -62,9 +62,21 @@ const blankStart = () => ({ build: stateFromBuild({ mods: [] }, $("weapon").valu
 
 // A start varies the element. The weapon being optimized supplies its roll for every candidate.
 function searchStartBuild(build, weapon) {
-  if (!valenceSpec(weapon)) return build;
-  const element = defaultValence(weapon, build.valence).element;
-  return { ...build, valence: { element, bonus: valence.bonus } };
+  let out = build;
+  if (valenceSpec(weapon)) {
+    const element = defaultValence(weapon, out.valence).element;
+    out = { ...out, valence: { element, bonus: valence.bonus } };
+  }
+  const em = activeWeaponEmissive(weapon, buildWielder);
+  if (em) {
+    const chosen = out.emissive_element || out.wielder?.options?.emissive_element || em.value;
+    out = {
+      ...out,
+      emissive_element: chosen,
+      wielder: { ...buildWielder, options: { ...(buildWielder.options || {}), [em.spec.id]: chosen } },
+    };
+  }
+  return out;
 }
 
 function addStart(build) {
@@ -147,6 +159,10 @@ function finishStartEdit(save, navigate = true) {
   const se = startEdit;
   const w = $("weapon").value;
   const build = save ? snapshotState() : null;
+  if (build) {
+    const em = activeWeaponEmissive(w, buildWielder);
+    if (em) build.emissive_element = em.value;
+  }
   startEdit = null;
   whileApplying(() => restoreState(se.saved, w));
   activePreset = se.savedPreset;
@@ -256,6 +272,7 @@ function decorateStartPins() {
   head("evo-block", "evo:0");
   head("mode-block", "mode:0");
   head("element-block", "valence:0");
+  head("emissive-block", "emissive_element:0");
 }
 
 // A REDRAW TAKES THE PINS WITH IT, so they go back on after one — on the next
@@ -282,6 +299,7 @@ function pinSummary(s) {
     if (kind === "arcane") return arcName((b.arcane || [])[i] || "none");
     if (kind === "mode") return modeLabel(w, b.mode || defaultMode(w.id, null));
     if (kind === "valence") return DT(b.valence?.element || "");
+    if (kind === "emissive_element") return DT(b.emissive_element || b.wielder?.options?.emissive_element || "");
     return tr("Evolutions") + ": " + Object.values(b.evoSel || {}).filter(Boolean).map(evoName).join(" · ");
   });
   return `<div class="opt-pin-summary">${labels.filter(Boolean).map(label => `<span class="pchip sel">${escHtml(label)}</span>`).join("")}</div>`;

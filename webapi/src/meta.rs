@@ -594,6 +594,38 @@ pub fn meta_json() -> Value {
                 // THE ABILITY THAT SUMMONS IT, which the action list can cast.
                 "summoned_by": wfsim_engine::data::weapons::spec(&w.id)
                     .and_then(|s| s.summoned_by.clone()),
+                "emissive_option": wfsim_engine::data::weapons::spec(&w.id).and_then(|spec| {
+                    use wfsim_engine::data::warframes as wf;
+                    let group = spec.transform_group.as_deref().unwrap_or(&spec.id);
+                    let mods: Vec<&str> = wf::mods()
+                        .iter()
+                        .filter(|m| {
+                            m.effects.iter().any(|e| matches!(
+                                e,
+                                wf::FrameEffect::ChromaticBlade { weapon_group, .. } if weapon_group == group
+                            ))
+                        })
+                        .map(|m| m.id.as_str())
+                        .collect();
+                    if mods.is_empty() {
+                        return None;
+                    }
+                    let kind = wf::BuildOptionKind::EmissiveElement;
+                    let ability_slot = spec
+                        .summoned_by
+                        .as_deref()
+                        .and_then(wf::ability)
+                        .map(|a| a.slot);
+                    Some(json!({
+                        "id": kind.id(),
+                        "label": kind.label(),
+                        "choices": kind.choices(),
+                        "default": kind.default_value(),
+                        "mods": mods,
+                        "ability": spec.summoned_by,
+                        "ability_slot": ability_slot,
+                    }))
+                }),
                 "forms": w.forms.iter()
                     .map(|(id, name, def)| {
                         // THE ENTRY BEHIND THIS FORM, once. Everything below is

@@ -11,7 +11,7 @@ function headlessBoardPayloadFromResult(res, ctx) {
   return { benchmark: ctx.benchmark || undefined, weapon: ctx.weapon, mode: res.mode || ctx.mode, mods,
     ...(ctx.rivens?.[riven] || { riven_pos: [], riven_neg: "" }),
     evolutions: (res.evolutions || []).slice(), arcanes: arcs.filter(id => id && id !== "none"),
-    valence: res.valence || ctx.valence, exilus, grip: parts.grip, loader: parts.loader, link: parts.link, wielder: ctx.wielder || undefined };
+    valence: res.valence || ctx.valence, exilus, grip: parts.grip, loader: parts.loader, link: parts.link, wielder: res.replay?.wielder || ctx.wielder || undefined };
 }
 
 export { headlessBoardPayloadFromResult };

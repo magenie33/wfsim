@@ -437,7 +437,7 @@ function applyWeaponInner(id, presetMods, draw) {
 
   if (draw) {
     renderAssembly();
-    renderMods(); renderArcanes(); renderEvo(); renderMode(); renderValence(); renderSim(); renderOpt();
+    renderMods(); renderArcanes(); renderEvo(); renderMode(); renderValence(); renderEmissive(); renderSim(); renderOpt();
   }
 }
 

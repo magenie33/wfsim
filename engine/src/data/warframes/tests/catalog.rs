@@ -541,3 +541,42 @@ fn arcane_battery_reads_finished_armor_including_unairu_stone_skin() {
     let e_una = r_una.stat(FrameStat::Energy).value;
     assert!(close(e_una - e_vaz, 60.0), "R5 Arcane Battery adds 0.30 * 200 = +60 Max Energy");
 }
+
+#[test]
+fn chromatic_blade_activates_emissive_element_only_while_carried() {
+    let bare = Build { frame: "excalibur_umbra".into(), ..Build::default() };
+    let r_bare = resolve(&bare).unwrap();
+    assert!(r_bare.active_options.is_empty());
+    assert_eq!(r_bare.emissive_element(), None);
+
+    let mut with_mod = Build {
+        frame: "excalibur_umbra".into(),
+        mods: vec![SlotPick { id: "chromatic_blade".into(), rank: None, stacks: None }],
+        ..Build::default()
+    };
+    let r_default = resolve(&with_mod).unwrap();
+    assert!(r_default.refused.is_empty());
+    assert_eq!(r_default.emissive_element(), Some(crate::rules::damage::DamageType::Heat));
+    assert_eq!(r_default.chromatic_blade_status, Some(3.0));
+    let opt = r_default.weapon_emissive_option("exalted_blade").expect("active for exalted_blade");
+    assert_eq!(opt.value, "heat");
+    assert_eq!(opt.sources, vec!["chromatic_blade"]);
+
+    with_mod.options.insert(EMISSIVE_ELEMENT_OPTION.into(), "electricity".into());
+    let r_elec = resolve(&with_mod).unwrap();
+    assert!(r_elec.refused.is_empty());
+    assert_eq!(r_elec.emissive_element(), Some(crate::rules::damage::DamageType::Electricity));
+
+    with_mod.helminth = Some(HelminthPick { slot: 4, ability: "roar".into() });
+    let r_helminth = resolve(&with_mod).unwrap();
+    assert!(!r_helminth.refused.is_empty(), "Chromatic Blade is refused once Exalted Blade is replaced");
+    assert!(r_helminth.active_options.is_empty());
+
+    let mut bad = Build {
+        frame: "excalibur".into(),
+        mods: vec![SlotPick { id: "chromatic_blade".into(), rank: None, stacks: None }],
+        ..Build::default()
+    };
+    bad.options.insert(EMISSIVE_ELEMENT_OPTION.into(), "radiation".into());
+    assert!(!resolve(&bad).unwrap().refused.is_empty());
+}

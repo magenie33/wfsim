@@ -487,6 +487,7 @@ function renderOptResults(r) {
     if (axis === "evolution") return evoName(id);
     if (axis === "mode") return modeLabel(w, id);
     if (axis === "valence") return DT(id);
+    if (axis === "emissive_element") return DT(id);
     const [card, rank] = String(id).split("@");
     return ((modById(card) || {}).name || prettify(card)) + (rank != null ? ` R${rank}` : "");
   };
@@ -575,7 +576,13 @@ async function resultToState(res) {
     valence_bonus: valence.bonus,
   };
   const st = frozenTaskBuild(stateFromBuild(payload, $("weapon").value, res.exilus), { ...payload, weapon: $("weapon").value });
-  if (payload.wielder && optLast?.wielder_link) st.wielder = { ...optLast.wielder_link };
+  const em = payload.wielder?.options?.emissive_element || res.emissive_element || null;
+  if (payload.wielder && optLast?.wielder_link) {
+    st.wielder = em
+      ? { ...optLast.wielder_link, options: { ...(optLast.wielder_link.options || {}), emissive_element: em } }
+      : { ...optLast.wielder_link };
+  }
+  if (em) st.emissive_element = em;
   // …and the POLARITIES, which are the page's alone: a payload states the
   // build, and the cheapest layout that fits it is a plan the builder makes.
   st.slots = await planSlotsAlone(st.slots.map((s, i) => ({ mod: s.mod, pol: innate[i], rank: s.rank })), !!payload.mod_slots);

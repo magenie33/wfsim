@@ -26,6 +26,9 @@ pub enum FrameEffect {
     BitingFrost { crit_chance: Vec<f64>, crit_damage: Vec<f64> },
     /// `Tek Collateral` unscoped critical damage ladder when inside a Tek Marked Zone.
     TekCollateral(Vec<f64>),
+    /// `Chromatic Blade` augment: converts Exalted Blade IPS to the Warframe's
+    /// chosen emissive primary element and adds Ability-Strength-scaled status chance.
+    ChromaticBlade { status_chance: Vec<f64>, weapon_group: String },
     /// A line of the card this panel does not compute, verbatim.
     Unmodelled(String),
     /// A line that cannot pay out in a Warframe's own panel, and why.
@@ -129,6 +132,18 @@ pub(super) fn effect(path: &str, e: &RawEffect) -> FrameEffect {
         "tek_collateral" => {
             assert!(!e.ranks.is_empty(), "{path}: `tek_collateral` carries its `ranks`");
             FrameEffect::TekCollateral(e.ranks.clone())
+        }
+        "chromatic_blade" => {
+            assert!(!e.ranks.is_empty(), "{path}: `chromatic_blade` carries its `ranks`");
+            let weapon_group = e
+                .applies_to
+                .clone()
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| panic!("{path}: `chromatic_blade` names `applies_to`"));
+            FrameEffect::ChromaticBlade {
+                status_chance: e.ranks.clone(),
+                weapon_group,
+            }
         }
         "max_shield_multiplier" | "shield_gate_seconds" => {
             assert!(!e.ranks.is_empty(), "{path}: `{}` carries its `ranks`", e.kind);

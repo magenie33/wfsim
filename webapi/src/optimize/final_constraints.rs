@@ -93,6 +93,7 @@ fn merge(s: &mut Value, final_: &Value) -> Result<(), String> {
                 "arcane" => vec!["arcane", "arcane_rank"],
                 "mode" => vec!["mode"],
                 "valence" => vec!["valence_element"],
+                "emissive_element" => vec!["emissive_element"],
                 "evo" => vec!["evolutions"],
                 "assembly" if i < 2 => vec![if i == 0 {
                     "grip"
@@ -122,6 +123,7 @@ fn merge(s: &mut Value, final_: &Value) -> Result<(), String> {
                     "arcane" => format!("arcane seat {}", i + 1),
                     "mods" => if i == 9 { "stance slot" } else { "exilus slot" }.to_string(),
                     "valence" => "progenitor element".to_string(),
+                    "emissive_element" => "emissive element".to_string(),
                     "evo" => "evolutions".to_string(),
                     _ => kind.to_string(),
                 };

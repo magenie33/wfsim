@@ -237,6 +237,8 @@ fn variant_base(
 /// ranges over overwritten. A row carries it as `replay`, and EVERY candidate
 /// is scored through it — `simulate::ready` on this request is the search's
 /// fight — so what a row says and what the simulator runs cannot differ.
+type ReplayVariant = (String, Vec<String>, Option<String>, Value, Option<String>);
+
 #[derive(Clone)]
 pub(crate) struct Replay {
     base: Value,
@@ -244,8 +246,8 @@ pub(crate) struct Replay {
     exilus: Vec<Option<&'static str>>,
     /// Per arcane index: the cards and their ranks, one per seat.
     arcanes: Vec<(Vec<String>, Vec<u32>)>,
-    /// Per variant: mode, evolutions, progenitor element and modular parts.
-    variants: Vec<(String, Vec<String>, Option<String>, Value)>,
+    /// Per variant: mode, evolutions, progenitor element, modular parts and emissive element.
+    variants: Vec<ReplayVariant>,
     builds: BuildStream,
     /// Only a retained fleet plan enables this small cross-batch input cache.
     entrants: std::sync::Arc<std::sync::OnceLock<Prepared>>,
@@ -256,13 +258,24 @@ impl Replay {
     /// Only a candidate's build axes; the ranking and encounter export share it.
     fn build_axes(&self, c: &Candidate, ai: usize) -> Value {
         let (ids, ranks) = self.arcane(ai);
-        let (mode, evos, valence, assembly) = &self.variants[c.variant as usize];
-        json!({
+        let (mode, evos, valence, assembly, emissive) = &self.variants[c.variant as usize];
+        let mut out = json!({
             "mods": c.ordered.iter().map(|&i| self.mods[i]).collect::<Vec<_>>(),
             "arcane": ids, "arcane_rank": ranks, "evolutions": evos,
             "mode": mode, "valence": valence.as_deref().unwrap_or(""),
             "exilus": self.exilus[c.exilus as usize].unwrap_or("none"), "assembly": assembly,
-        })
+        });
+        if let Some(el) = emissive.as_deref().filter(|s| !s.is_empty()) {
+            out["emissive_element"] = json!(el);
+        }
+        out
+    }
+
+    pub(super) fn variant_emissive(&self, variant: u32) -> Option<&str> {
+        self.variants
+            .get(variant as usize)
+            .and_then(|v| v.4.as_deref())
+            .filter(|s| !s.is_empty())
     }
 
     pub(crate) fn arcane(&self, ai: usize) -> (&[String], &[u32]) {
@@ -303,7 +316,7 @@ impl Replay {
         let (ids, ranks) = self.arcane(ai);
         o.insert("arcane".into(), json!(ids));
         o.insert("arcane_rank".into(), json!(ranks));
-        if let Some((mode, evos, valence, assembly)) = self.variants.get(variant as usize) {
+        if let Some((mode, evos, valence, assembly, emissive)) = self.variants.get(variant as usize) {
             o.insert("evolutions".into(), json!(evos));
             o.insert("mode".into(), json!(mode));
             o.insert("assembly".into(), assembly.clone());
@@ -311,6 +324,9 @@ impl Replay {
             // with the request.
             if let Some(el) = valence {
                 o.insert("valence_element".into(), json!(el));
+            }
+            if let Some(el) = emissive.as_deref().filter(|s| !s.is_empty()) {
+                crate::tenno::with_wielder_emissive(&mut r, el);
             }
         }
         r
@@ -357,6 +373,7 @@ pub struct OptimizePlan {
     /// variant table still holds one slot for it.
     valences: Vec<String>,
     valence_bonus: f64,
+    emissive_elements: Vec<String>,
     pub(crate) scenario: Scenario,
     final_runs: u32,
     finalists: usize,
@@ -375,8 +392,8 @@ pub struct OptimizePlan {
     /// request's `mode`, and the optimizer tab did not send it — so picking
     /// charged there searched the base form and said nothing.
     modes: Vec<ModeForms>,
-    /// `Candidate::variant` indexes mode, evolution set, element and assembly.
-    variants: Vec<(usize, usize, usize, usize)>,
+    /// `Candidate::variant` indexes mode, evolution set, valence, assembly and emissive element.
+    variants: Vec<(usize, usize, usize, usize, usize)>,
     assemblies: Vec<Value>,
     final_required: Vec<String>,
     /// Worker-thread budget; 0 = auto (all cores minus two).
@@ -986,12 +1003,33 @@ fn parse_uncached(v: &Value) -> Result<OptimizePlan, Value> {
         slots: build_size, forbids: &variant_forbids, stances: &stances, modes: &modes,
         evos: &evo_sets, assemblies: &assemblies, arcanes: &arcane_sets, cap,
     })?;
+    let emissive_elements: Vec<String> = match crate::tenno::weapon_emissive_option(v, info) {
+        Some(opt) => {
+            let marked: Vec<String> = v
+                .get("emissive_elements")
+                .and_then(|x| x.as_object())
+                .map(|o| {
+                    opt.kind
+                        .choices()
+                        .iter()
+                        .filter(|&&e| o.get(e).and_then(Value::as_str).is_some_and(|s| s != "off"))
+                        .map(|&e| e.to_string())
+                        .collect()
+                })
+                .unwrap_or_default();
+            if !marked.is_empty() { marked } else { vec![opt.value.to_string()] }
+        }
+        None => vec![String::new()],
+    };
     let n_val = valences.len().max(1);
+    let n_em = emissive_elements.len().max(1);
     let mut variants = Vec::new();
     for mi in 0..modes.len() {
         for ei in 0..evo_sets.len() {
             for li in 0..n_val {
-                for ai in 0..assemblies.len() { variants.push((mi, ei, li, ai)); }
+                for ai in 0..assemblies.len() {
+                    for emi in 0..n_em { variants.push((mi, ei, li, ai, emi)); }
+                }
             }
         }
     }
@@ -1033,7 +1071,7 @@ fn parse_uncached(v: &Value) -> Result<OptimizePlan, Value> {
             o.remove("assemblies");
             // …and a whole scope this parse filled in, which is every card.
             if whole.is_some() {
-                for k in ["mods", "exilus", "arcanes", "evolutions", "modes", "valence"] {
+                for k in ["mods", "exilus", "arcanes", "evolutions", "modes", "valence", "emissive_elements"] {
                     o.remove(k);
                 }
             }
@@ -1061,7 +1099,13 @@ fn parse_uncached(v: &Value) -> Result<OptimizePlan, Value> {
             .collect(),
         variants: variants
             .iter()
-            .map(|&(mi, ei, li, ai)| (modes[mi].id.clone(), evo_sets[ei].clone(), valences.get(li).cloned(), assemblies[ai].clone()))
+            .map(|&(mi, ei, li, ai, emi)| (
+                modes[mi].id.clone(),
+                evo_sets[ei].clone(),
+                valences.get(li).cloned(),
+                assemblies[ai].clone(),
+                emissive_elements.get(emi).filter(|s| !s.is_empty()).cloned(),
+            ))
             .collect(),
         builds: BuildStream::default(),
         entrants: Default::default(),
@@ -1099,6 +1143,7 @@ fn parse_uncached(v: &Value) -> Result<OptimizePlan, Value> {
         arcane_sets,
         valences: valences.clone(),
         valence_bonus,
+        emissive_elements,
         scenario,
         final_runs,
         finalists,
@@ -1283,6 +1328,7 @@ pub fn grade_optimize(
         finalists,
         valences,
         valence_bonus,
+        emissive_elements,
         modes,
         variants,
         assemblies,
@@ -1320,9 +1366,10 @@ pub fn grade_optimize(
     // ---- exhaust the scope (the same walk the search starts from) ----
     let state = FunnelState::default();
     let mut cands: Vec<Candidate> = Vec::new();
-    for (vi, &(mi, ei, li, ai)) in variants.iter().enumerate() {
+    for (vi, &(mi, ei, li, ai, emi)) in variants.iter().enumerate() {
         let (m, set) = (&modes[mi], &evo_sets[ei]);
         let val: &str = valences.get(li).map_or("", String::as_str);
+        let tenno = crate::tenno::tenno_with_emissive(&scenario.arena.tenno, emissive_elements.get(emi).map(String::as_str));
         let refs: Vec<&str> = set.iter().map(String::as_str).collect();
         let base = variant_base(m, &refs, val, &assemblies[ai], &deployed);
         // What THIS variant cannot equip is a forbid like any other: a mod that
@@ -1371,7 +1418,7 @@ pub fn grade_optimize(
                 &exilus_refs,
                 Some(&state),
                 max_jobs.saturating_sub(cands.len()).max(1),
-                &scenario.arena.tenno,
+                &tenno,
                 scenario.policy,
             );
             c.retain(|c| requirements::contains(&final_required, &pool, &exilus_defs, c));
@@ -1432,7 +1479,7 @@ pub fn grade_optimize(
         wfsim_optimizer::space::SubsetSpace::new(&families, &usable, &required, min_slots, build_size);
     let forms: Vec<WeaponBase> = variants
         .iter()
-        .map(|&(mi, ei, li, ai)| {
+        .map(|&(mi, ei, li, ai, _)| {
             let (m, set) = (&modes[mi], &evo_sets[ei]);
             let val: &str = valences.get(li).map_or("", String::as_str);
             let refs: Vec<&str> = set.iter().map(String::as_str).collect();
@@ -1451,8 +1498,12 @@ pub fn grade_optimize(
             if subset.iter().any(|&i| variant_forbids[variants[vi].1][i]) {
                 continue;
             }
+            let tenno = crate::tenno::tenno_with_emissive(
+                &scenario.arena.tenno,
+                emissive_elements.get(variants[vi].4).map(String::as_str),
+            );
             stance::expand(&pool, &info.id, &stances, base, vi as u32,
-                &variant_forbids[variants[vi].1], &innate, &exilus_refs, subset, &scenario, &mut out);
+                &variant_forbids[variants[vi].1], &innate, &exilus_refs, subset, &tenno, scenario.policy, &mut out);
         }
         out.retain(|c| requirements::contains(&final_required, &pool, &exilus_defs, c));
         out
@@ -1479,6 +1530,7 @@ pub fn grade_optimize(
             mode_ids: modes.iter().map(|m| m.id.clone()).collect(),
             valences: &valences,
             valence_bonus,
+            emissive_elements: &emissive_elements,
             arcane_sets: &arcane_sets,
             exilus_defs: &exilus_defs,
             exilus_refs: &exilus_refs,
@@ -1728,6 +1780,7 @@ pub fn run_optimize_resumable(
         arcane_sets,
         valences,
         valence_bonus,
+        emissive_elements,
         scenario,
         final_runs,
         finalists,
@@ -1882,7 +1935,7 @@ pub fn run_optimize_resumable(
     let forms = form_cache.get_or_init(|| variants
         .iter()
         .enumerate()
-        .map(|(vi, &(_, ei, _, _))| {
+        .map(|(vi, &(_, ei, _, _, _))| {
             let set = &evo_sets[ei];
             let refs: Vec<&str> = set.iter().map(String::as_str).collect();
             forms_for(vi, set, &refs)
@@ -1904,8 +1957,12 @@ pub fn run_optimize_resumable(
             if subset.iter().any(|&i| variant_forbids[variants[vi].1][i]) {
                 continue;
             }
+            let tenno = crate::tenno::tenno_with_emissive(
+                &scenario.arena.tenno,
+                emissive_elements.get(variants[vi].4).map(String::as_str),
+            );
             stance::expand(&pool, &info.id, &stances, base, vi as u32,
-                &variant_forbids[variants[vi].1], &innate, &exilus_refs, subset, &scenario, &mut out);
+                &variant_forbids[variants[vi].1], &innate, &exilus_refs, subset, &tenno, scenario.policy, &mut out);
         }
         out.retain(|c| requirements::contains(&final_required, &pool, &exilus_defs, c));
         out
@@ -1957,7 +2014,7 @@ pub fn run_optimize_resumable(
             // — before mode joined it, say — names variants that no longer
             // exist. Dropping those is the same answer the walk would give now;
             // if that empties the list, the error below says so.
-            let Some(&(_, ei, _, _)) = variants.get(*variant as usize) else { continue };
+            let Some(&(_, ei, _, _, emi)) = variants.get(*variant as usize) else { continue };
             let set = &evo_sets[ei];
             // A checkpoint predating an equip rule can name a build this variant
             // can no longer wear.
@@ -1967,10 +2024,14 @@ pub fn run_optimize_resumable(
             }
             let refs: Vec<&str> = set.iter().map(String::as_str).collect();
             let base = forms_for(*variant as usize, set, &refs);
+            let tenno = crate::tenno::tenno_with_emissive(
+                &scenario.arena.tenno,
+                emissive_elements.get(emi).map(String::as_str),
+            );
             let Some(c) = wfsim_optimizer::rebuild_candidate(
                 &pool, &base, None, &innate,
                 stance::capacity(&info.id, ordered.iter().find_map(|&i| pool[i].stance.is_some().then_some(&pool[i]))),
-                &scenario.arena.tenno, scenario.policy,
+                &tenno, scenario.policy,
                 ordered, *variant, *exilus, &exilus_refs,
             ) else { continue };
             if *ai >= arcanes.len() || !requirements::contains(&final_required, &pool, &exilus_defs, &c) {
@@ -2062,6 +2123,7 @@ pub fn run_optimize_resumable(
             mode_ids: modes.iter().map(|m| m.id.clone()).collect(),
             valences: &valences,
             valence_bonus,
+            emissive_elements: &emissive_elements,
             arcane_sets: &arcane_sets,
             exilus_defs: &exilus_defs,
             exilus_refs: &exilus_refs,

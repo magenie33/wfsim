@@ -647,7 +647,9 @@ the target (`docs/BOARD.md` §"Family candidates").
 
 - The positions are the quick calc's axes, in this order: both modular parts,
   stance, mode, each
-  evolution tier, valence, each arcane seat, mod slots 1–8, the exilus slot.
+  evolution tier, valence, active Warframe emissive element (when the linked
+  Warframe build activates one for this weapon, e.g. `chromatic_blade` on
+  `exalted_blade`), each arcane seat, mod slots 1–8, the exilus slot.
   WHAT SHAPES THE WEAPON COMES FIRST: a card chosen before the mode or the
   evolutions is chosen for another weapon. With mode last, Burston Prime spent
   56% of its work on the base form before the cycle doubled the score.

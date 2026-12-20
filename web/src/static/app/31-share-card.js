@@ -302,6 +302,13 @@ const cardValence = (c) => {
   return cardItems(c, tr("Valence"), [{ name: DT(valence.element), note: `+${Math.round(valence.bonus * 1000) / 10}%` }], true);
 };
 
+const cardEmissive = (c) => {
+  const act = activeWeaponEmissive($("weapon").value, buildWielder);
+  if (!act) return null;
+  const modNames = act.spec.mods.map((id) => LN("warframe_mods", id, prettify(id))).join(" · ");
+  return cardItems(c, tr("Emissive element"), [{ name: DT(act.value), note: modNames }], true);
+};
+
 const cardEvolutions = (c) => cardItems(c, tr("Evolution"), weaponEvos().map((tier) => {
   const o = (tier.options || []).find((x) => x.id === evoSel[tier.tier]);
   return o ? { tag: ROMAN_CARD[tier.tier] || String(tier.tier), name: o.name, img: o.icon ? IMG(o.icon) : null } : null;
@@ -337,6 +344,7 @@ const CARD_BLOCKS = {
   "mod-block": cardMods,
   "arcane-block": cardArcanes,
   "element-block": cardValence,
+  "emissive-block": cardEmissive,
   "evo-block": cardEvolutions,
   "wielder-block": cardWielder,
 };

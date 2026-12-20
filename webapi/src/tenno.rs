@@ -23,6 +23,54 @@ pub(crate) fn wielder_build_of(v: &Value) -> Option<wfsim_engine::data::warframe
     v.get("wielder").and_then(|x| serde_json::from_value(x.clone()).ok())
 }
 
+/// Active emissive-element option on the request's wielder that applies to this weapon.
+pub(crate) fn weapon_emissive_option(
+    v: &Value,
+    info: &WeaponInfo,
+) -> Option<wfsim_engine::data::warframes::ActiveOption> {
+    use wfsim_engine::data::warframes as wf;
+    if info.sentinel || !crate::registry::wspec(&info.id).wielder_modelled {
+        return None;
+    }
+    let spec = wfsim_engine::data::weapons::spec(&info.id)?;
+    let allowed: &[String] = spec.wielders.as_slice();
+    let asked = wielder_build_of(v);
+    let build = match asked {
+        Some(b) if allowed.is_empty() || allowed.contains(&b.frame) => b,
+        _ => return None,
+    };
+    let resolved = wf::resolve(&build).ok()?;
+    let group_id = spec.transform_group.as_deref().unwrap_or(&spec.id);
+    resolved.weapon_emissive_option(group_id).cloned()
+}
+
+/// Set `wielder.options.emissive_element` on a request object in place.
+pub(crate) fn with_wielder_emissive(req: &mut Value, element: &str) {
+    let Some(wielder) = req.get_mut("wielder").and_then(Value::as_object_mut) else { return };
+    let opts = wielder
+        .entry("options")
+        .or_insert_with(|| json!({}));
+    if let Some(map) = opts.as_object_mut() {
+        map.insert(wfsim_engine::data::warframes::EMISSIVE_ELEMENT_OPTION.into(), json!(element));
+    }
+}
+
+/// Borrow `tenno` unchanged unless a variant specifies a different emissive element.
+pub(crate) fn tenno_with_emissive<'a>(
+    tenno: &'a wfsim_engine::data::tenno::Tenno,
+    emissive: Option<&str>,
+) -> std::borrow::Cow<'a, wfsim_engine::data::tenno::Tenno> {
+    let Some(el) = emissive.filter(|s| !s.is_empty()).and_then(wfsim_engine::data::warframes::emissive_damage_type) else {
+        return std::borrow::Cow::Borrowed(tenno);
+    };
+    if tenno.emissive_element == Some(el) {
+        return std::borrow::Cow::Borrowed(tenno);
+    }
+    let mut t = tenno.clone();
+    t.emissive_element = Some(el);
+    std::borrow::Cow::Owned(t)
+}
+
 pub(crate) fn wielder_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::tenno::Tenno {
     use wfsim_engine::data::warframes as wf;
     use wfsim_engine::data::companions as comp;
@@ -102,6 +150,8 @@ pub(crate) fn wielder_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::
     t.knockdown_recovery_bonus = r.knockdown_recovery_bonus;
     t.stagger_recovery_bonus = r.stagger_recovery_bonus;
     t.biting_frost = r.biting_frost;
+    t.emissive_element = r.emissive_element();
+    t.chromatic_blade_status = r.chromatic_blade_status;
     t.ability_efficiency = r.stat(wf::FrameStat::AbilityEfficiency).value;
     t.casting_speed_bonus = r.stat(wf::FrameStat::CastingSpeed).value - 1.0;
     if !info.sentinel {
@@ -286,11 +336,15 @@ pub(crate) fn tenno_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::te
 /// The five numbers a wielder floor is, for `/api/meta` — and its Ability
 /// Strength, which the fight reads unless one is typed over it.
 pub(crate) fn floor_json(t: &wfsim_engine::data::tenno::Tenno) -> Value {
-    json!({
+    let mut o = json!({
         "name": t.name, "health": t.health, "shield": t.shield,
         "armor": t.armor, "energy": t.energy, "sprint": t.sprint,
         "ability_strength": t.ability_strength,
-    })
+    });
+    if let Some(el) = t.emissive_element.and_then(wfsim_engine::data::warframes::emissive_element_id) {
+        o["emissive_element"] = json!(el);
+    }
+    o
 }
 
 fn apply_carried_melee(build: &Value, recipient: &WeaponInfo, t: &mut wfsim_engine::data::tenno::Tenno) {
