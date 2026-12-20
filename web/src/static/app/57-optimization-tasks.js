@@ -224,6 +224,7 @@ USER_TASK_TYPES.set("optimization", {
     await userTasks.store.value(`artifact:${task.attempt}`, { id: task.attempt, task: task.id, kind: task.kind,
       engine: task.engine, computation: result.computation || { local: true }, request: task.request, origin: task.origin, sources: task.sources, result, at: taskInstant() });
     track("optimizer.run", task.request.weapon);
+    if (task.request.wielder?.operator?.school) track("operator.run", task.request.wielder.operator.school);
     return task.attempt;
   },
   async completed(task) {

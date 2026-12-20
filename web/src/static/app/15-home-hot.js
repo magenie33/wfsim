@@ -1,11 +1,12 @@
 // ---- Popularity: every buildable item, ranked by recent usage ------------
 //
 // docs/ANALYTICS.md §"Shown publicly". Weapons rank by finished simulations or
-// searches (`scores`); Warframes, Companions and Focus schools rank by builder
-// usage (`warframes`, `companions`, `operators`) over the last 30 finished
-// days (`/api/popularity`). The PLACE and relative bar are shown, never the
-// count behind them. Top 9 show (3 podium + 6 two-column rows); the rest is
-// one click away.
+// searches (`scores`); Warframes and Companions rank by builder usage
+// (`warframes`, `companions`); Operator Focus schools rank by combined builder
+// configuration and finished simulation/search usage (`operators`, from
+// `operator.used`), each over the last 30 finished days (`/api/popularity`).
+// The PLACE and relative bar are shown, never the count behind them. Top 9 show
+// (3 podium + 6 two-column rows); the rest is one click away.
 
 /// `/api/popularity`'s answer; null while unasked, false where it is not offered.
 let hotScores = null;

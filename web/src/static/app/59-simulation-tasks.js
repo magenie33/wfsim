@@ -33,6 +33,7 @@ USER_TASK_TYPES.set("simulation", {
       { ...task.origin.context, request: task.request }, task.attempt, persistent);
     resultMem.set(resultMemKey(task.origin.context.weapon, task.origin.context.preset), { ...record, r: result });
     track("simulator.run", task.request.weapon, task.request.runs);
+    if (task.request.wielder?.operator?.school) track("operator.run", task.request.wielder.operator.school, task.request.runs);
     noteSimRun(task.request.runs);
     return record.id;
   },

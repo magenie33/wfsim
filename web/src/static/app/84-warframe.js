@@ -622,6 +622,7 @@ function renderWfStats(r) {
 
 let wfPanelTimer = null;
 let wfPanelGen = 0;
+let wfEditedFrame = null;
 function refreshWfPanel() {
   clearTimeout(wfPanelTimer);
   wfPanelTimer = setTimeout(async () => {
@@ -636,10 +637,13 @@ function refreshWfPanel() {
     renderWfStats(r);
     renderWfAbilities(r);
     renderWfCaps(r);
-    // ANYTHING SET is a build: a frame fitted only with shards or a Helminth
-    // ability was worked on as much as one fitted with mods.
+    // ANYTHING SET on a non-default build counts: a frame fitted only with
+    // shards or a Helminth ability was worked on as much as one fitted with
+    // mods. The read-only default floor and passive framed panes do not count.
     const p = wfPayload();
-    if (p.mods.length || p.exilus || p.aura || p.arcanes.length || p.shards.length || p.helminth) {
+    const isDefault = (wfActive || DEFAULT_PRESET_ID) === DEFAULT_PRESET_ID;
+    const allowTrack = !isDefault && (!EMBED || wfEditedFrame === p.frame);
+    if (allowTrack && (p.mods.length || p.exilus || p.aura || p.arcanes.length || p.shards.length || p.helminth)) {
       track("builder.warframe", p.frame);
     }
   }, 120);
@@ -761,6 +765,7 @@ function wfMarkDirty() {
 }
 
 function wfChanged() {
+  wfEditedFrame = wf ? wf.frame : null;
   wfShedAugments(wf);
   renderWfMods();
   renderWfArcanes();

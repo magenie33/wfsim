@@ -137,8 +137,8 @@ Weapon page kinds replace route hyphens with underscores, including
 | `engine.fail` | an engine worker failed to load, or stopped answering | why — `worker_load_stale` (a newer release no longer serves this page's files), `worker_load_offline` (the site did not answer either), else `worker_load_<cause>` where the worker said where its load broke — `glue` (the script beside the module), `network` (the module's or a data pack's fetch, made once a page — docs/WASM.md §"One engine a page"), `http` (a status not ok), `cut` (the body broke or stalled mid-download), `compile` (bytes that do not compile), `memory` (an instance the browser would not allocate), `data` (a data pack the engine would not install), `unclassified` (none of these) — and `worker_load` where it said nothing (`worker.js` itself did not load), `worker_load_timeout` (never said a word), `worker_silent` (stopped answering after it had) | ms since navigation |
 | `engine.fail_lane` | beside an `engine.fail` of a lane, where it was lost | `<pool>_<sight>_<call>`: pool `reader` (the reader's own lanes) or `board` (the community's, 69-board-work.js), sight `shown` or `hidden` — a hidden tab is throttled or frozen by the browser — and the call the lane was running: the endpoint without `/api/` (`simulate`, `meta`, …), a message kind (`shard`, `merge`, `rest`), `load` before the lane ever answered, `idle` with none | minutes the page had been out of sight, 0 when shown |
 | `builder.weapon` | the weapon panel computed a build with ≥1 mod | weapon id | — |
-| `builder.warframe` | the Warframe panel computed a build with anything set — a mod, arcane, shard or Helminth ability | frame id | — |
-| `builder.operator` | the Operator page answered with a Focus school chosen or an Artifact card seated | focus school id (empty if none chosen) | — |
+| `builder.warframe` | the Warframe panel computed a non-default build with anything set — a mod, arcane, shard or Helminth ability (and in a framed pane, only after an edit) | frame id | — |
+| `builder.operator` | the Operator builder answered for an explicit school/Artifact edit or a standalone saved Operator preset (never the untouched `operator_floor` default or a passive framed pane) | focus school id (empty if none chosen) | — |
 | `builder.riven` | a custom riven was edited and saved | — | — |
 | `builder.companion` | a card was seated on a companion build | companion id | — |
 | `builder.enemy` | a custom target was edited and saved | — | — |
@@ -146,6 +146,7 @@ Weapon page kinds replace route hyphens with underscores, including
 | `simulator.run` | a Run Sim finished (not stopped) | weapon id | runs |
 | `optimizer.start` | a search began, or resumed | weapon id | — |
 | `optimizer.run` | a search finished (not cancelled) | weapon id | seconds |
+| `operator.run` | a weapon simulation, weapon optimization or Warframe APL simulation finished with a linked saved Operator build | focus school id | runs (when applicable) |
 | `compute.background` | the page holding this browser's community work came back after 10 minutes or more out of sight | `kept` (a task finished meanwhile), `frozen` (none, and the browser froze the page), `stopped` (none, and at most one beat of work: held without a word), `idle` (it ran and was handed nothing) | minutes out of sight |
 | `share.create` | a build left the page | weapon id | how, the first way per load: 1 link, 2 text, 3 share sheet, 4 image copy, 5 image download |
 | `share.entry` | a build left the page | where the panel was opened: `bar` (the build bar's button), `finder` (a board build in the finder), `optimizer` (a search's finalist), `simulator` (the result), `profile` (a verified build on a user profile), `preset` (a saved build row), or `riven_analyst` (a riven analysis report) | — |
@@ -161,6 +162,12 @@ Weapon page kinds replace route hyphens with underscores, including
 | `nona.ask` | a reader message was sent to her — never its text | — | which reader message of this conversation it is |
 | `nona.concise` | concise mode was switched in her settings | — | 1 on, 0 off |
 | `road.probe` | once a day per browser, 15 s past boot, `board.meta.json` was fetched by each road in turn — direct from `cdn.wfsim.app`, where the page reads it (docs/DISTRIBUTION.md §"The relay") | `direct_ok`, `direct_failed`, `relay_ok`, `relay_failed` | ms the fetch took, or until it failed |
+
+Framed panes (`?embed=1`) suppress passive lifecycle events (`app.boot`,
+`app.view`, `app.device`, `app.usable`, `app.longtask`, `app.blocking`,
+`app.interaction`, `engine.ready`, `account.state`, `presets.saved`,
+`road.probe`) because the host page already reports them; explicit edits and
+errors inside a framed pane still report.
 
 Route performance flushes 30 seconds after usable, when hidden, on leaving the
 route or on page exit, subject to the same once-per-event-and-subject rule as
@@ -339,8 +346,11 @@ that stops part way is redone, and a missed run is made up by the next.
 **THE POPULARITY RANKING** on the home page (`15-home-hot.js`), from
 `/api/popularity` (`worker/popularity.js`): per weapon, its `tested` rows —
 the visitors who finished a simulation OR a search on it that day, each once
-whichever they ran — and per Warframe, Companion and Operator Focus school, its
-builder rows (`builder.warframe`, `builder.companion`, `builder.operator`),
+whichever they ran — per Warframe and Companion, its builder rows
+(`builder.warframe`, `builder.companion`), and per Operator Focus school, its
+`operator.used` rows — the visitors who intentionally configured it in the
+Operator builder (`builder.operator`) OR ran a finished simulation or search
+with a linked Operator build (`operator.run`), each once per school per day —
 summed over the last 30 days `usage_days` has finished, all markets together.
 A hundred runs in an afternoon add one; a count of runs would rank the most
 persistent reader, not the most used item. The page shows each item's PLACE and

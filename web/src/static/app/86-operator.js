@@ -6,6 +6,7 @@
 const OPS = "operators";
 let op = null;
 let opActive = "";
+let opUserEdited = false;
 /// A LIST WHOSE `id`s A LINK MAY STORE — a Warframe build links an Operator
 /// build by it. Every list is minted at load (`mintStoredPresetIds`); this
 /// covers one written since by an older tab, straight to storage and past
@@ -17,6 +18,7 @@ function presetListWithIds(d, scope) {
   return ps;
 }
 const opList = () => presetListWithIds(OPS);
+const opHasSavedPreset = () => !!opActive && opActive !== DEFAULT_PRESET_ID && opList().some((x) => presetId(x) === opActive);
 const focusSchool = (id) => (WFCAT && id && WFCAT.focus.find((s) => s.id === id)) || null;
 const opAMod = (id) => (WFCAT && id && WFCAT.artifact_mods.find((m) => m.id === id)) || null;
 const opAArcane = (id) => (WFCAT && id && WFCAT.artifact_arcanes.find((a) => a.id === id)) || null;
@@ -68,6 +70,7 @@ function opBarCfg() {
 }
 const renderOpPresetBar = () => renderPresetBarIn($("preset-bar-operators"), opBarCfg());
 function opApply(st) {
+  opUserEdited = false;
   op = opNormalize(st);
   renderOperator();
 }
@@ -106,6 +109,7 @@ function renderOperator() {
     `<button class="op-school${op.school === s.id ? " sel" : ""}" data-school="${s.id}">${escHtml(s.name)}</button>`).join("");
   $("op-schools").querySelectorAll("[data-school]").forEach((b) => b.addEventListener("click", () => {
     op.school = op.school === b.dataset.school ? null : b.dataset.school;
+    opUserEdited = true;
     renderOperator();
     opMarkDirty();
   }));
@@ -129,8 +133,12 @@ async function refreshOpArtifact() {
   const r = await api("/api/operator/panel", { artifact: { mods: op.artifact.mods.filter(Boolean), arcane: op.artifact.arcane } });
   if (seq !== opPanelSeq || !r || !r.ok) return;
   opPanel = Object.fromEntries(r.mods.map((m) => [m.id, m]));
-  // A SCHOOL CHOSEN is the page used; a card seated is too.
-  if (op.school || r.mods.length) track("builder.operator", op.school || "");
+  // Only explicit edits or standalone saved presets count — never the
+  // untouched default floor (`operator_floor`) or a passive framed pane.
+  const intentional = opUserEdited || (!EMBED && opHasSavedPreset());
+  if (intentional && (op.school || r.mods.length || op.artifact.arcane)) {
+    track("builder.operator", op.school || "");
+  }
   renderOpArtifact();
 }
 
@@ -186,6 +194,7 @@ function renderOpArtifact() {
 }
 
 function opArtifactChanged() {
+  opUserEdited = true;
   renderOpArtifact();
   refreshOpArtifact();
   opMarkDirty();
@@ -760,6 +769,7 @@ async function runWfSim(w, st) {
     };
     const r = await api("/api/simulate", req);
     if (!r || r.ok === false) throw new Error((r && r.error) || "simulation failed");
+    if (req.wielder?.operator?.school) track("operator.run", req.wielder.operator.school, req.runs);
     st.lastResult = { ...r, _mode: isCustomApl ? "custom" : st.mode };
     status.textContent = "";
     renderWfSimResults(r);

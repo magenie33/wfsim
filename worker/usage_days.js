@@ -21,6 +21,11 @@ export const USAGE_RESULTS = ["builder.weapon", "builder.warframe", "builder.ope
 /// weapon as one visitor count, so a reader who did both on one day is ONE —
 /// the popularity ranking reads it (`worker/popularity.js`).
 export const USAGE_TESTED = ["simulator.run", "optimizer.run"];
+/// AN OPERATOR FOCUS SCHOOL USED: configured intentionally in the Operator
+/// builder or active in a finished simulation or search. Kept per school as one
+/// visitor count per day so both actions on one day count once
+/// (`worker/popularity.js`).
+export const USAGE_OPERATOR_USED = ["builder.operator", "operator.run"];
 /// THE LOG'S FIRST WHOLE DAY: its first point is 2026-10-15T06:05Z, so that day
 /// holds only its last eighteen hours.
 export const USAGE_LOG_FROM = "2026-10-16";
@@ -67,6 +72,7 @@ export function usageDayRows(day, rows) {
     const mkt = usageMarket(r.country);
     add(r.e, r.subject || "", mkt, r.cid, Number(r.n));
     if (USAGE_TESTED.includes(r.e) && r.subject) add("tested", r.subject, mkt, r.cid, Number(r.n));
+    if (USAGE_OPERATOR_USED.includes(r.e) && r.subject) add("operator.used", r.subject, mkt, r.cid, Number(r.n));
     const v = today.get(r.cid) || { markets: new Set(), countries: new Set(), result: false };
     v.markets.add(mkt);
     v.countries.add(r.country || "");

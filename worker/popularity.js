@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // THE POPULARITY RANKING — docs/ANALYTICS.md §"Shown publicly". Weapons rank by
-// finished simulations or searches (`tested`), while Warframes, Companions and
-// Operator Focus schools rank by builder usage (`builder.warframe`,
-// `builder.companion`, `builder.operator`), each summed over the last 30
-// finished UTC days. Totals the cron already keeps; nothing new is collected,
-// and no visitor is in it.
+// finished simulations or searches (`tested`), Warframes and Companions rank by
+// builder usage (`builder.warframe`, `builder.companion`), and Operator Focus
+// schools rank by deduplicated builder configuration plus finished simulation
+// or search usage (`operator.used`), each summed over the last 30 finished UTC
+// days. Totals the cron already keeps; nothing new is collected, and no visitor
+// is in it.
 
 const DAYS = 30;
 const EVENTS = ["tested"];
-const ALL_EVENTS = ["tested", "builder.warframe", "builder.companion", "builder.operator"];
+const ALL_EVENTS = ["tested", "builder.warframe", "builder.companion", "operator.used"];
 
 const reply = (body, status, maxAge) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8",
@@ -32,7 +33,7 @@ export async function popularity(request, env, ctx) {
   const scores = mapOf("tested");
   const warframes = mapOf("builder.warframe");
   const companions = mapOf("builder.companion");
-  const operators = mapOf("builder.operator");
+  const operators = mapOf("operator.used");
   const testedDays = results.filter((r) => r.event === "tested" && r.n > 0).map((r) => r.first).sort();
   const anyDays = results.filter((r) => r.n > 0).map((r) => r.first).sort();
   const res = reply({ ok: true, window_days: DAYS, from: testedDays[0] || anyDays[0] || null,

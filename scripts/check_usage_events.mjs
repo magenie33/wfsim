@@ -21,6 +21,7 @@ import { readFileSync, readdirSync, mkdtempSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runInNewContext } from "node:vm";
 import { PGlite } from "./pg/node_modules/@electric-sql/pglite/dist/index.js";
 
 let failures = 0;
@@ -225,7 +226,9 @@ const fixture = [
   pt(D0, A, "app.boot"),
   pt(D1, A, "app.boot"),
   pt(D2, A, "app.boot"), pt(D2, A, "simulator.run", "torid"), pt(D2, A, "optimizer.run", "torid"),
+  pt(D2, A, "builder.operator", "madurai"), pt(D2, A, "operator.run", "madurai"),
   pt(D2, B, "app.boot", "", "US"), pt(D2, B, "simulator.run", "furis", "US"),
+  pt(D2, B, "operator.run", "naramon", "US"), pt(D2, B, "builder.operator", "", "US"),
   pt(D2, C, "app.view", "home"),
 ];
 const keptDay = usageDayRows(D2, fixture);
@@ -249,6 +252,10 @@ check("a day counts its visitors, those with a result and those returning",
   && cell("simulator.run", "torid") === 1 && cell("visitors.country", "US") === 1, JSON.stringify(keptDay));
 check("a weapon is tested once a day by a reader who simulated AND searched on it",
   cell("tested", "torid", "china") === 1 && cell("tested", "furis", "overseas") === 1, JSON.stringify(keptDay.filter((o) => o.event === "tested")));
+check("an operator focus school counts once a day across builder edits and runs, ignoring empty subjects",
+  cell("operator.used", "madurai", "china") === 1 && cell("operator.used", "naramon", "overseas") === 1
+  && !keptDay.some((o) => o.event === "operator.used" && !o.subject),
+  JSON.stringify(keptDay.filter((o) => o.event === "operator.used")));
 check("…and no row carries a visitor id", !JSON.stringify(keptDay).includes(A));
 const tail = keptDay[keptDay.length - 1];
 check("…and its kept marker is the last row written", tail.event === "visitors" && tail.subject === "all");
@@ -294,7 +301,24 @@ check("…and its kept marker is the last row written", tail.event === "visitors
     D2, event, subject, market)) || {};
   check("…counting what the day's points count",
     (await cellOf("visitors", "all", "china")).visitors === 2 && (await cellOf("visitors", "returning", "china")).visitors === 1
-    && (await cellOf("tested", "torid", "china")).visitors === 1);
+    && (await cellOf("tested", "torid", "china")).visitors === 1
+    && (await cellOf("operator.used", "madurai", "china")).visitors === 1
+    && (await cellOf("operator.used", "naramon", "overseas")).visitors === 1);
+
+  // POPULARITY: reads `operator.used` for Focus schools and ignores legacy `builder.operator` totals.
+  await LIBRARY.run(`INSERT INTO record_daily_usage_summaries (day, event, subject, market, visitors, points, sampled)
+    VALUES (?, 'builder.operator', 'vazarin', 'china', 4492, 4492, 0)`, D2);
+  const prevCaches = globalThis.caches;
+  globalThis.caches = { default: { match: async () => null, put: async () => {} } };
+  try {
+    const popRes = await worker.fetch(new Request("https://wfsim.app/api/popularity"), logged, CTX);
+    const pop = await popRes.json();
+    check("/api/popularity ranks operator schools from operator.used and excludes raw builder.operator rows",
+      popRes.status === 200 && pop.ok && pop.operators?.madurai === 1 && pop.operators?.naramon === 1
+      && !("vazarin" in (pop.operators || {})) && pop.scores?.torid === 1, JSON.stringify(pop));
+  } finally {
+    if (prevCaches === undefined) delete globalThis.caches; else globalThis.caches = prevCaches;
+  }
   check("…and marked unsampled", (await cellOf("visitors", "all", "china")).sampled === 0);
   check("…and a second run keeps nothing again", (await rollupUsage(logged, now)).length === 0);
   await LIBRARY.exec(`DELETE FROM record_daily_usage_summaries WHERE day = '${D2}' AND event = 'visitors' AND subject = 'all'`);
@@ -329,6 +353,52 @@ check("…and its kept marker is the last row written", tail.event === "visitors
   console.error = quiet;
   check("a daily cron job that throws stops none of the others, and the cron outlasts them all",
     left === 0 && (await real.all("SELECT 1 FROM entity_notices")).length === 0, `${left} statement(s) still running`);
+}
+
+// EMBEDDED PANES & DEFAULT FLOORS: framed panes drop passive lifecycle events
+// while keeping errors and explicit edits; Operator and Warframe builders do not
+// report untouched read-only defaults or passive framed renders.
+{
+  const usageSrc = readFileSync("web/src/static/app/07-usage.js", "utf8");
+  const runUsage = (embed) => {
+    const sent = [];
+    const store = new Map();
+    const sandbox = {
+      EMBED: embed, LANG: "zh", RELEASE_ID: "r1",
+      location: { hostname: "wfsim.app", origin: "https://wfsim.app", pathname: "/operator" },
+      navigator: { globalPrivacyControl: false, doNotTrack: "0", hardwareConcurrency: 8, userAgent: "Mozilla/5.0" },
+      document: { prerendering: false, hidden: false, getElementById: () => ({}), addEventListener: () => {} },
+      localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
+      sessionStorage: { getItem: () => null, removeItem: () => {} },
+      crypto: globalThis.crypto, performance: { now: () => 42, getEntriesByType: () => [] },
+      window: { addEventListener: () => {}, __wfsimReady: true },
+      addEventListener: () => {}, requestAnimationFrame: () => {},
+      stripLocalePrefix: (p) => p,
+      fetch: (_url, opts) => { sent.push(JSON.parse(opts.body)); return Promise.resolve({ ok: true }); },
+    };
+    runInNewContext(`${usageSrc}\nthis._track = track;`, sandbox);
+    for (const [e, s] of [
+      ["app.boot", "direct"], ["app.view", "operator"], ["app.usable", "operator"],
+      ["engine.ready", ""], ["account.state", "signed_out"], ["presets.saved", "presets"],
+      ["road.probe", "direct_ok"], ["app.error", "script_app_1_1"],
+      ["builder.operator", "madurai"], ["operator.run", "madurai"],
+    ]) sandbox._track(e, s, 1);
+    return sent.map((x) => x.e);
+  };
+  const embedded = runUsage(true), standalone = runUsage(false);
+  check("framed panes suppress passive lifecycle points while keeping errors and explicit operator events",
+    JSON.stringify(embedded) === JSON.stringify(["app.error", "builder.operator", "operator.run"])
+    && standalone.includes("app.boot") && standalone.includes("app.view") && standalone.includes("operator.run"),
+    `embed=${JSON.stringify(embedded)} standalone=${JSON.stringify(standalone)}`);
+
+  const opSrc = readFileSync("web/src/static/app/86-operator.js", "utf8");
+  const wfSrc = readFileSync("web/src/static/app/84-warframe.js", "utf8");
+  check("operator builder gates builder.operator on explicit edits or standalone saved presets",
+    /const intentional = opUserEdited \|\| \(!EMBED && opHasSavedPreset\(\)\)/.test(opSrc)
+    && /if \(req\.wielder\?\.operator\?\.school\) track\("operator\.run"/.test(opSrc));
+  check("warframe builder skips builder.warframe on the read-only default preset and passive framed loads",
+    /const isDefault = \(wfActive \|\| DEFAULT_PRESET_ID\) === DEFAULT_PRESET_ID/.test(wfSrc)
+    && /const allowTrack = !isDefault && \(!EMBED \|\| wfEditedFrame === p\.frame\)/.test(wfSrc));
 }
 
 if (failures) {

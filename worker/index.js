@@ -724,7 +724,7 @@ export const USAGE_EVENTS = [
   "engine.ready", "engine.fail", "engine.fail_lane", "compute.background",
   "builder.weapon", "builder.warframe", "builder.operator", "builder.riven",
   "builder.companion", "builder.enemy",
-  "simulator.start", "simulator.run", "optimizer.start", "optimizer.run",
+  "simulator.start", "simulator.run", "optimizer.start", "optimizer.run", "operator.run",
   "share.create", "share.entry", "share.open", "board.open", "board.submit", "desktop.download",
   "recommendation.view", "recommendation.ready", "recommendation.click", "recommendation.signin", "recommendation.error",
   "partner.view", "partner.copy", "partner.click", "partner.inquiry",
