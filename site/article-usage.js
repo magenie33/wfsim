@@ -52,9 +52,19 @@ const usageOff = () => { try { return localStorage.getItem(USAGE_OFF) === "1"; }
 /// with this thing, not how many times: forty edits to one build are one build.
 const usageSent = new Set();
 
+/// PASSIVE LIFECYCLE POINTS A FRAMED PANE MUST NOT REPEAT: the parent page
+/// already reports its own boot, view, device, engine and account state.
+/// Active edits and real errors inside a framed pane still send.
+const EMBED_SKIP = new Set([
+  "app.boot", "app.view", "app.device", "app.usable",
+  "app.longtask", "app.blocking", "app.interaction",
+  "engine.ready", "account.state", "presets.saved", "road.probe",
+]);
+
 function usageSend(event, subject, n, route) {
   try {
     if (!LIVE_HOSTS.includes(location.hostname)) return;
+    if (typeof EMBED !== "undefined" && EMBED && EMBED_SKIP.has(event)) return;
     // A reader who has asked not to be tracked is not.
     if (navigator.globalPrivacyControl || navigator.doNotTrack === "1" || usageOff()) return;
     // A PAGE THE BROWSER RENDERS AHEAD, in case it is opened, is not yet a
