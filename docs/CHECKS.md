@@ -1887,8 +1887,10 @@ credit. Each settled period keeps the ranking it was settled from, an
 interrupted settlement resumes from that frozen table and grants only the
 missing award, and a period holds one tier per account with its settled time.
 A missed week or month is settled by the next run, a bounded number per pass;
-the long-term badge counts archived contributed days (a day with a fraction of
-a point still counts), a star for each whole year after the first. The
+the session owner reads only their own settled awards. The long-term badge
+counts archived days with any credited work. Tests cover fractional days,
+partial imports, repair previews, empty days, stage and star dates across
+gaps, and a corrected day changing the next read without a second grant. The
 catalogue keeps its frozen wire ids and every one of the first twenty ranks of
 both periods earns the badge the catalogue names for it; `GET /api/badges`
 returns that catalogue. It failed with a tie ranked separately, with a lost

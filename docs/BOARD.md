@@ -1514,22 +1514,29 @@ feeds the board back.
   equal work shares an earlier place (1, 1, 3). A refused device's credited
   hours count; a refusal is momentary and credit is permanent.
 - **ONE TIER PER ACCOUNT AND PERIOD**: the award's partial unique index
-  `(account, period_id) WHERE period_id IS NOT NULL` is the guarantee, and the
-  long-term rows have their own index.
+  `(account, period_id) WHERE period_id IS NOT NULL` protects frozen grants.
 - **SETTLEMENT WAITS ON THE LEDGER**: a window settles only once the credit
   pipeline's sweep (`state_factory_progress.through`) has passed its end and no
   answer decided before that instant still waits for credit, so a late credit
   cannot move a closed table. A settled period keeps the ranking it was settled
   from, and an interrupted settlement resumes from it.
-- **CADENCE**: the 10-minute watchdog pass settles closed days, the long-term
-  badges their days reach, and each closed week and month, bounded per pass and
-  resumable. The daily cursor advances across empty days without awarding
-  them to any account. Flag `BADGES_ARCHIVE=1` turns it on. The board never needs
-  it.
-- **LONG-TERM TRACK STARTS AT ENABLEMENT**: contributed days are archived from
-  the day the flag is turned on, so an account's count starts at nought then;
-  the ledger's earlier hours are not backfilled. 7, 30, 90, 180 and 365 days
-  grant their badge once, and each further whole year a star.
+- `BADGES_ARCHIVE=1` enables the bounded 10-minute watchdog pass and private
+  reads. The cursor advances through empty days. A retry fills only missing
+  account-days. A ranking period waiting over six hours for credit reports
+  `badges.overdue` and stays open.
+- `GET /api/account/badges` reads the session owner's settled weekly and
+  monthly awards and one long-term badge. Each UTC day with credited work
+  counts once across devices, including fractions of a point. The sorted
+  days give the dates of stages at 7, 30, 90, 180 and 365 days and stars at
+  730, 1095 and each further 365. `first_day` is the first recorded day for
+  this account. No second grant or counter is written for these milestones.
+- To repair an interval with verified hourly credit **and** ownership records,
+  preview `node scripts/backfill_badge_days.mjs --from YYYY-MM-DD --until YYYY-MM-DD`
+  using `PG_URL` and `PG_ACCOUNTS_URL`. Supply up to 30 closed UTC days,
+  exclusive of the end. Add `--apply` to insert missing account-days. The
+  report lists counts per day and exits 2 if any day still awaits credit.
+  The command leaves the daily cursor and period rankings alone. Verify the
+  source coverage independently and leave uncertain intervals blank.
 - **THE CATALOGUE IS PUBLIC**: `GET /api/badges` returns the frozen ids, names
   and drawing fields (`worker/badges.js` `BADGES`); a badge's id is the wire
   name and never changes.

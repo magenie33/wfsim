@@ -24,10 +24,9 @@ CREATE TABLE IF NOT EXISTS record_badge_periods (
 );
 ALTER TABLE record_badge_periods ADD COLUMN IF NOT EXISTS ledger_through TEXT COLLATE "C";
 
--- ONE BADGE AN ACCOUNT WON, ONCE. A ranking badge names the period it was won
--- in; a long-term contribution badge has no period and is unique by account and
--- badge. `rank` and `points` are what it was won with, so the grant never has to
--- be recomputed from the ledger; both are null for a badge that has no ranking.
+-- Ranking awards refer to their frozen periods. The nullable period and its
+-- partial index keep earlier archives readable. Long-term progress comes
+-- exclusively from record_contribution_days.
 -- ONE TIER PER ACCOUNT AND PERIOD: a retry settles from the frozen ranking, so a
 -- second tier for the same account and period can only come from a mistake, and
 -- the database refuses it.
@@ -46,9 +45,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS badge_awards_without_period
   ON record_badge_awards (account, badge_id) WHERE period_id IS NULL;
 CREATE INDEX IF NOT EXISTS badge_awards_by_account ON record_badge_awards (account, awarded_at);
 
--- HOW MANY OF EACH BADGE AN ACCOUNT HOLDS, and when it first and last won one.
--- The count is the level of a long-term contribution badge; `first_at` is when
--- the account won the lowest one.
+-- The number of times an account earned each ranking badge and its grant dates.
 CREATE TABLE IF NOT EXISTS state_account_badge_counts (
   account  TEXT COLLATE "C" NOT NULL REFERENCES entity_accounts (id) ON DELETE CASCADE,
   badge_id TEXT COLLATE "C" NOT NULL,

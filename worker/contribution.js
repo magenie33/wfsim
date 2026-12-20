@@ -31,6 +31,7 @@
 //        a person is found by the exact name the ranking shows, never an anonymous one.
 //        — `name` (the display name, else the username) is null for an account
 //        that did not agree, and `mark` is the paid half's, for a named one only.
+//   GET  /api/account/badges        → the session owner's long-term progress and settled period awards
 //   GET  /api/badges                 → { ok, badges: [{ id, name, kind, ranks?: [first, last], stages?: [days…], shape, glyph, tone }] }
 //        — the catalog `worker/badges.js` publishes: a ranking badge covers a rank range, the long-term one its stage days
 //
@@ -50,7 +51,7 @@ import { noteFactoryCall } from "./factory_calls.js";
 import { meritTotals } from "./merit.js";
 import { dialsOf } from "./dials.js";
 import { BOARD_KINDS } from "./board_kinds.js";
-import { BADGES } from "./badges.js";
+import { BADGES, accountBadges, badgesArchiveOn } from "./badges.js";
 import { readInventoryState } from "./task_inventory.js";
 import { contributorAccounts, contributorMarks, publicContributorIdentity } from "./contributor_identity.js";
 import {currentStatistics,statisticsExpiresAt} from './statistics_clock.js';
@@ -1079,7 +1080,7 @@ export async function contributionRoute(request, env, path) {
   }
   const posts = { "/api/account/devices/claim": claimDevice, "/api/account/devices/label": relabel,
     "/api/account/devices/bulk": bulkDevices, "/api/account/devices/remove": release, "/api/account/contribution": choose, "/api/account/devices/ledger": ownLedger };
-  const gets = ["/api/account/devices", "/api/account/ledger"];
+  const gets = ["/api/account/devices", "/api/account/ledger", "/api/account/badges"];
   if (!gets.includes(path) && !posts[path]) return null;
   if (!env.ACCOUNTS || !env.AUTH_SECRET) return no("unavailable", 503);
   const get = gets.includes(path);
@@ -1087,6 +1088,10 @@ export async function contributionRoute(request, env, path) {
   if (!get && !sameSite(request)) return no("cross_site", 403);
   const account = await sessionAccount(env, request);
   if (!account) return no("not_signed_in", 401);
+  if (path === "/api/account/badges") {
+    if (!badgesArchiveOn(env)) return no("unavailable", 503);
+    return json({ ok: true, ...await accountBadges(env, account) });
+  }
   if (path === "/api/account/ledger") {
     if (!env.LIBRARY) return no("unavailable", 503);
     return accountLedger(env, account, ledgerFrom(new URL(request.url).searchParams.get("from") ?? undefined));
