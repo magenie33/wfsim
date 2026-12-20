@@ -2765,14 +2765,14 @@ mods:
   bloodthirst: 嗜血
   brute_conditioning: 蛮力调控
   burning_claws: 灼热之爪
-  caustic_ammo_chain: 腐蚀弹链
-  caustic_furor: 腐蚀狂怒
-  caustic_ravage: 腐蚀破灭
-  caustic_reach: 腐蚀剑风
-  caustic_scope: 腐蚀瞄具
-  caustic_trigger: 腐蚀扳机
+  caustic_ammo_chain: 腐蚀性弹鼓
+  caustic_furor: 腐蚀嗜血
+  caustic_ravage: 腐蚀毁灭
+  caustic_reach: 腐蚀跨度
+  caustic_scope: 腐蚀巧合
+  caustic_trigger: 腐蚀感应
   chilling_claws: 寒冰之爪
-  crack_shot: 精准射手
+  crack_shot: 神准射手
   cull_the_weak: 优胜劣汰
   disabling_conditioning: 伤残调控
   elusive_posture: 诡秘姿势
@@ -2802,9 +2802,9 @@ mods:
   final_mercy: 最终怜悯
   point_attraction: 弱点吸引
   sensate_barrel: 感知枪管
-  sensate_claws: 感知之爪
-  sensate_rounds: 感知弹壳
-  sensate_shell: 感知弹头
+  sensate_claws: 感知利爪
+  sensate_rounds: 感知弹头
+  sensate_shell: 感知弹壳
   sensate_shot: 感知射击
   sensate_strike: 感知打击
 
@@ -3899,8 +3899,8 @@ companion_mods:
   venom_teeth: 牙齿毒液
   viral_quills: 疫病尖刺
   volatile_parasite: 暴怒寄生
-  caustic_furor: 腐蚀狂怒
-  sensate_claws: 感知之爪
+  caustic_furor: 腐蚀嗜血
+  sensate_claws: 感知利爪
 
 artifacts:
   cogron: 克戎
