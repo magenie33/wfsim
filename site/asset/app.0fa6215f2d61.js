@@ -69,18 +69,18 @@ addEventListener("message", (e) => {
 // and anything volatile in it rewrites every one of them on every build: a
 // clock did it once per run, a commit sha does it once per commit, and both
 // bury the diffs that matter under 386 identical one-line changes.
-const BUILD_ID = "292a7819";
+const BUILD_ID = "e9dec160";
 // …AND WHICH COMMIT, for a human reading the footer. It is NOT part of the
 // guard and never goes into the HTML: it changes on every commit, including the
 // ones that touch nothing this page serves. Drawn at boot instead.
-const BUILD_SHA = "770336b3+";
+const BUILD_SHA = "177ced83+";
 /// …AND WHICH RELEASE — the one identifier that is comparable ACROSS SHELLS.
 ///
 /// `BUILD_ID` covers this file and the markup; a release covers the engine
 /// module too, which is where two clients disagreeing about a NUMBER actually
 /// differ. When a reader says "the desktop gives me something else", this is
 /// the string that answers it, so every shell prints it — docs/DISTRIBUTION.md.
-const RELEASE_ID = "b5a70576c0ed";
+const RELEASE_ID = "681d6683dda9";
 /// …AND WHICH ENGINE: a digest of the code and data a number is computed from
 /// (`engine_id` in the site build), which two results must share to be compared
 /// run by run. Translations are not in it. The dev server's is `dev`.
@@ -1994,9 +1994,19 @@ const usageOff = () => { try { return localStorage.getItem(USAGE_OFF) === "1"; }
 /// with this thing, not how many times: forty edits to one build are one build.
 const usageSent = new Set();
 
+/// PASSIVE LIFECYCLE POINTS A FRAMED PANE MUST NOT REPEAT: the parent page
+/// already reports its own boot, view, device, engine and account state.
+/// Active edits and real errors inside a framed pane still send.
+const EMBED_SKIP = new Set([
+  "app.boot", "app.view", "app.device", "app.usable",
+  "app.longtask", "app.blocking", "app.interaction",
+  "engine.ready", "account.state", "presets.saved", "road.probe",
+]);
+
 function usageSend(event, subject, n, route) {
   try {
     if (!LIVE_HOSTS.includes(location.hostname)) return;
+    if (typeof EMBED !== "undefined" && EMBED && EMBED_SKIP.has(event)) return;
     // A reader who has asked not to be tracked is not.
     if (navigator.globalPrivacyControl || navigator.doNotTrack === "1" || usageOff()) return;
     // A PAGE THE BROWSER RENDERS AHEAD, in case it is opened, is not yet a
@@ -4970,11 +4980,12 @@ const benchRowHtml = (cur, { w, mode, row }, i) => `
 // ---- Popularity: every buildable item, ranked by recent usage ------------
 //
 // docs/ANALYTICS.md §"Shown publicly". Weapons rank by finished simulations or
-// searches (`scores`); Warframes, Companions and Focus schools rank by builder
-// usage (`warframes`, `companions`, `operators`) over the last 30 finished
-// days (`/api/popularity`). The PLACE and relative bar are shown, never the
-// count behind them. Top 9 show (3 podium + 6 two-column rows); the rest is
-// one click away.
+// searches (`scores`); Warframes and Companions rank by builder usage
+// (`warframes`, `companions`); Operator Focus schools rank by combined builder
+// configuration and finished simulation/search usage (`operators`, from
+// `operator.used`), each over the last 30 finished days (`/api/popularity`).
+// The PLACE and relative bar are shown, never the count behind them. Top 9 show
+// (3 podium + 6 two-column rows); the rest is one click away.
 
 /// `/api/popularity`'s answer; null while unasked, false where it is not offered.
 let hotScores = null;
@@ -26030,13 +26041,23 @@ async function executeOptimization(task, { signal, report, checkpoint }) {
 }
 async function requestOptimizationReviews(task, result, record) {
   if (!boardReviewEnabled() || result?.ok === false || result?.cancelled) return;
+  const ruler = task.origin?.board?.benchmark || task.origin?.scenario;
+  const bench = typeof scheduleIncumbentBoardSweep === "function" && typeof ENGINE_ID !== "undefined"
+    && task.engine === ENGINE_ID && benchList().find(item => item.id === ruler);
+  const leaders = {};
   for (const [index, row] of (result.results || []).entries()) {
     if (!row.replay || row.rough || row.simulator_error || !Number.isFinite(row.kill_progress)
       || row.replay.runs !== result.final_runs) continue;
-    await requestBoardReview({ ...task, request: row.replay },
-      { score: row.kill_progress, dps: row.dps, duration: row.replay.duration },
-      { id: `${record.id}:final:${index}` });
+    const replay = row.replay;
+    const measured = { score: row.kill_progress, dps: row.dps, duration: replay.duration };
+    if (bench) {
+      const group = `${replay.mode || "base"}|${(replay.mods || []).some(isRivenId) ? 1 : 0}`;
+      const score = metricValue(metricOf(bench.scenario.metric), measured);
+      if (Number.isFinite(score)) leaders[group] = Math.max(leaders[group] ?? -Infinity, score);
+    }
+    await requestBoardReview({ ...task, request: replay }, measured, { id: `${record.id}:final:${index}` });
   }
+  if (bench) scheduleIncumbentBoardSweep(task.request.weapon, ruler, { leaders, resetCascade: true }).catch(() => {});
 }
 USER_TASK_TYPES.set("optimization", {
   schema: 1, icon: "↗", community: { kind: "optimization" }, execute: executeOptimization,
@@ -26055,6 +26076,7 @@ USER_TASK_TYPES.set("optimization", {
     await userTasks.store.value(`artifact:${task.attempt}`, { id: task.attempt, task: task.id, kind: task.kind,
       engine: task.engine, computation: result.computation || { local: true }, request: task.request, origin: task.origin, sources: task.sources, result, at: taskInstant() });
     track("optimizer.run", task.request.weapon);
+    if (task.request.wielder?.operator?.school) track("operator.run", task.request.wielder.operator.school);
     return task.attempt;
   },
   async completed(task) {
@@ -26884,6 +26906,7 @@ USER_TASK_TYPES.set("simulation", {
       { ...task.origin.context, request: task.request }, task.attempt, persistent);
     resultMem.set(resultMemKey(task.origin.context.weapon, task.origin.context.preset), { ...record, r: result });
     track("simulator.run", task.request.weapon, task.request.runs);
+    if (task.request.wielder?.operator?.school) track("operator.run", task.request.wielder.operator.school, task.request.runs);
     noteSimRun(task.request.runs);
     return record.id;
   },
@@ -27066,7 +27089,7 @@ function boardReviewRequest(value) {
 function boardReviewRecord(weapon, row) { return headlessBoardRecord(weapon, row); }
 
 // Compare only fetched publication with the frozen record and current fact.
-// Missing rows count only when the existing inclusive entry-line rule excludes them.
+// An absent build can lose its Riven shape or fall below the entry line.
 function boardReviewPublication(task, rows, indexRows) {
   if (!task.record || task.record.weapon !== task.weapon || !Number.isFinite(task.current_score)
     || !task.current_by || !Array.isArray(rows) || !Array.isArray(indexRows)) return false;
@@ -27086,6 +27109,13 @@ function boardReviewPublication(task, rows, indexRows) {
   if (matching.length) return matching.every(agrees);
   if (task.record.wielder || (task.record.riven_pos?.length && !Array.isArray(task.record.riven_rolls))) return false;
   if (!published.length || !index.length || !(META.board_entry_share > 0)) return false;
+  if (task.record.riven_pos?.length && task.baseline_score > task.current_score) {
+    const stats = ids => [ids || []].flat().filter(Boolean).sort();
+    const shape = record => JSON.stringify([stats(record.riven_pos), stats(record.riven_neg)]);
+    const wantedShape = shape(task.record);
+    if (published.some(row => row.score > task.current_score
+      && shape(boardReviewRecord(task.weapon, row)) === wantedShape)) return true;
+  }
   return !boardGroupLeaders(published)({ benchmark: task.ruler, mode: task.mode, score: task.current_score,
     ...(task.record.riven_pos?.length ? { riven: {} } : {}) }, META.board_entry_share);
 }
@@ -27162,11 +27192,16 @@ async function requestBoardReview(task, result, record) {
   const old = matched.row.score;
   if (!Number.isFinite(measured) || !Number.isFinite(old)) return;
   if (Math.abs(measured - old) <= 1e-12 * Math.max(Math.abs(measured), Math.abs(old))) return;
-  const id = "board-review-request:" + record.id;
+  await queueBoardReview(task, matched, measured, metric, record.id);
+  if (measured < old && benchList().some(item => item.id === matched.ruler))
+    scheduleIncumbentBoardSweep(matched.weapon, matched.ruler, { trigger: "review" }).catch(() => {});
+}
+async function queueBoardReview(task, matched, measured, metric, source, incumbent = false) {
+  const id = "board-review-request:" + source;
   boardReviewTrackers.set(id, { id, identity: matched.identity, weapon: matched.weapon, ruler: matched.ruler, mode: matched.mode,
-    engine: task.engine, observed_score: measured, baseline_score: old, metric: metric.id,
+    engine: task.engine, observed_score: measured, baseline_score: matched.row.score, metric: metric.id,
     request: structuredClone(task.request), record: boardReviewRecord(matched.weapon, matched.row),
-    source: record.id, sources: [record.id], state: "submitting", phase: "Requesting board calibration" });
+    source, sources: [source], incumbent_sweep: incumbent, state: "submitting", phase: "Requesting board calibration" });
   await saveBoardReviewTrackers(); renderBoardReviewNote(); scheduleUserTasks(); scheduleBoardReviews(0);
 }
 async function acceptBoardReview(task) {
@@ -27198,16 +27233,119 @@ async function acceptBoardReview(task) {
     state: "waiting", phase: "Waiting for community compute", publication: "waiting", publication_attempts: 0 });
 }
 
+const BOARD_INCUMBENT_SWEEP_MAX = 24, BOARD_INCUMBENT_CASCADE_MAX = 5;
+const incumbentVerifiedClean = new Set(), incumbentCascadeCount = new Map(), incumbentSweeps = new Map();
+let incumbentQueue = Promise.resolve();
+
+function incumbentCandidates(weapon, ruler, engine, opts) {
+  const key = record => JSON.stringify(boardReviewCanonical(record));
+  const tracked = new Set([...boardReviewTrackers.values()].filter(task => task.weapon === weapon
+    && task.ruler === ruler && task.record && task.state !== "failed" && task.state !== "unavailable")
+    .map(task => task.mode + "|" + key(task.record)));
+  const priority = [], groups = new Map();
+  const rows = (BOARD[weapon] || []).filter(row => row.benchmark === ruler && Number.isFinite(row.score)
+    && String(row.measured_by || "").replace(/^verified:/, "") !== engine).sort((a,b) => b.score - a.score);
+  for (const row of rows) {
+    const mode = row.mode || "base", record = boardReviewRecord(weapon, row), recordKey = key(record);
+    const clean = `${weapon}|${ruler}|${mode}|${engine}|${row.measured_at || ""}|${row.score}|${recordKey}`;
+    if (tracked.has(mode + "|" + recordKey) || incumbentVerifiedClean.has(clean)) continue;
+    tracked.add(mode + "|" + recordKey);
+    const group = mode + "|" + (rowHasRiven(row) ? 1 : 0);
+    const item = { row, mode, record, clean };
+    if (row.score > (opts.leaders?.[group] ?? opts.leader)) priority.push(item);
+    else {
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group).push(item);
+    }
+    if (priority.length === BOARD_INCUMBENT_SWEEP_MAX) return priority;
+  }
+  for (let rank = 0; priority.length < BOARD_INCUMBENT_SWEEP_MAX; rank++) {
+    const round = [...groups.values()].map(group => group[rank]).filter(Boolean);
+    if (!round.length) break;
+    priority.push(...round.sort((a,b) => b.row.score - a.row.score));
+  }
+  return priority.slice(0, BOARD_INCUMBENT_SWEEP_MAX);
+}
+
+async function verifyIncumbents(weapon, ruler, engine, bench, opts) {
+  const enabled = () => engine === ENGINE_ID && boardReviewEnabled();
+  if (!enabled()) return;
+  if (typeof loadBoardRulers === "function") await loadBoardRulers(weapon, [ruler]);
+  else await loadBoard(weapon);
+  if (!enabled()) return;
+  const metric = metricOf(bench.scenario.metric);
+  let changed = false;
+  for (const { row, mode, record, clean } of incumbentCandidates(weapon, ruler, engine, opts)) {
+    if (!enabled()) return;
+    try {
+      const ordered = await api("/api/board/order", { record, ruler, mode });
+      if (!enabled()) return;
+      if (!ordered?.ok || !ordered.request || !/^[a-f0-9]{32}$/.test(ordered.identity || "")) continue;
+      const result = await api("/api/simulate", ordered.request);
+      if (!enabled()) return;
+      if (!result || result.ok === false || result.cancelled) continue;
+      const measured = metricValue(metric, result);
+      if (!Number.isFinite(measured)) continue;
+      if (Math.abs(measured - row.score) <= 1e-12 * Math.max(Math.abs(measured), Math.abs(row.score))) {
+        incumbentVerifiedClean.add(clean);
+        continue;
+      }
+      changed = true;
+      const identity = ordered.identity;
+      if ([...boardReviewTrackers.values()].some(task => task.identity === identity && task.ruler === ruler
+        && task.mode === mode && task.state !== "failed" && task.state !== "unavailable")) continue;
+      const source = `incumbent:${weapon}:${ruler}:${identity}:${mode}`;
+      await queueBoardReview({ engine, request: ordered.request }, { weapon, ruler, mode, row, identity },
+        measured, metric, source, true);
+    } catch (_) { /* A failed replay remains eligible for another pass. */ }
+  }
+  return changed;
+}
+
+async function scheduleIncumbentBoardSweep(weapon, ruler, opts = {}) {
+  if (!boardReviewEnabled() || !ENGINE_ID || !weapon) return;
+  const bench = benchList().find(item => item.id === ruler);
+  if (!bench) return;
+  const engine = ENGINE_ID, cell = `${weapon}|${ruler}|${engine}`;
+  if (opts.resetCascade) incumbentCascadeCount.delete(cell);
+  const active = incumbentSweeps.get(cell);
+  if (active) {
+    if (opts.resetCascade || (opts.cascade && !active.next)) active.next = opts;
+    return active.done;
+  }
+  const job = { next: opts };
+  incumbentSweeps.set(cell, job);
+  job.done = incumbentQueue.then(async () => {
+    try {
+      do {
+        opts = job.next;
+        job.next = null;
+        if (opts.cascade) {
+          const count = incumbentCascadeCount.get(cell) || 0;
+          if (count >= BOARD_INCUMBENT_CASCADE_MAX) break;
+          incumbentCascadeCount.set(cell, count + 1);
+        }
+        const changed = await verifyIncumbents(weapon, ruler, engine, bench, opts);
+        if (!changed && job.next?.cascade) break;
+      } while (job.next && engine === ENGINE_ID && boardReviewEnabled());
+    } finally { incumbentSweeps.delete(cell); }
+  });
+  incumbentQueue = job.done.catch(() => {});
+  return job.done;
+}
+
 async function saveBoardReviewTrackers() {
   const queue = await initUserTasks();
   while (boardReviewTrackers.size > 50) {
     const discarded = [...boardReviewTrackers.values()].find(task => !boardReviewActive(task)) || boardReviewTrackers.values().next().value;
     boardReviewTrackers.delete(discarded.id);
   }
-  const list = [...boardReviewTrackers.values()].slice(-50).map(({ id, review, board_request, record, identity, weapon, ruler, mode, engine, observed_score, baseline_score, metric, request, source, sources, state, publication, publication_attempts }) => ({ id, review, board_request, record, identity, weapon, ruler, mode, engine, observed_score, baseline_score, metric, request, source, sources, state, publication, publication_attempts }));
+  const list = [...boardReviewTrackers.values()].slice(-50).map(({ id, review, board_request, record, identity, weapon, ruler, mode, engine, observed_score, baseline_score, metric, request, source, sources, incumbent_sweep, state, publication, publication_attempts }) => ({ id, review, board_request, record, identity, weapon, ruler, mode, engine, observed_score, baseline_score, metric, request, source, sources, incumbent_sweep, state, publication, publication_attempts }));
   await queue.store.value("board-review-trackers", list);
 }
+let boardReviewRetryAt = 0;
 function scheduleBoardReviews(ms = 10_000) {
+  ms = Math.max(ms, boardReviewRetryAt - Date.now());
   if (boardReviewTimer) clearTimeout(boardReviewTimer);
   boardReviewTimer = setTimeout(() => { boardReviewTimer = null; pollBoardReviews().catch(() => scheduleBoardReviews()); }, ms);
 }
@@ -27217,12 +27355,17 @@ async function pollBoardReviews() {
   const tracks = [...boardReviewTrackers.values()].filter(task => !!(task.review || task.board_request) && boardReviewActive(task));
   if (!tracks.length && !pending.length) return;
   boardReviewPolling = true;
+  let drain = false;
+  const cascades = new Map();
   try {
     if (pending[0]) {
       try { await acceptBoardReview(pending[0]); } catch (_) { /* the persisted request retries */ }
+      const retry = boardReviewTrackers.get(pending[0].id)?.state === "submitting";
+      boardReviewRetryAt = retry ? Date.now() + 10_000 : 0;
+      drain = pending.length > 1 && !retry;
       await saveBoardReviewTrackers(); renderBoardReviewNote(); scheduleUserTasks();
     }
-    if (!tracks.length) return;
+    if (drain || !tracks.length) return;
     const rows = [];
     for (const [field, path, name] of [["review", "/api/board/review/status", "reviews"], ["board_request", "/api/board/requests/status", "requests"]]) {
       const ids = tracks.map(task => task[field]).filter(Boolean);
@@ -27247,12 +27390,18 @@ async function pollBoardReviews() {
         next.publication = published ? "published" : next.publication_attempts >= BOARD_PUBLICATION_MAX_ATTEMPTS ? "unavailable" : "waiting";
         next.phase = published ? "Board calibration verified" : "Verified scores appear on the board after publication.";
       }
-      if (boardReviewTrackers.get(task.id) === current) boardReviewTrackers.set(task.id, next);
+      if (boardReviewTrackers.get(task.id) !== current) continue;
+      boardReviewTrackers.set(task.id, next);
+      if (next.publication === "published" && current.publication !== "published"
+        && Number.isFinite(next.current_score) && Number.isFinite(next.baseline_score)
+        && next.current_score < next.baseline_score) cascades.set(`${next.weapon}|${next.ruler}`, next);
     }
     await saveBoardReviewTrackers(); renderBoardReviewNote(); scheduleUserTasks();
   } finally {
     boardReviewPolling = false;
-    if ([...boardReviewTrackers.values()].some(boardReviewActive)) scheduleBoardReviews();
+    if ([...boardReviewTrackers.values()].some(boardReviewActive)) scheduleBoardReviews(drain ? 250 : 10_000);
+    for (const { weapon, ruler } of cascades.values())
+      scheduleIncumbentBoardSweep(weapon, ruler, { cascade: true }).catch(() => {});
   }
 }
 async function refreshReviewedBoard(task) {
@@ -43056,6 +43205,7 @@ function renderWfStats(r) {
 
 let wfPanelTimer = null;
 let wfPanelGen = 0;
+let wfEditedFrame = null;
 function refreshWfPanel() {
   clearTimeout(wfPanelTimer);
   wfPanelTimer = setTimeout(async () => {
@@ -43070,10 +43220,13 @@ function refreshWfPanel() {
     renderWfStats(r);
     renderWfAbilities(r);
     renderWfCaps(r);
-    // ANYTHING SET is a build: a frame fitted only with shards or a Helminth
-    // ability was worked on as much as one fitted with mods.
+    // ANYTHING SET on a non-default build counts: a frame fitted only with
+    // shards or a Helminth ability was worked on as much as one fitted with
+    // mods. The read-only default floor and passive framed panes do not count.
     const p = wfPayload();
-    if (p.mods.length || p.exilus || p.aura || p.arcanes.length || p.shards.length || p.helminth) {
+    const isDefault = (wfActive || DEFAULT_PRESET_ID) === DEFAULT_PRESET_ID;
+    const allowTrack = !isDefault && (!EMBED || wfEditedFrame === p.frame);
+    if (allowTrack && (p.mods.length || p.exilus || p.aura || p.arcanes.length || p.shards.length || p.helminth)) {
       track("builder.warframe", p.frame);
     }
   }, 120);
@@ -43195,6 +43348,7 @@ function wfMarkDirty() {
 }
 
 function wfChanged() {
+  wfEditedFrame = wf ? wf.frame : null;
   wfShedAugments(wf);
   renderWfMods();
   renderWfArcanes();
@@ -44087,6 +44241,7 @@ function compChanged() {
 const OPS = "operators";
 let op = null;
 let opActive = "";
+let opUserEdited = false;
 /// A LIST WHOSE `id`s A LINK MAY STORE — a Warframe build links an Operator
 /// build by it. Every list is minted at load (`mintStoredPresetIds`); this
 /// covers one written since by an older tab, straight to storage and past
@@ -44098,6 +44253,7 @@ function presetListWithIds(d, scope) {
   return ps;
 }
 const opList = () => presetListWithIds(OPS);
+const opHasSavedPreset = () => !!opActive && opActive !== DEFAULT_PRESET_ID && opList().some((x) => presetId(x) === opActive);
 const focusSchool = (id) => (WFCAT && id && WFCAT.focus.find((s) => s.id === id)) || null;
 const opAMod = (id) => (WFCAT && id && WFCAT.artifact_mods.find((m) => m.id === id)) || null;
 const opAArcane = (id) => (WFCAT && id && WFCAT.artifact_arcanes.find((a) => a.id === id)) || null;
@@ -44149,6 +44305,7 @@ function opBarCfg() {
 }
 const renderOpPresetBar = () => renderPresetBarIn($("preset-bar-operators"), opBarCfg());
 function opApply(st) {
+  opUserEdited = false;
   op = opNormalize(st);
   renderOperator();
 }
@@ -44187,6 +44344,7 @@ function renderOperator() {
     `<button class="op-school${op.school === s.id ? " sel" : ""}" data-school="${s.id}">${escHtml(s.name)}</button>`).join("");
   $("op-schools").querySelectorAll("[data-school]").forEach((b) => b.addEventListener("click", () => {
     op.school = op.school === b.dataset.school ? null : b.dataset.school;
+    opUserEdited = true;
     renderOperator();
     opMarkDirty();
   }));
@@ -44210,8 +44368,12 @@ async function refreshOpArtifact() {
   const r = await api("/api/operator/panel", { artifact: { mods: op.artifact.mods.filter(Boolean), arcane: op.artifact.arcane } });
   if (seq !== opPanelSeq || !r || !r.ok) return;
   opPanel = Object.fromEntries(r.mods.map((m) => [m.id, m]));
-  // A SCHOOL CHOSEN is the page used; a card seated is too.
-  if (op.school || r.mods.length) track("builder.operator", op.school || "");
+  // Only explicit edits or standalone saved presets count — never the
+  // untouched default floor (`operator_floor`) or a passive framed pane.
+  const intentional = opUserEdited || (!EMBED && opHasSavedPreset());
+  if (intentional && (op.school || r.mods.length || op.artifact.arcane)) {
+    track("builder.operator", op.school || "");
+  }
   renderOpArtifact();
 }
 
@@ -44267,6 +44429,7 @@ function renderOpArtifact() {
 }
 
 function opArtifactChanged() {
+  opUserEdited = true;
   renderOpArtifact();
   refreshOpArtifact();
   opMarkDirty();
@@ -44841,6 +45004,7 @@ async function runWfSim(w, st) {
     };
     const r = await api("/api/simulate", req);
     if (!r || r.ok === false) throw new Error((r && r.error) || "simulation failed");
+    if (req.wielder?.operator?.school) track("operator.run", req.wielder.operator.school, req.runs);
     st.lastResult = { ...r, _mode: isCustomApl ? "custom" : st.mode };
     status.textContent = "";
     renderWfSimResults(r);
