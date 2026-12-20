@@ -7,15 +7,17 @@ import { clientSource } from './ci_client_inputs.mjs';
 const text=clientSource('scripts/check_board_review_trigger.mjs');
 let fn=text.slice(text.indexOf('async function requestBoardReview('),text.indexOf('async function acceptBoardReview('));
 if(process.argv.includes('--break-version-guard')) fn=fn.replace('if (Math.abs(measured - old)', 'if (task.engine === matched.row.measured_by && Math.abs(measured - old)');
-for(const delta of [0,1e-13,1]) {
-  const trackers=new Map(),ruler='standard_single_target';
+for(const delta of [-1,0,1e-13,1]) {
+  const sweeps=[], trackers=new Map(),ruler='standard_single_target';
   const matched={identity:'a'.repeat(32),weapon:'laetum',ruler,mode:'cycle',row:{score:10,measured_by:'old-engine'}};
-  const context={structuredClone,matchingBoardReview:async()=>matched,metricValue:(_,result)=>result.score,metricOf:x=>({id:x}),
+  const context={structuredClone,scheduleIncumbentBoardSweep:async (...args)=>sweeps.push(args),matchingBoardReview:async()=>matched,metricValue:(_,result)=>result.score,metricOf:x=>({id:x}),
     benchList:()=>[{id:ruler,scenario:{metric:'kpm'}}],boardReviewTrackers:trackers,boardReviewRecord:(weapon,row)=>({weapon,...row}),
     saveBoardReviewTrackers:async()=>{},renderBoardReviewNote(){},scheduleUserTasks(){},scheduleBoardReviews(){}};
   const run=runInNewContext(fn+'requestBoardReview',context);
   await run({engine:'e2',request:{weapon:'laetum'}},{score:10+delta},{id:'local'});
-  assert.equal(trackers.size,delta===1?1:0);
+  assert.equal(trackers.size,Math.abs(delta)===1?1:0);
+  assert.equal(sweeps.length,delta<0?1:0);
+  if (delta<0) assert.equal(sweeps[0][2].trigger,"review");
 }
 
 // Completion delivers submit and review from the frozen final replay, off-page.
@@ -75,3 +77,64 @@ const matchDef=text.slice(text.indexOf('async function matchingBoardReview('),te
   assert.equal(matched?.ruler,'standard_single_target__sp200','non-canonical mod order and non-base ruler must still match');
 }
 console.log('review triggers: intermediate submit, final completion review, cancellation and official final precision pass');
+
+for (const weapon of ["felarx", "kuva_nukor"]) {
+  const ruler = "standard_multi_target", sims = [], trackers = new Map(), posts = [];
+  const rows = Array.from({length: 5}, (_, i) => ({ benchmark: ruler, mode: "cycle",
+    mods: ["cycle" + i], score: 60 - i, measured_by: "old" }));
+  rows.push({ benchmark: ruler, mode: "base", mods: ["stable"], score: 15 },
+    { benchmark: ruler, mods: ["current"], score: 60, measured_by: "verified:e2" },
+    { benchmark: ruler, mods: ["secondary_irradiate"], score: 50 });
+  const context = {
+    structuredClone, ENGINE_ID: "e2", BOARD: { [weapon]: rows }, boardReviewEnabled: () => true,
+    benchList: () => [{id:ruler,scenario:{metric:"kpm"}}], loadBoardRulers: async () => {},
+    boardReviewTrackers: trackers, boardReviewRecord: (weapon, row) => ({weapon,mods:row.mods}),
+    boardReviewCanonical: x => x, rowHasRiven: row => !!row.riven, isRivenId: () => false,
+    metricOf: id => ({id}), metricValue: (_, result) => result.score, matchingBoardReview: async () => null,
+    saveBoardReviewTrackers: async () => {}, renderBoardReviewNote(){}, scheduleUserTasks(){},
+    scheduleBoardReviews(){}, timeoutSignal(){},
+    async fetch(path) { posts.push(path); return {ok:true,json:async()=>({ok:true,skipped:true})}; },
+    async api(path, body) {
+      if (path === "/api/board/order") return {ok:true, identity:rows.findIndex(r=>r.mods===body.record.mods).toString().padStart(32,"0"),request:body.record};
+      assert.equal(path, "/api/simulate");
+      sims.push(body.mods[0]);
+      return {score:body.mods[0] === "stable" ? 15 : 2};
+    }
+  };
+  const run = runInNewContext(reviewDefinition + "\n" + fn + text.slice(text.indexOf("async function acceptBoardReview("),
+    text.indexOf("async function saveBoardReviewTrackers(")) + "\nrequestOptimizationReviews", context);
+  const optimize = () => run({engine:"e2", request:{weapon}, origin:{scenario:ruler}},
+    {final_runs:1000,results:[{replay:{...request,weapon,mode:"base"},kill_progress:20}]},{id:"new"});
+  await optimize();
+  await new Promise(setImmediate);
+  assert.equal(sims[0], "secondary_irradiate", "check a stale leader absent from finalists first");
+  assert.equal(sims.length, 7);
+  assert.equal(trackers.size, 6);
+  assert.equal([...trackers.values()].filter(item => item.mode === "cycle").length, 5);
+  await optimize();
+  await new Promise(setImmediate);
+  assert.equal(sims.length, 7, "skip clean and tracked rows");
+  for (const task of trackers.values()) {
+    assert.ok(task.incumbent_sweep);
+    await context.acceptBoardReview(task);
+  }
+  assert.deepEqual(posts, Array(6).fill("/api/board/review"));
+  rows.splice(0, rows.length, rows[5], rows[6]);
+  await optimize();
+  await new Promise(setImmediate);
+  assert.equal(sims.length, 7);
+  assert.equal(trackers.size, 0);
+  rows.splice(0, rows.length, ...Array.from({length:30}, (_, i) => ({
+    benchmark:ruler, mods:["base" + i], score:100-i
+  })), {benchmark:ruler, mods:["riven"], riven:{}, score:5},
+    {benchmark:ruler, mode:"cycle", mods:["cycle"], score:3});
+  sims.length = 0;
+  const start = () => context.scheduleIncumbentBoardSweep(weapon, ruler);
+  await Promise.all([start(), start(), start()]);
+  assert.equal(sims.length, 24, "concurrent calls share one bounded pass");
+  assert.deepEqual(sims.slice(0,4), ["base0","riven","cycle","base1"]);
+  context.ENGINE_ID = "changed";
+  context.loadBoardRulers = async () => { context.ENGINE_ID = "new"; };
+  await start();
+  assert.equal(sims.length, 24, "an engine change cancels queued replays");
+}

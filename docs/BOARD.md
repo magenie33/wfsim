@@ -1090,6 +1090,13 @@ Calibration continues to require the complete captured build, fight, seed,
 run count and served engine to match. Equal numeric results do not
 request duplicate review rounds.
 
+With automatic review enabled, completing an official optimization or
+observing a lower score in an exact replay starts a local check of up to
+24 stale leaders across modes and Riven groups for that weapon and ruler.
+Only a numeric difference requests independent review. A published decrease
+can expose more leaders and starts another pass, up to five follow-ups per
+session and cell. A fresh optimization resets that limit.
+
 `POST /api/board/review` accepts an existing `(identity, ruler, mode)`, the
 served engine, `observed_score`, `baseline_score` and `metric`. A changed baseline
 is rejected; an equal local value is skipped. The observation is retained in

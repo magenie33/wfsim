@@ -199,13 +199,23 @@ async function executeOptimization(task, { signal, report, checkpoint }) {
 }
 async function requestOptimizationReviews(task, result, record) {
   if (!boardReviewEnabled() || result?.ok === false || result?.cancelled) return;
+  const ruler = task.origin?.board?.benchmark || task.origin?.scenario;
+  const bench = typeof scheduleIncumbentBoardSweep === "function" && typeof ENGINE_ID !== "undefined"
+    && task.engine === ENGINE_ID && benchList().find(item => item.id === ruler);
+  const leaders = {};
   for (const [index, row] of (result.results || []).entries()) {
     if (!row.replay || row.rough || row.simulator_error || !Number.isFinite(row.kill_progress)
       || row.replay.runs !== result.final_runs) continue;
-    await requestBoardReview({ ...task, request: row.replay },
-      { score: row.kill_progress, dps: row.dps, duration: row.replay.duration },
-      { id: `${record.id}:final:${index}` });
+    const replay = row.replay;
+    const measured = { score: row.kill_progress, dps: row.dps, duration: replay.duration };
+    if (bench) {
+      const group = `${replay.mode || "base"}|${(replay.mods || []).some(isRivenId) ? 1 : 0}`;
+      const score = metricValue(metricOf(bench.scenario.metric), measured);
+      if (Number.isFinite(score)) leaders[group] = Math.max(leaders[group] ?? -Infinity, score);
+    }
+    await requestBoardReview({ ...task, request: replay }, measured, { id: `${record.id}:final:${index}` });
   }
+  if (bench) scheduleIncumbentBoardSweep(task.request.weapon, ruler, { leaders, resetCascade: true }).catch(() => {});
 }
 USER_TASK_TYPES.set("optimization", {
   schema: 1, icon: "↗", community: { kind: "optimization" }, execute: executeOptimization,

@@ -258,3 +258,33 @@ assert.equal(published({ ...reviewed, current_score: 1 }, [leader], []), false);
 assert.equal(published({ ...reviewed, current_score: 1 }, [leader], [{ ...publicRow, score: 1411 }]), false,
   "a trimmed weapon row is still pending while its old index row survives");
 console.log("  ok  a missing row confirms only a supported entry-line removal");
+
+const demoted = { ...reviewed, baseline_score: 100 };
+const replacement = { ...leader, riven: { ...leader.riven, bonuses: [...record.riven_pos].reverse() } };
+assert.equal(published(demoted, [replacement]), true, "same shape displaces a demoted riven");
+assert.equal(published(demoted, [{ ...replacement, riven: { ...replacement.riven, malus: "zoom" } }]), false);
+assert.equal(published(demoted, [replacement], [{ ...publicRow, score: 100 }]), false);
+for (const blocked of [false, true]) {
+  const batch = observer();
+  if (blocked) batch.context.fetch = async () => ({ok:false,status:429,json:async()=>({})});
+  vm.runInContext(`
+    boardReviewTrackers.clear();
+    for (const id of ["first","second"]) boardReviewTrackers.set(id, {id,state:"submitting"});
+  `, batch.context);
+  await batch.poll();
+  assert.equal(batch.scheduled.values().next().value.ms, blocked ? 10_000 : 250);
+}
+const cascade = observer([true]);
+let loads = 0;
+Object.assign(cascade.context, { ENGINE_ID: track.engine, BOARD: {}, benchList: () => [{id:track.ruler,scenario:{}}],
+  metricOf: () => ({}), loadBoardRulers: async () => { loads++; } });
+for (let i = 0; i < 7; i++) {
+  vm.runInContext("boardReviewTrackers.set(track.id, {...track,baseline_score:100})", cascade.context);
+  await cascade.poll();
+  await new Promise(setImmediate);
+  assert.equal(loads, Math.min(i + 1, 5), "one pass per downward publication, bounded per cell");
+}
+await vm.runInContext("scheduleIncumbentBoardSweep(track.weapon,track.ruler,{resetCascade:true})", cascade.context);
+vm.runInContext("boardReviewTrackers.set(track.id, {...track,baseline_score:100})", cascade.context);
+await cascade.poll();
+assert.equal(loads, 7);
