@@ -2,6 +2,7 @@ id: residual_malodor
 name: Residual Malodor
 rarity: rare
 max_rank: 3
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Utility/IceMistOnKill
 description: "On Kill: 20% chance to create a frigid mist, dealing 40 Cold Damage."
 
 equip_traits: [modular]

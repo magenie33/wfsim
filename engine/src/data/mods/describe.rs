@@ -14,8 +14,7 @@ pub struct ModDescInfo {
 }
 
 impl ModDescInfo {
-    /// The description with each `X` filled at `rank` (linear rank0→rankMax
-    /// — the schema stores real endpoints; regular mods scale linearly).
+    /// Fill each placeholder from its exact ladder or interpolate its endpoints.
     pub fn at(&self, rank: u32) -> String {
         let r = rank.min(self.max_rank) as f64;
         let m = self.max_rank.max(1) as f64;
@@ -284,6 +283,11 @@ pub fn desc_info(id: &str) -> Option<&'static ModDescInfo> {
                             let i = used[used_before];
                             let e = &mf.effects[i];
                             let ordinal = used[..used_before].iter().filter(|&&u| u == i).count();
+                            if ordinal == 0 && varying(e).is_some() && e.get("card_rank0").is_none() {
+                                if let Some(values) = e.get("rank_values").and_then(Value::as_sequence) {
+                                    exact_ladders.push((xi, values.iter().map(|v| v.as_f64().expect("numeric rank value")).collect()));
+                                }
+                            }
                             if let Some(index) = ordinal.checked_sub(usize::from(varying(e).is_some())) {
                                 if let Some((field, _, _)) = super::parse::field_ladders(e).into_iter()
                                     .filter(|(_, a, b)| (a - b).abs() > 1e-12).nth(index)

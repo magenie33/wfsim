@@ -70,3 +70,25 @@ fn paris_prime_accepts_bhisaj_bal_in_exilus() {
     assert!(candidates_json(&req)["candidates"].as_array().unwrap().iter()
         .any(|card| card["id"] == "bhisaj_bal"));
 }
+
+#[test]
+fn tome_families_apply_across_main_and_exilus_slots() {
+    let check = |mods: Value, exilus: Value| {
+        crate::optimize::parse_optimize(&json!({
+            "weapon": "grimoire", "build_size": mods.as_object().unwrap().len(),
+            "mods": mods, "exilus": exilus
+        })).map(|_| ())
+    };
+    check(json!({"vome_invocation":"fixed"}), json!({"lohk_canticle":"fixed"})).unwrap();
+    check(json!({"vome_invocation":"fixed","jahu_canticle":"fixed"}), json!({})).unwrap();
+    for (main, exilus) in [
+        (json!({"lohk_canticle@1":"fixed"}), json!({"jahu_canticle":"fixed"})),
+        (json!({"vome_invocation":"fixed","ris_invocation":"fixed"}), json!({})),
+        (json!({"fass_canticle":"fixed","khra_canticle":"fixed"}), json!({})),
+    ] {
+        let err = check(main, exilus).unwrap_err();
+        assert!(err.to_string().contains("mutually exclusive"), "{err}");
+    }
+    let err = check(json!({"lohk_canticle":"fixed"}), json!({"netra_invocation":"fixed"})).unwrap_err();
+    assert!(err.to_string().contains("not exilus-eligible"), "{err}");
+}

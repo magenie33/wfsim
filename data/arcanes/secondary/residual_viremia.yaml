@@ -2,6 +2,7 @@ id: residual_viremia
 name: Residual Viremia
 rarity: rare
 max_rank: 3
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Utility/ToxicBloodOnKill
 description: "On Kill: 20% chance to create a pool of toxic blood, dealing 40 Toxin Damage."
 
 equip_traits: [modular]

@@ -403,7 +403,7 @@ mods:
     kind: SECONDARY
     internal_name: /Lotus/Upgrades/Mods/Syndicate/KunaiMod
     carried: data/mods/pistol/stockpiled_blight.yaml
-    reaches: [kunai, kunai_incarnon]
+    reaches: [kunai, kunai_incarnon, mk1_kunai, mk1_kunai_incarnon]
   - name: Sudden Justice
     compat: Sybaris
     kind: PRIMARY
@@ -481,7 +481,7 @@ mods:
     kind: SECONDARY
     internal_name: /Lotus/Upgrades/Mods/Syndicate/FurisMod
     carried: data/mods/pistol/winds_of_purity.yaml
-    reaches: [furis, furis_incarnon, mk1_furis]
+    reaches: [furis, furis_incarnon, mk1_furis, mk1_furis_incarnon]
   - name: Zazvat-Kar
     compat: Akstiletto Prime
     kind: SECONDARY

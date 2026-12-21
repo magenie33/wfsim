@@ -680,6 +680,7 @@ mods:
   aero_agility: "Ловкость Аэро"
   aero_periphery: "Периферия Аэро"
   agile_aim: "Проворное Прицеливание"
+  air_recon: Воздушная Разведка
   amalgam_argonak_metal_auger: "Металлический Бур Аргонака Амальгама"
   amalgam_barrel_diffusion: "Двойной Ствол Амальгама"
   amalgam_daikyu_target_acquired: "Цель Получена Дайкю Амальгама"
@@ -1196,6 +1197,7 @@ mods:
   spring_loaded_blade: "Пружинное Лезвие"
   spring_loaded_broadhead: "Пружинные Наконечники"
   spring_loaded_chamber: "Пружинный Приёмник"
+  spry_sights: Подвижное Прицеливание
   stabilizer: "Стабилизатор"
   stalking_fan: "Настигающий веер"
   static_discharge: "Статический Разрядник"
@@ -1204,6 +1206,7 @@ mods:
   stinging_truth: "Обжигающая Правда"
   stockpiled_blight: "Концентрированная Гниль"
   stormbringer: "Громовержец"
+  strafing_slide: Скользящий Обстрел
   strain_infection: "Штамм Заражения"
   stunning_speed: "Оглушающая скорость"
   sundering_strike: "Рассекающий удар"
@@ -1307,6 +1310,10 @@ arcanes:
   melee_retaliation: "Возмездие ближнего боя"
   melee_scourge: "Бич ближнего боя"
   melee_vortex: "Вихрь ближнего боя"
+  pax_bolt: Пакс Удар
+  pax_charge: Пакс Заряд
+  pax_seeker: Пакс Искатель
+  pax_soar: Пакс Парение
   primary_blight: "Основная пагубность"
   primary_bulwark: "Основной Бруствер"
   primary_compression: "Первичная Компрессия"
@@ -1321,6 +1328,10 @@ arcanes:
   primary_obstruct: "Основное препятствие"
   primary_overcharge: "Основной Перезаряд"
   primary_plated_round: "Основная пулевая броня"
+  residual_boils: Остаточное Пузырение
+  residual_malodor: Остаточное Зловоние
+  residual_shock: Остаточный Шок
+  residual_viremia: Остаточная Виремия
   secondary_cryogenic: "Вторичный Криогенез"
   secondary_dauntless: "Вторичное Бесстрашие"
   secondary_deadhead: "Вторичный выстрел в голову"

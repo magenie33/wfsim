@@ -7,9 +7,7 @@ max_rank: 3
 internal_name: /Lotus/Upgrades/Mods/Syndicate/KunaiMod
 description: "+X% Magazine Capacity\n+X Blight"
 
-# A SYNDICATE AUGMENT (Red Veil, rank Revered, 25,000 standing). "exclusive to
-# the Kunai" — one weapon, and the MK1 is not named, so it is not listed.
-exclusive_to: [kunai]
+exclusive_to: [kunai, mk1_kunai]
 
 #   Rank | Magazine Capacity | Blight | Cost
 #     0  |       +50%        | +0.25  |  4

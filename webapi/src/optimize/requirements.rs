@@ -67,6 +67,12 @@ pub(super) fn validate(v: &Value, scope: Scope<'_>) -> Result<(), Value> {
         if m.stance.is_some() && required.contains(id) { return Err(fail(format!("{id} is a stance; choose it in the stance slot"))); }
         if !mandatory.iter().any(|x: &&ModDef| x.id == m.id) { mandatory.push(m); }
     }
+    // A single occupied Exilus choice must coexist with every required main card.
+    if let [Some(m)] = exilus {
+        if !mandatory.iter().any(|x| x.id == m.id) {
+            mandatory.push(m);
+        }
+    }
     compatible(&mandatory).map_err(fail)?;
     let starts = v.get("starts").and_then(Value::as_array);
     let blank = serde_json::json!({});

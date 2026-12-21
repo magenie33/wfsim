@@ -1,18 +1,5 @@
 use super::*;
 
-/// Weapon behavior traits consumed by arcane/mod `requires` gates. Traits
-/// describe the WEAPON (its base form's trigger family), so both forms of a
-/// transform group report the base entry's trigger.
-/// What a `requires:` gate on a mod or arcane is checked against.
-///
-/// TWO KINDS: the firing TRIGGER (`semi_auto`, `auto`) and the weapon CLASS
-/// (`shotgun`, `bow`, `dual_pistols`, …). With the class missing,
-/// `requires: dual_pistols` can never be satisfied and Akimbo Slip Strike is
-/// silently inert — a unit test passing `&["dual_pistols"]` by hand proves the
-/// gate works and never asks whether anything produces the trait.
-///
-/// The trigger comes from the BASE entry of a transform group; the class is
-/// the weapon's own, shared by both halves by construction.
 /// The `independent_procs:` ids this entry declares, as a static slice.
 ///
 /// Leaked through a cache exactly like [`traits_for`], and for the same reason:
@@ -82,6 +69,9 @@ pub(super) fn traits_for(s: &WeaponSpec) -> &'static [&'static str] {
         // Leaked because the class is data-driven and the caller wants a 'static
         // slice; the set is one entry per weapon and never grows at runtime.
         out.push(Box::leak(s.class.clone().into_boxed_str()));
+        if s.slot == "secondary" && matches!(s.class.as_str(), "dual_pistols" | "dual_shotguns") {
+            out.push("akimbo");
+        }
         // MODULAR, which no class can say. A primary Tombfinger is a `rifle` and a
         // secondary one a `pistol` — the same two classes as a Braton and a Lex —
         // and the eight Pax and Residual arcanes go on neither. DERIVED from the

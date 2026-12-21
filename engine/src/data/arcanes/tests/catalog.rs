@@ -398,11 +398,7 @@ fn every_condition_is_honoured_at_resolve_or_at_the_hit() {
         for e in effects {
             let Some(cond) = arc_condition(e) else { continue };
             let def = secondary(id).expect("a roster arcane");
-            // AN ARCANE THAT DEMANDS A WEAPON TRAIT GETS IT. Akimbo Slip
-            // Strike is `requires: dual_pistols` and is inert without it, so
-            // asking about its condition on a weapon it cannot go on would
-            // compare two zeroes and call the gate broken — which the first
-            // run of this test did.
+            // Supply weapon traits so only the wielder condition varies.
             let req = v.get("requires").and_then(Value::as_str);
             let traits: Vec<&str> = req.into_iter().collect();
             let em = def.fx(def.max_rank, StackPolicy::Emergent, &traits, tenno);
@@ -474,12 +470,14 @@ fn sliding_tenno(sliding: bool, aim_gliding: bool) -> crate::data::tenno::Tenno 
 }
 
 #[test]
-fn requires_gates_akimbo_on_the_dual_pistols_trait() {
+fn akimbo_slip_shot_requires_akimbo() {
     let a = secondary("akimbo_slip_shot").unwrap();
     let sliding = sliding_tenno(true, false);
-    let off = a.fx(5, StackPolicy::AssumedMax, NO_TRAITS, &sliding);
-    assert_eq!(off.ammo_efficiency, 0.0);
-    let on = a.fx(5, StackPolicy::AssumedMax, &["dual_pistols"], &sliding);
+    for id in ["lex", "bronco", "dex_pixia", "peacemaker"] {
+        let traits = crate::data::weapons::traits_of(crate::data::weapons::spec(id).unwrap());
+        assert_eq!(a.fx(5, StackPolicy::AssumedMax, traits, &sliding).ammo_efficiency, 0.0, "{id}");
+    }
+    let on = a.fx(5, StackPolicy::AssumedMax, &["akimbo"], &sliding);
     assert!((on.ammo_efficiency - 0.65).abs() < 1e-9);
 }
 
@@ -489,19 +487,17 @@ fn requires_gates_akimbo_on_the_dual_pistols_trait() {
 fn akimbo_slip_shot_pays_only_while_sliding_or_aim_gliding() {
     let a = secondary("akimbo_slip_shot").unwrap();
     for policy in [StackPolicy::Emergent, StackPolicy::AssumedMax] {
-        let at = |t: &crate::data::tenno::Tenno| a.fx(5, policy, &["dual_pistols"], t).ammo_efficiency;
+        let at = |t: &crate::data::tenno::Tenno| a.fx(5, policy, &["akimbo"], t).ammo_efficiency;
         assert_eq!(at(&sliding_tenno(false, false)), 0.0, "{policy:?}: standing");
         assert!((at(&sliding_tenno(true, false)) - 0.65).abs() < 1e-9, "{policy:?}: sliding");
         assert!((at(&sliding_tenno(false, true)) - 0.65).abs() < 1e-9, "{policy:?}: aim gliding");
     }
 }
 
-/// THE AKARIUS IS DUAL PISTOLS (wiki `Class = "Dual Pistols"`), so the
-/// roster's own traits open the gate — not a hand-passed slice.
 #[test]
-fn akimbo_slip_shot_reaches_the_akarius() {
+fn akimbo_slip_shot_reaches_dual_pistols_and_dual_shotguns() {
     let a = secondary("akimbo_slip_shot").unwrap();
-    for id in ["akarius", "akarius_prime", "akstiletto_prime"] {
+    for id in ["akarius", "akarius_prime", "akstiletto_prime", "akbronco", "akbronco_prime", "twin_kohmak", "twin_rogga"] {
         let traits = crate::data::weapons::traits_of(crate::data::weapons::spec(id).expect(id));
         let fx = a.fx(5, StackPolicy::Emergent, traits, &sliding_tenno(true, false));
         assert!((fx.ammo_efficiency - 0.65).abs() < 1e-9, "{id}: {}", fx.ammo_efficiency);
@@ -744,4 +740,15 @@ fn chipflip_card_tracks_both_ranked_pellet_thresholds() {
             "{n} weak-point pellets grant +150% Critical Chance for 5s. {n} non-weak-point pellets grant +150% Critical Damage for 5s."
         ));
     }
+}
+
+#[test]
+fn secondary_arcanes_have_unique_client_paths() {
+    let mut paths = std::collections::HashSet::new();
+    for (file, text) in crate::data::files_under("arcanes/secondary/") {
+        let v: Value = serde_norway::from_str(text).unwrap();
+        let path = v["internal_name"].as_str().expect(file);
+        assert!(path.starts_with("/Lotus/") && paths.insert(path.to_owned()), "{file}");
+    }
+    assert!(!paths.is_empty());
 }

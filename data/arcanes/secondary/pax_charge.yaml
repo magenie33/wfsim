@@ -2,6 +2,7 @@ id: pax_charge
 name: Pax Charge
 rarity: rare
 max_rank: 3
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Utility/BulletToBattery
 description: "Makes magazine rechargeable with X% Reduced Recharge Delay."
 
 equip_traits: [modular]

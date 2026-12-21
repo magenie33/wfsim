@@ -2199,6 +2199,7 @@ mods:
   aerial_ace: 空中制霸
   aero_periphery: 空飞 边际
   agile_aim: 机动瞄准
+  air_recon: 空中侦察
   amalgam_barrel_diffusion: 并合 弹头扩散
   amalgam_serration: 并合 膛线
   amalgam_shotgun_barrage: 并合 霰弹弹幕
@@ -2443,9 +2444,11 @@ mods:
   spectral_serration: 幽灵 膛线
   speed_trigger: 灵敏扳机
   split_chamber: 分裂膛室
+  spry_sights: 迅敏视觉
   stabilizer: 稳定
   steady_hands: 稳定枪手
   stormbringer: 暴风使者
+  strafing_slide: 滑行扫射
   stunning_speed: 慑人神速
   suppress: 消音
   sure_shot: 准确射手
@@ -2816,6 +2819,10 @@ arcanes:
   cascadia_overcharge: 瀑流·溢能
   conjunction_voltage: 联结·电压
   fractalized_reset: 分形·重置
+  pax_bolt: 和平·电闪
+  pax_charge: 和平·电充
+  pax_seeker: 和平·追寻者
+  pax_soar: 和平·高飞
   primary_blight: 主要·毒侵
   primary_bulwark: 主要·堡垒
   primary_compression: 主要·压缩
@@ -2829,6 +2836,10 @@ arcanes:
   primary_obstruct: 主要·滞阻
   primary_overcharge: 主要·过载
   primary_plated_round: 主要·镀金弹头
+  residual_boils: 残差·燃沸
+  residual_malodor: 残差·恶嗅
+  residual_shock: 残差·电击
+  residual_viremia: 残差·毒血
   secondary_cryogenic: 次要·低温
   secondary_deadhead: 次要·死首
   secondary_dexterity: 次要·熟练

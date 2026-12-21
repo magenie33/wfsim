@@ -80,17 +80,12 @@ EXCLUDED = {
 }
 
 
-# FAMILY MEMBERS a weapon-exclusive mod does NOT reach, and why. `compatName`
-# names the base of a family and the join hands the mod to every variant, which
-# is right unless the page refuses one or lists the family without it (Winds of
-# Purity names its MK1; Stockpiled Blight does not). Keyed (uniqueName, weapon id).
+# Explicit exceptions to base weapon compatibility.
 REFUSED = {
     ('/Lotus/Upgrades/Mods/Syndicate/HekMod', 'vaykor_hek'):
         'Scattered_Justice: "Can not be equipped on Vaykor Hek".',
     ('/Lotus/Upgrades/Mods/Syndicate/FurisMod', 'dex_furis'):
         'Winds_of_Purity: "cannot be equipped on the Afuris or Dex Furis".',
-    ('/Lotus/Upgrades/Mods/Syndicate/KunaiMod', 'mk1_kunai'):
-        'Stockpiled_Blight: "exclusive to the Kunai", and the MK1 is not named.',
 }
 
 
@@ -121,9 +116,11 @@ def fits(compat, names):
     """Does `compatName` name a weapon we carry, or the base of one?"""
     if not compat:
         return []
-    return sorted(n for n in names
-                  if n == compat or n.startswith(compat + ' ')
-                  or n.endswith(' ' + compat) or n.endswith('-' + compat))
+    def matches(name):
+        base = name.removesuffix(' (Incarnon Form)')
+        return (name == compat or name.startswith(compat + ' ')
+                or base.endswith(' ' + compat) or base.endswith('-' + compat))
+    return sorted(n for n in names if matches(n))
 
 
 def is_exclusive(path):

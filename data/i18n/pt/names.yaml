@@ -680,6 +680,7 @@ mods:
   aero_agility: "Aero Agility"
   aero_periphery: "Aero Periphery"
   agile_aim: "Agile Aim"
+  air_recon: Air Recon
   amalgam_argonak_metal_auger: "Amalgam Argonak Metal Auger"
   amalgam_barrel_diffusion: "Amalgam Barrel Diffusion"
   amalgam_daikyu_target_acquired: "Amalgam Daikyu Target Acquired"
@@ -1196,6 +1197,7 @@ mods:
   spring_loaded_blade: "Spring-Loaded Blade"
   spring_loaded_broadhead: "Spring-Loaded Broadhead"
   spring_loaded_chamber: "Spring-Loaded Chamber"
+  spry_sights: Spry Sights
   stabilizer: "Stabilizer"
   stalking_fan: "Stalking Fan"
   static_discharge: "Static Discharge"
@@ -1204,6 +1206,7 @@ mods:
   stinging_truth: "Stinging Truth"
   stockpiled_blight: "Stockpiled Blight"
   stormbringer: "Stormbringer"
+  strafing_slide: Strafing Slide
   strain_infection: "Strain Infection"
   stunning_speed: "Stunning Speed"
   sundering_strike: "Sundering Strike"
@@ -1307,6 +1310,10 @@ arcanes:
   melee_retaliation: "Retaliação (Armas Brancas)"
   melee_scourge: "Maldição Corpo a Corpo"
   melee_vortex: "Vórtice (Armas Brancas)"
+  pax_bolt: Raio de Pax
+  pax_charge: Carga de Pax
+  pax_seeker: Perseguição de Pax
+  pax_soar: Planeio de Pax
   primary_blight: "Devastação (Armas Primárias)"
   primary_bulwark: "Baluarte (Armas Primárias)"
   primary_compression: "Compressão (Armas Primárias)"
@@ -1321,6 +1328,10 @@ arcanes:
   primary_obstruct: "Obstrução (Armas Primárias)"
   primary_overcharge: "Saturação (Armas Primárias)"
   primary_plated_round: "Munições Revestidas (Armas Primárias)"
+  residual_boils: Fervura Residual
+  residual_malodor: Catinga Residual
+  residual_shock: Choque Residual
+  residual_viremia: Viremia Residual
   secondary_cryogenic: "Criogenia (Armas Secundárias)"
   secondary_dauntless: "Destemor (Armas Secundárias)"
   secondary_deadhead: "Precisão Letal (Armas Secundárias)"

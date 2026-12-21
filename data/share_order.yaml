@@ -7,8 +7,8 @@
 #
 # Never edit by hand: run the generator, which only ever appends.
 #
-digest: 2c8961f12b270b46
-count: 4033
+digest: bb49399fa85f9613
+count: 4036
 ids:
   - acceltra
   - acceltra_prime
@@ -4043,3 +4043,6 @@ ids:
   - secondary_targe
   - ballistica_burst
   - rakta_ballistica_burst
+  - air_recon
+  - spry_sights
+  - strafing_slide

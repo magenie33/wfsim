@@ -10,6 +10,7 @@ rarity: rare
 polarity: madurai
 base_drain: 10                # max drain 13 at rank 3
 max_rank: 3
+family: tome_invocation
 internal_name: /Lotus/Upgrades/Grimoire/VomeStrikeMod
 description: "Alternate Fire increases Ability Strength by X% for 20s for each enemy hit. Stacks up to 15 times."
 effects:

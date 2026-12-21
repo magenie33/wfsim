@@ -540,7 +540,8 @@ fn an_unlocked_incarnon_form_is_a_second_firing_mode() {
 /// path and `Shotgun_Mods` tagged ten of them.
 #[test]
 fn only_pve_legal_conclave_mods_are_in_the_pools() {
-    const PVE_LEGAL: [&str; 20] = [
+    const PVE_LEGAL: [&str; 23] = [
+        "air_recon", "spry_sights", "strafing_slide",
         "agile_aim", "twitch", "eject_magazine", "reflex_draw",
         // Shotgun, from `Shotgun_Mods`.
         "broad_eye", "double_barrel_drift", "lock_and_load", "snap_shot", "soft_hands",
@@ -872,5 +873,44 @@ fn split_flights_refuses_what_its_tags_refuse() {
     }
     for w in ["paris", "cernos_prime", "daikyu", "mutalist_cernos", "paris_incarnon"] {
         assert!(has(w), "{w} takes Split Flights");
+    }
+}
+
+#[test]
+fn pistol_exilus_handling_uses_the_declared_posture() {
+    use crate::model::TennoCondition::{AimGliding, Aiming, Sliding};
+    let pool = pool_for_weapon("lex");
+    for (id, condition, count) in [
+        ("air_recon", AimGliding, 1),
+        ("spry_sights", Aiming, 1),
+        ("strafing_slide", Sliding, 2),
+    ] {
+        let card = pool.iter().find(|m| m.id == id).expect(id);
+        assert!(card.exilus);
+        assert_eq!(card.effects.len(), count);
+        assert!(card.effects.iter().all(|e| matches!(e, ModEffect::WhileTenno(c, _) if *c == condition)), "{id}");
+    }
+}
+
+#[test]
+fn stockpiled_blight_covers_both_kunai_groups() {
+    for id in ["kunai", "kunai_incarnon", "mk1_kunai", "mk1_kunai_incarnon", "despair"] {
+        assert_eq!(pool_for_weapon(id).iter().any(|m| m.id == "stockpiled_blight"), id != "despair", "{id}");
+    }
+}
+
+#[test]
+fn sentient_surge_card_and_refill_agree_at_every_rank() {
+    let card = desc_info("sentient_surge").unwrap();
+    let max = pistol_pool().into_iter().find(|m| m.id == "sentient_surge").unwrap();
+    for (rank, percent) in [3, 6, 9, 12, 15, 20].into_iter().enumerate() {
+        let m = if rank == 5 { max.clone() } else { at_rank(&format!("sentient_surge@{rank}")).unwrap() };
+        let chance = (rank + 1) as f64 / 10.0;
+        assert!(matches!(m.effects.as_slice(),
+            [ModEffect::MagazineRefillOnKill(v), ModEffect::PerTendril { crit_chance, status_chance }]
+            if *v == f64::from(percent) / 100.0 && (crit_chance - chance).abs() < 1e-9
+                && (status_chance - chance).abs() < 1e-9));
+        let text = card.at(rank as u32);
+        assert!(text.contains(&format!("Refill {percent}%")) && text.contains(&format!("+{}%", (rank + 1) * 10)), "{text}");
     }
 }

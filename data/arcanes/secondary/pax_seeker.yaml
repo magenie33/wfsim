@@ -2,6 +2,7 @@ id: pax_seeker
 name: Pax Seeker
 rarity: rare
 max_rank: 3
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/SeekerProjOnHeadshotKill
 description: "On Headshot Kill: Releases X Homing projectiles."
 
 equip_traits: [modular]

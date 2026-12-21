@@ -37,8 +37,7 @@ effects:
   - kind: buff
     trigger: kill
     grants: magazine_refill
-    rank0: 0.03
-    rankMax: 0.20
+    rank_values: [0.03, 0.06, 0.09, 0.12, 0.15, 0.20]
     # From the RESERVE, not from nothing: "Reloaded ammo is taken from the
     # Ocucor's ammo reserves. This mod does not generate ammo." It is the half
     # that keeps the other half alive — tendrils die on a reload, so a mod that

@@ -2423,6 +2423,7 @@ weapons:
   vondar: SentBryskoShotgun.png
   vondar_alt: SentBryskoShotgun.png
 mods:
+  air_recon: HigherAirAimFoVPistolMod.jpg
   caustic_ammo_chain: ArchwingEventCorrosiveAmmoMaxRifleMod.jpg
   caustic_furor: KubrowCorrosiveEventMeleeMod.jpg
   caustic_ravage: CorrosiveCritDamageShotgunMod.jpg
@@ -2434,6 +2435,8 @@ mods:
   kinbound_gunslinger: PistolAllianceModB.jpg
   kinbound_hornet_strike: PistolAllianceModA.jpg
   overkill: WeaponShotgunWeakpointDamageMod.jpg
+  spry_sights: FasterMovementWhileAimingPistol.jpg
+  strafing_slide: MoreAccuracyLessRecoilSlidingMod.jpg
   swipe: CatbrowSwipePrecept.jpg
   assassin_posture: BeastVIPStance.jpg
   balanced_posture: BeastNeutralStance.jpg

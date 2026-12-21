@@ -2,6 +2,7 @@ id: pax_soar
 name: Pax Soar
 rarity: rare
 max_rank: 3
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/EyeInTheSky
 description: "While Airborne: X% Accuracy and Recoil, and increased Aim Glide / Wall Latch duration."
 
 equip_traits: [modular]

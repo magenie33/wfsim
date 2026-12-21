@@ -2,6 +2,7 @@ id: residual_boils
 name: Residual Boils
 rarity: rare
 max_rank: 3
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Utility/BurningCystOnKill
 description: "On Kill: 20% chance to spawn volatile hives that explode when enemies approach, dealing 80 Heat Damage."
 
 equip_traits: [modular]

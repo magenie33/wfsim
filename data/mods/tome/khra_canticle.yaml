@@ -10,6 +10,8 @@ rarity: rare
 polarity: naramon
 base_drain: 4                # max drain 7 at rank 3
 max_rank: 3
+exilus: true
+family: tome_canticle
 internal_name: /Lotus/Upgrades/Grimoire/KhraAuraMod
 description: "Enemies have a X% chance to drop a Universal Orb on death."
 effects:

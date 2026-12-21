@@ -680,6 +680,7 @@ mods:
   aero_agility: "에어로 어질리티"
   aero_periphery: "에어로 퍼리퍼리"
   agile_aim: "애자일 에임"
+  air_recon: 에어 리콘
   amalgam_argonak_metal_auger: "아말감 아르고나크 메탈 어거"
   amalgam_barrel_diffusion: "아말감 배럴 디퓨젼"
   amalgam_daikyu_target_acquired: "아말감 다이큐 타겟 어콰이어드"
@@ -1196,6 +1197,7 @@ mods:
   spring_loaded_blade: "스프링-로디드 블레이드"
   spring_loaded_broadhead: "스프링-로디드 브로드헤드"
   spring_loaded_chamber: "스프링-로디드 체임버"
+  spry_sights: 스프라이 사이츠
   stabilizer: "스테빌라이저"
   stalking_fan: "스토킹 팬"
   static_discharge: "스태틱 디스차지"
@@ -1204,6 +1206,7 @@ mods:
   stinging_truth: "스팅잉 트루스"
   stockpiled_blight: "스톡파일드 블라이트"
   stormbringer: "스톰브링어"
+  strafing_slide: 스트레이핑 슬라이드
   strain_infection: "스트레인 인펙션"
   stunning_speed: "스터닝 스피드"
   sundering_strike: "선더링 스트라이크"
@@ -1307,6 +1310,10 @@ arcanes:
   melee_retaliation: "밀리 리탈리에이션"
   melee_scourge: "밀리 스커지"
   melee_vortex: "밀리 볼텍스"
+  pax_bolt: 팍스 볼트
+  pax_charge: 팍스 차지
+  pax_seeker: 팍스 시커
+  pax_soar: 팍스 소어
   primary_blight: "프라이머리 블라이트"
   primary_bulwark: "프라이머리 불워크"
   primary_compression: "프라이머리 컴프레션"
@@ -1321,6 +1328,10 @@ arcanes:
   primary_obstruct: "프라이머리 옵스트럭트"
   primary_overcharge: "프라이머리 오버차지"
   primary_plated_round: "프라이머리 플레이티드 라운드"
+  residual_boils: 레지듀얼 보일스
+  residual_malodor: 레지듀얼 말로도어
+  residual_shock: 레지듀얼 쇼크
+  residual_viremia: 레지듀얼 바이레미아
   secondary_cryogenic: "세컨더리 크라이오제닉"
   secondary_dauntless: "세컨더리 던틀리스"
   secondary_deadhead: "세컨더리 데드헤드"

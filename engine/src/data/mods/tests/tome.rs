@@ -22,6 +22,9 @@ fn every_tome_mod_carries_a_modelled_effect_or_says_why_not() {
     let pool = crate::data::mods::class_pool("tome");
     assert_eq!(pool.len(), 8, "eight Tome mods: {:?}", pool.iter().map(|m| m.id).collect::<Vec<_>>());
     for m in &pool {
+        let canticle = m.id.ends_with("_canticle");
+        assert_eq!(m.exilus, canticle, "{}", m.id);
+        assert_eq!(m.family, Some(if canticle { "tome_canticle" } else { "tome_invocation" }), "{}", m.id);
         assert!(
             !m.effects.is_empty(),
             "{}: a card that loads with no effects is one the builder offers and cannot explain",

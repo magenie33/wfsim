@@ -2,6 +2,7 @@ id: pax_bolt
 name: Pax Bolt
 rarity: rare
 max_rank: 3
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Utility/EnergyEfficiencyOnHeadshot
 description: "On Headshot Kill: X% Increased Ability Strength and Efficiency on next ability."
 
 equip_traits: [modular]

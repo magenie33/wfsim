@@ -101,10 +101,8 @@ POOL_TAG = {
     ('MELEE', 'Whips'): 'whip',
 }
 
-# A POOL NO EXPORT TAG CAN FILL, by declaration: the card in it is not an item.
-# Hysteria's stance is the ability's own, "No module or export carries this
-# card" (data/mods/valkyr_talons/hysteria.yaml).
-NO_EXPORT_TAG = {'valkyr_talons'}
+# Built-in weapon pools without a class tag in ExportUpgrades.
+NO_EXPORT_TAG = {'valkyr_talons', 'bayonet', 'desert_wind', 'diwata', 'exalted_blade', 'iron_staff', 'shadow_claws'}
 
 # CARDS DE HAS BUILT AND NEVER SHIPPED, by `uniqueName`. The export carries
 # them like any other card and has no flag that says so — `excludeFromCodex`
@@ -140,6 +138,83 @@ def unreleased(m):
     return None
 
 
+# Effective client packages with AvailableOnPve=0. Unknown paths stay visible as gaps.
+PVP_ONLY = {
+    'Melee/AbilityDamageBlockMod',
+    'Melee/AirborneMeleeAutoTargetBonus',
+    'Melee/BlockMoreAttackSlowerMeleeMod',
+    'Melee/ChannelingEfficiencyOnLowHealth',
+    'Melee/DaggerMeleeAutoTargetBonus',
+    'Melee/DamageBiasImpactMeleeMod',
+    'Melee/DamageBiasPunctureMeleeMod',
+    'Melee/DamageBiasSlashMeleeMod',
+    'Melee/ExplodeOnMeleeDeath',
+    'Melee/GroundingMeleeMod',
+    'Melee/IncreasedMobilityEquipped',
+    'Melee/MeleeAutoTargetBonus',
+    'Melee/MeleeVictimStaminaDrain',
+    'Pistol/BiggerRadiusSlowerVelocityPistolMod',
+    'Pistol/DamageBiasImpactPistolMod',
+    'Pistol/DamageBiasPuncturePistolMod',
+    'Pistol/DamageBiasSlashPistolMod',
+    'Pistol/FasterReloadMoreRecoilPistolMod',
+    'Pistol/HealthRegenonKillPistolMod',
+    'Pistol/HigherVelocityLessAccuratePistolMod',
+    'Pistol/LargerMagLongerReloadPistolMod',
+    'Pistol/LessRecoilSmallerMagPistolMod',
+    'Pistol/MarkTargetPistolMod',
+    'Pistol/RestoreHealthOnKillMod',
+    'Pistol/RestoreShieldsOnKillMod',
+    'Rifle/DamageBiasImpactRifleMod',
+    'Rifle/DamageBiasPunctureRifleMod',
+    'Rifle/DamageBiasSlashRifleMod',
+    'Rifle/FasterBulletJumponHeadshotRifleMod',
+    'Rifle/FasterChargeInAirBowMod',
+    'Rifle/FasterPistolRoFOnHitBowMod',
+    'Rifle/FasterReloadMoreRecoilRifleMod',
+    'Rifle/FasterReloadOnKillSniperMod',
+    'Rifle/HigherAimedDamageMoreRecoilSniperMod',
+    'Rifle/HigherVelocityLessAccurateRifleMod',
+    'Rifle/HigherVelocityLessDamageBowMod',
+    'Rifle/LargerMagLongerReloadRifleMod',
+    'Rifle/LessRecoilSmallerMagRifleMod',
+    'Rifle/MarkTargetRifleMod',
+    'Rifle/RestoreHealthOnKillMod',
+    'Rifle/RestoreShieldsOnKillMod',
+    'Shotgun/DamageBiasImpactShotgunMod',
+    'Shotgun/DamageBiasPunctureShotgunMod',
+    'Shotgun/DamageBiasSlashShotgunMod',
+    'Shotgun/FasterReloadMoreRecoilShotgunMod',
+    'Shotgun/FasterReloadOnKillShotgunMod',
+    'Shotgun/LargerMagLongerReloadShotgunMod',
+    'Shotgun/LessRecoilSmallerMagShotgunMod',
+    'Shotgun/MarkTargetShotgunMod',
+    'Shotgun/RestoreHealthOnKillMod',
+    'Shotgun/RestoreShieldsOnKillMod',
+    'Stances/PvPClawStanceOne',
+    'Stances/PvPDaggerStanceOne',
+    'Stances/PvPDualDaggersStanceOne',
+    'Stances/PvPDualSwordStanceOne',
+    'Stances/PvPFistStanceOne',
+    'Stances/PvPGlaiveStanceOne',
+    'Stances/PvPHammerStanceOne',
+    'Stances/PvPHeavyBladeStanceOne',
+    'Stances/PvPKatanaStanceOne',
+    'Stances/PvPMacheteStanceOne',
+    'Stances/PvPNunchakuStanceOne',
+    'Stances/PvPPolearmStanceOne',
+    'Stances/PvPPunchKickStanceOne',
+    'Stances/PvPRapierStanceOne',
+    'Stances/PvPScytheStanceOne',
+    'Stances/PvPStavesStanceOne',
+    'Stances/PvPSwordShieldStanceOne',
+    'Stances/PvPSwordStanceOne',
+    'Stances/PvPSwordWhipStanceOne',
+    'Stances/PvPTonfaStanceOne',
+    'Stances/PvPWhipStanceOne',
+}
+
+
 def rule_out(uniq, name, carried_names):
     # A RIVEN PLACEHOLDER. `/Randomized/Raw*RandomMod` is the unrolled riven
     # itself, which this app models as an EDITOR producing a mod (AGENTS.md),
@@ -158,11 +233,6 @@ def rule_out(uniq, name, carried_names):
     # "Primed" in the name and their own `uniqueName` (PrimedWeaponFactionDamageCorpus).
     if '/Expert/' in uniq and name in carried_names:
         return 'export duplicate: an /Expert/ entry under a name already carried, where the real Primed mod has its own uniqueName'
-    # CONCLAVE. The path is an ORIGIN and not a restriction — Update 17.9 made
-    # a set of these PvE-legal, and thirteen of them are in our pools — so a
-    # PvP-path mod we do NOT carry is one the wiki's mod tables tag "Exclusive
-    # to PvP". `engine::data::mods::only_pve_legal_conclave_mods_are_in_the_pools`
-    # is the other half of the same rule, pinning the survivors by name.
     # DE'S OWN INTERNAL TIERS. `/Beginner/` and `/Intermediate/` carry the same
     # DISPLAY NAME as the card a player holds and different numbers — the
     # export has three Pressure Points (+80% at rank 3, +120% at rank 5, and a
@@ -190,8 +260,8 @@ def rule_out(uniq, name, carried_names):
     if uniq.endswith('WeaponMeleeDamageOnHeavyKillMod'):
         return ("an unreleased variant sharing a released card's display name — the wiki's "
                 "Pressure Point rank table is the bare path's, +120% at rank 5")
-    if '/PvPMods/' in uniq:
-        return 'Conclave: a PvP-path mod the wiki mod tables leave tagged "Exclusive to PvP" (the PvE-legal ones are carried and pinned by name in the engine)'
+    if uniq.removeprefix('/Lotus/Upgrades/Mods/PvPMods/') in PVP_ONLY:
+        return 'Conclave: AvailableOnPve=0'
     return None
 
 

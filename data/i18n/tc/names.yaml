@@ -680,6 +680,7 @@ mods:
   aero_agility: "空飛 靈巧"
   aero_periphery: "空飛 邊際"
   agile_aim: "機動瞄準"
+  air_recon: 空中偵察
   amalgam_argonak_metal_auger: "並合 氬格納克 合金鑽頭"
   amalgam_barrel_diffusion: "並合 彈頭擴散"
   amalgam_daikyu_target_acquired: "並合 大久和弓 鎖定目標"
@@ -1196,6 +1197,7 @@ mods:
   spring_loaded_blade: "簧壓刀刃"
   spring_loaded_broadhead: "簧壓獵箭"
   spring_loaded_chamber: "簧壓膛室"
+  spry_sights: 迅敏視覺
   stabilizer: "穩定"
   stalking_fan: "纏旋風切"
   static_discharge: "靜電釋放"
@@ -1204,6 +1206,7 @@ mods:
   stinging_truth: "過激真相"
   stockpiled_blight: "積存毀壞"
   stormbringer: "暴風使者"
+  strafing_slide: 滑行掃射
   strain_infection: "菌株 感染"
   stunning_speed: "懾人神速"
   sundering_strike: "破甲"
@@ -1307,6 +1310,10 @@ arcanes:
   melee_retaliation: "近戰報復"
   melee_scourge: "近戰天譴"
   melee_vortex: "近戰旋渦"
+  pax_bolt: 和平電閃
+  pax_charge: 和平蓄充
+  pax_seeker: 和平追蹤者
+  pax_soar: 和平衝天
   primary_blight: "主要枯萎"
   primary_bulwark: "主要壁壘"
   primary_compression: "主要壓縮"
@@ -1321,6 +1328,10 @@ arcanes:
   primary_obstruct: "主要阻擾"
   primary_overcharge: "主要超充"
   primary_plated_round: "主要鍍彈"
+  residual_boils: 殘餘癤瘤
+  residual_malodor: 殘餘惡臭
+  residual_shock: 殘餘電觸
+  residual_viremia: 殘餘毒血
   secondary_cryogenic: "次要冷凍"
   secondary_dauntless: "次要無畏"
   secondary_deadhead: "次要摘首"

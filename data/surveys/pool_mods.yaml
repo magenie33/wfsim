@@ -12,19 +12,21 @@
 # app refuses by RULE (flawed variants, riven placeholders, Conclave-only),
 # and the rule rides beside it.
 #
-# 495 of 740 carried, 242 excluded by rule, 3 still to transcribe.
+# 519 of 761 carried, 239 excluded by rule, 3 still to transcribe.
 #
 # Per pool (carried / in export, gap):
-#   archgun            37/ 39 gap 0   assault_rifle       8/ 15 gap 0   assault_saw         1/  1 gap 0
-#   beast_claws        27/ 27 gap 0   blade_and_whip      1/  2 gap 0   bow                 3/ 10 gap 0
-#   claws               3/  4 gap 0   dagger              4/  6 gap 0   dual_daggers        4/  5 gap 0
-#   dual_nikanas        1/  1 gap 0   dual_swords         3/  4 gap 0   fist                3/  4 gap 0
-#   glaive             11/ 16 gap 0   gunblade            2/  2 gap 0   hammer              2/  3 gap 0
-#   heavy_blade         3/  4 gap 0   heavy_scythe        1/  1 gap 0   machete             2/  3 gap 0
-#   melee              91/143 gap 0   nikana              3/  4 gap 0   nunchaku            1/  2 gap 0
-#   pistol             84/140 gap 1   polearm             4/  5 gap 0   primary            10/ 10 gap 0
-#   rapier              1/  2 gap 0   rifle              73/120 gap 0   scythe              2/  3 gap 0
-#   shotgun            76/119 gap 1   sniper              9/ 14 gap 1   sparring            2/  3 gap 0
+#   archgun            39/ 41 gap 0   assault_rifle       8/ 15 gap 0   assault_saw         1/  1 gap 0
+#   bayonet             0/  0 gap 0   beast_claws        29/ 29 gap 0   blade_and_whip      1/  2 gap 0
+#   bow                 3/ 10 gap 0   claws               3/  4 gap 0   dagger              4/  6 gap 0
+#   desert_wind         0/  0 gap 0   diwata              0/  0 gap 0   dual_daggers        4/  5 gap 0
+#   dual_nikanas        1/  1 gap 0   dual_swords         3/  4 gap 0   exalted_blade       0/  0 gap 0
+#   fist                3/  4 gap 0   glaive             11/ 16 gap 0   gunblade            2/  2 gap 0
+#   hammer              2/  3 gap 0   heavy_blade         3/  4 gap 0   heavy_scythe        1/  1 gap 0
+#   iron_staff          0/  0 gap 0   machete             2/  3 gap 0   melee              93/145 gap 0
+#   nikana              3/  4 gap 0   nunchaku            1/  2 gap 0   pistol             93/146 gap 1
+#   polearm             4/  5 gap 0   primary            10/ 10 gap 0   rapier              1/  2 gap 0
+#   rifle              77/124 gap 0   scythe              2/  3 gap 0   shadow_claws        0/  0 gap 0
+#   shotgun            81/124 gap 1   sniper              9/ 14 gap 1   sparring            2/  3 gap 0
 #   staff               1/  2 gap 0   sword               4/  5 gap 0   sword_and_shield    2/  3 gap 0
 #   tome                8/  8 gap 0   tonfa               2/  3 gap 0   two_handed_nikana   1/  1 gap 0
 #   valkyr_talons       0/  0 gap 0   warfan              2/  2 gap 0   whip                3/  4 gap 0
@@ -50,6 +52,10 @@ mods:
     pool: archgun
     internal_name: /Lotus/Upgrades/Mods/Archwing/Rifle/ArchwingRifleRangeMod
     carried: data/mods/archgun/ballista_measure.yaml
+  - name: Caustic Ammo Chain
+    pool: archgun
+    internal_name: /Lotus/Upgrades/Mods/Archwing/Rifle/ArchwingEventCorrosiveAmmoMaxRifleMod
+    carried: data/mods/archgun/caustic_ammo_chain.yaml
   - name: Charged Bullets
     pool: archgun
     internal_name: /Lotus/Upgrades/Mods/Archwing/Rifle/ArchwingEventElectricStatusRifleMod
@@ -175,6 +181,10 @@ mods:
     pool: archgun
     internal_name: /Lotus/Upgrades/Mods/Archwing/Rifle/ArchwingRiflePunchthroughMod
     carried: data/mods/archgun/sabot_rounds.yaml
+  - name: Sensate Barrel
+    pool: archgun
+    internal_name: /Lotus/Upgrades/Mods/Archwing/Rifle/ArchwingWeaponTauDamageMod
+    carried: data/mods/archgun/sensate_barrel.yaml
   - name: Shell Rush
     pool: archgun
     internal_name: /Lotus/Upgrades/Mods/Archwing/Rifle/ArchwingRifleChargeSpeedMod
@@ -191,7 +201,7 @@ mods:
     pool: assault_rifle
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/FasterBulletJumponHeadshotRifleMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Guided Ordnance
     pool: assault_rifle
     internal_name: /Lotus/Upgrades/Mods/Rifle/Event/AccuracyWhileAimingRifleMod
@@ -204,17 +214,17 @@ mods:
     pool: assault_rifle
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/LessRecoilSmallerMagRifleMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Loose Hatch
     pool: assault_rifle
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/FasterReloadMoreRecoilRifleMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Maximum Capacity
     pool: assault_rifle
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/LargerMagLongerReloadRifleMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Overview
     pool: assault_rifle
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/HigherAirAimFoVRifleMod
@@ -227,7 +237,7 @@ mods:
     pool: assault_rifle
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/RestoreHealthOnKillMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Rifle Ammo Mutation
     pool: assault_rifle
     internal_name: /Lotus/Upgrades/Mods/Rifle/Intermediate/WeaponRifleConvertAmmoModIntermediate
@@ -253,7 +263,7 @@ mods:
     pool: assault_rifle
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/RestoreShieldsOnKillMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Butcher's Revelry
     pool: assault_saw
     internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/SawBladeCmbOneMeleeTree
@@ -286,6 +296,10 @@ mods:
     pool: beast_claws
     internal_name: /Lotus/Upgrades/Mods/Sentinel/Kubrow/BeastWeapon/KubrowHeatConversionMod
     carried: data/mods/beast_claws/burning_claws.yaml
+  - name: Caustic Furor
+    pool: beast_claws
+    internal_name: /Lotus/Upgrades/Mods/Sentinel/Kubrow/DualStat/KubrowCorrosiveEventMeleeMod
+    carried: data/mods/beast_claws/caustic_furor.yaml
   - name: Chilling Claws
     pool: beast_claws
     internal_name: /Lotus/Upgrades/Mods/Sentinel/Kubrow/BeastWeapon/KubrowColdConversionMod
@@ -350,6 +364,10 @@ mods:
     pool: beast_claws
     internal_name: /Lotus/Upgrades/Mods/Sentinel/Kubrow/DualStat/KubrowRadiationEventMeleeMod
     carried: data/mods/beast_claws/radon_claws.yaml
+  - name: Sensate Claws
+    pool: beast_claws
+    internal_name: /Lotus/Upgrades/Mods/Sentinel/Kubrow/KubrowTauMod
+    carried: data/mods/beast_claws/sensate_claws.yaml
   - name: Sepsis Claws
     pool: beast_claws
     internal_name: /Lotus/Upgrades/Mods/Sentinel/Kubrow/BeastWeapon/KubrowToxicConversionMod
@@ -374,7 +392,7 @@ mods:
     pool: blade_and_whip
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPSwordWhipStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Arrow Mutation
     pool: bow
     internal_name: /Lotus/Upgrades/Mods/Rifle/Expert/WeaponBowConvertAmmoModExpert
@@ -393,17 +411,17 @@ mods:
     pool: bow
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/HigherVelocityLessDamageBowMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Plan B
     pool: bow
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/FasterPistolRoFOnHitBowMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Soaring Strike
     pool: bow
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/FasterChargeInAirBowMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Split Flights
     pool: bow
     internal_name: /Lotus/Upgrades/Mods/Rifle/BowMultiShotOnHitMod
@@ -434,7 +452,7 @@ mods:
     pool: claws
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPClawStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Vermillion Storm
     pool: claws
     internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ClawCmbTwoMeleeTree
@@ -447,7 +465,7 @@ mods:
     pool: dagger
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Melee/DaggerMeleeAutoTargetBonus
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Homing Fang
     pool: dagger
     internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DaggerCmbOneMeleeTree
@@ -456,7 +474,7 @@ mods:
     pool: dagger
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPDaggerStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Pointed Wind
     pool: dagger
     internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DaggerCmbTwoMeleeTree
@@ -473,7 +491,7 @@ mods:
     pool: dual_daggers
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPDualDaggersStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Gnashing Payara
     pool: dual_daggers
     internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualDaggerCmbTwoMeleeTree
@@ -502,7 +520,7 @@ mods:
     pool: dual_swords
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPDualSwordStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Swirling Tiger
     pool: dual_swords
     internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualSwordCmbOneMeleeTree
@@ -519,7 +537,7 @@ mods:
     pool: fist
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPFistStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Seismic Palm
     pool: fist
     internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/FistCmbTwoMeleeTree
@@ -532,7 +550,7 @@ mods:
     pool: glaive
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPGlaiveStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Combo Fury
     pool: glaive
     internal_name: /Lotus/Upgrades/Mods/Melee/WeaponGlaiveOnKillBuffSecondary
@@ -605,7 +623,7 @@ mods:
     pool: hammer
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPHammerStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Crushing Ruin
     pool: hammer
     internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/HammerCmbTwoMeleeTree
@@ -622,7 +640,7 @@ mods:
     pool: heavy_blade
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPHeavyBladeStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Rending Crane
     pool: heavy_blade
     internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeCmbOneMeleeTree
@@ -643,7 +661,7 @@ mods:
     pool: machete
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPMacheteStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Sundering Weave
     pool: machete
     internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/MacheteCmbOneMeleeTree
@@ -652,7 +670,7 @@ mods:
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Melee/AirborneMeleeAutoTargetBonus
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Amalgam Organ Shatter
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/DualSource/Melee/CritDamageChargeSpeedMod
@@ -691,6 +709,10 @@ mods:
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/Sets/Ashen/AshenMandibleMod
     carried: data/mods/melee/carnis_mandible.yaml
+  - name: Caustic Reach
+    pool: melee
+    internal_name: /Lotus/Upgrades/Mods/Melee/DualStat/CorrosiveRangeMeleeMod
+    carried: data/mods/melee/caustic_reach.yaml
   - name: Collision Force
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/Melee/WeaponEventMeleeImpactDamageMod
@@ -711,7 +733,7 @@ mods:
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Melee/DamageBiasImpactMeleeMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Discipline's Merit
     pool: melee
     internal_name: /Lotus/Upgrades/EmpoweredHeavyMelee/CertainStrike
@@ -754,7 +776,7 @@ mods:
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Melee/ExplodeOnMeleeDeath
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Fever Strike
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/Melee/Beginner/WeaponToxinDamageModBeginner
@@ -831,7 +853,7 @@ mods:
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Melee/GroundingMeleeMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Healing Return
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/Melee/WeaponHealOnHitEnemyWithProc
@@ -849,7 +871,7 @@ mods:
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Melee/BlockMoreAttackSlowerMeleeMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Jagged Edge
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/Melee/Beginner/WeaponSlashDamageModBeginner
@@ -892,7 +914,7 @@ mods:
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Melee/MeleeAutoTargetBonus
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Master's Edge
     pool: melee
     internal_name: /Lotus/Upgrades/EmpoweredHeavyMelee/HeavyAgression
@@ -947,7 +969,7 @@ mods:
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Melee/ChannelingEfficiencyOnLowHealth
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Motus Impact
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/Sets/Raptor/RaptorModC
@@ -1097,7 +1119,7 @@ mods:
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Melee/MeleeVictimStaminaDrain
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Relentless Combination
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/Melee/WeaponMeleeComboChanceFromDot
@@ -1122,16 +1144,20 @@ mods:
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/Melee/WeaponMeleeSlamDamageMod
     carried: data/mods/melee/seismic_wave.yaml
+  - name: Sensate Strike
+    pool: melee
+    internal_name: /Lotus/Upgrades/Mods/Melee/WeaponTauDamageMod
+    carried: data/mods/melee/sensate_strike.yaml
   - name: Serrated Edges
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Melee/DamageBiasPunctureMeleeMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Sharpened Blade
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Melee/DamageBiasSlashMeleeMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Shattering Impact
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/Melee/WeaponMeleeArmorShatterMod
@@ -1197,7 +1223,7 @@ mods:
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Melee/AbilityDamageBlockMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Strain Infection
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/Sets/Strain/MeleeStrainInfectionMod
@@ -1220,7 +1246,7 @@ mods:
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Melee/IncreasedMobilityEquipped
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Tek Gravity
     pool: melee
     internal_name: /Lotus/Upgrades/Mods/Sets/Tek/MeleeTekGravityMod
@@ -1284,7 +1310,7 @@ mods:
     pool: nikana
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPKatanaStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Tranquil Cleave
     pool: nikana
     internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/KatanaCmbOneMeleeTree
@@ -1297,7 +1323,7 @@ mods:
     pool: nunchaku
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPNunchakuStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Accelerated Isotope
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/DualStat/RadiationFireratePistolMod
@@ -1305,8 +1331,7 @@ mods:
   - name: Air Recon
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Pistol/HigherAirAimFoVPistolMod
-    carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    carried: data/mods/pistol/air_recon.yaml
   - name: Amalgam Barrel Diffusion
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/DualSource/Pistol/MultishotDodgeMod
@@ -1341,7 +1366,7 @@ mods:
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Pistol/HigherVelocityLessAccuratePistolMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Bore
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/WeaponEventPunctureDamageMod
@@ -1350,7 +1375,7 @@ mods:
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Pistol/RestoreShieldsOnKillMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Cannonade
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/ProjectileExplosionChanceMod
@@ -1359,6 +1384,10 @@ mods:
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Sets/Ashen/AshenStingerMod
     carried: data/mods/pistol/carnis_stinger.yaml
+  - name: Caustic Scope
+    pool: pistol
+    internal_name: /Lotus/Upgrades/Mods/Pistol/DualStat/CorrosiveCritChancePistolMod
+    carried: data/mods/pistol/caustic_scope.yaml
   - name: Concussion Rounds
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/Beginner/WeaponImpactDamageModBeginner
@@ -1387,6 +1416,10 @@ mods:
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/WeaponElectricityDamageMod
     carried: data/mods/pistol/convulsion.yaml
+  - name: Crack Shot
+    pool: pistol
+    internal_name: /Lotus/Upgrades/Mods/Pistol/WeaponPistolWeakpointDamageMod
+    carried: data/mods/pistol/crack_shot.yaml
   - name: Creeping Bullseye
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/DualStat/CorruptedCritChanceFireRatePistol
@@ -1452,6 +1485,10 @@ mods:
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/WeaponPistolFactionDamageMurmurs
     carried: data/mods/pistol/expel_the_murmur.yaml
+  - name: Final Mercy
+    pool: pistol
+    internal_name: /Lotus/Upgrades/Mods/Pistol/WeaponWeakpointMercyKillPistolMod
+    carried: data/mods/pistol/final_mercy.yaml
   - name: Frostbite
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/DualStat/IceEventPistolMod
@@ -1460,7 +1497,7 @@ mods:
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Pistol/LargerMagLongerReloadPistolMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Fulmination
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/Event/AmbulasEvent/SecondaryExplosionRadiusMod
@@ -1518,7 +1555,7 @@ mods:
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Pistol/BiggerRadiusSlowerVelocityPistolMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Hemorrhage
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/WeaponBleedOnImpactPistolMod
@@ -1545,7 +1582,7 @@ mods:
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Pistol/LessRecoilSmallerMagPistolMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Hydraulic Crosshairs
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/Event/CritChanceWhileAimingPistolMod
@@ -1558,7 +1595,7 @@ mods:
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Pistol/DamageBiasPuncturePistolMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Jolt
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/DualStat/ElectEventPistolMod
@@ -1567,6 +1604,14 @@ mods:
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Sets/Boneblade/BonebladeSpinesMod
     carried: data/mods/pistol/jugulus_spines.yaml
+  - name: Kinbound Gunslinger
+    pool: pistol
+    internal_name: /Lotus/Upgrades/Mods/Sets/Alliance/PistolAllianceModB
+    carried: data/mods/pistol/kinbound_gunslinger.yaml
+  - name: Kinbound Hornet Strike
+    pool: pistol
+    internal_name: /Lotus/Upgrades/Mods/Sets/Alliance/PistolAllianceModA
+    carried: data/mods/pistol/kinbound_hornet_strike.yaml
   - name: Kitgun Riven Mod
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Randomized/RawModularPistolRandomMod
@@ -1584,7 +1629,7 @@ mods:
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Pistol/FasterReloadMoreRecoilPistolMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Magnetic Might
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/DualStat/MagneticCritDamagePistolMod
@@ -1605,12 +1650,12 @@ mods:
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Pistol/DamageBiasImpactPistolMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Night Stalker
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Pistol/MarkTargetPistolMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: No Return
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/Beginner/WeaponArmorPiercingDamageModBeginner
@@ -1755,7 +1800,7 @@ mods:
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Pistol/DamageBiasSlashPistolMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Razor Shot
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/Beginner/WeaponSlashDamageModBeginner
@@ -1774,7 +1819,7 @@ mods:
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Pistol/RestoreHealthOnKillMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Reflex Draw
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Pistol/HolsterSpeedBonusMod
@@ -1795,7 +1840,7 @@ mods:
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Pistol/HealthRegenonKillPistolMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Seeker
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/Beginner/WeaponPunctureDepthModBeginner
@@ -1814,6 +1859,10 @@ mods:
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/PistolSemiAutoFantasyMod
     carried: data/mods/pistol/semi_pistol_cannonade.yaml
+  - name: Sensate Shot
+    pool: pistol
+    internal_name: /Lotus/Upgrades/Mods/Pistol/WeaponTauDamageMod
+    carried: data/mods/pistol/sensate_shot.yaml
   - name: Sharpened Bullets
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/Event/CritDamageWhileAimingPistolMod
@@ -1830,8 +1879,7 @@ mods:
   - name: Spry Sights
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Pistol/FasterMovementWhileAimingPistolMod
-    carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    carried: data/mods/pistol/spry_sights.yaml
   - name: Steady Hands
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/Intermediate/WeaponRecoilReductionModIntermediate
@@ -1844,8 +1892,7 @@ mods:
   - name: Strafing Slide
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Pistol/MoreAccuracyLessRecoilSlidingPistolMod
-    carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    carried: data/mods/pistol/strafing_slide.yaml
   - name: Stunning Speed
     pool: pistol
     internal_name: /Lotus/Upgrades/Mods/Pistol/DualStat/StunningSpeedMod
@@ -1917,7 +1964,7 @@ mods:
     pool: polearm
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPPolearmStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Bleeding Willow
     pool: polearm
     internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/PolearmCmbTwoMeleeTree
@@ -1978,7 +2025,7 @@ mods:
     pool: rapier
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPRapierStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Vulpine Mask
     pool: rapier
     internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/RapierCmbOneMeleeTree
@@ -2013,7 +2060,7 @@ mods:
     pool: rifle
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/MarkTargetRifleMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Argon Scope
     pool: rifle
     internal_name: /Lotus/Upgrades/Mods/Rifle/Event/CritChanceWhileAimingRifleMod
@@ -2076,6 +2123,10 @@ mods:
     pool: rifle
     internal_name: /Lotus/Upgrades/Mods/Rifle/Event/StatusProcWhileAimingRifleMod
     carried: data/mods/rifle/catalyzer_link.yaml
+  - name: Caustic Trigger
+    pool: rifle
+    internal_name: /Lotus/Upgrades/Mods/Rifle/DualStat/CorrosiveFireRateRifleMod
+    carried: data/mods/rifle/caustic_trigger.yaml
   - name: Cautious Shot
     pool: rifle
     internal_name: /Lotus/Upgrades/Mods/Rifle/WeaponResistSelfDamageMod
@@ -2084,7 +2135,7 @@ mods:
     pool: rifle
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/DamageBiasImpactRifleMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Continuous Misery
     pool: rifle
     internal_name: /Lotus/Upgrades/Mods/Rifle/WeaponProcTimeMod
@@ -2120,6 +2171,10 @@ mods:
     pool: rifle
     internal_name: /Lotus/Upgrades/Mods/Rifle/WeaponZoomFovMod
     carried: data/mods/rifle/eagle_eye.yaml
+  - name: Exploitation
+    pool: rifle
+    internal_name: /Lotus/Upgrades/Mods/Rifle/WeaponWeakpointMercyKillRifleMod
+    carried: data/mods/rifle/exploitation.yaml
   - name: Fanged Fusillade
     pool: rifle
     internal_name: /Lotus/Upgrades/Mods/Rifle/WeaponEventSlashDamageMod
@@ -2137,6 +2192,10 @@ mods:
     pool: rifle
     internal_name: /Lotus/Upgrades/Mods/Rifle/WeaponIncreaseRadialExplosionMod
     carried: data/mods/rifle/firestorm.yaml
+  - name: Focus Fire
+    pool: rifle
+    internal_name: /Lotus/Upgrades/Mods/Rifle/WeaponRifleWeakpointDamageMod
+    carried: data/mods/rifle/focus_fire.yaml
   - name: Galvanized Aptitude
     pool: rifle
     internal_name: /Lotus/Upgrades/Mods/Rifle/WeaponStatusChanceSPMod
@@ -2201,7 +2260,7 @@ mods:
     pool: rifle
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/HigherVelocityLessAccurateRifleMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Magazine Warp
     pool: rifle
     internal_name: /Lotus/Upgrades/Mods/Rifle/Beginner/WeaponClipMaxModBeginner
@@ -2361,7 +2420,7 @@ mods:
     pool: rifle
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/DamageBiasPunctureRifleMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Rupture
     pool: rifle
     internal_name: /Lotus/Upgrades/Mods/Rifle/Beginner/WeaponImpactDamageModBeginner
@@ -2394,11 +2453,15 @@ mods:
     pool: rifle
     internal_name: /Lotus/Upgrades/Mods/Rifle/RifleSemiAutoFantasyMod
     carried: data/mods/rifle/semi_rifle_cannonade.yaml
+  - name: Sensate Rounds
+    pool: rifle
+    internal_name: /Lotus/Upgrades/Mods/Rifle/WeaponTauDamageMod
+    carried: data/mods/rifle/sensate_rounds.yaml
   - name: Serrated Rounds
     pool: rifle
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/DamageBiasSlashRifleMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Serration
     pool: rifle
     internal_name: /Lotus/Upgrades/Mods/Rifle/Beginner/WeaponDamageAmountModBeginner
@@ -2518,7 +2581,7 @@ mods:
     pool: scythe
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPScytheStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Stalking Fan
     pool: scythe
     internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ScytheCmbTwoMeleeTree
@@ -2561,7 +2624,7 @@ mods:
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Shotgun/MarkTargetShotgunMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Breach Loader
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/Shotgun/WeaponEventPunctureDamageMod
@@ -2574,6 +2637,10 @@ mods:
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/Shotgun/DualStat/CorruptedMaxClipReloadSpeedShotgun
     carried: data/mods/shotgun/burdened_magazine.yaml
+  - name: Caustic Ravage
+    pool: shotgun
+    internal_name: /Lotus/Upgrades/Mods/Shotgun/DualStat/CorrosiveCritDamageShotgunMod
+    carried: data/mods/shotgun/caustic_ravage.yaml
   - name: Charged Shell
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/Shotgun/Beginner/WeaponElectricityDamageModBeginner
@@ -2653,11 +2720,15 @@ mods:
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Shotgun/DamageBiasImpactShotgunMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Critical Deceleration
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/Shotgun/DualStat/CorruptedCritChanceFireRateShotgun
     carried: data/mods/shotgun/critical_deceleration.yaml
+  - name: Death Sender
+    pool: shotgun
+    internal_name: /Lotus/Upgrades/Mods/Shotgun/WeaponWeakpointMercyKillShotgunMod
+    carried: data/mods/shotgun/death_sender.yaml
   - name: Disruptor
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/Shotgun/Beginner/WeaponImpactDamageModBeginner
@@ -2684,7 +2755,7 @@ mods:
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Shotgun/DamageBiasSlashShotgunMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Flechette
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/Shotgun/Beginner/WeaponArmorPiercingDamageModBeginner
@@ -2741,7 +2812,7 @@ mods:
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Shotgun/LessRecoilSmallerMagShotgunMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Incendiary Coat
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/Shotgun/Beginner/WeaponFireDamageModBeginner
@@ -2760,7 +2831,7 @@ mods:
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Shotgun/FasterReloadOnKillShotgunMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Laser Sight
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/Shotgun/Event/CritChanceWhileAimingShotgunMod
@@ -2773,7 +2844,7 @@ mods:
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Shotgun/LargerMagLongerReloadShotgunMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Lock and Load
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Shotgun/PassiveReloadMod
@@ -2782,7 +2853,7 @@ mods:
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Shotgun/FasterReloadMoreRecoilShotgunMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Magnetic Strafe
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/Shotgun/DualStat/MagneticFireRateShotgunMod
@@ -2795,7 +2866,7 @@ mods:
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Shotgun/RestoreHealthOnKillMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Motus Setup
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/Sets/Raptor/RaptorModB
@@ -2808,6 +2879,14 @@ mods:
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/Shotgun/Event/AccuracyWhileAimingShotgunMod
     carried: data/mods/shotgun/narrow_barrel.yaml
+  - name: Overkill
+    pool: shotgun
+    internal_name: /Lotus/Upgrades/Mods/Shotgun/WeaponShotgunWeakpointDamageMod
+    carried: data/mods/shotgun/overkill.yaml
+  - name: Point Attraction
+    pool: shotgun
+    internal_name: /Lotus/Upgrades/Mods/Shotgun/WeaponWeakpointVoidStatusShotgunMod
+    carried: data/mods/shotgun/point_attraction.yaml
   - name: Point Blank
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/Shotgun/Beginner/WeaponDamageAmountModBeginner
@@ -2877,7 +2956,7 @@ mods:
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Shotgun/RestoreShieldsOnKillMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Ravage
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/Shotgun/Beginner/WeaponCritDamageModBeginner
@@ -2917,6 +2996,10 @@ mods:
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/Shotgun/ShotgunSemiAutoFantasyMod
     carried: data/mods/shotgun/semi_shotgun_cannonade.yaml
+  - name: Sensate Shell
+    pool: shotgun
+    internal_name: /Lotus/Upgrades/Mods/Shotgun/WeaponTauDamageMod
+    carried: data/mods/shotgun/sensate_shell.yaml
   - name: Shell Compression
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/Shotgun/Beginner/WeaponAmmoMaxModBeginner
@@ -2989,7 +3072,7 @@ mods:
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Shotgun/DamageBiasPunctureShotgunMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Shredder
     pool: shotgun
     internal_name: /Lotus/Upgrades/Mods/Shotgun/Beginner/WeaponSlashDamageModBeginner
@@ -3062,7 +3145,7 @@ mods:
     pool: sniper
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/FasterReloadOnKillSniperMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Harkonar Scope
     pool: sniper
     internal_name: /Lotus/Upgrades/Mods/Rifle/Event/ProjectNightwatch/VulkarNightwatchMod
@@ -3071,7 +3154,7 @@ mods:
     pool: sniper
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/HigherAimedDamageMoreRecoilSniperMod
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Primed Chamber
     pool: sniper
     internal_name: /Lotus/Upgrades/Mods/Rifle/EventSniperReloadDamageMod
@@ -3113,12 +3196,12 @@ mods:
     pool: sparring
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPPunchKickStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Crashing Timber
     pool: staff
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPStavesStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Flailing Branch
     pool: staff
     internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/StaffCmbTwoMeleeTree
@@ -3135,7 +3218,7 @@ mods:
     pool: sword
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPSwordStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Swooping Falcon
     pool: sword
     internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/SwordCmbTwoMeleeTree
@@ -3156,7 +3239,7 @@ mods:
     pool: sword_and_shield
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPSwordShieldStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Fass Canticle
     pool: tome
     internal_name: /Lotus/Upgrades/Grimoire/FassAuraMod
@@ -3201,7 +3284,7 @@ mods:
     pool: tonfa
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPTonfaStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Wise Razor
     pool: two_handed_nikana
     internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/LongKatanaCmbOneMeleeTree
@@ -3226,7 +3309,7 @@ mods:
     pool: whip
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Stances/PvPWhipStanceOne
     carried: excluded
-    reason: "Conclave: a PvP-path mod the wiki mod tables leave tagged \"Exclusive to PvP\" (the PvE-legal ones are carried and pinned by name in the engine)"
+    reason: "Conclave: AvailableOnPve=0"
   - name: Nira's Contempt
     pool: whip
     internal_name: /Lotus/Upgrades/Mods/Sets/Nira/NiraMeleeMod

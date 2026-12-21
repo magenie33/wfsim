@@ -542,9 +542,7 @@ mod tests {
     }
 
     fn known_arcane(id: &str) -> Option<&'static crate::data::arcanes::ArcaneDef> {
-        crate::data::arcanes::slots()
-            .into_iter()
-            .find_map(|s| crate::data::arcanes::for_slot(s, id))
+        crate::data::arcanes::secondary(id)
     }
 
     #[test]

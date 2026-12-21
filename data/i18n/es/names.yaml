@@ -680,6 +680,7 @@ mods:
   aero_agility: "Agilidad de Aero"
   aero_periphery: "Periferia de Aero"
   agile_aim: "Objetivo ágil"
+  air_recon: Reconocimiento aéreo
   amalgam_argonak_metal_auger: "Taladro metálico de Argonak Amalgama"
   amalgam_barrel_diffusion: "Difusión de cañón Amalgama"
   amalgam_daikyu_target_acquired: "Objetivo adquirido de Daikyu Amalgama"
@@ -1196,6 +1197,7 @@ mods:
   spring_loaded_blade: "Hoja con resorte"
   spring_loaded_broadhead: "Punta con resorte cargado"
   spring_loaded_chamber: "Cámara con resorte"
+  spry_sights: Vista vivaz
   stabilizer: "Estabilizador"
   stalking_fan: "Abanico acechante"
   static_discharge: "Descarga estática"
@@ -1204,6 +1206,7 @@ mods:
   stinging_truth: "Verdad aguijoneadora"
   stockpiled_blight: "Plaga acumulada"
   stormbringer: "Portador de tormentas"
+  strafing_slide: Deslizamiento ametrallante
   strain_infection: "Infección de cepa"
   stunning_speed: "Velocidad impresionante"
   sundering_strike: "Golpe rompedor"
@@ -1307,6 +1310,10 @@ arcanes:
   melee_retaliation: "Represalia cuerpo a cuerpo"
   melee_scourge: "Azote cuerpo a cuerpo"
   melee_vortex: "Vórtice cuerpo a cuerpo"
+  pax_bolt: Proyectil de Pax
+  pax_charge: Carga de Pax
+  pax_seeker: Buscador de Pax
+  pax_soar: Elevación de Pax
   primary_blight: "Plaga primaria"
   primary_bulwark: "Baluarte principal"
   primary_compression: "Compresión primaria"
@@ -1321,6 +1328,10 @@ arcanes:
   primary_obstruct: "Obstrucción primaria"
   primary_overcharge: "Sobrecarga primaria"
   primary_plated_round: "Balas Reforzadas Primarias"
+  residual_boils: Forúnculos Residuales
+  residual_malodor: Fetidez Residual
+  residual_shock: Choque Residual
+  residual_viremia: Viremia Residual
   secondary_cryogenic: "Criogenia secundaria"
   secondary_dauntless: "Intrépido secundario"
   secondary_deadhead: "Precisión Secundaria"

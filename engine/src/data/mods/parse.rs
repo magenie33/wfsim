@@ -813,11 +813,8 @@ pub(super) fn field_ladders(e: &Value) -> Vec<(String, f64, f64)> {
         .collect()
 }
 
-/// One effect entry with its rank-varying numbers read at `rank`: the value
-/// (`rank0` → `rankMax`), a laddered duration (`duration_rank0` →
-/// `duration`/`duration_seconds`) and every other [`field_ladders`] entry, all
-/// linear — the rule `ModDescInfo::at` fills the card with, so the slot's text
-/// and the fight read one number.
+/// Resolve the effect at the equipped rank. Explicit ladders take precedence
+/// over interpolation between endpoints.
 pub(super) fn effect_at_rank(e: &Value, rank: u32, max_rank: u32) -> Value {
     let t = f64::from(rank.min(max_rank)) / f64::from(max_rank.max(1));
     let lerp = |a: f64, b: f64| a + (b - a) * t;
@@ -891,6 +888,12 @@ pub(super) fn native_upgrade(e: &Value) -> Option<crate::model::RankedUpgrade> {
 }
 
 pub(super) fn description_inputs(e: &Value, max_rank: u32) -> Value {
+    if let Some(values) = e.get("rank_values").and_then(Value::as_sequence) {
+        let mut out = e.clone();
+        out["rank0"] = values[0].clone();
+        out["rankMax"] = values[max_rank as usize].clone();
+        return out;
+    }
     let Some(spec) = native_upgrade(e) else { return e.clone() };
     let mut out = e.clone();
     let map = out.as_mapping_mut().expect("mod effect mapping");
@@ -908,7 +911,7 @@ pub(super) fn to_moddef(mf: ModFile) -> ModDef {
 pub(super) fn to_moddef_at(mut mf: ModFile, rank: Option<u32>) -> ModDef {
     let card_id = mf.id.clone();
     mf.effects = mf.effects.iter().map(|e| {
-        if rank.is_some() || e.get("UpgradeType").is_some() || e.as_mapping().is_some_and(|m| m.keys().any(|k| k.as_str().is_some_and(|s| s.ends_with("_by_rank")))) {
+        if rank.is_some() || e.get("rank_values").is_some() || e.get("UpgradeType").is_some() || e.as_mapping().is_some_and(|m| m.keys().any(|k| k.as_str().is_some_and(|s| s.ends_with("_by_rank")))) {
             effect_at_rank(e, rank.unwrap_or(mf.max_rank), mf.max_rank)
         } else { e.clone() }
     }).collect();
