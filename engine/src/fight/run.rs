@@ -889,27 +889,31 @@ pub fn run_once_traced(
                     None => {
                         // TauPuncture DamageLink: redirects 15% + 5%*(s-1) per linked
                         // enemy (capped at 80% total across all linked enemies) onto linked targets.
-                        let mut shares: Vec<(usize, f64)> = Vec::new();
-                        let mut total_share = 0.0;
+                        let mut shares: Vec<(usize, f32)> = Vec::new();
+                        let mut total_share = 0.0_f32;
                         for (bi, b) in bodies.iter().enumerate() {
                             if b.state.phase == Phase::Physical {
                                 let s = b.debuffs.tau_puncture.iter().filter(|&&e| e > hit.at).count();
                                 if s > 0 {
                                     let max_s = params.body(bi).and_then(|sp| sp.params.stack_caps).map_or(8, |c| c.general.min(8));
-                                    let sh = 0.10 + 0.05 * (s.min(max_s) as f64);
+                                    let sh = 0.10 + 0.05 * (s.min(max_s) as f32);
                                     total_share += sh;
                                     shares.push((bi, sh));
                                 }
                             }
                         }
-                        let redirected_total = total_share.min(0.80);
-                        let scale = if total_share > 0.80 { 0.80 / total_share } else { 1.0 };
-                        let player_taken = hit.damage * (1.0 - redirected_total);
+                        let channels = hit.damage_types.as_ref().map_or_else(
+                            || TypeShares::single(DamageType::TauPuncture), TypeShares::of,
+                        );
+                        let player_taken = hit.damage * f64::from(1.0 - total_share.min(0.80));
                         r.incoming.health_damage += me.arc.wielder_at(&me.params.tenno, hit.at).take_damage(player_taken);
                         r.incoming.wielder += player_taken;
                         for (bi, sh) in shares {
                             let Some(spec) = params.body(bi) else { continue; };
-                            let raw = hit.damage * sh * scale;
+                            let share = if total_share > 0.80 { sh / total_share * 0.80 } else { sh };
+                            let base = hit.damage * f64::from(share);
+                            let roar = me.params.roar_factor_at(hit.at);
+                            let raw = base * roar;
                             let mit = bodies[bi].debuffs.mitigation(
                                 hit.at,
                                 me.params.status_duration_multiplier,
@@ -917,26 +921,22 @@ pub fn run_once_traced(
                                 me.params.squad.enemy_armor_multiplier,
                             );
                             let mut breakdown = watching(rec);
-                            let dmg = bodies[bi].state.apply(
-                                raw,
-                                TypeShares::single(DamageType::TauPuncture),
-                                false,
-                                hit.at,
-                                spec.params,
-                                false,
-                                &mit,
-                                WeaponDamageRules { owner: Seat(seat), ..me.params.weapon_damage_rules() },
-                                breakdown.as_mut(),
+                            let mut types = DamageVector::new();
+                            let dmg = bodies[bi].state.apply_link(
+                                raw, channels, hit.at, spec.params, &mit, Seat(seat),
+                                breakdown.as_mut(), &mut types,
                             );
                             r.sources.extra_hit += dmg.effective;
-                            r.sources.extra_hit_by_type[DamageType::TauPuncture as usize] += dmg.effective;
+                            for ty in channels.positive_types() {
+                                r.sources.extra_hit_by_type[ty as usize] += types.get(ty);
+                            }
                             ledger::settle(
                                 &mut r,
                                 rec,
                                 hit.at,
                                 Seat(seat),
                                 bi,
-                                || DamageType::TauPuncture,
+                                || channels.dominant(),
                                 PopKind::Extra,
                                 breakdown.as_ref(),
                                 dmg,
@@ -944,7 +944,8 @@ pub fn run_once_traced(
                                 ledger::Clock::Hit,
                                 || Instance {
                                     origin: crate::record::Origin::DamageLink,
-                                    base: raw,
+                                    base,
+                                    layers: mul_layers(base, &[(crate::record::Factor::Faction, roar)]),
                                     ..Instance::default()
                                 },
                             );

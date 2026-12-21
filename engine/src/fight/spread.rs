@@ -246,6 +246,12 @@ pub(super) fn influence_can_spread(ty: DamageType) -> bool {
     )
 }
 
+#[wfsim_gas_macro::metered]
+pub(super) fn influence_in_range(a: [f32; 3], b: [f32; 3], radius: f32) -> bool {
+    let [x, y, z] = [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    x * x + y * y + z * z <= radius * radius
+}
+
 /// MELEE INFLUENCE — one swing's statuses arriving on the whole room.
 ///
 /// Every spreadable status the swing applied lands again on each body within
@@ -291,7 +297,12 @@ pub(super) fn spread_from_influence(
     if landed.is_empty() || radius_m <= 0.0 {
         return;
     }
-    let Some(&epicentre) = body_at.get(from) else { return };
+    // SpreadStatusOnCondition visits a sphere around the victim's simulation position.
+    let center = |i, at: crate::rules::space::Vec2| {
+        params.scene_3d.as_ref().map_or([at.x, 0.0, at.y], |scene| scene.root(i).0).map(|x| x as f32)
+    };
+    let Some(&source) = body_at.get(from) else { return };
+    let epicentre = center(from, source);
     // ONE MORE RUNG THAN THE HIT ALREADY CARRIES. `raw` came out of an
     // instance that was multiplied by `f` once, so this takes it to `f^2` —
     // `faction_at(f, DEPTH_PROC) / faction_at(f, DEPTH_HIT)`, said as the one
@@ -302,7 +313,7 @@ pub(super) fn spread_from_influence(
     // skips the source victim `from` itself; in a multi-target swing hitting A
     // and B, A spreads to B and others while B spreads to A and others.
     for (b, at) in body_at.iter().copied().enumerate() {
-        if b == from || params.melee_area_distance(from, b, epicentre.distance(at), radius_m).is_none() {
+        if b == from || !influence_in_range(epicentre, center(b, at), radius_m as f32) {
             continue;
         }
         let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };
@@ -337,7 +348,7 @@ pub(super) fn spread_from_influence(
                     tparams,
                     false,
                     &mit,
-                    active.ranged_rules(seat, active.fire_rate),
+                    WeaponDamageRules { hit_proxy: false, ..active.ranged_rules(seat, active.fire_rate) },
                     breakdown.as_mut(),
                 );
                 let (eff, killed) = (settled.effective, settled.killed);

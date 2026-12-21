@@ -59,14 +59,14 @@ fn motovore_wheel_uses_the_same_stat_buckets_as_equipped_mods() {
 }
 
 #[test]
-fn motovore_progenitor_impact_is_base_damage_and_does_not_select_the_wheel() {
+fn motovore_progenitor_impact_is_base_damage_and_selects_the_wheel() {
     let mut base = WeaponBase::from_data("coda_motovore", true, &[]);
     crate::data::weapons::apply_valence(&mut base, "coda_motovore", "impact", 0.6);
     let bare = resolve(&base, &[], StackPolicy::Emergent);
     close(bare.modified_base, 400.0);
     close(bare.damage.get(DamageType::Impact), 233.325);
-    close(bare.status_chance, 0.6);
-    close(bare.fire_rate, 1.0);
+    close(bare.status_chance, 0.3);
+    close(bare.fire_rate, 1.4);
     let modded = resolve(&base, &[&card("primed_heavy_trauma"), &card("fever_strike")], StackPolicy::Emergent);
     close(modded.modified_base, 400.0);
     close(modded.damage.get(DamageType::Impact), 4083.1875);
@@ -115,5 +115,59 @@ fn motovore_all_modes_keep_valence_and_the_weapon_physical_passive() {
             close(radial.radius_m, 15.0);
             close(radial.modified_base, 1200.0);
         }
+    }
+}
+
+#[test]
+fn motovore_normal_attack_selects_the_passive_across_forms() {
+    use DamageType::{Impact, Puncture, Slash};
+    for form in crate::data::weapons::forms_of("coda_motovore") {
+        let id = form.weapon_id;
+        let mut base = WeaponBase::from_data(id, true, &[]);
+        crate::data::weapons::apply_valence(&mut base, id, "impact", 0.6);
+        let mut line = card("auger_strike");
+        for (ty, value, rate, range, status) in [
+            (Puncture, 0.3, 1.4, 2.5, 0.3),
+            (Puncture, 0.6, 1.0, 4.0, 0.3),
+            (Slash, 0.3, 1.0, 2.5, 0.6),
+            (Impact, -0.12, 1.0, 2.5, 0.6),
+            (Impact, -0.20, 1.0, 2.5, 0.6),
+        ] {
+            line.effects = vec![ModEffect::Physical(ty, value)];
+            let panel = resolve(&base, &[&line], StackPolicy::Emergent);
+            close(panel.fire_rate, rate);
+            close(panel.range_m, range);
+            close(panel.status_chance, status);
+            let check = |before: DamageVector, after: DamageVector| {
+                close(after.get(ty), before.get(ty) * (1.0 + 6.0 * value).max(0.0));
+            };
+            check(base.base_vector, panel.damage);
+            if let Some(r) = &base.radial {
+                check(r.base_vector, panel.radial.unwrap().damage);
+            }
+            if let Some(r) = &base.slam {
+                check(r.base_vector, panel.slam.unwrap().damage);
+            }
+        }
+    }
+}
+
+#[test]
+fn motovore_proto_zero_ties_and_slot_order() {
+    use DamageType::{Impact, Puncture};
+    let mut base = WeaponBase::from_data("coda_motovore", true, &[]);
+    crate::data::weapons::apply_valence(&mut base, "coda_motovore", "heat", 0.6);
+    let (impact, puncture) = (card("collision_force"), card("auger_strike"));
+    for mods in [[&impact, &puncture], [&puncture, &impact]] {
+        let panel = resolve(&base, &mods, StackPolicy::Emergent);
+        close(panel.modified_base, 640.0);
+        close(panel.damage.get(Impact), 1573.176);
+        close(panel.damage.get(Puncture), 1573.176);
+        close(panel.range_m, 4.0);
+    }
+    let wheel = base.physical_mods.as_mut().unwrap();
+    for shares in [[0.0; 3], [0.4, 0.2, 0.4], [0.2, 0.4, 0.4], [0.3; 3]] {
+        wheel.shares = shares;
+        close(wheel.bonus(&[]).status_chance_bonus, 1.0);
     }
 }

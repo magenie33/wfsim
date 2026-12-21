@@ -126,6 +126,16 @@ pub fn apply_valence(base: &mut WeaponBase, id: &str, element: &str, bonus: f64)
     if fraction <= 0.0 {
         return;
     }
+    // GetImpactDamageData(0) reads the normal attack even on a radial-only form.
+    if let Some(wheel) = base.physical_mods.as_mut() {
+        let innate = fraction as f32;
+        if ty == crate::rules::damage::DamageType::Impact {
+            wheel.shares[0] += innate;
+        }
+        for share in &mut wheel.shares {
+            *share /= 1.0 + innate;
+        }
+    }
     let add = total * fraction;
     base.base_vector = base.base_vector.with(ty, base.base_vector.get(ty) + add);
     // …AND THE CO TERM'S BASE WITH IT. The bonus is the weapon's OWN listed

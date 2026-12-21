@@ -350,3 +350,71 @@ fn issue_66_shotgun_chipflip_shared_stage2_counter_minimal_repros() {
     }
     assert_eq!(firsts, vec![6, 5, 4, 6]);
 }
+
+#[test]
+fn marrow_link_rounds_after_pool_mitigation_and_preserves_the_helmet() {
+    use DamageType::{Cinematic, Impact, Puncture, Slash, Toxin};
+    for (armor, raw, a, b, expected) in [
+        (300.0, 12.0, Impact, Puncture, 11.0),
+        (0.0, 8.8, Impact, Slash, 9.0),
+        (300.0, 8.0, Impact, Impact, 6.0),
+        (300.0, 8.0, Cinematic, Cinematic, 8.0),
+    ] {
+        let foe = crewman_foe(1, false, 0.0, armor);
+        let mut st = TargetState::spawn(&foe, crate::rules::space::Vec2::ORIGIN);
+        let shares = TypeShares::of(&DamageVector::new().with(a, 1.0).with(b, 1.0));
+        let mut out = DamageVector::new();
+        let hit = st.apply_link(raw, shares, 0.0, &foe, &plain_mit(), Seat::WIELDER, None, &mut out);
+        assert_eq!((hit.health, st.head_armor), (expected, 100.0));
+        assert!((out.total() - expected).abs() < 1e-6);
+    }
+    let foe = crewman_foe(1, false, 120.0, 0.0);
+    let mut st = TargetState::spawn(&foe, crate::rules::space::Vec2::ORIGIN);
+    for (t, ty, hp) in [(0.0, Impact, 0.0), (0.05, Impact, 0.0), (0.06, Toxin, 500.0), (0.11, Impact, 500.0)] {
+        let hit = st.apply_link(500.0, TypeShares::single(ty), t, &foe, &plain_mit(),
+            Seat::WIELDER, None, &mut DamageVector::new());
+        assert_eq!((hit.health, st.shield, st.head_armor), (hp, 0.0, 100.0));
+    }
+}
+
+#[test]
+fn marrow_incoming_weights_and_capped_pre_mitigation_shares() {
+    use crate::data::abilities::{self, AbilityPick, Caster};
+    use crate::data::tenno::IncomingHit;
+    use crate::target::{StartingConditions, StartingStatus};
+    use crate::rules::space::Vec2;
+    use serde_json::json;
+    let event = |weights| serde_json::from_value::<IncomingHit>(json!({
+        "at":0.5, "damage":40.0, "blocking":false, "damage_types":weights
+    }));
+    for bad in [json!({"heat":-1}), json!({"unknown":1}), json!({"impact":0})] {
+        assert!(event(bad).is_err());
+    }
+    let mut foe = crewman_foe(1, false, 120.0, 0.0);
+    let status = |stacks| StartingStatus { stacks, seconds:8.0, damage_per_tick:0.0, slow_pct:0.0 };
+    foe.starting_conditions = Some(Box::new(StartingConditions {
+        armor_strip_pct:0.0, shield_strip_pct:0.0, fixed_types:None, extra_types:0,
+        statuses: [("tau_puncture".into(), status(6))].into(),
+    }));
+    let mut p = FightParams {
+        others: (1..3).map(|i| crate::formation::FoeSpec {
+            id: i.to_string(), params: foe.clone(), body_parts: BodyPart::humanoid(), at: Vec2::new(i as f64, 0.0),
+        }).collect(),
+        foe, fire_rate:0.1, duration_seconds:1.0, multishot:0.0, ..FightParams::default()
+    };
+    p.tenno.overguard = 500.0;
+    p.tenno.incoming_hits = vec![event(json!({"puncture":1})).unwrap()];
+    let r = run_seed(&p, 42);
+    assert!((r.incoming.wielder - 8.0).abs() < 1e-5);
+    assert_eq!(r.incoming.health_damage, 0.0);
+    assert_eq!(r.sources.extra_hit_by_type[DamageType::Puncture as usize], 48.0);
+    p.others.clear();
+    p.foe.stack_caps = Some(crate::target::StackCaps { general:4, impact:3, puncture:3 });
+    p.foe.starting_conditions.as_mut().unwrap().statuses.insert("viral".into(), status(1));
+    p.abilities = abilities::resolve(&[AbilityPick { id:"roar", ..Default::default() }], &Caster::default(), "", "primary");
+    p.tenno.incoming_hits = vec![event(json!({"impact":2, "toxin":2})).unwrap()];
+    let r = run_seed(&p, 42);
+    assert!((r.incoming.wielder - 28.0).abs() < 1e-5);
+    assert_eq!(r.sources.extra_hit_by_type[DamageType::Impact as usize], 9.0);
+    assert_eq!(r.sources.extra_hit_by_type[DamageType::Toxin as usize], 18.0);
+}

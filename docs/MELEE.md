@@ -70,16 +70,15 @@ wiki-only delivery and geometry rules retain their stated limitations.
 `physical_mods` declares a weapon's physical-mod potency and the stat grants
 for each dominant physical type. The declaration is inherited by every form.
 Mod and riven physical bonuses share that multiplier; progenitor damage remains
-base damage. Wheel selection uses the weapon's own physical split before
-valence, with the equipped physical modifiers applied before quantization.
-The selected attack-speed and status bonuses join their ordinary additive
-buckets; range adds metres without changing slam radius.
+base damage. The normal attack's post-valence physical shares determine
+the wheel across forms. Each share scales by `max(0, 1 + 6 × mod bonus)`.
+The highest float32 share wins, with ties resolved in Slash, Puncture,
+Impact priority. Impact adds 40% attack speed, Puncture adds 1.5 m reach
+and Slash adds 100% status chance in their respective mod brackets.
+Slam radius remains independent of reach.
 
-Source: [Coda Motovore](https://wiki.warframe.com/w/Coda_Motovore),
-Characteristics and Notes. M131 confirms the additive status bracket and
-Collision Force's amplified coefficient. Exact physical ties use the last
-maximum in Impact, Puncture, Slash order; other stacking, wheel selection and
-negative-riven cases remain in the measurement queue.
+Source: U45 `InfLichMeleeHammer.lua` PROTO 0 and melee physical mod upgrades.
+M131 confirms the additive status bracket and amplified card coefficient.
 Valence follows the existing build axis and reaches direct damage, heavy-slam
 radials and the normal slam profile used by stance events.
 

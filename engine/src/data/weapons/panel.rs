@@ -745,9 +745,10 @@ fn panel_for_spec(
             while let Some(parent) = owner.inherits.as_deref() {
                 owner = spec(parent).expect("physical mod owner");
             }
+            let total = owner.attack.damage.values().sum::<f64>();
             Box::new(crate::model::PhysicalModBase {
                 spec: rules,
-                damage: ["impact", "puncture", "slash"].map(|t| owner.attack.damage.get(t).copied().unwrap_or(0.0)),
+                shares: ["impact", "puncture", "slash"].map(|t| (owner.attack.damage.get(t).copied().unwrap_or(0.0) / total) as f32),
             })
         }),
         weakpoint_stacks: s.weakpoint_stacks.as_deref().copied(),

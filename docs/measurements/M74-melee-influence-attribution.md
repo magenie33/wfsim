@@ -10,11 +10,16 @@ pass. On a lone target, Melee Influence deals `0` spread hits; when a single
 melee swing strikes two targets A and B, A spreads to B (and others within
 radius) while B spreads to A (and others within radius).
 
-`spread_from_influence` in `engine/src/fight/spread.rs` now skips `b == from`.
+### Native sphere and shield controls (2026.12.18.12.51)
 
-### Historical note (2026-09-03)
+The sphere visitor at `0x006f16a0` accepts squared 3D simulation-position
+distance up to 400 m² inclusive, independent of capsule size and visibility.
+For A at 2 m and B, C, D at 14, 18, 26 m, only B and C receive A's spread.
+With 1000 base, 25% Electricity and 25% Blast procced and 25% Viral
+unprocced, each receives `1000 × 0.50 × 1.55² = 1201.25` direct damage.
+Condition Overload and weakpoint factors travel once from A. Status damage
+uses the third faction factor.
 
-The earlier single-target reading treated Melee Influence as hitting the struck
-body itself and had `spread_from_influence` include `from`. That behavior is
-superseded by the bytecode proof and single/dual-source control measurements
-above.
+The script packet R9 has a null hit proxy. During the 0.1 s shield gate,
+1000 Electricity deals zero health damage, a body proxy leaks 50, and
+1000 Toxin bypasses the gate in full. At 0.11 s Electricity deals 1000.

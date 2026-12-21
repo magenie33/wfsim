@@ -254,3 +254,53 @@ fn chipflip_lethal_subthreshold_hit_athodai_prime_pistoleer_and_ruvox_evo4b() {
     let ruvox = WeaponBase::from_data("ruvox", true, &["ruvox_evo1_incarnon_form", "ruvox_vulnerability_serum"]);
     assert_eq!(ruvox.melee_perks.impale_vulnerability, 0.0);
 }
+
+#[test]
+fn influence_uses_victim_centers_and_null_proxy_gate() {
+    use super::spread::{influence_in_range, spread_from_influence};
+    use DamageType::Toxin;
+    assert!(influence_in_range([2., 0., 0.], [14., 16., 0.], 20.));
+    assert!(!influence_in_range([2., 0., 0.], [14., 16.01, 0.], 20.));
+
+    let positions = [(2., 0.), (14., 0.), (18., 0.), (22., 0.), (22.1, 0.), (26., 0.)];
+    for (t, faction, carried, expected) in [
+        (0.05, 1.0, vec![(Electricity, 1000.)], 0.),
+        (0.05, 1.0, vec![(Toxin, 1000.)], 1000.),
+        (0.11, 1.0, vec![(Electricity, 1000.)], 1000.),
+        (0.11, 1.55, vec![(Electricity, 387.5), (Blast, 387.5)], 1201.25),
+    ] {
+        let foe = shielded_target(0., 1e9);
+        let p = FightParams {
+            target_at: Vec2::new(2., 0.),
+            faction_multiplier: faction,
+            scene_3d: Some(std::sync::Arc::new(line_scene(&positions, None))),
+            others: positions[1..].iter().enumerate().map(|(i, &(x, z))| crate::formation::FoeSpec {
+                id: i.to_string(), params: foe.clone(), body_parts: BodyPart::humanoid(), at: Vec2::new(x, z),
+            }).collect(),
+            foe, ..FightParams::default()
+        };
+        let at = p.body_positions();
+        let mut bodies: Vec<_> = at.iter().map(|&pos| {
+            let mut b = starting_conditions::spawn(&p.foe, pos);
+            b.state.gate_until = 0.1;
+            b
+        }).collect();
+        let scale = InstanceScale {
+            mb_live: 1000., crit_multiplier: 1., part_factor: 1., landing: super::dot::ProcLanding::default(),
+            attrition: 1., xh_bracket: 1., status_damage_live: 0., extra_proc_seconds: 0.,
+            native_source: None, native_part: None,
+        };
+        let mut r = RunResult::default();
+        spread_from_influence(Seat::WIELDER, &at, &mut bodies, &p, &p, 0, &carried, scale, 20.,
+            &mut GalStacks::default(), &mut ArcRuntime::init(&p), &mut r, &mut crate::record::Record::off(),
+            &mut crate::rules::rng::Draws::new(17), t);
+        assert!((r.sources.extra_hit - expected * 3.).abs() < 1e-6, "got {}", r.sources.extra_hit);
+        for (i, body) in bodies.iter().enumerate() {
+            assert_eq!(body.debuffs.dots.len(), usize::from((1..=3).contains(&i)), "body {i}");
+            if let Some(dot) = body.debuffs.dots.first() {
+                let live = |faction| dot.live(&super::dot::Source { element: 0., faction });
+                assert!((live(faction) / live(1.) - faction.powi(3)).abs() < 1e-6);
+            }
+        }
+    }
+}

@@ -23,7 +23,24 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 use crate::model::{TennoCondition, TennoScaledTerm, TennoStat};
-use crate::rules::damage::DamageType;
+use crate::rules::damage::{DamageType, DamageVector};
+
+fn incoming_channels<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<DamageVector>, D::Error> {
+    use serde::de::Error;
+    let weights = std::collections::BTreeMap::<String, f64>::deserialize(d)?;
+    let mut channels = DamageVector::new();
+    for (name, weight) in weights {
+        let ty = DamageType::from_name(&name).ok_or_else(|| D::Error::custom("unknown incoming damage type"))?;
+        if weight < 0.0 {
+            return Err(D::Error::custom("negative incoming damage weight"));
+        }
+        channels.set(ty, weight);
+    }
+    if !channels.total().is_finite() || channels.total() <= 0.0 {
+        return Err(D::Error::custom("incoming damage weights need a positive finite total"));
+    }
+    Ok(Some(channels))
+}
 
 /// One scenario hit at the block/redirection stage. Ally distance is in metres.
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
@@ -32,6 +49,9 @@ pub struct IncomingHit {
     pub projectile: bool,
     pub at: f64,
     pub damage: f64,
+    /// Relative channel weights for an attack or a scheduled enemy status tick.
+    #[serde(default, deserialize_with = "incoming_channels")]
+    pub damage_types: Option<DamageVector>,
     pub blocking: bool,
     pub ally_distance_m: Option<f64>,
     pub source_body: Option<usize>,

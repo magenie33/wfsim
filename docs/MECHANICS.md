@@ -59,9 +59,10 @@ Weapon-declared `physical_mods` multiplies physical MOD bonuses, including riven
 lines, before physical components are built. Each component floors at zero;
 the multiplier does not change the base total used by elemental mods. Its
 physical-type stat grants use the shared resolver (MELEE §2, physical-mod
-passives). Source: Coda Motovore's wiki Characteristics and Notes.
-Status: M131 verifies the status-chance bracket and Collision Force coefficient;
-the measurement queue records the remaining cases.
+passives). Coda Motovore compares the normal attack's unrounded float32
+Impact, Puncture and Slash fractions after valence and sixfold physical mods.
+Slash wins any tie for first place, then Puncture wins a tie with Impact.
+Source: U45 `InfLichMeleeHammer.lua` PROTO 0 and M131 panel measurements.
 
 **Definition.** Collect every active bonus and sort each into the correct
 *multiplicative bucket*. Bonuses of the same bucket add together; buckets
@@ -331,7 +332,30 @@ multipliers across all enemy vulnerability columns and count alongside pure
 normal stack caps, `4 / 4 / 4` on VIPs) for Condition Overload. `TauPuncture`
 (`DamageLink`) redirects `15% + 5% × (stacks - 1)` per linked enemy (capped at
 `80%` total across all linked enemies, scaled proportionally above `80%`) of
-incoming unblocked player damage onto the linked targets.
+incoming unblocked player damage onto the linked targets. The player keeps
+`1 − min(sum of shares, 0.8)` before personal mitigation. Each link copies
+the incoming channel proportions, including scheduled status ticks. An
+`incoming_hits` entry can supply relative weights in `damage_types`, e.g.
+`{"impact":20,"puncture":20}` for equal shares of its `damage`. Omitting
+the field retains the neutral TauPuncture channel.
+
+The linked packet hits the torso without a hit proxy, bypasses head armor
+and carries no critical tier, procs, Xata's Whisper, Toxic Lash or Secondary
+Irradiate. Roar applies once. The recipient's resistances, armor and Viral
+apply before rounding each pool sum half up. Toxin bypasses shields and
+Cinematic ignores armor. Non-Toxin damage cannot overflow a shield break
+or leak through the ensuing 0.1 s gate. Source: U45 `BaseDamageLinkProc`,
+`VipDamageLinkProc` and `LotusDamageController::ApplyDamage` (issue #65).
+
+### Melee Influence
+
+Each victim spreads to other enemies within 20 m at max rank, measured
+between simulation positions in three dimensions, with no sight check.
+Only procced elemental channels carry direct damage. Condition Overload
+and the original body part apply once, faction applies twice on the spread
+and three times on its DoT. The script packet has no hit proxy and follows
+the same shield-gate rule as a link. Source: `SpreadStatusOnCondition.lua`
+and [M74](measurements/M74-melee-influence-attribution.md).
 
 ### Target-selected elemental damage
 

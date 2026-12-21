@@ -27,27 +27,26 @@ pub struct PhysicalModSpec {
 #[derive(Debug, Clone)]
 pub struct PhysicalModBase {
     pub spec: PhysicalModSpec,
-    /// The weapon's own physical split, before a progenitor bonus or mods.
-    pub damage: [f64; 3],
+    /// Normal attack IPS fractions including innate valence, shared across forms.
+    pub shares: [f32; 3],
 }
 
 #[wfsim_gas_macro::metered]
 impl PhysicalModBase {
-    /// Wiki Coda_Motovore, Characteristics and Notes: progenitor Impact does
-    /// not select a wheel. Compare unquantized modded physical components.
+    /// InfLichMeleeHammer.lua PROTO 0 compares unquantized GetDamagePct values.
     pub fn bonus(&self, physical: &[(DamageType, f64)]) -> PhysicalModBonus {
-        [DamageType::Impact, DamageType::Puncture, DamageType::Slash]
-            .into_iter()
-            .zip(self.damage)
-            .map(|(t, amount)| {
-                let bonus = physical.iter().find(|(ty, _)| *ty == t).map_or(0.0, |(_, v)| *v);
-                (t, amount * (1.0 + bonus).max(0.0))
-            })
-            .max_by(|(_, a), (_, b)| a.total_cmp(b))
-            .map_or(PhysicalModBonus::default(), |(t, _)| match t {
-                DamageType::Impact => self.spec.impact,
-                DamageType::Puncture => self.spec.puncture,
-                _ => self.spec.slash,
-            })
+        let mut channels = self.shares;
+        for (value, ty) in channels.iter_mut().zip([DamageType::Impact, DamageType::Puncture, DamageType::Slash]) {
+            let bonus = physical.iter().find(|(t, _)| *t == ty).map_or(0.0, |(_, v)| *v as f32);
+            *value *= (1.0 + bonus).max(0.0);
+        }
+        let [impact, puncture, slash] = channels;
+        if impact <= slash && puncture <= slash {
+            self.spec.slash
+        } else if slash < impact && puncture < impact {
+            self.spec.impact
+        } else {
+            self.spec.puncture
+        }
     }
 }

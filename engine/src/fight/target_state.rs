@@ -349,9 +349,9 @@ impl TargetState {
         // Let the scorer omit the breakdown and per-type accounting. Both
         // entry points still use the same damage and target transitions.
         let result = if led.is_some() {
-            self.apply_inner::<true>(raw, shares, head_direct, now, p, ignores_armor, mit, rules, led, None, None)
+            self.apply_inner::<true, false>(raw, shares, head_direct, now, p, ignores_armor, mit, rules, led, None, None)
         } else {
-            self.apply_inner::<false>(raw, shares, head_direct, now, p, ignores_armor, mit, rules, None, None, None)
+            self.apply_inner::<false, false>(raw, shares, head_direct, now, p, ignores_armor, mit, rules, None, None, None)
         };
         if rules.strip_armor > 0. && result.effective > 0. && !result.killed {
             self.strip_base_armor(p, rules.strip_armor);
@@ -389,7 +389,7 @@ impl TargetState {
         by_type: &mut DamageVector,
     ) -> Settled {
         let rules = rules.into();
-        let result = self.apply_inner::<true>(
+        let result = self.apply_inner::<true, false>(
             raw,
             shares,
             head_direct,
@@ -415,12 +415,20 @@ impl TargetState {
         if base <= 0.0 { return Settled::default(); }
         let rules = WeaponDamageRules { owner, ..1.0.into() };
         // R83 matrix.json: component 20 enters the recipient's ordinary NPC armor branch.
-        self.apply_inner::<true>(f64::from(base), TypeShares::default(), false, at, p, false,
+        self.apply_inner::<true, false>(f64::from(base), TypeShares::default(), false, at, p, false,
             mit, rules, led, None, Some(f64::from(health / base)))
     }
 
+    /// DHT_LINK copies the incoming channels into one torso packet without a HitProxy.
     #[allow(clippy::too_many_arguments)]
-    fn apply_inner<const DETAILS: bool>(
+    pub(super) fn apply_link(&mut self, raw: f64, shares: TypeShares, now: f64, p: &Foe,
+        mit: &Mitigation, owner: Seat, led: Option<&mut Breakdown>, types: &mut DamageVector) -> Settled {
+        let rules = WeaponDamageRules { owner, hit_proxy: false, ..1.0.into() };
+        self.apply_inner::<true, true>(raw, shares, false, now, p, false, mit, rules, led, Some(types), None)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn apply_inner<const DETAILS: bool, const LINK: bool>(
         &mut self,
         raw: f64,
         shares: TypeShares,
@@ -477,7 +485,7 @@ impl TargetState {
         let attack_gate_leak = if !p.shield_gating_enabled
             || fixed.is_some()
             || head_direct
-            || is_true_finisher
+            || (is_true_finisher && !LINK)
         {
             1.0
         } else if rules.hit_proxy {
@@ -706,7 +714,7 @@ impl TargetState {
                         mitigated);
                 }
                 // THE 1-DAMAGE FLOOR, armoured or not — see below.
-                health_part = if drain_health_share.is_some() {
+                health_part = if LINK || drain_health_share.is_some() {
                     f64::from((mitigated as f32 + 0.5).floor())
                 } else { mitigated.max(1.0) };
                 if fixed.is_some() {
@@ -754,6 +762,12 @@ impl TargetState {
                     led_hp_dtype = shares.dominant();
                 }
             }
+        }
+
+        // SubtractPools rounds each linked pool once after summing its channels.
+        if LINK {
+            og_part = f64::from((og_part as f32 + 0.5).floor()).min(self.overguard);
+            shield_part = f64::from((shield_part as f32 + 0.5).floor()).min(self.shield);
         }
 
         // THE 1-DAMAGE FLOOR: a hit that lands deals at least 1 to the pool it

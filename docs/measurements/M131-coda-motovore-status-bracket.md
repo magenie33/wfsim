@@ -28,9 +28,16 @@ This reading checks the coefficient, not a final hit's damage or quantization.
 The site retains its ordinary mod cards; the extra potency is resolved in the
 shared engine rather than represented by a separate weapon-specific card.
 
-Attack-speed/range stacking, exact physical-type ties, negative physical
-rivens, and progenitor Impact's wheel selection remain unmeasured. The heavy
-charge and slam-source differences are also outside these readings.
+## Client controls (2026.12.18.12.51, issue #67)
+
+`InfLichMeleeHammer.lua` compares normal attack float32 shares after valence
+and physical mods. At +60% Impact, 233.325 Impact beats rank-zero Auger
+Strike's 233.310 Puncture but loses to rank-zero Buzz Kill's 233.380 Slash.
+A −12% Impact curse leaves 65.331 Impact and −20% floors it at zero.
+With +60% Heat, max Collision Force and Auger Strike in either order give
+640 base and 1573.176 each of Impact and Puncture. Puncture wins that tie.
+Slash wins all ties for the maximum involving Slash, including all zero.
+These client controls are separate from the measured panel fixture.
 
 Golden fixture: `tests/golden/M131-coda-motovore.json`.
 Test: `build::loadout::tests::physical_mods::golden_m131_motovore_panel_readings`.
