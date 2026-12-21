@@ -95,3 +95,72 @@ for ratios in ([1, 1, 1.4], [.4]*3):
     except ValueError:
         continue
     raise AssertionError("unstable reference admitted")
+
+# Exercise both queue input shapes through the receipt and recovery paths.
+import json
+import tempfile
+from unittest.mock import patch
+import rcs_reference as rcs
+
+
+class ReferenceEngine:
+    def api(self, route, raw):
+        body = json.loads(raw)
+        if route == b"/api/board/order":
+            assert "record" in body and "ruler" in body
+            result = {"request": {"runs": 1, "weapon": "board"}}
+        elif route == b"/api/board/runs":
+            if body["request"]["weapon"] == "bad":
+                return b'{"ok":false,"error":"private input"}'
+            result = {"shards": [1] * body["count"]}
+        elif route == b"/api/board/fold":
+            result = {"acc": sum(body["pieces"])}
+        else:
+            assert route == b"/api/board/score" and body["acc"] == 1
+            if body["request"]["weapon"] == "board":
+                assert body["ruler"]
+            else:
+                assert "ruler" not in body and body["request"]["metric"] == "kpm"
+            result = {"score": 1}
+        return json.dumps({"ok": True, **result})
+
+
+def reference_batch(rows, recovery=None):
+    with tempfile.TemporaryDirectory() as directory:
+        manifest, source, output, prior = [Path(directory) / name for name in ("manifest", "rows", "prices", "prior")]
+        manifest.write_text(json.dumps({"engine": "test", "sha256": "lib", "data_sha256": "data"}))
+        source.write_text(json.dumps(rows))
+        argv = ["rcs_reference.py", str(manifest), str(source), str(output)]
+        if recovery is not None:
+            prior.write_text(json.dumps(recovery))
+            argv.extend(["--direct-recovery", str(prior)])
+        with patch.object(sys, "argv", argv), patch.object(rcs, "Native", return_value=ReferenceEngine()), \
+                patch.object(rcs.subprocess, "check_output", return_value="Apple M1"), \
+                patch.object(rcs.platform, "machine", return_value="arm64"), \
+                patch.object(rcs.platform, "mac_ver", return_value=("15.0",)), \
+                patch.object(rcs.ctypes, "CDLL") as library, patch.object(rcs, "duration", lambda call: (call(), 1)):
+            library.return_value.pthread_set_qos_class_self_np.return_value = 0
+            rcs.main()
+        return json.loads(output.read_text())
+
+
+fight = {"runs": 1, "weapon": "test", "metric": "kpm"}
+order = {"record": {}, "ruler": "standard_single_target", "mode": "cycle"}
+assert reference_batch({"a": fight})["prices"] == [{"task": "a", "rcs_ms": 2}]
+mixed_rows = {"a": fight, "b": order, "c": fight}
+mixed = reference_batch(mixed_rows)
+assert mixed["qualified"] and not mixed["direct_measurement"]
+assert {p["task"]: p["rcs_ms"] for p in mixed["prices"]} == {"a": 2, "b": 3, "c": 2}
+retry = reference_batch(mixed_rows, mixed)
+assert retry["inputs"] == 3 and retry["qualified"] and retry["direct_measurement"]
+assert len(retry["prices"]) == 2 and all("complete_cpu_ms" in p for p in retry["prices"])
+bad_rows = {"a": {**fight, "runs": 0}, "b": {**fight, "runs": False}, "c": {**fight, "weapon": "bad"}}
+failed = reference_batch(bad_rows)
+assert failed["rejected"] == {"unsupported run count": 2, "runs rejected": 1}
+assert not failed["checks"] and not failed["qualified"]
+recovered = reference_batch(bad_rows, failed)
+assert recovered["inputs"] == 3 and not recovered["qualified"] and not recovered["prices"]
+assert recovered["rejected"] == failed["rejected"]
+workflow = (rcs.ROOT / ".github/workflows/rcs-reference.yml").read_text()
+assert "jq -e '.qualified == true'" in workflow
+print("RCS fight and order pricing, rejection counts and recovery evidence pass")

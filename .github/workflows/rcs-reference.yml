@@ -81,7 +81,7 @@ jobs:
           if-no-files-found: warn
       - name: Check reference evidence
         if: success() && steps.inputs.outputs.count != '0'
-        run: jq -e '.inputs == 0 or .qualified == true' "$RUNNER_TEMP/prices.json"
+        run: jq -e '.qualified == true' "$RUNNER_TEMP/prices.json"
       - name: Record qualified prices
         if: success() && env.LIVE_QUEUE == 'true' && steps.inputs.outputs.count != '0'
         run: node scripts/rcs_reference_queue.mjs store "$RCS_ENGINE" "$RCS_MODEL" "$RUNNER_TEMP/prices.json"

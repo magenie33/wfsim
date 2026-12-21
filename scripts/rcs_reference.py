@@ -9,6 +9,7 @@ import statistics
 import subprocess
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 from bench_popular_dll import Native, answer, encode
@@ -48,10 +49,19 @@ def duration(call):
 
 def measure(native, task, row, full=False, repetitions=range(REPEATS)):
     def api(route, body):
-        return answer(native.api(route, encode(body)))
-    order, setup = duration(lambda: api(b"/api/board/order", row))
-    req = order["request"]
-    runs = req["runs"]
+        try:
+            return answer(native.api(route, encode(body)))
+        except ValueError as exc:
+            # Native errors may contain private request data.
+            raise ValueError(route.decode().split("/")[-1] + " rejected") from exc
+
+    if "record" in row:
+        order, setup = duration(lambda: api(b"/api/board/order", row))
+        req = order["request"]
+    else:
+        # Build workflows queue the fight itself.
+        req, setup = row, 0.0
+    runs = req.get("runs")
     if type(runs) is not int or not 1 <= runs <= 1_000_000:
         raise ValueError("unsupported run count")
     estimates = []
@@ -68,7 +78,10 @@ def measure(native, task, row, full=False, repetitions=range(REPEATS)):
             acc, elapsed = duration(piece)
             cpu += elapsed
             sampled += count
-        _, finish = duration(lambda: api(b"/api/board/score", {"request": req, "ruler": row["ruler"], "acc": acc}))
+        score = {"request": req, "acc": acc}
+        if row.get("ruler") is not None:
+            score["ruler"] = row["ruler"]
+        _, finish = duration(lambda: api(b"/api/board/score", score))
         estimates.append(max(1, round(setup + cpu * runs / sampled + finish)))
     return estimates
 
@@ -149,22 +162,39 @@ def main():
     warm = json.loads((ROOT / "tests/gas/rows.json").read_text())[0]
     if rows:
         measure(native, "warm", warm)
-    prices, checks, exact, rejected = [], [], {}, 0
+    prices, checks, exact, rejected = [], [], {}, Counter()
+
+    def write_receipt(direct):
+        receipt = {"engine": manifest["engine"], "model": model_for(manifest), "reference": REFERENCE,
+                   "os": platform.mac_ver()[0], "inputs": len(rows), "qualified": bool(prices),
+                   "direct_measurement": direct, "checks": checks, "prices": prices,
+                   "noisy_or_oversize": rejected["noisy_or_oversize"], "rejected": rejected}
+        args.output.write_text(json.dumps(receipt, indent=2) + "\n")
+        print(f"{len(rows)} inputs, {len(prices)} estimates, holdout errors {[c['error'] for c in checks]}, "
+              f"qualified={bool(prices)}, rejected={dict(rejected)}")
+
     if args.direct_recovery:
         rejected_batch = json.loads(args.direct_recovery.read_text())
         if rejected_batch["model"] != model_for(manifest):
             raise ValueError("Recovery model mismatch")
+        if rejected_batch["inputs"] != len(rows):
+            raise ValueError("Recovery input count mismatch")
+        rejected.update(rejected_batch["rejected"])
         # Bound the extra work. Only complete, newly timed tasks can be recovered.
         selected = sorted(rejected_batch["checks"], key=lambda check: check["observed"])[:2]
         for check in selected:
             task = check["task"]
-            cpu = measure(native, task, rows[task], full=True)
+            try:
+                cpu = measure(native, task, rows[task], full=True)
+            except ValueError as exc:
+                rejected[str(exc)] += 1
+                continue
             price = int(statistics.median(cpu))
             if (max(cpu) - min(cpu)) / price <= .50 and price <= 86_400_000:
                 prices.append({"task": task, "rcs_ms": price, "complete_cpu_ms": cpu})
-        args.output.write_text(json.dumps({"engine": manifest["engine"], "model": model_for(manifest),
-            "reference": REFERENCE, "os": platform.mac_ver()[0], "inputs": len(selected),
-            "qualified": bool(prices), "direct_measurement": True, "checks": [], "prices": prices}))
+            else:
+                rejected["noisy_or_oversize"] += 1
+        write_receipt(True)
         return
     controls = {item["task"] for item in json.loads((ROOT / "tests/rcs/reference.json").read_text())["controls"]}
     ordered = sorted(rows, key=digest)
@@ -180,8 +210,8 @@ def main():
                 samples.extend(measure(native, task, row, False, [rep]))
                 if task in audits and not rep % 2:
                     complete.extend(measure(native, task, row, True, [rep]))
-        except ValueError:
-            rejected += 1
+        except ValueError as exc:
+            rejected[str(exc)] += 1
             continue
         price = int(statistics.median(samples))
         if complete:
@@ -193,19 +223,14 @@ def main():
         if (max(samples) - min(samples)) / price <= .50 and price <= 86_400_000:
             prices.append({"task": task, "rcs_ms": price, "samples": samples})
         else:
-            rejected += 1
+            rejected["noisy_or_oversize"] += 1
     errors = [row["error"] for row in checks]
     predictions_ok = len(exact) >= 3 and statistics.median(errors) <= .25 and max(errors) <= .50
     if direct or not predictions_ok:
         # A poor predictor cannot invalidate an independent full CPU measurement.
         prices = [{"task": task, "rcs_ms": value} for task, value in exact.items()]
         direct = True
-    qualified = bool(prices)
-    receipt = {"engine": manifest["engine"], "model": model_for(manifest), "reference": REFERENCE,
-               "os": platform.mac_ver()[0], "inputs": len(rows), "qualified": qualified, "direct_measurement": direct, "checks": checks,
-               "noisy_or_oversize": rejected, "prices": prices}
-    args.output.write_text(json.dumps(receipt, indent=2) + "\n")
-    print(f"{len(rows)} inputs, {len(prices)} estimates, holdout errors {errors}, qualified={qualified}")
+    write_receipt(direct)
 
 
 if __name__ == "__main__":
