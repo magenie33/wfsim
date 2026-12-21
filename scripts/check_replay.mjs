@@ -108,7 +108,9 @@ const r = await evaluate(`(async () => {
   // THE TWO CUTS OF ONE FIGHT: who dealt it and who took it. Both are booked
   // through one door in the engine (ledger::settle), so they answer with one
   // number or one of them is counting something the other is not.
+  // Wait for the asynchronous /api/log fetch behind recordState to settle first.
   // (No backticks in this comment: it lives inside a template literal.)
+  for (let k=0;k<30 && (!recordState || recordState.loading); k++) await sleep(500);
   const cuts = {
     combatants: (shownResult.r.combatants || []).map(a => a.id),
     dealt: (shownResult.r.combatants || []).reduce((a, x) => a + (x.damage || 0), 0),

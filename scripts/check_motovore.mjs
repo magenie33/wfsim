@@ -20,7 +20,7 @@ const r = await evaluate(`(async () => {
     if (!out.ok) throw new Error(JSON.stringify(out));
     return out.panel;
   };
-  const bare = await at([]), impact = await at(['primed_heavy_trauma','fury']),
+  const bare = await at([]), bareHeat = await at([],'heat'), impact = await at(['primed_heavy_trauma','fury']),
     slash = await at(['buzz_kill','melee_prowess'],'heat'), heavy = await at([],'heat','heavy_slam');
   const info = await api('/api/panel',body(['primed_heavy_trauma']));
   const sources = JSON.stringify(info);
@@ -28,10 +28,11 @@ const r = await evaluate(`(async () => {
     .find(p=>p.label==='Radial explosion')?.stats.find(s=>s.key==='base_damage')?.final;
   const before = snapshotState();
   const restored = stateFromBuild({mods:[],arcane:[],evolutions:[],valence_element:'heat',valence_bonus:0.6,mode:'base'},'coda_motovore');
-  return { bare, impact, slash, heavy, heavyBase, sources, original:before.valence, restored:restored.valence };
+  return { bare, bareHeat, impact, slash, heavy, heavyBase, sources, original:before.valence, restored:restored.valence };
 })()`);
 const near = (actual, expected) => Math.abs(actual - expected) < 1e-4;
-check('60% progenitor Impact raises base250 to400 while the default wheel gives60% status', near(r.bare.modified_base,400) && near(r.bare.status_chance,0.6) && near(r.bare.fire_rate,1),JSON.stringify(r.bare));
+check('60% progenitor Impact raises base250 to400 and selects the Impact wheel', near(r.bare.modified_base,400) && near(r.bare.fire_rate,1.4) && near(r.bare.status_chance,0.3),JSON.stringify(r.bare));
+check('a non-physical progenitor keeps Slash highest for the60% status wheel', near(r.bareHeat.modified_base,400) && near(r.bareHeat.status_chance,0.6) && near(r.bareHeat.fire_rate,1),JSON.stringify(r.bareHeat));
 check('the Impact wheel joins Fury in the attack-speed bracket', near(r.impact.fire_rate,1.7) && near(r.impact.status_chance,0.3),JSON.stringify(r.impact));
 check('the Slash wheel joins Melee Prowess in the status bracket', near(r.slash.status_chance,0.87),JSON.stringify(r.slash));
 check('a pure-radial heavy slam keeps zero direct damage and1200 radial base with valence', near(r.heavy.modified_base,0) && near(Number(r.heavyBase),1200),JSON.stringify({direct:r.heavy,radial:r.heavyBase}));
