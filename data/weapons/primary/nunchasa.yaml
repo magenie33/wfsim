@@ -17,7 +17,7 @@ max_rank: 30
 accuracy: 100.0             # the module states 0, which a bow reads as perfect
 disposition: 1.2
 polarities: [madurai, madurai]
-exilus_polarity: madurai
+exilus_polarity: naramon
 # NO `riven_family`. It is DE's own `compatibility` string and the only
 # place we can read it is a week of trades — where a weapon this new does
 # not appear, because nobody has traded one. Writing the display name here

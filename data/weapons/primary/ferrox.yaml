@@ -87,6 +87,7 @@ attack:
   # here, where the Tenet's radial carries the charged shot's own three-way
   # split; the two are not the same attack scaled.
   radial:
+    takes_multishot: false
     # see notes: terminal_blast_bores_through
     blast_kind: terminal
     damage: { impact: 100 }

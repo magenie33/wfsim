@@ -18,7 +18,7 @@ max_rank: 30
 accuracy: 100.0
 disposition: 1.2
 polarities: [madurai, madurai]
-exilus_polarity: naramon
+exilus_polarity: madurai
 riven_family: Javlok
 traits: [grineer]
 introduced: "19.4"

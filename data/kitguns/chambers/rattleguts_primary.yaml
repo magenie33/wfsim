@@ -50,7 +50,7 @@ fire_rate:
 # THE MAGAZINE IS A SIZE CLASS, and the loader names which one.
 magazine:
   gigahighest: 153
-  high: 64
+  high: 67
   highest: 83
   low: 45
   lowest: 29

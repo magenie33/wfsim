@@ -5,6 +5,7 @@ mod battery;
 mod cadence;
 mod melee_profiles;
 mod primary_profiles;
+mod primary_equipment;
 mod scourge;
 mod primary_calibration;
 mod secondary_calibration;

@@ -13,7 +13,8 @@ max_rank: 30
 
 accuracy: 100.0
 disposition: 1.2
-polarities: [naramon, madurai]
+polarities: [naramon]
+exilus_polarity: madurai
 riven_family: Vondar
 traits: [sentient, semi_auto]
 internal_name: /Lotus/Weapons/Sentients/SentBryskoShotgun/SentBryskoShotgunPlayer

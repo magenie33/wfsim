@@ -184,8 +184,15 @@ fn a_flat_damage_evolution_raises_the_explosion_but_not_its_co_base() {
 /// while the direct hit fires once per pellet.
 #[test]
 fn multishot_multiplies_the_direct_hit_and_not_the_explosion() {
+    for id in ["burston_prime_incarnon", "ferrox", "tenet_ferrox"] {
+        check_multishot(id);
+    }
+}
+
+fn check_multishot(id: &str) {
     use crate::fight::{monte_carlo, FightParams};
-    let b = WeaponBase::from_data("burston_prime_incarnon", true, &[]);
+    let b = WeaponBase::from_data(id, true, &[]);
+    assert!(!b.radial.as_ref().unwrap().takes_multishot, "{id}");
     let body = || {
         vec![crate::target::BodyPart {
             name: "body".into(),
@@ -197,7 +204,7 @@ fn multishot_multiplies_the_direct_hit_and_not_the_explosion() {
             ..Default::default()
         }]
     };
-    let pool = crate::data::mods::pool_for_weapon("burston_prime_incarnon");
+    let pool = crate::data::mods::pool_for_weapon(id);
     let sim = |mods: &[&crate::model::ModDef]| {
         let p = crate::build::loadout::resolve(&b, mods, crate::model::StackPolicy::AssumedMax);
         let params = FightParams::from_panel(

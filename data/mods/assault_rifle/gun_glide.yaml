@@ -1,8 +1,3 @@
-# CONCLAVE-ORIGIN BUT PvE-LEGAL. `/PvPMods/` is an ORIGIN, not a restriction —
-# see data/mods/rifle/agile_aim.yaml. The authority is the Rifle_Mods table's
-# "Assault rifle-only" list, which names Gun Glide and does NOT tag it
-# "Exclusive to PvP" (checked 2026-08-05 against the RENDERED page: seven mods
-# there carry that tag and this is not one of them).
 id: gun_glide
 name: Gun Glide
 rarity: rare
@@ -14,12 +9,12 @@ internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/MoreAccuracyLessRecoilSlidingM
 description: "X% Weapon Recoil\nand +X% Accuracy when Sliding"
 
 effects:
-  # Both halves are conditional on SLIDING, which the arena does not model —
-  # the sim's player aims and fires. Recorded as the stats they are.
   - kind: recoil_reduction
+    condition: sliding
     rank0: -0.05
     rankMax: -0.2
   - kind: accuracy_bonus
+    condition: sliding
     rank0: 0.05
     rankMax: 0.2
 

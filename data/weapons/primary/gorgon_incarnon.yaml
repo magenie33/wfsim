@@ -65,7 +65,7 @@ attack:
 
   radial:
     extra_hit_reads: even   # see notes: extra_hit_reads
-    damage: { heat: 750 }   # total 750
+    damage: { heat: 725 }
     radius_m: 5
     falloff_start_m: 0
     falloff_reduction: 0.1

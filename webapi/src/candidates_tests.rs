@@ -63,3 +63,10 @@ fn mod_candidates_match_ordered_reference_across_all_slots() {
         }
     }
 }
+
+#[test]
+fn paris_prime_accepts_bhisaj_bal_in_exilus() {
+    let req = json!({"weapon":"paris_prime", "slots":[], "axis":{"kind":"mods","idx":EXILUS}});
+    assert!(candidates_json(&req)["candidates"].as_array().unwrap().iter()
+        .any(|card| card["id"] == "bhisaj_bal"));
+}

@@ -10,9 +10,11 @@ description: "-X% Weapon Recoil\nand +X% Accuracy when Sliding"
 
 effects:
   - kind: recoil_reduction
+    condition: sliding
     rank0: -0.05
     rankMax: -0.2
   - kind: accuracy_bonus
+    condition: sliding
     rank0: 0.05
     rankMax: 0.2
 

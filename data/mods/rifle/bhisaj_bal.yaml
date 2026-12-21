@@ -12,11 +12,8 @@ description: "Restore X Health for every 3 Status effects.\n+X% Status Chance"
 # — so the base Paris is not listed.
 exclusive_to: [paris_prime]
 
-# An EXILUS WEAPON MOD in game ([[Category:Exilus Weapon Mods]]). That slot is
-# out of scope here (engine::board::builds: eight main slots, the exilus dropped), so
-# it sits in the ordinary pool like every other exilus-eligible card and costs
-# a main slot — the same treatment Cautious Shot gets.
-#
+exilus: true
+
 #   Rank | Health restored | Status chance | Cost
 #     0  |       50        |      15%      |  2
 #     1  |      100        |      30%      |  3
@@ -42,6 +39,3 @@ effects:
 
 source:
   url: https://wiki.warframe.com/w/Bhisaj-Bal
-  # Rank table and the Notes block, read 2026-08-13. Polarity, drain and rank
-  # confirmed in DE's Public Export (/Lotus/Upgrades/Mods/Rifle/Event/
-  # ParisHealOnStatusMod: naramon, rare, baseDrain 2, fusionLimit 5).

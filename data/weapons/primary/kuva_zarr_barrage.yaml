@@ -40,8 +40,8 @@ attack:
   projectile_speed_mps: 120
   # NO RANGE ROW on this block either.
   falloff:
-    start_m: 20.0
-    end_m: 40.0
+    start_m: 19.0
+    end_m: 37.0
     reduction: 0.98
   damage: { impact: 15.0, puncture: 25.0, slash: 10.0 }   # 50 per pellet
 
