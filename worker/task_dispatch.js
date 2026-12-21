@@ -217,6 +217,21 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
   }
 
 
+  async function openCutIndexes(db) {
+    const stmt = db.prepare(`SELECT c.task_cutoff::text AS cutoff,
+      EXISTS (SELECT 1 FROM pg_index i WHERE i.indexrelid=to_regclass('compute_scheduling_stock_epoch_due')
+        AND i.indrelid='state_compute_scheduling'::regclass AND i.indisvalid AND i.indisready
+        AND substring(pg_get_expr(i.indpred,i.indrelid) FROM 'task_id > ['' ]*([0-9]+)')::bigint<=c.task_cutoff) AS stock_due,
+      EXISTS (SELECT 1 FROM pg_index i WHERE i.indexrelid=to_regclass('compute_scheduling_stock_epoch_zone')
+        AND i.indrelid='state_compute_scheduling'::regclass AND i.indisvalid AND i.indisready
+        AND substring(pg_get_expr(i.indpred,i.indrelid) FROM 'task_id > ['' ]*([0-9]+)')::bigint<=c.task_cutoff) AS stock_zone
+      FROM compute_order_cut() c`);
+    if (typeof stmt?.first !== "function") return null;
+    const row = await stmt.first();
+    if (!row || !/^[1-9][0-9]*$/.test(row.cutoff ?? "")) return null;
+    return { cutoff: row.cutoff, stockDue: !!row.stock_due, stockZone: !!row.stock_zone };
+  }
+
   /// THE OFFICIAL MACHINES TAKE A BATCH: up to `max` questions past their
   /// deadline (`open`) or theirs alone (`OFFICIAL_STATES`), as `states` says, of
   /// the given producers, leased for `lease_ms` in one statement. Each comes
@@ -231,6 +246,7 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
     const selected = producers === null ? null : Array.isArray(producers)
       ? producers.filter(p => typeof p === "string" && !p.includes("\0")) : [];
     if (selected && !selected.length) return [];
+    const openCut = wanted.includes("open") ? await openCutIndexes(db) : null;
     // EACH WHITELISTED STATE HAS ITS OWN LIMITED CANDIDATE READ. A bound state
     // array lets a generic prepared plan scan and sort the whole table. Limits
     // are safe integers in the SQL so that plan knows the candidate budget.
@@ -244,8 +260,9 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
     // Producer constants let generic plans seek a sparse producer's demands;
     // a parameter's average selectivity can walk every overdue question.
     const literal = (text) => `E'${text.replaceAll("\\", "\\\\").replaceAll("'", "''")}'::text`;
+    const selectedLiterals = selected ? selected.map(literal).join(", ") : "";
     const producer = selected ? `EXISTS (SELECT 1 FROM relation_task_consumers d WHERE d.question = q.id
-              AND d.producer IN (${selected.map(literal).join(", ")}))` : "TRUE";
+              AND d.producer IN (${selectedLiterals}))` : "TRUE";
     // Read each question's answers before filtering its engine: a new engine
     // absent from statistics can otherwise read the closed field per candidate.
     const capabilities=Array.isArray(w.capabilities)?w.capabilities:[];
@@ -257,43 +274,119 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
             AND ${producer}
             AND NOT EXISTS (SELECT 1 FROM (SELECT a.device, a.engine FROM state_compute_candidate_answers a
               WHERE a.question = q.id OFFSET 0) a WHERE a.device = ?2::text AND a.engine = ?4::text)`;
-    const take = (n) => {
-      const scan=(state,from,range)=>{
-        const raw=from.replaceAll('state_compute_work','state_compute_scheduling').replaceAll(' q',' guard');
-        const terms=text=>text.replaceAll('q.zone_position','coalesce(guard.zone_position,guard.task_id)')
-          .replaceAll('q.zone','coalesce(guard.zone,factory_default_zone(guard.producer))').replaceAll('q.','guard.');
-        const fields='guard.id,coalesce(guard.zone,factory_default_zone(guard.producer)) AS zone,coalesce(guard.zone_position,guard.task_id) AS position';
-        const common=`${terms(stateOf(state))} AND ${terms(range)}`;
-        const limited=metadata=>`(SELECT q.id FROM (${metadata} ORDER BY zone,position,id OFFSET 0) ordered
+    const take = async (n) => {
+      const zoneExpr = "coalesce(guard.zone,factory_default_zone(guard.producer))";
+      const posExpr = "coalesce(guard.zone_position,guard.task_id)";
+      const fields = `guard.id,${zoneExpr} AS zone,${posExpr} AS position`;
+      const limited = (state, metadata) => `(SELECT q.id FROM (${metadata} ORDER BY zone,position,id OFFSET 0) ordered
           CROSS JOIN LATERAL(SELECT q.id FROM state_compute_work q WHERE q.id=ordered.id AND ${stateOf(state)} AND ${takeable} OFFSET 0) q
           ORDER BY ordered.zone,ordered.position,ordered.id LIMIT ${n * CLAIM_SPARE})`;
-        if(!selected)return limited(`SELECT ${fields} FROM ${raw} WHERE ${common}`);
-        return `(${limited(`SELECT ${fields} FROM ${raw} WHERE ${common} AND (SELECT dense FROM producer_density)`)}
-          UNION ALL ${limited(`SELECT DISTINCT ${fields} FROM producer_heads h CROSS JOIN LATERAL(SELECT guard.* FROM ${raw}
+      const scan=(state,from,range)=>{
+        const raw=from.replaceAll('state_compute_work','state_compute_scheduling').replaceAll(' q',' guard');
+        const terms=text=>text.replaceAll('q.zone_position',posExpr)
+          .replaceAll('q.zone',zoneExpr).replaceAll('q.','guard.');
+        const common=`${terms(stateOf(state))} AND ${terms(range)}`;
+        if(!selected)return limited(state,`SELECT ${fields} FROM ${raw} WHERE ${common}`);
+        return `(${limited(state,`SELECT ${fields} FROM ${raw} WHERE ${common} AND (SELECT dense FROM producer_density)`)}
+          UNION ALL ${limited(state,`SELECT DISTINCT ${fields} FROM producer_heads h CROSS JOIN LATERAL(SELECT guard.* FROM ${raw}
             WHERE guard.id=h.question AND ${common} OFFSET 0) guard WHERE NOT (SELECT dense FROM producer_density)`)})`;
-
       };
       const boundary='(SELECT keep_zone,keep_position,keep_id FROM order_cut)';
-      const candidates=wanted.flatMap(state=>state==='open'?[
-        scan(state,'state_compute_work q','NOT EXISTS(SELECT 1 FROM order_cut)'),
-        scan(state,'state_compute_work q',`EXISTS(SELECT 1 FROM order_cut) AND (q.zone,q.zone_position,q.id)<=${boundary}`),
-        scan(state,'entity_compute_tasks t CROSS JOIN LATERAL(SELECT * FROM state_compute_work WHERE id=t.computation OFFSET 0) q',
-          `t.id>(SELECT task_cutoff FROM order_cut) AND q.task_id=t.id AND (q.zone,q.zone_position,q.id)>${boundary}`),
-        scan(state,'compute_order_cut_protections() p CROSS JOIN LATERAL(SELECT * FROM state_compute_work WHERE id=p.question OFFSET 0) q',
-          `p.cut_id=(SELECT id FROM order_cut) AND q.task_id<=(SELECT task_cutoff FROM order_cut) AND (q.zone,q.zone_position,q.id)>${boundary}`),
-      ]:[scan(state,'state_compute_work q','TRUE')]).join(' UNION ALL ');
+      const denseFilter = selected ? " AND (SELECT dense FROM producer_density)" : "";
+      const sparseOpen = () => limited("open", `SELECT DISTINCT ${fields} FROM producer_heads h CROSS JOIN LATERAL(
+        SELECT guard.* FROM state_compute_scheduling guard
+        WHERE guard.id=h.question AND guard.state='open' AND guard.due_at < ?3::text OFFSET 0) guard
+        WHERE NOT (SELECT dense FROM producer_density)`);
+      const preCutBranches = (cutoff) => [
+        limited("open", `SELECT ${fields} FROM state_compute_scheduling guard
+          WHERE guard.state='open' AND guard.task_id<=${cutoff} AND guard.due_at < ?3::text
+            AND (${zoneExpr},${posExpr},guard.id)<=${boundary}${denseFilter}`),
+        limited("open", `SELECT ${fields} FROM compute_order_cut_protections() p
+          JOIN state_compute_scheduling guard ON guard.id=p.question AND guard.state='open' AND guard.task_id<=${cutoff}
+          WHERE p.cut_id=(SELECT id FROM order_cut) AND guard.due_at < ?3::text
+            AND (${zoneExpr},${posExpr},guard.id)>${boundary}${denseFilter}`),
+      ];
+      const useStockDue = !!(openCut && openCut.stockDue);
+      const useStockZone = !!(openCut && !openCut.stockDue && openCut.stockZone);
+      const openBranches = () => {
+        if (useStockDue) {
+          return [
+            ...preCutBranches(openCut.cutoff),
+            limited("open", "SELECT id,zone,position FROM post_cut_candidates"),
+            ...(selected ? [sparseOpen()] : []),
+          ];
+        }
+        if (useStockZone) {
+          return [
+            ...preCutBranches(openCut.cutoff),
+            limited("open", `SELECT ${fields} FROM state_compute_scheduling guard
+              WHERE guard.state='open' AND guard.task_id>${openCut.cutoff} AND guard.due_at < ?3::text${denseFilter}`),
+            ...(selected ? [sparseOpen()] : []),
+          ];
+        }
+        return [
+          scan("open",'state_compute_work q','NOT EXISTS(SELECT 1 FROM order_cut)'),
+          scan("open",'state_compute_work q',`EXISTS(SELECT 1 FROM order_cut) AND (q.zone,q.zone_position,q.id)<=${boundary}`),
+          scan("open",'entity_compute_tasks t CROSS JOIN LATERAL(SELECT * FROM state_compute_work WHERE id=t.computation OFFSET 0) q',
+            `t.id>(SELECT task_cutoff FROM order_cut) AND q.task_id=t.id AND (q.zone,q.zone_position,q.id)>${boundary}`),
+          scan("open",'compute_order_cut_protections() p CROSS JOIN LATERAL(SELECT * FROM state_compute_work WHERE id=p.question OFFSET 0) q',
+            `p.cut_id=(SELECT id FROM order_cut) AND q.task_id<=(SELECT task_cutoff FROM order_cut) AND (q.zone,q.zone_position,q.id)>${boundary}`),
+        ];
+      };
+      const candidates = wanted.flatMap(state => state === "open" ? openBranches() : [scan(state, "state_compute_work q", "TRUE")]).join(" UNION ALL ");
       // A bounded index probe chooses complete sparse keys or correlated dense lookups.
       // Both paths apply the same eligibility and FIFO before their candidate limit.
-      const sources=selected?`producer_heads AS MATERIALIZED(SELECT question FROM relation_task_consumers WHERE producer IN (${selected.map(literal).join(',')}) LIMIT 33),
-        producer_density AS MATERIALIZED(SELECT count(*)>32 AS dense FROM producer_heads),`:'';
-      return db.prepare(`WITH ${sources} order_cut AS MATERIALIZED(SELECT * FROM compute_order_cut()),c AS MATERIALIZED (${candidates}),ordered_candidates AS MATERIALIZED(SELECT DISTINCT id FROM c ORDER BY id)
+      const sources = selected ? `producer_heads AS MATERIALIZED(SELECT question FROM relation_task_consumers WHERE producer IN (${selectedLiterals}) LIMIT 33),
+        producer_density AS MATERIALIZED(SELECT count(*)>32 AS dense FROM producer_heads),` : "";
+      let postCutCtes = "";
+      if (useStockDue) {
+        // Page post-cut overdue rows in bounded slices along compute_scheduling_stock_epoch_due
+        // so Zone 1 bulk orders do not force per-row consumer lookups across unrelated producers.
+        const postCutFilter = [
+          "(b.required_engine IS NULL OR b.required_engine = ?4::text)",
+          `(b.required_capability IS NULL OR ${capable.replaceAll("q.", "b.")})`,
+          "b.verb NOT IN (SELECT value FROM jsonb_array_elements_text((?5::text)::jsonb))",
+          "(b.lease_until IS NULL OR b.lease_until < ?3::text)",
+          ...(selected ? [`(b.producer IN (${selectedLiterals}) OR b.producer = '' OR b.zone = 0)`] : []),
+        ].join(" AND ");
+        const denseGate = selected ? "WHERE (SELECT dense FROM producer_density)" : "";
+        const duePages = (alias, waits) => `${alias}(d,i,rows) AS (
+          SELECT ''::text COLLATE "C",''::text COLLATE "C",'[]'::jsonb
+          UNION ALL
+          SELECT p.d,p.i,p.rows FROM ${alias} cur CROSS JOIN LATERAL (
+            WITH batch AS MATERIALIZED (
+              SELECT s.due_at,s.id,coalesce(s.zone,factory_default_zone(s.producer)) AS zone,
+                coalesce(s.zone_position,s.task_id) AS position,
+                s.producer,s.lease_until,s.required_engine,s.required_capability,s.verb
+              FROM state_compute_scheduling s
+              WHERE s.state='open' AND s.task_id>${openCut.cutoff} AND s.waits=${waits}
+                AND s.due_at < ?3::text AND (s.due_at,s.id)>(cur.d,cur.i)
+              ORDER BY s.due_at,s.id LIMIT 8192
+            ),
+            tail AS (SELECT due_at,id FROM batch ORDER BY due_at DESC,id DESC LIMIT 1)
+            SELECT t.due_at AS d,t.id AS i,
+              coalesce((SELECT jsonb_agg(jsonb_build_object('id',b.id,'zone',b.zone,'position',b.position))
+                FROM batch b WHERE ${postCutFilter}),'[]'::jsonb) AS rows
+            FROM tail t
+          ) p ${denseGate}
+        )`;
+        postCutCtes = `${duePages("post_cut_w1", 1)},${duePages("post_cut_w0", 0)},
+          post_cut_candidates AS (SELECT r.id,r.zone,r.position FROM (SELECT rows FROM post_cut_w1 UNION ALL SELECT rows FROM post_cut_w0) p,
+            jsonb_to_recordset(p.rows) AS r(id text,zone bigint,position bigint)),`;
+      }
+      const stmt = db.prepare(`WITH ${useStockDue ? "RECURSIVE " : ""}${sources} order_cut AS MATERIALIZED(SELECT * FROM compute_order_cut()),${postCutCtes}c AS MATERIALIZED (${candidates}),ordered_candidates AS MATERIALIZED(SELECT DISTINCT id FROM c ORDER BY id)
         UPDATE state_compute_work SET lease = replace(gen_random_uuid()::text, '-', ''), lease_until = ?1::text, leased_to = ?2::text, leased_at = NULL
         WHERE id IN (SELECT q.id FROM ordered_candidates candidate CROSS JOIN LATERAL(
           SELECT q.id,q.zone,q.zone_position FROM state_compute_work q WHERE q.id=candidate.id
             AND (${wanted.map((state) => `(${stateOf(state)})`).join(" OR ")}) AND ${takeable}
             FOR UPDATE OF q SKIP LOCKED) q ORDER BY q.zone,q.zone_position,q.id LIMIT ${n})
         RETURNING id, task_id, verb, request, state, lease, waits, due_at, zone, zone_position::text AS position`)
-        .bind(iso(now + lease_ms), w.device, at, engine, JSON.stringify(blocked)).all();
+        .bind(iso(now + lease_ms), w.device, at, engine, JSON.stringify(blocked));
+      if (openCut && typeof db.batch === "function") {
+        const [, taken] = await db.batch([db.prepare("SET LOCAL jit = off"), stmt]);
+        return taken;
+      }
+      return stmt.all();
     };
     // AN OPEN ROW NOBODY OWES ANY MORE is withdrawn where it is found and the
     // claim picks again (`PICK_ROUNDS`), as a pack does.
