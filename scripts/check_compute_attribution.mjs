@@ -415,5 +415,29 @@ await check('duplicate device witnesses deduplicate cleanly with contiguous posi
   ]);
   assert.deepEqual(await attributionAudit(library), []);
 });
+await check('contributor profile and attribution routes use BOARD_LIMIT instead of AUTH_LIMIT', async () => {
+  let authHits = 0, boardHits = 0;
+  const limitedEnv = {
+    ...env,
+    AUTH_LIMIT: { limit: async () => { authHits++; return { success: false }; } },
+    BOARD_LIMIT: { limit: async () => { boardHits++; return { success: true }; } },
+  };
+  const postNames = await contributorProfilesRoute(new Request('https://wfsim.test/api/computations/names', {
+    method: 'POST', headers: { origin: 'https://wfsim.test', 'content-type': 'application/json' },
+    body: JSON.stringify({ rows: ask }),
+  }), limitedEnv, '/api/computations/names');
+  assert.equal(postNames.status, 200);
+  const getProfile = await contributorProfilesRoute(new Request('https://wfsim.test/api/contributors/profile/' + publicId + '?view=identity'),
+    limitedEnv, '/api/contributors/profile/' + publicId);
+  assert.equal(getProfile.status, 200);
+  assert.equal(authHits, 0);
+  assert.equal(boardHits, 2);
+  const throttled = await contributorProfilesRoute(new Request('https://wfsim.test/api/computations/names', {
+    method: 'POST', headers: { origin: 'https://wfsim.test', 'content-type': 'application/json' },
+    body: JSON.stringify({ rows: ask }),
+  }), { ...limitedEnv, BOARD_LIMIT: { limit: async () => ({ success: false }) } }, '/api/computations/names');
+  assert.equal(throttled.status, 429);
+  assert.equal((await throttled.json()).reason, 'rate_limited');
+});
 await accounts.close(); await library.close();
 console.log(`\n${passed} attribution checks passed`);

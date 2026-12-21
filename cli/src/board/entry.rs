@@ -351,6 +351,7 @@ mod entry_line_tests {
             valence: String::new(),
             exilus: String::new(),
             assembly: None,
+            wielder: None,
             riven: riven.then(|| RowRiven {
                 bonuses: vec!["multishot".into()],
                 malus: None,

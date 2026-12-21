@@ -127,12 +127,15 @@ function calculationRecordHtml(record) {
     : aT(computation?.local ? "This device" : "Contributor not recorded")}</div>`;
 }
 const calculationNameRequests = new Map();
+const calculationNameError = error => error?.status === 410
+  ? `<span class="muted">${aT("This calculation record has expired.")}</span>`
+  : attributionRetry();
 async function refreshCalculationNames() {
   for (const node of document.querySelectorAll("[data-calculation-names]")) {
     if (!node.getClientRects().length) continue;
     const id = node.dataset.calculationNames;
     if (!calculationNameRequests.has(id)) calculationNameRequests.set(id, computationCall("/api/computations/" + id)
-      .then(value => computationWitnessHtml(value.record.witnesses)).catch(() => attributionRetry()));
+      .then(value => computationWitnessHtml(value.record.witnesses)).catch(calculationNameError));
     const html = await calculationNameRequests.get(id), wanted = html ? " · " + html : "";
     if (node.isConnected && node.innerHTML !== wanted) node.innerHTML = wanted;
   }
@@ -141,7 +144,7 @@ async function refreshCalculationNames() {
     const id = node.dataset.deliverySource, key = "delivery:" + id;
     if (!calculationNameRequests.has(key)) calculationNameRequests.set(key, computationCall("/api/computations/" + id)
       .then(value => value.record.kind === "delivery" ? computationWitnessHtml(value.record.witnesses.slice(0, 1), false) : aT("Contributor not recorded"))
-      .catch(() => attributionRetry()));
+      .catch(calculationNameError));
     const html = await calculationNameRequests.get(key);
     if (node.isConnected && node.innerHTML !== html) node.innerHTML = html;
   }
@@ -194,8 +197,9 @@ async function refreshComputationNames() {
       if (!value?.ok || value.keys?.length !== missing.length) throw new Error("identity unavailable");
       missing.forEach((item, i) => { item.identity = value.keys[i]; });
     }
-    const value = await computationCall("/api/computations/names", { rows: items.filter(item => item.identity).map(item => ({ identity: item.identity,
-      ruler: item.row.benchmark, mode: item.row.mode || "base", score: item.row.score, measured_at: item.row.measured_at, measured_by: item.row.measured_by })) });
+    const resolved = items.filter(item => item.identity);
+    const value = resolved.length ? await computationCall("/api/computations/names", { rows: resolved.map(item => ({ identity: item.identity,
+      ruler: item.row.benchmark, mode: item.row.mode || "base", score: item.row.score, measured_at: item.row.measured_at, measured_by: item.row.measured_by })) }) : { rows: [] };
     for (const item of items) {
       const found = value.rows.find(row => row.identity === item.identity && row.ruler === item.row.benchmark && row.mode === (item.row.mode || "base")
         && computationMinute(row.measured_at) === computationMinute(item.row.measured_at));

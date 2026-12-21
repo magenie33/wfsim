@@ -54,7 +54,7 @@ export async function contributorProfilesRoute(request, env, path) {
   const record = path.match(/^\/api\/computations\/([a-f0-9]{32})$/);
   if (!profile && !record && !["/api/account/contribution-profile", "/api/computations/names"].includes(path)) return null;
   if (!env.ACCOUNTS || (!env.LIBRARY && (record || path === "/api/computations/names"))) return no("unavailable", 503);
-  if (await limited(env, request, "computation_records")) return no("rate_limited", 429);
+  if (await limited(env, request, "computation_records", "BOARD_LIMIT")) return no("rate_limited", 429);
   if (path === "/api/computations/names") {
     if (request.method !== "POST" || !sameSite(request)) return no("bad_request", 403);
     const raw = await request.text();

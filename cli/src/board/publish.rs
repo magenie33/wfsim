@@ -41,6 +41,10 @@ pub(crate) struct Row {
     /// two assemblies of one chamber would be one row.
     #[serde(with = "projection_assembly")]
     pub(crate) assembly: Option<wfsim_engine::data::weapons::assembly::Assembly>,
+    /// THE WIELDER, on an Exalted weapon's row (`carries_wielder`); omitted on
+    /// every other weapon because the ruler pins a frameless Tenno.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) wielder: Option<wfsim_engine::data::warframes::Build>,
     /// THE RIVEN THIS BUILD CARRIES, as a SHAPE — which stats and which is the
     /// malus, never a roll. A row states a shape and the shape is stored at its
     /// own ceiling — the god roll at max rank — for the reason every row is
@@ -232,6 +236,13 @@ pub(crate) fn page_row(bench_id: &str, r: &Row) -> Value {
         row.as_object_mut().expect("row object")
             .extend(a.parts().as_object().expect("parts object").clone());
     }
+    // …AND THE WIELDER, on an Exalted weapon's row (`carries_wielder`).
+    // Omitted on every other weapon, matching `canonical_record`.
+    if let Some(w) = &r.wielder {
+        if let Some(o) = row.as_object_mut() {
+            o.insert("wielder".into(), serde_json::to_value(w).expect("wielder json"));
+        }
+    }
     row
 }
 
@@ -326,6 +337,7 @@ mod page_row_tests {
             valence: String::new(),
             exilus: String::new(),
             assembly: None,
+            wielder: None,
             riven,
             measured_at: "2026-10-05T13:52:07Z".into(),
             measured_by: "verified:67e27b73c3ee".into(),
@@ -411,6 +423,7 @@ mod page_row_tests {
     fn a_plain_row_omits_the_key_entirely() {
         let v = page_row("standard_single_target", &row(None));
         assert!(v.get("riven").is_none(), "{v}");
+        assert!(v.get("wielder").is_none(), "{v}");
         // …and the fields a page reads by name are all still there, so the
         // extraction did not quietly drop one of the other eight.
         for k in [
@@ -425,5 +438,22 @@ mod page_row_tests {
         ] {
             assert!(v.get(k).is_some(), "{k} is missing");
         }
+    }
+
+    #[test]
+    fn an_exalted_row_carries_its_wielder_to_the_page() {
+        use wfsim_engine::data::warframes::{Build as Frame, SlotPick};
+        let mut r = row(None);
+        r.weapon = "exalted_blade".into();
+        r.mode = "melee".into();
+        r.wielder = Some(Frame {
+            frame: "excalibur".into(),
+            mods: vec![SlotPick { id: "intensify".into(), rank: None, stacks: None }],
+            ..Default::default()
+        });
+        let v = page_row("standard_single_target", &r);
+        let w = v.get("wielder").expect("wielder reaches the page");
+        assert_eq!(w["frame"], json!("excalibur"));
+        assert_eq!(w["mods"][0]["id"], json!("intensify"));
     }
 }

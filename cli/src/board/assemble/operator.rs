@@ -157,3 +157,55 @@ pub(in crate::board) fn serve() {
         if n as u64 > MAX_BYTES { break; }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exalted_operator_round_trip_preserves_wielder_and_identity() {
+        let rulers = roster();
+        let record = json!({
+            "weapon": "exalted_blade",
+            "mods": [
+                "condition_overload", "primed_fury", "organ_shatter", "sacrificial_steel",
+                "shocking_touch", "north_wind", "molten_impact", "fever_strike",
+                "exalted_blade_stance"
+            ],
+            "evolutions": [],
+            "arcanes": ["melee_influence"],
+            "wielder": {
+                "frame": "excalibur",
+                "mods": [{ "id": "intensify" }]
+            }
+        });
+        let described = describe(&json!({ "id": "exalted", "record": record }), &rulers)
+            .expect("describe exalted");
+        let candidate = described["candidate"].as_str().expect("candidate identity");
+        assert!(described["record"].get("wielder").is_some(), "canonical record carries wielder");
+        assert!(described["publication"].get("wielder").is_none(), "publication diff omits duplicate wielder");
+        let mut merged = described["record"].as_object().expect("record object").clone();
+        merged.extend(described["publication"].as_object().expect("publication object").clone());
+        let mode = described["publication_modes"][0]["mode"].as_str().expect("mode");
+        let rendered = render(json!({
+            "benchmark": "standard_single_target",
+            "mode": mode,
+            "row": Value::Object(merged),
+            "fact": {
+                "score": 12.5,
+                "finished_at": "2026-12-21T05:00:00.000Z",
+                "measured_by": "verified:1443f9b11c6f"
+            }
+        }), &rulers).expect("render exalted");
+        let page: Value = serde_json::from_str(rendered["page"].as_str().expect("page json"))
+            .expect("parse page");
+        assert_eq!(page.get("wielder"), described["record"].get("wielder"), "published row keeps wielder");
+        crate::board::revalidate::legal("exalted_blade", &page)
+            .expect("published exalted row is legal for revalidation");
+        let mut key_record = page.as_object().expect("page object").clone();
+        key_record.insert("weapon".into(), json!("exalted_blade"));
+        let rebuilt = wfsim_webapi::board_rows::board_build(&Value::Object(key_record))
+            .expect("published exalted row rebuilds for /api/build/keys");
+        assert_eq!(wfsim_engine::board::builds::build_id(&rebuilt), candidate);
+    }
+}

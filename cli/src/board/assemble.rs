@@ -488,8 +488,8 @@ fn publication_row(b: &Built, mode: &str, score: f64, measured_at: String, measu
     let v = &b.v;
     Row { identity: b.identity.clone(), weapon: v.weapon.clone(), mode: mode.to_string(), score,
         mods: v.mods.clone(), evolutions: v.evolutions.clone(), arcanes: v.arcanes.clone(), valence: v.valence.clone(),
-        exilus: v.exilus.clone().unwrap_or_default(), assembly: v.assembly.clone(), riven: b.riven.clone(),
-        measured_at, measured_by }
+        exilus: v.exilus.clone().unwrap_or_default(), assembly: v.assembly.clone(), wielder: v.wielder.clone(),
+        riven: b.riven.clone(), measured_at, measured_by }
 }
 
 fn digest(s: &str) -> u64 {

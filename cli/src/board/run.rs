@@ -824,6 +824,7 @@ pub(super) fn ruler(
                 valence: v.valence,
                 exilus: exilus_for_row,
                 assembly: v.assembly.clone(),
+                wielder: v.wielder,
                 riven: row_riven,
                 measured_at,
                 measured_by,
