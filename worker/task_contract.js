@@ -48,7 +48,7 @@ export const OVERDUE_MAX = 1000, OVERDUE_HOURS_MS = 3 * 3_600_000;
 export const UNSETTLED_MS = 2 * 3_600_000;
 /// …AND OF CLIENTS DISAGREEING: this many answers in the hour, and this share
 /// of all of them. A healthy hour runs under one in a hundred.
-export const DISAGREE_MIN = 30, DISAGREE_SHARE = 0.03;
+export const DISAGREE_MIN = 30, DISAGREE_SHARE = 0.03, DISAGREE_SAMPLE = 2000;
 /// HOW MANY PICKS A HAND-OUT MAKES past rows found dead (`next`, `nextPack`,
 /// `claim`): each withdraws what it found, so a cancelled head costs a client
 /// one slower ask, never an empty one. worker/pg/sync.sql `board_sync_steps`.

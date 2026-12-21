@@ -3,11 +3,13 @@
 // queue zone/position merging, manual order reordering, cross-zone movement,
 // shared-task cancellation rollback and two-witness in-place rescore overwrite.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { facts, refusalsFor } from "../worker/factory.js";
 import { PROTOCOL } from "../worker/verify.js";
 import { syncRoute, forgetWitnesses } from "../worker/sync.js";
 import { questionId } from "../worker/tasks.js";
+import { canon } from "../worker/task_contract.js";
 import { BOARD_ORDER_CATALOG } from "../worker/board_order_catalog.js";
 import { planBoardOrder } from "../worker/board_order_planner.js";
 import {
@@ -20,6 +22,7 @@ import {
   inspectQueueAndOrders,
   countReadyInPool,
   createBoardOrderRefill,
+  admitBoardOrderSlice,
 } from "../worker/board_orders.js";
 
 function fullMods(prefix = "serration") {
@@ -470,6 +473,93 @@ export async function boardOrderCases(db) {
     const rEmpty = await refill.step(env, { engine: "eng-new", now: refillNow, dials: mkDials() });
     assert.equal(rEmpty.mode, "empty");
     assert.equal(rEmpty.refilling, false);
+  }
+
+  // 9. Deployed daemon role can refill a board-order item whose prior round was cancelled by an active order cut.
+  {
+    const cutNow = baseNow + 120_000;
+    const cutBuilds = [
+      ["60000000000000000000000000000009", { weapon: "torid", mods: fullMods("bladed_rounds"), evolutions: ["evo1", "evo2", "evo3", "evo4"], arcanes: ["primary_merciless"] }],
+      ["6000000000000000000000000000000a", { weapon: "torid", mods: fullMods("argon_scope"), evolutions: ["evo1", "evo2", "evo3", "evo4"], arcanes: ["primary_merciless"] }],
+    ];
+    for (const [id, rec] of cutBuilds) {
+      await db.run("INSERT INTO entity_weapon_builds (id, at, record) VALUES (?, '2026-11-20', ?)", id, JSON.stringify(rec));
+    }
+    const priorReq = {
+      record: cutBuilds[1][1],
+      ruler: "standard_single_target",
+      mode: "cycle",
+    };
+    const priorQuestion = await questionId("simulate", priorReq);
+    const priorAt = iso(cutNow - 60_000);
+    await db.run("INSERT INTO entity_compute_specs (id, verb, request) VALUES (?, 'simulate', ?)", priorQuestion, canon(priorReq));
+    const priorTask = await db.get(
+      "INSERT INTO entity_compute_tasks (computation, generation, created_at, reason) VALUES (?, 1, ?, 'legacy_sweep') RETURNING id",
+      priorQuestion,
+      priorAt,
+    );
+    await db.run(
+      `INSERT INTO state_compute_scheduling (id, verb, task_id, state, due_at, opened_at, zone, zone_position, producer)
+       VALUES (?, 'simulate', ?, 'open', ?, ?, 3, ?, 'sweep')`,
+      priorQuestion,
+      priorTask.id,
+      priorAt,
+      priorAt,
+      priorTask.id,
+    );
+    const cutMeta = JSON.stringify({
+      id: "cut-refill-role",
+      cut_at: iso(cutNow),
+      task_cutoff: Number(priorTask.id),
+      keep_boundary: [2, 0, ""],
+      source: {},
+    });
+    const cutIndexes = readFileSync(new URL("../worker/pg/order_cut_indexes.sql", import.meta.url), "utf8");
+    await db.exec(cutIndexes.replaceAll("INDEX CONCURRENTLY", "INDEX"));
+    await db.run("SELECT compute_order_cut_stage((?::text)::jsonb)", cutMeta);
+    await db.run("SELECT compute_order_cut_capture('cut-refill-role')");
+    await db.run("SELECT compute_order_cut_activate('cut-refill-role', 0, encode(sha256(''::bytea), 'hex'))");
+
+    const cutOrder = await createBoardOrder(env, {
+      order_id: "order-refill-cut",
+      zone: 1,
+      why: "refill across order cut",
+      engine: "eng-new",
+      admit_limit: 1,
+      specification: {
+        policy: "missing",
+        build_ids: cutBuilds.map(([id]) => id),
+        rulers: ["standard_single_target"],
+        modes: ["cycle"],
+      },
+    }, cutNow + 5_000);
+    assert.equal(cutOrder.admitted_items, 1);
+    assert.equal(cutOrder.state, "admitting");
+
+    const grants = readFileSync(new URL("../deploy/factoryd_grants.sql", import.meta.url), "utf8");
+    const schema = (await db.get("SELECT current_schema() AS name")).name;
+    await db.exec(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'wfsim_factoryd') THEN CREATE ROLE wfsim_factoryd; END IF; END $$;
+      GRANT USAGE ON SCHEMA ${schema} TO wfsim_factoryd;`);
+    await db.exec([...grants.matchAll(/GRANT (?!CONNECT)[^;]+;/g)].map((m) => m[0]).join("\n"));
+    await db.exec("SET ROLE wfsim_factoryd");
+    try {
+      const admitted = await admitBoardOrderSlice(env, {
+        order_id: "order-refill-cut",
+        limit: 1,
+        engine: "eng-new",
+      }, cutNow + 10_000);
+      assert.equal(admitted.ok, true);
+      assert.equal(admitted.admitted, 1);
+      assert.equal(admitted.done, true);
+    } finally {
+      await db.exec("RESET ROLE");
+    }
+    const cancelledRow = await db.get(
+      "SELECT cut_id FROM record_compute_order_cancellations WHERE question = ? AND task_id = ?",
+      priorQuestion,
+      priorTask.id,
+    );
+    assert.equal(cancelledRow?.cut_id, "cut-refill-role");
   }
 
   console.log("board orders: planner, popularity sort, zone merge, in-zone reorder, cross-zone move, lossless cancel rollback, 2-witness rescore overwrite and dual-watermark refill pass");

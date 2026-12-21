@@ -317,10 +317,18 @@ await check("expiry removes ownership and reports after retention", async () => 
   await db.run("INSERT INTO record_compute_identity_changes(task_id,previous_computation,computation,replacement_task_id,changed_at,snapshot) VALUES(98765,'expired-old','expired-new',98766,'2026-11-11',?)",JSON.stringify({scheduling:{verb:'simulate_report'},input:{private:'expired'}}));
   await db.run("UPDATE entity_user_calculation_requests SET expires_at = '2000-01-01T00:00:00.000Z'");
   await db.run("UPDATE relation_calculation_report_access SET expires_at = '2000-01-01T00:00:00.000Z'");
-  await purgeUserCalculations(env); await purgeUserCalculations(env);
+  const purgeSqls = [];
+  const traced = { ...env, LIBRARY: { ...db, prepare(sql) { purgeSqls.push(sql); return db.prepare(sql); } } };
+  await purgeUserCalculations(traced); await purgeUserCalculations(traced);
   assert.equal((await db.get("SELECT count(*) AS n FROM entity_user_calculation_requests")).n, 0);
   assert.equal((await db.get("SELECT count(*) AS n FROM entity_calculation_reports")).n, 0);
   assert.equal((await db.get("SELECT count(*) AS n FROM record_compute_identity_changes")).n, 0);
+  const taskDelete = purgeSqls.find((sql) => /DELETE FROM entity_compute_tasks\b/.test(sql));
+  const specDelete = purgeSqls.find((sql) => /DELETE FROM entity_compute_specs\b/.test(sql));
+  assert.ok(taskDelete && /\blive_sched AS MATERIALIZED\b/.test(taskDelete) && /\bLIMIT\b/i.test(taskDelete),
+    "task purge must prune live scheduled specs and bound each delete pass");
+  assert.ok(specDelete && /\blive_sched AS MATERIALIZED\b/.test(specDelete) && /\bLIMIT\b/i.test(specDelete),
+    "spec purge must prune live scheduled specs and bound each delete pass");
 });
 await check("the deployed daemon role can deliver a completed calculation", async () => {
   const pending = accepted();

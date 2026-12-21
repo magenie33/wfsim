@@ -365,10 +365,13 @@ export function createVerification({ verbs, producers, producerOf, threshold, sp
     const near = verbs[q.verb].near || (() => false);
     const wrong = served.filter((a) => !a.official && !gave(a) && !near(a.canon, officialSays.canon));
     const moved = q.canon !== null && q.canon !== officialSays.canon;
-    // A DISPUTE THE OFFICIAL MACHINES SIDE WITH NOBODY IN is not a liar found:
-    // every answer differs from every other, theirs too, and that is an engine
-    // whose answer is not deterministic. Nobody is refused; the watchdog says so.
-    const odd = q.state === "nondeterministic" || (q.state === "disputed" && !agree.length);
+    // A DISPUTE THE OFFICIAL MACHINES SIDE WITH NOBODY IN is not a liar found
+    // when same-engine volunteers answered it: every answer on that engine differs
+    // from every other, theirs too, so nobody is refused and the watchdog says so.
+    // When no volunteer answered on the official engine, an engine change explains
+    // the difference instead.
+    const odd = q.state === "nondeterministic"
+      || (q.state === "disputed" && served.some((a) => !a.official) && !agree.length);
     const witnesses = acceptedWitnesses([...agree, officialSays], iso(now), JSON.parse(q.witnesses || "[]"));
     await prepareCorrection([...agree,officialSays]);
     await db.batch([

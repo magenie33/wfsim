@@ -620,6 +620,31 @@ await runCase("fixed:next-engine", async () => {
     !!(await db.get("SELECT credited FROM record_candidate_answers WHERE device = 'a-rel'")).credited
     && (await db.get("SELECT odd FROM state_compute_work WHERE id = ?", id)).odd === 0 && !refused.length,
     JSON.stringify({ refused, q: await db.get("SELECT state, odd FROM state_compute_work WHERE id = ?", id) }));
+  // A dispute on an older engine settled on a newer engine whose score moved has
+  // zero same-engine volunteers, so it is an engine change rather than nondeterminism.
+  const idMoved = await f.demand(env, { producer: "p", ref: "release-moved", verb: "simulate", request: { ref: "release-moved" }, due_in_ms: 3_600_000 }, "e1", NOW);
+  for (const [who, score] of [["a-mov", S], ["b-mov", 6.785217593620138]]) {
+    const w = { device: who, owner: who, net: `n${who}` };
+    const q = await f.next(env, w, "e1", NOW);
+    await f.answer(env, w, { lease: q.lease, engine: "e1", result: { score }, work: 100 }, NOW);
+  }
+  await f.answerOfficial(env, { device: "official", owner: "official" }, { question: idMoved, engine: "e2", result: { score: S + 1 }, work: 140 }, NOW);
+  check("an older-engine dispute settled on a moved newer engine is not marked nondeterministic",
+    !(await db.get("SELECT credited FROM record_candidate_answers WHERE device = 'a-mov'")).credited
+    && !(await db.get("SELECT credited FROM record_candidate_answers WHERE device = 'b-mov'")).credited
+    && (await db.get("SELECT odd FROM state_compute_work WHERE id = ?", idMoved)).odd === 0 && !refused.length,
+    JSON.stringify({ refused, q: await db.get("SELECT state, odd FROM state_compute_work WHERE id = ?", idMoved) }));
+  // A same-engine dispute where the official answer matches nobody stays odd and refuses nobody.
+  const idOdd = await f.demand(env, { producer: "p", ref: "same-engine-odd", verb: "simulate", request: { ref: "same-engine-odd" }, due_in_ms: 3_600_000 }, "e2", NOW);
+  for (const [who, score] of [["a-odd", S], ["b-odd", S + 2]]) {
+    const w = { device: who, owner: who, net: `n${who}` };
+    const q = await f.next(env, w, "e2", NOW);
+    await f.answer(env, w, { lease: q.lease, engine: "e2", result: { score }, work: 140 }, NOW);
+  }
+  await f.answerOfficial(env, { device: "official", owner: "official" }, { question: idOdd, engine: "e2", result: { score: S + 1 }, work: 140 }, NOW);
+  check("a same-engine dispute where official agrees with nobody stays nondeterministic and refuses nobody",
+    (await db.get("SELECT odd FROM state_compute_work WHERE id = ?", idOdd)).odd === 1 && !refused.length,
+    JSON.stringify({ refused, q: await db.get("SELECT state, odd FROM state_compute_work WHERE id = ?", idOdd) }));
 });
 
 console.log("\nan official answer without work witnesses the score alone");

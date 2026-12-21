@@ -536,4 +536,42 @@ assert.deepEqual(await officialCounts("current"), {kind:"unsettled",questions:3,
 assert.deepEqual(await officialCounts(null), {kind:"unsettled",questions:4,checks:2,disputes:1,unstable:1});
 await O.close();
 console.log("ok: the indexed overdue read preserves retained work, cancellations, live consumers and the due boundary");
+
+const D = await testDb("library"), recentAnswerAt = new Date(now - 60_000).toISOString();
+const totalDisagreeAnswers = 2200;
+await seedComputeWorkMany(D, Array.from({ length: totalDisagreeAnswers }, (_, i) => ({
+  id: "dis-" + i, verb: "simulate", request: "{}", state: "fact", opened_at: recentAnswerAt, due_at: recentAnswerAt, canon: '{"score":1}',
+})));
+await D.exec(`INSERT INTO record_candidate_answers (question, engine, device, owner, net, canon, result, work, at)
+  SELECT 'dis-' || i, 'eng-dis', 'dev-' || (i % 10), 'own-' || (i % 4), '', '{"score":1}', '{}', 5,
+    to_char(timestamp '${recentAnswerAt}' + (i || ' milliseconds')::interval, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+  FROM generate_series(0, ${totalDisagreeAnswers - 1}) i;
+  ANALYZE state_compute_scheduling; ANALYZE entity_compute_results; ANALYZE record_candidate_answers;`);
+let disagreeSql, disagreeArgs;
+const disagreeDb = { ...D, prepare(sql) {
+  const statement = D.prepare(sql);
+  if (/SELECT a\.owner, count\(\*\) AS answers/.test(sql)) return { bind(...args) { disagreeSql = sql; disagreeArgs = args; return statement.bind(...args); } };
+  return statement;
+} };
+await f.audit({ LIBRARY: disagreeDb }, now, "eng-dis");
+assert.ok(disagreeSql, "capture the disagreeing observation");
+await D.exec(`PREPARE disagree_audit AS ${placeholders(disagreeSql)}`);
+for (const mode of ["force_generic_plan", "force_custom_plan"]) {
+  await D.exec(`SET plan_cache_mode=${mode}`);
+  const plan = await D.get(`EXPLAIN (ANALYZE,FORMAT JSON,TIMING OFF) EXECUTE disagree_audit(${disagreeArgs.map(literal).join(",")})`);
+  let readAnswers = 0, cutCalls = 0;
+  const walk = node => {
+    if (node["Relation Name"] === "record_candidate_answers") {
+      readAnswers += (node["Actual Rows"] + (node["Rows Removed by Filter"] || 0)) * node["Actual Loops"];
+    }
+    if (node["Function Name"] === "compute_order_cut") cutCalls += node["Actual Loops"];
+    for (const child of node.Plans || []) walk(child);
+  };
+  walk(plan["QUERY PLAN"][0].Plan);
+  assert.ok(readAnswers > 0 && readAnswers <= 2000, `${mode}: disagreeing must bound recent answers (${readAnswers})`);
+  assert.ok(cutCalls <= 1, `${mode}: compute_order_cut must run at most once (${cutCalls})`);
+}
+await D.exec("DEALLOCATE disagree_audit; RESET plan_cache_mode");
+await D.close();
+console.log("ok: the disagreeing audit samples recent answers with a materialized order cut under generic and custom plans");
 console.log("factory capacity checks passed");

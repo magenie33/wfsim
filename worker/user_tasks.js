@@ -125,16 +125,36 @@ export async function purgeUserCalculations(env, now = Date.now()) {
   await db.prepare(`DELETE FROM entity_calculation_reports p WHERE p.origin='imported'
     AND NOT EXISTS(SELECT 1 FROM relation_calculation_report_access a WHERE a.question=p.question AND a.engine=p.engine)
     AND NOT EXISTS(SELECT 1 FROM entity_user_calculation_requests t WHERE t.question=p.question AND t.engine=p.engine)`).run();
-  await db.prepare(`DELETE FROM entity_compute_tasks t USING entity_compute_specs s WHERE s.id=t.computation
-    AND s.verb IN ('simulate_report','optimize_report')
-    AND NOT EXISTS(SELECT 1 FROM state_compute_scheduling q WHERE q.id=s.id)
-    AND NOT EXISTS(SELECT 1 FROM entity_compute_results r WHERE r.computation=s.id)
-    AND NOT EXISTS(SELECT 1 FROM record_candidate_answers a WHERE a.task_id=t.id)
-    AND NOT EXISTS(SELECT 1 FROM relation_task_answer_evidence e WHERE e.task_id=t.id)`).run();
-  await db.prepare(`DELETE FROM entity_compute_specs s WHERE s.verb IN ('simulate_report','optimize_report')
-    AND NOT EXISTS(SELECT 1 FROM entity_compute_tasks t WHERE t.computation=s.id)
-    AND NOT EXISTS(SELECT 1 FROM entity_compute_results r WHERE r.computation=s.id)
-    AND NOT EXISTS(SELECT 1 FROM relation_calculation_report_access a WHERE a.question=s.id)`).run();
+  await db.prepare(`WITH live_sched AS MATERIALIZED (
+      SELECT id FROM state_compute_scheduling WHERE verb IN ('simulate_report','optimize_report')
+    ),
+    unscheduled AS MATERIALIZED (
+      SELECT s.id FROM entity_compute_specs s
+      WHERE s.verb IN ('simulate_report','optimize_report')
+        AND NOT EXISTS (SELECT 1 FROM live_sched q WHERE q.id = s.id)
+    )
+    DELETE FROM entity_compute_tasks WHERE id IN (
+      SELECT t.id FROM entity_compute_tasks t JOIN unscheduled s ON s.id = t.computation
+      WHERE NOT EXISTS(SELECT 1 FROM entity_compute_results r WHERE r.computation = s.id)
+        AND NOT EXISTS(SELECT 1 FROM record_candidate_answers a WHERE a.task_id = t.id)
+        AND NOT EXISTS(SELECT 1 FROM relation_task_answer_evidence e WHERE e.task_id = t.id)
+      LIMIT 200
+    )`).run();
+  await db.prepare(`WITH live_sched AS MATERIALIZED (
+      SELECT id FROM state_compute_scheduling WHERE verb IN ('simulate_report','optimize_report')
+    ),
+    unscheduled AS MATERIALIZED (
+      SELECT s.id FROM entity_compute_specs s
+      WHERE s.verb IN ('simulate_report','optimize_report')
+        AND NOT EXISTS (SELECT 1 FROM live_sched q WHERE q.id = s.id)
+    )
+    DELETE FROM entity_compute_specs WHERE id IN (
+      SELECT s.id FROM unscheduled s
+      WHERE NOT EXISTS(SELECT 1 FROM entity_compute_tasks t WHERE t.computation = s.id)
+        AND NOT EXISTS(SELECT 1 FROM entity_compute_results r WHERE r.computation = s.id)
+        AND NOT EXISTS(SELECT 1 FROM relation_calculation_report_access a WHERE a.question = s.id)
+      LIMIT 200
+    )`).run();
 }
 export async function userTasksRoute(request, env, path) {
   const now = Date.now(), db = env.LIBRARY;

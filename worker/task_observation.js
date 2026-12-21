@@ -2,7 +2,7 @@
 // Read-only task health observations.
 import { iso } from "./instant.js";
 import { dialsOf } from "./dials.js";
-import { ceilingS, OVERDUE_MAX, OVERDUE_HOURS_MS, UNSETTLED_MS, DISAGREE_MIN, DISAGREE_SHARE } from "./task_contract.js";
+import { ceilingS, OVERDUE_MAX, OVERDUE_HOURS_MS, UNSETTLED_MS, DISAGREE_MIN, DISAGREE_SHARE, DISAGREE_SAMPLE } from "./task_contract.js";
 
 export function watchdogFailure(step, error) {
   const code = error?.code === "57014" ? "timeout" : ["40P01", "55P03"].includes(error?.code) ? "lock"
@@ -158,15 +158,23 @@ export function createObservation() {
     // here before anybody complains.
     if (engine) await observe("disagreeing", async () => {
       const { results: by } = await db.prepare(
-        `SELECT a.owner, count(*) AS answers, sum(CASE WHEN a.canon <> r.canon THEN 1 ELSE 0 END) AS differ, count(DISTINCT a.device) AS devices
-           FROM record_candidate_answers a
+        `WITH cut AS MATERIALIZED (SELECT id FROM compute_order_cut()),
+         sample AS MATERIALIZED (
+           SELECT a.owner, a.device, a.question, a.canon
+             FROM record_candidate_answers a
+            WHERE a.engine = ?1::text AND a.at > ?2::text AND a.official = 0
+            ORDER BY a.at DESC
+            LIMIT ?3::bigint
+         )
+         SELECT a.owner, count(*) AS answers, sum(CASE WHEN a.canon <> r.canon THEN 1 ELSE 0 END) AS differ, count(DISTINCT a.device) AS devices
+           FROM sample a
            JOIN state_compute_scheduling s ON s.id = a.question
            JOIN entity_compute_results r ON r.id = s.result_id
-          WHERE a.engine = ? AND a.at > ? AND a.official = 0 AND r.canon IS NOT NULL
+          WHERE r.canon IS NOT NULL
             AND NOT EXISTS (
-              SELECT 1 FROM compute_order_cut() c
-              JOIN record_compute_order_cancellations x ON (x.question, x.task_id, x.cut_id) = (s.id, s.task_id, c.id))
-          GROUP BY a.owner`).bind(engine, iso(now - 3_600_000)).all();
+              SELECT 1 FROM record_compute_order_cancellations x
+               WHERE (x.question, x.task_id, x.cut_id) = (s.id, s.task_id, (SELECT id FROM cut)))
+          GROUP BY a.owner`).bind(engine, iso(now - 3_600_000), DISAGREE_SAMPLE).all();
       const answers = by.reduce((n, o) => n + o.answers, 0), differ = by.reduce((n, o) => n + o.differ, 0);
       if (differ >= DISAGREE_MIN && differ >= DISAGREE_SHARE * answers) {
         out.push({ kind: "disagreeing", engine, answers, differ, owners: by.filter((o) => o.differ).sort((x, y) => y.differ - x.differ).slice(0, 5) });
