@@ -933,6 +933,7 @@ pub struct ResolvedPanel {
     pub syndicate_radial: Option<crate::data::syndicates::SyndicateDef>,
     pub weapon_life_steal: f64,
     pub reload_seconds: f64,
+    pub by_round_reload: Option<(f64, f64, f64)>,
     /// Σ reload-speed bonuses — transitions (Incarnon transmute/revert)
     /// scale by the same formula: time = base / (1 + this).
     pub reload_bonus: f64,

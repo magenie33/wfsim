@@ -74,7 +74,9 @@ attack:
     crit_chance: 0.26
     crit_multiplier: 2.6
     status_chance: 0.3
-    forced_procs: [heat, impact]
+    # PrimeAfentisPrimaryProjectile EmbedDeathAttack forces PT_IMMOLATION (3) +
+    # PT_BIG_STAGGER (20) with no PT_KNOCKBACK (0).
+    forced_procs: [heat, big_stagger]
     takes_multishot: true
     takes_blast_radius_mods: true
     damage: { blast: 800, heat: 250 }   # total 1050

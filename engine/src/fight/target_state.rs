@@ -9,6 +9,11 @@ pub(crate) struct WeaponDamageRules {
     pub(super) native_multishot: bool,
     pub(super) resets_sentient_adaptation: bool,
     pub(super) frame_seconds: f64,
+    /// True when the damage packet carries a victim `HitProxy` (gunfire,
+    /// projectile, beam, radial/slam, melee, Electricity/Gas radial proc ticks);
+    /// false when `*pkt->mHitProxy == NULL` (Heat/Slash/Toxin DoTs, Blast 1.5 s
+    /// single-target expiry, body Lua `AddDamage` extra hits -> 0% non-Toxin gate).
+    pub(super) hit_proxy: bool,
 }
 
 #[wfsim_gas_macro::metered]
@@ -18,6 +23,7 @@ impl From<f64> for WeaponDamageRules {
             overguard,
             resets_sentient_adaptation: false,
             strip_armor: 0., owner: Seat::WIELDER, rate: 1., native_multishot: false, frame_seconds: 1. / 60.,
+            hit_proxy: true,
         }
     }
 }
@@ -112,8 +118,11 @@ pub(super) struct TargetState {
     pub(super) overguard: f64,
     pub(super) shield: f64,
     pub(super) health: f64,
-    /// Shield-gate window end (0.1 s after a shield break: all damage
-    /// ×5% except direct weakpoint hits — user model, M1).
+    /// Remaining flat HP on a destructible `HEAD` `ArmourGroup` helmet
+    /// (`RifleSpacemanDamageController`: 100 HP per life, `ScaleHealth = 0`).
+    pub(super) head_armor: f64,
+    /// Shield-gate window end (0.1 s after a shield break; active strictly while
+    /// `now < gate_until`, expiring at exact `dt = 0.100 s`).
     pub(super) gate_until: f64,
     /// Attenuation bookkeeping: 1 s buckets anchored at spawn.
     pub(super) atten_window_start: f64,
@@ -181,6 +190,7 @@ impl TargetState {
             overguard: max_overguard,
             shield: max_shield,
             health: max_health,
+            head_armor: p.head_armor_group.map_or(0.0, |g| g.max_health),
             gate_until: 0.0,
             atten_window_start: now,
             atten_window_damage: 0.0,
@@ -287,7 +297,7 @@ impl TargetState {
             shield: self.shield_at(p, now),
             health: self.health,
             armor: p.queried_armor(self.scaled_armor * mit.armor_multiplier),
-            shield_gate_until: (self.gate_until > now).then_some(self.gate_until),
+            shield_gate_until: (self.gate_until - 1e-12 > now).then_some(self.gate_until),
         }
     }
 
@@ -450,19 +460,33 @@ impl TargetState {
             }
             return Settled::default();
         }
-        // THE 0.1 s WINDOW IS NOBODY'S, YET. It is set on a shield break below
-        // and read by nothing, and that is the measurement rather than an
-        // omission: only a melee GROUND SLAM takes it — gunfire does not, and
-        // neither does a gun's AoE.
-        //
-        // This engine fires guns and nothing else, so applying it to every
-        // instance was quartering shots the game does not quarter. The state
-        // stays because it is the TARGET's and it is correct; what is missing
-        // is an attack that reads it, and that arrives with melee.
-        //
-        // It is DRAWN, in the combat record's `shield_gate_until` — a window
-        // nobody can see is a window nobody can check when the time comes.
+        let fixed = match p.attenuation {
+            Some(crate::target::Attenuation::Fixed { fixed_post_crit }) => Some(fixed_post_crit),
+            _ => None,
+        };
+        // Native enemy shield-gate (`LotusDamageController` 4-state timer):
+        // active strictly for `dt < 0.100 s` after a shield break; expires at
+        // exact `dt = 0.100 s` (`CheckShieldGateExpiry` `0.0f < mShieldGateTimer`).
+        // Leak factor on non-bypassing damage: 1.0 on weakpoint (`Spaceman/Head`
+        // `Weakness = 1`) or `DT_FINISHER` (`True`), 0.05 on body `HitProxy`, and
+        // 0.0 when `*pkt->mHitProxy == NULL` (Heat/Slash DoTs, Blast 1.5 s expiry,
+        // non-Toxin Lua `AddDamage` extra hits). `DT_POISON` (Toxin) bypasses
+        // both shields and the 0.1 s gate window.
         let gate = 1.0;
+        let is_true_finisher = shares.share(DamageType::True) > 0.0;
+        let attack_gate_leak = if !p.shield_gating_enabled
+            || fixed.is_some()
+            || head_direct
+            || is_true_finisher
+        {
+            1.0
+        } else if rules.hit_proxy {
+            ENEMY_SHIELD_GATE_LEAK
+        } else {
+            0.0
+        };
+        let mut helmet_left = if head_direct { self.head_armor } else { 0.0 };
+        let mut helmet_part = 0.0f64;
         // NEGATIVE DAMAGE HEALS NOTHING. A Damage total below −100% (a riven
         // malus) makes `raw` negative, and routed as it stood it added to the
         // Overguard it was subtracted from. It is a hit, and the floor below
@@ -491,10 +515,6 @@ impl TargetState {
         // — so `share × column` is recovered by dividing the
         // portion this function already computed, which is O(1) and cannot
         // disagree with it by construction.
-        let fixed = match p.attenuation {
-            Some(crate::target::Attenuation::Fixed { fixed_post_crit }) => Some(fixed_post_crit),
-            _ => None,
-        };
         let mut attenuate = |channel: usize, amount: f64| {
             if let Some(profile) = fixed {
                 if self.pool_histories.len() <= rules.owner.0 {
@@ -577,6 +597,13 @@ impl TargetState {
                 og_part = plain;
                 passed = 0.0;
             }
+            if let Some(g) = p.head_armor_group.filter(|g| !g.protected_by_overguard && helmet_left > 0.0 && og_part > 0.0) {
+                let pre = f64::from(((og_part as f32) + 0.5).floor());
+                let absorbed = pre.min(helmet_left);
+                helmet_part += absorbed;
+                helmet_left -= absorbed;
+                og_part = if g.allow_carry_over { (pre - absorbed).max(0.0) } else { 0.0 };
+            }
             if led.is_some() {
                 led_og_column = whole;
             }
@@ -590,9 +617,10 @@ impl TargetState {
         let led_guardian = if p.guardian_aura { 1.0 - crate::target::GUARDIAN_AURA_DR } else { 1.0 };
         passed *= led_guardian;
         let mut sentient_parts = None;
+        let mut in_window_gated = false;
         if let Some(adapt) = p.sentient_adaptation.as_ref().filter(|_| fixed.is_none() && passed > 0.) {
             led_armor_effective = p.queried_armor(self.scaled_armor * mit.armor_multiplier);
-            let leak = if p.shield_gating_enabled && !head_direct { ENEMY_SHIELD_GATE_LEAK } else { 1. };
+            let leak = attack_gate_leak;
             let (shield, health, callback) = self.sentient_pools(
                 p, adapt, gated, passed, led_guardian, shares, led_armor_effective, ignores_armor, mit,
                 leak, drain_health_share.unwrap_or(1.), by_type.as_deref_mut(),
@@ -613,51 +641,18 @@ impl TargetState {
             let toxin = passed * bypass;
             let rest = passed * blocked;
             if self.shield > 0.0 {
-                // THE SHIELD GATE, AND IT BELONGS TO THE HIT THAT BREAKS THE
-                // SHIELD.
-                //
-                // wiki `Shield`: *"Enemies have a shield gate that lasts 0.1
-                // seconds, during which only 5% of the damage dealt will damage
-                // their health"* and *"5% of the damage dealt when hitting the
-                // shield gate will target enemy Health"*. This engine had the
-                // 0.1 s WINDOW and nothing else: the breaking hit's excess was
-                // charged to the shield in full and thrown away (`// no spill`),
-                // so a 10,000-damage shot on a 120-point shield left the target
-                // at full health. In game it kills.
-                //
-                // Measured exactly, on four body shots spanning 160 to 1,710
-                // damage against a 120-shield level 1 Crewman: health took
-                // 2 / 12 / 33 / 80, which is `0.05 × (damage − 120)` to the last
-                // digit every time. The five per cent is of the OVERFLOW, not of
-                // the whole hit — `0.05 × 160` would be 8 and the pop-up read 2.
                 let unscaled = rest * mit.disrupt_amp;
                 let to_shield = attenuate(1, unscaled);
                 callback_shield = to_shield;
                 if unscaled > 0. { shield_factor = to_shield / unscaled; }
                 if to_shield > self.shield {
-                    // …AND A WEAKPOINT HIT IGNORES IT COMPLETELY: *"Any
-                    // Headshots or shots to Weakspots completely bypass Corpus
-                    // enemy Shield Gating"* — the same bool the 0.1 s window
-                    // already reads, so the two halves of one rule are one
-                    // question asked once.
                     let overflow = to_shield - self.shield;
                     shield_part = self.shield;
                     if to_shield > 0.0 {
-                        // TWO SIDES OF ONE DIVISION: what the pool had left to
-                        // lose (`Portion::pool_remaining`, on the shield's row)
-                        // and what it did not absorb (`Portion::past_shield`, on
-                        // the health row the overflow becomes).
                         led_shield_cap = self.shield / to_shield;
                         led_past_shield = overflow / to_shield;
                     }
-                    led_gate_leak = if !p.shield_gating_enabled || fixed.is_some() || head_direct { 1.0 } else { ENEMY_SHIELD_GATE_LEAK };
-                    // KEPT APART FROM THE TOXIN THAT BYPASSED. Both end up in
-                    // health and they got there by different routes: Toxin
-                    // never met the shield, this crossed a broken one — so it
-                    // carries the Disrupt amp the shield damage was computed
-                    // with, and Toxin does not. One portion cannot describe a
-                    // sum of two chains, so they are two (found by
-                    // `check_combat_record`).
+                    led_gate_leak = attack_gate_leak;
                     leak_part = overflow * led_gate_leak;
                     if fixed.is_some() {
                         overflow_fraction = (rest * led_past_shield + toxin) / (rest + toxin);
@@ -667,6 +662,11 @@ impl TargetState {
                 } else {
                     shield_part = if fixed.is_some() { to_shield.round().min(self.shield) } else { to_shield };
                 }
+            } else if now < self.gate_until - 1e-12 && attack_gate_leak < 1.0 {
+                in_window_gated = true;
+                led_gate_leak = attack_gate_leak;
+                leak_part = rest * led_gate_leak;
+                health_part += leak_part;
             } else {
                 health_part += rest;
             }
@@ -715,11 +715,19 @@ impl TargetState {
                     health_factor = result / health_part;
                     health_part = result;
                 }
+                if let Some(g) = p.head_armor_group.filter(|_| head_direct && helmet_left > 0.0 && health_part > 0.0) {
+                    // Native `SubtractPools` rounds `mHealthDamage` via `floorf(x + 0.5f)`
+                    // before iterating `ArmourGroup::SubtractDamage`.
+                    let pre_helmet = f64::from(((health_part as f32) + 0.5).floor());
+                    let absorbed = pre_helmet.min(helmet_left);
+                    helmet_part += absorbed;
+                    let after = if g.allow_carry_over { (pre_helmet - absorbed).max(0.0) } else { 0.0 };
+                    let k = after / health_part;
+                    leak_part *= k;
+                    health_part = after;
+                }
                 if led.is_some() {
-                    // WHAT VIRUS, ARMOUR AND THE FLOOR DID, as one factor — it
-                    // is the same for both halves of `health_part`, so applying
-                    // it to the leak's share is exact rather than proportional.
-                    led_health_scale = if before > 0.0 { mitigated.max(1.0) / before } else { 1.0 };
+                    led_health_scale = if before > 0.0 { health_part / before } else { 1.0 };
                     led_armor_effective = p.queried_armor(self.scaled_armor * mit.armor_multiplier);
                     led_hp_armor = if cinematic > 0.0 && boosted > 0.0 { mitigated / boosted } else { 1.0 - dr };
                     led_hp_floor = if mitigated > 0.0 { mitigated.max(1.0) / mitigated } else { 1.0 };
@@ -727,14 +735,6 @@ impl TargetState {
                 }
             }
             if led.is_some() && gated != 0.0 {
-                // THE SPLIT, named. A shapeless instance is one neutral lump —
-                // all of it non-Toxin at ×1.00 — which is what `TypeShares`
-                // answers from the other side.
-                //
-                // A SHARE IS OF THE WHOLE INSTANCE, so what Overguard ate is
-                // already gone from it: the ledger's first factor is what
-                // reached this pool, and the column falls out of the division
-                // unchanged because the same fraction is in both halves.
                 let carried = passed / gated;
                 let toxin_share = (shares.toxin() + if fixed.is_some() { shares.share(DamageType::Cinematic) } else { 0. }) * carried;
                 let split = |portion: f64, share: f64| {
@@ -744,11 +744,11 @@ impl TargetState {
                         (share, 1.0)
                     }
                 };
-                if self.shield > 0.0 {
+                if self.shield > 0.0 || in_window_gated {
                     led_sh = split(rest, carried - toxin_share);
                     led_hp = split(toxin, toxin_share);
                     led_sh_dtype = shares.dominant_non_toxin();
-                    led_hp_dtype = if fixed.is_some() && shares.toxin() == 0. { DamageType::Cinematic } else { DamageType::Toxin };
+                    led_hp_dtype = if self.shield > 0.0 && fixed.is_some() && shares.toxin() == 0. { DamageType::Cinematic } else { DamageType::Toxin };
                 } else {
                     led_hp = split(before, carried);
                     led_hp_dtype = shares.dominant();
@@ -865,6 +865,7 @@ impl TargetState {
             overkill: 0.0,
             spilled: 0.0,
             health: health_part,
+            helmet_absorbed: helmet_part,
             generation: self.generation,
             callback_shield: (callback_shield * atten).max(shield_part),
             callback_origin: None,
@@ -948,11 +949,7 @@ impl TargetState {
             dtype: led_sh_dtype,
             share: led_sh.0,
             column: led_sh.1,
-            // THE SHIELD'S OWN AMP IS IN THIS NUMBER, because the overflow was
-            // measured against shield damage — `to_shield` is `rest x
-            // disrupt_amp`, so what got past it carries that factor whether or
-            // not Disrupt does anything to health.
-            disrupt_amp: mit.disrupt_amp,
+            disrupt_amp: if self.shield > 0.0 { mit.disrupt_amp } else { 1.0 },
             guardian: led_guardian,
             past_shield: led_past_shield,
             // THE GATE, on the portion it actually multiplied. A field of its
@@ -993,6 +990,10 @@ impl TargetState {
         if p.mode == TargetMode::InfiniteHealth {
             if reset_adaptation { self.sentient.clear_adapted_resistances(); }
             return out;
+        }
+
+        if out.helmet_absorbed > 0.0 {
+            self.head_armor = (self.head_armor - out.helmet_absorbed).max(0.0);
         }
 
         if og_part > 0.0 {
@@ -1041,6 +1042,7 @@ impl TargetState {
                 self.overguard = 0.0;
                 self.shield = 0.0;
                 self.health = self.max_health * sp.health_share;
+                self.head_armor = 0.0;
                 self.gate_until = 0.0;
                 self.atten_window_start = now;
                 self.atten_window_damage = 0.0;
@@ -1059,6 +1061,7 @@ impl TargetState {
             self.shield = self.max_shield;
             self.recharge = super::shield_recharge::ShieldClock::spawn(now);
             self.health = self.max_health;
+            self.head_armor = p.head_armor_group.map_or(0.0, |g| g.max_health);
             self.gate_until = 0.0;
             self.atten_window_start = now;
             self.atten_window_damage = 0.0;

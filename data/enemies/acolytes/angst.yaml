@@ -12,6 +12,7 @@ type: melee
 weapons: [valkyr_talons]
 introduced: "18.4.1"
 
+shield_gating_enabled: false
 shield_recharge: { flat: 50, percent: 0 }
 stats:
   base_level: 1

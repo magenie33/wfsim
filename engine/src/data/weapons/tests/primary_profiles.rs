@@ -185,5 +185,6 @@ fn afentis_and_afentis_prime_radial_status_and_forced_procs() {
     let mut forced = [DamageType::Impact; DamageType::ALL.len()];
     let n = r_prime.forced_procs.fill(&mut forced);
     assert!(forced[..n].contains(&DamageType::Heat));
-    assert!(forced[..n].contains(&DamageType::Impact));
+    assert!(!forced[..n].contains(&DamageType::Impact));
+    assert!(r_prime.forced_procs.independent("big_stagger"));
 }

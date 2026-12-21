@@ -7,8 +7,9 @@ description: "On Reload: Deal increased damage per round loaded based on max mag
 
 effects:
   # Full reload bonus = damage_per_stack * (baseline_clip * max_magazine)^(1 / power_attenuation),
-  # scaled proportionally by (rounds_loaded / max_magazine) on partial reloads and joining the
-  # additive base-damage bucket; entering Incarnon form clears the active buff.
+  # scaled proportionally by (rounds_loaded / max_magazine) on every base clip
+  # increase polled by PrimaryDamagePerAmmoOnReload.lua (reloads, Incarnon
+  # mode-switch draws, per-shell loops, and holstered auto-reloads).
   - kind: plated_round
     damage_per_stack: 0.15
     baseline_clip: 5.0

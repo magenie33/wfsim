@@ -159,6 +159,12 @@ pub struct Settled {
     /// so counting them would move the average with the fight's armour rather
     /// than with its Viral.
     pub health: f64,
+    /// Damage absorbed by a destructible `ArmourGroup` (e.g. Crewman 100 HP
+    /// HEAD helmet) before reaching Health or Overguard. Not counted in
+    /// `effective` (pool ledger stays aligned with `before.{overguard,shield,health}`),
+    /// while `contacted_damage()` includes it so weapon/headshot triggers fire
+    /// even when 100% of a hit is absorbed (`NotifyWeaponOnDamaged = 1`).
+    pub helmet_absorbed: f64,
     pub(crate) generation: u32,
     pub(crate) callback_shield: f64,
     pub(crate) callback_origin: Option<[f32; 3]>,
@@ -176,6 +182,17 @@ pub struct Settled {
     /// piles.
     pub armor_left_health: f64,
     pub(super) broken: Option<BrokenPool>,
+}
+
+#[wfsim_gas_macro::metered]
+impl Settled {
+    /// Total damage that reached any enemy defence layer, including a
+    /// destructible `ArmourGroup` helmet (`mHealthDamage + mShieldDamage +
+    /// mOverguardDamage + mArmourDamage` in native `ReceiveDamage`).
+    #[inline]
+    pub(super) fn contacted_damage(&self) -> f64 {
+        self.effective + self.helmet_absorbed
+    }
 }
 
 /// THE LEDGER OF ONE INSTANCE'S MITIGATION — up to three numbers and every

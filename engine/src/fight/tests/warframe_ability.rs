@@ -1117,11 +1117,11 @@ fn non_xata_extra_hits_respect_shield_gate_and_body_part_on_headshots() {
         }).expect("extra hit recorded");
         (r.sources.extra_hit, head_flag)
     };
-    // Resupply (Heat, 25% of 200 = 50) hits 10 remaining shield: 40 overflow is
-    // gated to 5% (2.0), so effective = 10 + 2 = 12, and head flag is false.
+    // Resupply (Heat, 25% of 200 = 50) hits 10 remaining shield: Lua AddDamage
+    // leaves mHitProxy == NULL (0% overflow gate on non-Toxin), so effective = 10.0.
     let (resupply_eff, resupply_head) = run("resupply");
     assert!(!resupply_head, "Resupply extra hit must not mark head=true");
-    assert!((resupply_eff - 12.0).abs() < 1e-6, "Resupply should be shield-gated to 12.0, got {resupply_eff}");
+    assert!((resupply_eff - 10.0).abs() < 1e-6, "Resupply should be shield-gated to 10.0 (NULL HitProxy), got {resupply_eff}");
 
     // Xata's Whisper (Void, 26% of 200 x 2.0 head = 104) keeps the headshot
     // flag and bypasses the shield gate: full 104 effective damage, head=true.

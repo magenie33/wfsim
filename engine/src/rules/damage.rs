@@ -56,7 +56,8 @@ impl ForcedProcs {
         let mut set = Self::default();
         for name in names {
             let bit = if let Some(t) = DamageType::from_name(name) { 1 << t as u32 }
-                else { match name { "lifted" => 1 << 29, "knockdown" => 1 << 30,
+                else { match name { "stagger" => 1 << 27, "big_stagger" => 1 << 28,
+                    "lifted" => 1 << 29, "knockdown" => 1 << 30,
                     _ => panic!("unknown forced proc {name}") } };
             set.0 |= bit;
         }
@@ -64,7 +65,8 @@ impl ForcedProcs {
     }
 
     pub fn independent(self, name: &str) -> bool {
-        let bit = match name { "lifted" => 1 << 29, "knockdown" => 1 << 30, _ => 0 };
+        let bit = match name { "stagger" => 1 << 27, "big_stagger" => 1 << 28,
+            "lifted" => 1 << 29, "knockdown" => 1 << 30, _ => 0 };
         self.0 & bit != 0
     }
 

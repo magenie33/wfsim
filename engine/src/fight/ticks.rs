@@ -686,7 +686,11 @@ pub(super) fn process_due_ticks(
                 DamageType::True
             } else { DamageType::Cinematic });
             let mut breakdown = watching(rec);
-            let rules = WeaponDamageRules { owner: Seat::EXTERNAL, ..1.0.into() };
+            let rules = WeaponDamageRules {
+                owner: Seat::EXTERNAL,
+                hit_proxy: matches!(s.ty, DamageType::Electricity | DamageType::Gas),
+                ..1.0.into()
+            };
             let settled = target.apply(s.per_stack * s.stacks as f64, shares, false, s.next, p, bleed, &mit, rules, breakdown.as_mut());
             r.sources.external += settled.effective;
             let cause = rec.attribute_to(None);
@@ -1330,7 +1334,14 @@ pub(super) fn process_due_ticks(
             p,
             ignores_armor,
             &mit,
-            WeaponDamageRules { owner: dot_owner, ..params.weapon_damage_rules() },
+            WeaponDamageRules {
+                owner: dot_owner,
+                // Electricity & Gas radial ticks run through World::ExecuteRadialAttack
+                // with a body HitProxy (5% gate); Heat/Slash/Toxin DoTs and Blast 1.5 s
+                // single-target expiry leave mHitProxy == NULL (0% non-Toxin gate).
+                hit_proxy: matches!(src, DamageType::Electricity | DamageType::Gas),
+                ..params.weapon_damage_rules()
+            },
             breakdown.as_mut(),
         );
         let (effective, killed, broke) = (settled.effective, settled.killed, settled.broken);

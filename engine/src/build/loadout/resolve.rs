@@ -3261,6 +3261,7 @@ pub fn resolve_for(
             }
             (None, None) => crate::rules::sim::reload_time(base.base_reload, rl),
         },
+        by_round_reload: base.by_round_reload,
         reload_bonus: rl,
         reload_from_empty_speed: base.reload_from_empty_speed,
         base_damage_bonus: base_damage,

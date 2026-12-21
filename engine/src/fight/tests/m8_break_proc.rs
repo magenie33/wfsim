@@ -61,7 +61,7 @@ fn chipflip_excludes_electric_ticks_on_both_hit_locations() {
         q.electric(head, 0.0);
         q.tick(2.01);
         assert_eq!(q.r.dot_ticks, 3);
-        assert_eq!((q.arc.chipflip_wp_passes, q.arc.chipflip_non_wp_passes), (0, 0));
+        assert_eq!(q.arc.chipflip_passes, 0);
     }
 }
 
@@ -864,6 +864,7 @@ fn simultaneous_pool_break_combines_sources_before_truncation_and_forces_one_pro
     for stacks in [1, 0] {
         let mut q = Probe::new();
         q.p.foe.mode = TargetMode::InstantRespawn;
+        q.p.foe.shield_gating_enabled = false;
         q.p.foe.base_shield = 1000.0;
         q.p.foe.base_overguard = 550.0;
         q.p.foe.base_health = 1_000_000.0;

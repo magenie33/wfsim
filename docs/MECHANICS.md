@@ -1016,8 +1016,9 @@ the authority for the bracket the engine implements as `CoBehavior` +
 **The counter.** Distinct status **TYPES** on the target, each counted once no
 matter how many stacks: the three physical procs, the four primary elements,
 every combined element (Blast, Corrosive, Gas, Magnetic, Radiation, Viral,
-Void, Tau) and the "hidden" independent procs that carry a counter
-(Lifted, Knockdown, Microwave). Whether another player's statuses feed *your*
+Void, Tau) and the active independent procs that set `mIsActive = 1` in
+`EvalConditionOverload` (Lifted, Microwave; `PT_KNOCKED_DOWN`, `PT_RAGDOLL`,
+and standard-enemy `PT_BIG_STAGGER` contribute 0 stacks). Whether another player's statuses feed *your*
 counter is **not stated** by the wiki.
 
 **The two stacking classes** (the wiki's five ranked behaviours collapse to
@@ -2837,34 +2838,28 @@ component** of the hit vector:
 - Every component except Toxin damages shields first. **Toxin (and its DoT)
   completely ignores shields** and hits health directly — but still passes
   armor DR (Toxin bypasses shields, not armor).
-- **Enemy shield gate** — a **time window**, not a per-hit rule: when shields
-  fully deplete, a **0.1 s** gate opens during which damage dealt to the
-  enemy only applies **5%** to health (the breaking hit's spill *and* any
-  further hits landing inside the window — fast fire rates and multishot
-  pellets get eaten by it; a 1 shot/s weapon never notices). Exceptions:
-  - hits on **weakspots bypass the gate entirely** (full damage in-window);
-  - some AoE instances (e.g. slam attacks) get **no** 5% leak — the damage
-    instance is **fully blocked** in-window;
-  - **separate damage instances riding on an attack** (status-effect DoTs,
-    Xata's Whisper) are not stopped by the gate.
-  **Model decision:** the gate is understood
-  as the enemy analogue of the player's shield-gate invulnerability — a
-  0.1 s protection window on the *unit*. Inside it, **all direct hit damage
-  is reduced to 5%, including Toxin's shield-bypassing damage** (the window
-  protects the unit, not the shield pipeline). The only pass-throughs are
-  the wiki-documented exceptions above (weakspot 100%, some AoE 0%, rider
-  instances unaffected). Unverified — `MEASUREMENTS.md` **M1** decides it;
-  an instant kill there would falsify this and revert to Toxin-ungated.
-
-  **Evaluation semantics** (implementation contract): the gate is **unit
-  state** — it opens the instant shields hit zero, no matter what (or
-  where) the breaking hit was, and closes 0.1 s later. The **bypass is a
-  per-hit property** of where each hit lands. Consequences:
-  - any-break → weakspot hit in-window = **100%** (plus location mult);
-  - weakspot-break (its own spill is full) → body hit in-window = **5%**;
-  - within one window hits can alternate `body 5% / head 100% / body 5%`.
-  Headshot play never feels the gate; body-aimed rapid fire eats it on
-  every shield break.
+- **Enemy shield gate** — a **0.1 s** time window (`dt < 0.100 s`, expiring at
+  exact `dt = 0.100 s`) on controllers with `EnableShieldGating = 1` (e.g.
+  Crewman and Nullifier Crewman; disabled on Acolytes and Hokra Brothers):
+  - **Weakpoint hits** (`Spaceman/Head` `Weakness = 1`), **Toxin** (`DT_POISON`,
+    including direct Toxin, Toxin DoTs, Toxic Lash, and Toxin Elemental Ammo),
+    and **True Finisher damage** (`DT_FINISHER`) bypass both shields and the
+    0.1 s gate window at **100%**.
+  - **HitProxy-bearing body attacks** (hitscan/projectile gunfire, beams, gun
+    radials/explosions, direct melee swings, melee slams, Electricity/Gas radial
+    proc ticks, Blast 10-stack/death radials, Secondary Irradiate) leak **5%**
+    (`0.05`) on both the breaking hit's overflow and follow-up hits inside
+    `dt < 0.100 s`.
+  - **Null-HitProxy packets** (`*pkt->mHitProxy == NULL`: Heat DoT ticks, Slash
+    `DT_CINEMATIC` DoT ticks, Blast 1.5 s single-target expiry, non-Toxin body
+    Lua `AddDamage` extra hits) take **0%** while the gate is active.
+  - Partial shield recharge (`+1` shield) re-arms the full `0.1 s` gate on NPCs.
+- **Destructible `ArmourGroup` helmets** — `RifleSpacemanDamageController`
+  (Crewman) carries a flat `100` HP `HEAD` `ArmourGroup` (`ScaleHealth = 0`,
+  `AllowCarryOverDamage = 1`, `ProtectedByShields = 1`, `ProtectedByOverguard = 0`).
+  After shield split, shield-gate, NPC armor DR, and `floorf(x + 0.5f)` rounding,
+  headshots deduct up to the remaining 100 HP from the helmet before carrying
+  excess damage over to Health (`RemoveProcs = 0`, `NotifyWeaponOnDamaged = 1`).
 - Natural enemy shield recharge uses each body's own DamageController. Ordinary
   Crewmen and Techrot Babau start at 10% of maximum shield per second. The six
   Acolytes use the flat controller rate of 50 shield per second. Their shared

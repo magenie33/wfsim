@@ -1,6 +1,27 @@
-# M61 — a shot that BREAKS a shield keeps killing through it (owner, 2026-08-27) ⚠ OPEN
+# M61 — Shield-break spillover and Crewman destructible helmet (2026-08-27; closed 2026-12-20)
 
 *Protocol and setup: [MEASUREMENTS.md](../MEASUREMENTS.md). Cross-references `M<n>` are files in this folder.*
+
+> **Closure (2026-12-20, client `2026.12.18.12.51` + U45 Simulacrum Issue `#61`):**
+> The `6B − 100` anomaly and `2×` shield deduction on Crewman headshots are
+> resolved completely. `RifleSpacemanDamageController` (shared by Crewman and
+> Corrupted Crewman) declares a flat **100 HP** destructible `HEAD`
+> `ArmourGroup` (`ScaleHealth = 0`, `AllowCarryOverDamage = 1`,
+> `ProtectedByShields = 1`, `ProtectedByOverguard = 0`, `PeakDamage = -1`,
+> `RemoveProcs = 0`, `NotifyWeaponOnDamaged = 1`).
+>
+> - Actual head multiplier is `3.0x` (`160 × 3 = 480` unmodded non-crit);
+>   after shield split, NPC armor DR, and `floorf(x + 0.5f)` rounding, the
+>   helmet absorbs up to 100 flat HP and carries over `max(0, L − 100)` to
+>   Health (`480 − 100 = 380` unshielded; `360 − 100 = 260` post-120-shield).
+> - Because `PeakDamage == -1`, native `ArmourGroup::SubtractDamage`
+>   (`0xb9392c..0xb93ab5`) writes full incoming `L` into `mArmourDamage` and
+>   `L − 100` into `mHealthDamage`, so HUD `EmitHud` displays `L + (L − 100) = 2L − 100`
+>   (`480 + 380 = 860` unshielded; `360 + 260 = 620` + `120` shield = `740`
+>   shielded; `2 × (3B − S) − 100 = 6B − 2S − 100`), matching every single
+>   number captured below without any `6x` multiplier or double-shield drain.
+> - Modeled in `data/enemies/crewman.yaml` (`head_armor_group`) and
+>   `engine/src/fight/target_state.rs`.
 
 An unmodded **Laetum in its BASE form** (the same gun as [M60](#m60--headshot-bonuses-add-and-the-crit-tier-ladder-holds--owner-2026-08-25): 160 = 64 Impact + 96 Slash, crit multiplier 2.20x) against a **level 1 Corpus Crewman, no Steel Path — 120 shield, 90 health**. Two numbers where the pop-up showed two.
 

@@ -1266,27 +1266,16 @@ fn toxin_share_bypasses_shields_into_health() {
 }
 
 #[test]
-fn a_broken_shield_leaks_and_the_window_costs_gunfire_nothing() {
+fn a_broken_shield_leaks_and_gates_in_window_until_exact_expiry() {
     // Shield 100, 75-damage shots at 20/s (0.05 s cadence).
     //
     //   t=0.00  75 into a 100 shield  -> 75 absorbed, 25 left
-    //   t=0.05  75 into the last 25   -> 25 absorbed, 50 overflow, of which
-    //                                    5% (2.50) reaches health
-    //   t=0.10  the window is up      -> 75, because no gun takes it
-    //   t=0.15  the window is over    -> 75
+    //   t=0.05  75 into the last 25   -> 25 absorbed, 50 overflow * 5% = 2.50 HP
+    //                                    (27.50 total), opens [0.05, 0.15) gate
+    //   t=0.10  inside 0.1 s window   -> 75 * 5% = 3.75 HP
+    //   t=0.15  dt = 0.100 s expired  -> 75.00 HP (un-gated)
     //
-    // Effective = 75 + 27.50 + 75 + 75 = **252.50**.
-    //
-    // TWO CORRECTIONS, BOTH MEASURED, AND THEY PULL OPPOSITE WAYS
-    // (MEASUREMENTS M61, wiki `Shield`). It read 228.75 when the breaking
-    // hit was charged to the shield IN FULL — counted as 75 of damage dealt
-    // while the 50 it had left over went nowhere — and 181.25 once the
-    // overflow landed but the 0.1 s window still quartered the next shot.
-    //
-    // The window is real and it is not gunfire's: only a melee GROUND SLAM
-    // was measured taking it, and a gun's AoE does not either. This engine fires guns and nothing else, so nothing here
-    // takes it — the state is still set, and `record::TargetAt` draws it,
-    // so the day melee lands the field it needs is already right.
+    // Effective = 75 + 27.50 + 3.75 + 75 = **181.25** (native Control 4).
     let p = FightParams {
         crit_multiplier: 1.0,
         base_crit_chance: 0.0,
@@ -1300,7 +1289,7 @@ fn a_broken_shield_leaks_and_the_window_costs_gunfire_nothing() {
     };
     let s = monte_carlo(&p, 20, 5);
     assert!(
-        (s.mean_effective_damage - 252.5).abs() < 1e-9,
+        (s.mean_effective_damage - 181.25).abs() < 1e-9,
         "eff {}",
         s.mean_effective_damage
     );

@@ -202,6 +202,17 @@ pub struct SentientAdaptationSpec {
     pub health_only: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+pub struct HeadArmorGroupSpec {
+    pub max_health: f64,
+    #[serde(default = "default_true")]
+    pub protected_by_shields: bool,
+    #[serde(default)]
+    pub protected_by_overguard: bool,
+    #[serde(default = "default_true")]
+    pub allow_carry_over: bool,
+}
+
 /// An enemy entry from `data/enemies/`. Unknown YAML fields (source,
 /// mechanics, notes, ...) are ignored by the loader.
 #[derive(Debug, Clone, Deserialize)]
@@ -214,6 +225,8 @@ pub struct EnemySpec {
     pub suppress_void_attractor: bool,
     #[serde(default = "default_true")]
     pub shield_gating_enabled: bool,
+    #[serde(default)]
+    pub head_armor_group: Option<HeadArmorGroupSpec>,
     #[serde(default)]
     pub sever_body_chance: f64,
     #[serde(default)]

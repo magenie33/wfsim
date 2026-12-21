@@ -298,18 +298,11 @@ pub(super) fn spread_from_influence(
     // factor that is missing.
     let f = params.faction_at_time(t);
     let status_damage = params.status_duration_multiplier;
-    // THE BODY THAT WAS STRUCK TAKES IT TOO, and the epicentre is zero metres
-    // from itself so it is always in range.
-    //
-    // The arcane is one instance dealt to everything within the radius, and the
-    // one that was hit is inside it — the wiki's example counts "every other
-    // enemy" because that is what its sentence is about, not because the host
-    // is excluded. Measured by the owner: the number lands on the host as well,
-    // and it force-procs there like everywhere else.
+    // SpreadStatusOnCondition.lua (PROTO 4 PC 0152: JUMPIFEQ R17, R6 -> PC 0164)
+    // skips the source victim `from` itself; in a multi-target swing hitting A
+    // and B, A spreads to B and others while B spreads to A and others.
     for (b, at) in body_at.iter().copied().enumerate() {
-        // ANY PART OF A BODY TOUCHING IS ENOUGH — the rule every sphere in
-        // this engine uses.
-        if b != from && params.melee_area_distance(from, b, epicentre.distance(at), radius_m).is_none() {
+        if b == from || params.melee_area_distance(from, b, epicentre.distance(at), radius_m).is_none() {
             continue;
         }
         let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };

@@ -1047,29 +1047,33 @@ fn chipflip_max_rank() -> ArcaneFx {
 }
 
 #[test]
-fn chipflip_streaks_have_separate_fixed_windows_and_keep_passes_between_shots() {
+fn chipflip_streaks_have_separate_fixed_windows_and_share_stage2_passes() {
     let p = FightParams { arcane: chipflip_max_rank(), ..FightParams::default() };
     let mut rt = ArcRuntime::init(&p);
     for t in [0.0, 0.125, 0.25] {
         rt.note_chipflip_pellet(&p, 1, (0, 0), true, false, t, 1);
         if t > 0.0 { rt.note_chipflip_pellet(&p, 1, (0, 0), false, false, t, 1); }
     }
-    assert_eq!(rt.chipflip_wp_passes, 1);
+    assert_eq!(rt.chipflip_passes, 1);
     rt.note_chipflip_pellet(&p, 1, (0, 0), true, false, 0.251, 1);
     rt.note_chipflip_pellet(&p, 1, (0, 0), false, false, 0.251, 1);
-    assert_eq!((rt.chipflip_wp_passes, rt.chipflip_non_wp_passes), (1, 1));
+    // Shared counter: 1 WP pass + 1 non-WP pass = 2 passes total.
+    assert_eq!(rt.chipflip_passes, 2);
     for t in [0.3, 0.31] {
         rt.note_chipflip_pellet(&p, 2, (0, 0), true, false, t, 1);
     }
-    assert_eq!(rt.chipflip_wp_passes, 1);
-    for t in [0.32, 0.375] {
-        rt.note_chipflip_pellet(&p, 2, (0, 0), true, false, t, 1);
-    }
-    assert_eq!(rt.chipflip_cc_until, 5.375);
-    assert_eq!(rt.chipflip_cc(&p, 5.374), 1.5);
-    assert_eq!(rt.chipflip_cc(&p, 5.375), 0.0);
+    assert_eq!(rt.chipflip_passes, 2);
+    // 3rd WP hit of shot 2 completes the shared 3-pass cycle -> grants CC at t=0.32.
+    rt.note_chipflip_pellet(&p, 2, (0, 0), true, false, 0.32, 1);
+    assert_eq!(rt.chipflip_passes, 0);
+    assert_eq!(rt.chipflip_cc_until, 5.32);
+    assert_eq!(rt.chipflip_cc(&p, 5.319), 1.5);
+    assert_eq!(rt.chipflip_cc(&p, 5.32), 0.0);
     assert_eq!(rt.chipflip_cd(&p, 0.4), 0.0);
     assert_eq!(rt.chipflip_cd_until, 0.0);
+    // 4th WP hit of shot 2 rolls into the next shared cycle.
+    rt.note_chipflip_pellet(&p, 2, (0, 0), true, false, 0.375, 1);
+    assert_eq!(rt.chipflip_passes, 1);
 }
 
 #[test]
@@ -1081,12 +1085,13 @@ fn chipflip_counts_packets_per_victim_and_keeps_the_remainder() {
         for victim in [(0, 0), (1, 0), (0, 1)] {
             rt.note_chipflip_pellet(&p, 1, victim, true, false, 0., n - 1);
         }
-        assert_eq!(rt.chipflip_wp_passes, 0);
+        assert_eq!(rt.chipflip_passes, 0);
         rt.note_chipflip_pellet(&p, 1, (0, 1), true, false, 0.25, 1);
-        assert_eq!(rt.chipflip_wp_passes, 1);
+        assert_eq!(rt.chipflip_passes, 1);
         rt.note_chipflip_pellet(&p, 2, (1, 0), true, false, 1., 2 * n + 1);
-        assert_eq!(rt.chipflip_wp_passes, 2);
+        assert_eq!(rt.chipflip_passes, 2);
         assert_eq!(rt.chipflip_cc_until, 6.);
+        // Shared counter already holds 2 passes; a non-WP pass pushes to 3+ -> grants CD.
         rt.note_chipflip_pellet(&p, 3, (0, 0), false, false, 2., n);
         assert_eq!(rt.chipflip_cd_until, 7.);
     }

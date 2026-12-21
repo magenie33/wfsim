@@ -344,6 +344,7 @@ pub struct FightParams {
     /// Magazine size; when it runs dry a reload (below) blocks firing.
     pub magazine_size: f64,
     pub reload_seconds: f64,
+    pub by_round_reload: Option<(f64, f64, f64)>,
     /// Default: infinite reserve ammo. Toggle off to
     /// simulate finite reserves - firing stops when magazine + reserve are
     /// both dry (DoTs keep ticking).

@@ -179,7 +179,16 @@ pub(super) fn charge_magazine_cycle(
                     stack.expiry = *t;
                 }
             }
-            *loaded += draw_from(&mut ammo.reserve, params.infinite_reserve, available.min((elapsed * per_second).floor()));
+            let start_t = *t;
+            let refilled = draw_from(&mut ammo.reserve, params.infinite_reserve, available.min((elapsed * per_second).floor()));
+            *loaded += refilled;
+            if refilled > 0.0 && active.battery.is_none() {
+                // PrimaryDamagePerAmmoOnReload.lua polls GetAmmoInClip() live while
+                // holstered; each AutoReloadHolstered tick adds 1 round, overwriting
+                // the bonus to the 1-round value and resetting duration at the last tick.
+                let last_tick_t = start_t + refilled / per_second;
+                arc.note_plated_round(&params.arcane, refilled.min(1.0), cap, last_tick_t);
+            }
             r.downtime_seconds += elapsed;
             *t += elapsed;
             if *t < params.duration_seconds {
@@ -222,30 +231,31 @@ pub(super) fn charge_magazine_cycle(
                 incarnon.in_base_form = true;
                 incarnon.frozen_beam.swap(beam, target_ramps, suspend_at, *t);
                 double_tap.swap(*t);
-                record_weapon(params, rec, ammo, incarnon);
-                rec.push(*t, None, crate::record::Kind::TransformEnd { transmuted: false });
                 incarnon.charges = 0;
-                // The swap's auto-reload is the SAME mechanism as a normal one, so it draws whole rounds rather than
-                // filling to capacity: a base magazine sitting on 4.25 comes
-                // back on 4.25, not 5.
-                //
-                // ...and it draws from the SAME RESERVE, because one weapon has
-                // one supply. Until 2026-08-04 every draw inside the cycle was
-                // free, so a finite reserve was silently ignored on every
-                // Incarnon weapon — the Infinite-ammo setting did nothing on
-                // five of the seven weapons in the roster.
-                incarnon.base_magazine += draw_from(&mut ammo.reserve, params.infinite_reserve,
-                    reload_draw(cy.base_form.magazine_size, incarnon.base_magazine));
-                // THE REST OF THE SHELLS LAND HERE. The draw above is normally
-                // zero — the magazine came back full on the way IN — so this is
-                // the second half of that one reload, not a second reload.
-                if ammo.owed_shells > 0 {
+                // Per-shell shotgun Incarnons (Strun Prime, Felarx: Beh[1].ReloadDuringModeSwitch = 1,
+                // AmmoTakenPerReload = -1) bulk-load all remaining missing shells on Exit, triggering
+                // Primary Plated Round for the bulk delta. Magazine Incarnons (Beh[1].ReloadDuringModeSwitch = 0)
+                // do not reload on Exit.
+                if cy.base_form.by_round_reload.is_some() {
+                    let loaded = draw_from(&mut ammo.reserve, params.infinite_reserve,
+                        reload_draw(cy.base_form.magazine_size, incarnon.base_magazine));
+                    incarnon.base_magazine += loaded;
+                    if cy.base_form.battery.is_none() && loaded > 0.0 {
+                        arc.note_plated_round(&params.arcane, loaded, cy.base_form.magazine_size, *t);
+                    }
+                    let shells = loaded.round().max(0.0) as u32;
+                    if shells > 0 {
+                        bump_shells(params, buff_stacks, shells, *t, rng);
+                        bump_on_trigger(params, buff_stacks, crate::model::BuffTrigger::ReloadComplete, *t, rng);
+                    }
+                    ammo.owed_shells = 0;
+                } else if ammo.owed_shells > 0 {
                     bump_shells(params, buff_stacks, ammo.owed_shells, *t, rng);
                     ammo.owed_shells = 0;
-                    // …and only now has a reload finished, for whatever was
-                    // counting reloads instead of shells.
                     bump_on_trigger(params, buff_stacks, crate::model::BuffTrigger::ReloadComplete, *t, rng);
                 }
+                record_weapon(params, rec, ammo, incarnon);
+                rec.push(*t, None, crate::record::Kind::TransformEnd { transmuted: false });
                 return Flow::Continue;
             }
             if want == Action::Reload {
@@ -304,7 +314,17 @@ pub(super) fn charge_magazine_cycle(
                     reload_draw(cy.base_form.magazine_size, incarnon.base_magazine));
                 incarnon.base_magazine += loaded;
                 if cy.base_form.battery.is_none() {
-                    arc.note_plated_round(&params.arcane, loaded, cy.base_form.magazine_size, *t);
+                    let (pr_loaded, pr_at) = match cy.base_form.by_round_reload {
+                        Some((_, _, end_s)) => {
+                            let add = params.arcane.reload_bonus
+                                + arc.total(&params.arcane.buffs, ArcGrant::ReloadSpeed, *t)
+                                + rs;
+                            let end_offset = crate::rules::sim::reload_time(end_s, cy.base_form.reload_bonus + add);
+                            (loaded.min(1.0), (*t - end_offset).max(0.0))
+                        }
+                        None => (loaded, *t),
+                    };
+                    arc.note_plated_round(&params.arcane, pr_loaded, cy.base_form.magazine_size, pr_at);
                 }
                 record_weapon(params, rec, ammo, incarnon);
                 rec.push(*t, None, crate::record::Kind::ReloadEnd);
@@ -424,7 +444,17 @@ pub(super) fn charge_magazine_cycle(
             record_weapon(params, rec, ammo, incarnon);
             rec.push(*t, None, crate::record::Kind::ReloadEnd);
             if is_magazine_reload {
-                arc.note_plated_round(&params.arcane, loaded, ammo.cap, *t);
+                let (pr_loaded, pr_at) = match params.by_round_reload {
+                    Some((_, _, end_s)) => {
+                        let add = params.arcane.reload_bonus
+                            + arc.total(&params.arcane.buffs, ArcGrant::ReloadSpeed, *t)
+                            + rs;
+                        let end_offset = crate::rules::sim::reload_time(end_s, params.reload_bonus + add);
+                        (loaded.min(1.0), (*t - end_offset).max(0.0))
+                    }
+                    None => (loaded, *t),
+                };
+                arc.note_plated_round(&params.arcane, pr_loaded, ammo.cap, pr_at);
                 bump_shells(params, buff_stacks, loaded.round().max(0.0) as u32, *t, rng);
                 bump_on_trigger(params, buff_stacks, crate::model::BuffTrigger::ReloadComplete, *t, rng);
                 if from_empty {
@@ -568,43 +598,33 @@ pub(super) fn charge_the_gauge(
                 }
                 r.transforms += 1;
                 incarnon.in_base_form = false;
-                arc.clear_plated_round(&params.arcane);
                 incarnon.frozen_beam.swap(beam, target_ramps, suspend_at, *t);
                 incarnon.power_shot_armed = false;
                 incarnon.power_shot_hit_mark = r.hits;
                 double_tap.swap(*t);
-                // The CHARGE magazine is filled by the gauge, not reloaded
-                // from reserve — it is outside the ammo economy, takes no
-                // efficiency, and so is always whole anyway.
                 ammo.loaded = ammo.cap;
-                // THE ROW LANDS HERE, not beside the push above: an event
-                // is stamped with the weapon AS IT NOW IS, and until this
-                // line the form and the magazine are still the old ones.
-                // The base magazine's refill IS a reload: whole rounds off whatever is already in it,
-                // and out of the same reserve as every other reload. This
-                // was the site that kept the base magazine topped up for
-                // free — with all three draws inside the cycle unbilled, a
-                // finite reserve never moved off its starting value.
-                let loaded = draw_from(&mut ammo.reserve, params.infinite_reserve,
-                    reload_draw(cy.base_form.magazine_size, incarnon.base_magazine));
+                // WeaponEx::UpdateModeSwitchState calls ReloadClip() before SwitchBehavior:
+                // per-shell shotguns (Beh[0].AmmoTakenPerReload = 1) draw at most 1 shell on
+                // Enter (and bulk-load the rest on Exit); magazine Incarnons (AmmoTakenPerReload = -1)
+                // bulk-load all missing rounds on Enter. Primary Plated Round polls the base
+                // clip delta live (no clear on transform; full mag or 0 reserve leaves the
+                // active buff and timer untouched).
+                let want = if cy.base_form.by_round_reload.is_some() {
+                    reload_draw(cy.base_form.magazine_size, incarnon.base_magazine).min(1.0)
+                } else {
+                    reload_draw(cy.base_form.magazine_size, incarnon.base_magazine)
+                };
+                let loaded = draw_from(&mut ammo.reserve, params.infinite_reserve, want);
                 incarnon.base_magazine += loaded;
-                // THE ROW LANDS HERE, once BOTH magazines are what the
-                // transmute made them: the charge magazine it filled and the
-                // base one it silently reloaded. Announced any earlier and
-                // the free reload — the whole reason both magazines are on
-                // every row — is missing from the row that performed it.
+                if cy.base_form.battery.is_none() && loaded > 0.0 {
+                    arc.note_plated_round(&params.arcane, loaded, cy.base_form.magazine_size, *t);
+                }
                 record_weapon(params, rec, ammo, incarnon);
                 rec.push(*t, None, crate::record::Kind::TransformEnd { transmuted: true });
-                // …AND THAT RELOAD PAYS ITS SHELLS. One as you go in, the
-                // rest owed until you come out.
-                //
-                // Counting the shells the draw ACTUALLY loaded is what
-                // makes a dry reserve behave: no shells, no stacks, and no
-                // separate rule needed to say so.
                 let shells = loaded.round().max(0.0) as u32;
                 if shells > 0 {
                     bump_shells(params, buff_stacks, 1, *t, rng);
-                    ammo.owed_shells = shells - 1;
+                    ammo.owed_shells = if cy.base_form.by_round_reload.is_some() { 0 } else { shells - 1 };
                 }
                                                        // Frenzy persists across the transform.
             }

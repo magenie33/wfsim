@@ -240,9 +240,9 @@ fn chipflip_lethal_subthreshold_hit_athodai_prime_pistoleer_and_ruvox_evo4b() {
     p.arcane.chipflip_duration = 5.0;
     let mut rt = ArcRuntime::init(&p);
     rt.note_chipflip_pellet(&p, 1, (0, 0), false, false, 0.5, 1);
-    assert_eq!(rt.chipflip_non_wp_passes, 0);
+    assert_eq!(rt.chipflip_passes, 0);
     rt.note_chipflip_pellet(&p, 2, (0, 1), false, true, 0.6, 1);
-    assert_eq!(rt.chipflip_non_wp_passes, 1, "lethal hit below threshold must pass Stage 1 via IsDeathInjury");
+    assert_eq!(rt.chipflip_passes, 1, "lethal hit below threshold must pass Stage 1 via IsDeathInjury");
 
     // 2. Athodai Prime is excluded from Arcane Pistoleer (OnPistolWeakPointKillNoJetPistolCondition).
     let tenno = crate::data::tenno::default_tenno().clone();

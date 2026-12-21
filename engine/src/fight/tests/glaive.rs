@@ -370,7 +370,7 @@ fn glaive_throw_forms_declare_direct_recall_and_bounce_profiles() {
 
 #[test]
 fn a_kestrel_prime_recall_knocks_down_without_giving_its_collision_that_proc() {
-    let damage = |detonate, co| {
+    let run = |detonate, co| {
         let mods: &[&str] = if co { &["condition_overload"] } else { &[] };
         let mut p = throw_params("kestrel_prime_charged_throw", mods, detonate, 0.0, &[]);
         p.duration_seconds = 1.0;
@@ -388,20 +388,32 @@ fn a_kestrel_prime_recall_knocks_down_without_giving_its_collision_that_proc() {
             r.base_crit_chance = 0.0;
             if let Some(inputs) = r.critical_inputs.as_mut() { inputs.set_supplied_chance(r.crit_chance, r.base_crit_chance); }
         }
-        monte_carlo(&p, 1, 7).mean_damage
+        (p.radial.unwrap().forced_procs.independent("knockdown"), monte_carlo(&p, 1, 7).mean_damage)
     };
-    let collision = damage(false, true) / damage(false, false);
-    assert!((collision - 1.0).abs() < 1e-9, "collision forced a status: x{collision}");
-    let recall = damage(true, true) / damage(true, false);
-    assert!(recall > 1.1, "the recall's independent Knockdown never fed CO: x{recall}");
+    let (has_kd, collision_co) = run(false, true);
+    let (_, collision_plain) = run(false, false);
+    assert!(has_kd, "kestrel_prime recall declares knockdown");
+    assert!((collision_co / collision_plain - 1.0).abs() < 1e-9, "collision forced a status");
+    // Native EvalConditionOverload (0x56e330): PT_KNOCKED_DOWN contributes 0 CO stacks.
+    let (_, recall_co) = run(true, true);
+    let (_, recall_plain) = run(true, false);
+    assert!((recall_co / recall_plain - 1.0).abs() < 1e-9,
+        "PT_KNOCKED_DOWN must not feed Condition Overload: x{}", recall_co / recall_plain);
 }
 
 /// Forced Electricity survives elemental combinations and zero random status;
-/// Falcor's charged collision and Xoris's recall can both open Influence.
+/// Falcor's charged collision and Xoris's recall can both open Influence and
+/// spread to a nearby enemy (while skipping the source target itself).
 #[test]
 fn a_glaives_forced_electricity_opens_influence_without_electric_damage() {
     for (form, detonate) in [("falcor_charged_throw", false), ("xoris_charged_throw", true)] {
         let mut p = throw_params_with_arcane(form, &["fever_strike"], detonate, 0.0, &[], Some("melee_influence"));
+        p.others.push(crate::formation::FoeSpec {
+            id: "neighbour".into(),
+            params: p.foe.clone(),
+            body_parts: p.body_parts.clone(),
+            at: crate::rules::space::Vec2::new(10.0, 0.0),
+        });
         assert_eq!(p.arcane.influence_chance, 0.2, "{form}: the equipped arcane must survive the weapon trait gate");
         p.status_chance = 0.0;
         p.base_status_chance = 0.0;

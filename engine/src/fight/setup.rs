@@ -943,6 +943,7 @@ impl FightParams {
             // Locked-gauge downtime comes from both package state timers.
             magazine_size: 270.0,
             reload_seconds: timing.transmute_in + timing.transmute_out,
+            by_round_reload: None,
             ammo_efficiency_applies: false,
             // Fevered Frenzy pre-stacked to 20 (+100% multishot) - the
             // evolution buff applies to both guns of the group.
@@ -1986,6 +1987,7 @@ impl FightParams {
             frenzy: false,
             magazine_size: panel.magazine_size,
             reload_seconds: panel.reload_seconds,
+            by_round_reload: panel.by_round_reload,
             // A CHARGE-BACKED form is "not affected by Ammo Efficiency" (wiki,
             // Torid Incarnon) and every other weapon is. `incarnon.is_some()`
             // is the same marker the magazine rule reads, so the two cannot

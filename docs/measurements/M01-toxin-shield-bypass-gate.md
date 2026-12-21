@@ -6,12 +6,20 @@
 damage reach health. Toxin never touches shields — is its direct damage
 gated inside that window, or does it pass in full?
 
-**Model assumption (2026-07-24; revised same day):** the gate is the
-enemy analogue of the player shield-gate — a 0.1 s protection window on the
-unit — so Toxin is **gated to 5% too**. Status: **assumption / unverified**
-until this protocol is run. Outcome mapping: target **survives** the
-verdict shot → assumption confirmed; **instant death** → Toxin is ungated,
-revert MECHANICS.md §8 and the engine model.
+**Resolution (2026-12-20, client `2026.12.18.12.51` + U45 Simulacrum Issue `#62`):**
+Toxin (`DT_POISON = 6`) bypasses **both** enemy shields and the enemy `0.1 s`
+shield-gate window (`IsShieldBypassDamageType(6) == 1` at `0xe788d0` /
+`0xf46d09`..`0xf46d8f`, `100%` to Health on the breaking hit and inside the
+`0.1 s` window). Non-bypassing body hits (`HitProxy` populated: gunfire,
+projectiles, beams, radial AoE, melee swings, slams, Electricity/Gas radial
+ticks) are gated to `5%` (`0.050000001f`) on both breaking-hit overflow and
+hits landing strictly inside `dt < 0.100 s` (expiring at exact `dt = 0.100 s`).
+Packets with `mHitProxy == NULL` (Heat DoT, Slash `DT_CINEMATIC` DoT, Blast
+1.5 s single-target expiry, non-Toxin body Lua `AddDamage` extra hits) take
+`0%` while the gate is active; weakpoint hits (`Spaceman/Head` `Weakness = 1`)
+and `DT_FINISHER` (`True`) bypass the gate at `100%`.
+
+**Previous protocol (kept for reference):**
 
 **Primary method — kill-threshold discrimination (no recording, no number
 reading).** Turn the transient into a persistent binary: pick a level where

@@ -87,6 +87,9 @@ pub struct Foe {
     pub persistent_melee_multiplier: Option<f64>,
     pub suppress_void_attractor: bool,
     pub shield_gating_enabled: bool,
+    /// Destructible flat-HP `ArmourGroup` mounted on `Part = HEAD` (e.g.
+    /// Crewman 100 HP helmet on `RifleSpacemanDamageController`).
+    pub head_armor_group: Option<crate::data::enemies::HeadArmorGroupSpec>,
     pub proxy_body_parts: Vec<Option<String>>,
     pub sever_body_chance: f64,
     pub proc_handlers: Option<crate::rules::status::SceneProcHandlers>,
@@ -496,6 +499,7 @@ impl Foe {
             persistent_melee_multiplier: None,
             suppress_void_attractor: false,
             shield_gating_enabled: true,
+            head_armor_group: None,
             proxy_body_parts: Vec::new(),
             // A DUMMY DIES ONCE, like everything but a Thrax.
             spectral: None,
@@ -874,6 +878,7 @@ impl crate::data::enemies::EnemySpec {
             persistent_melee_multiplier: self.persistent_melee_multiplier,
             suppress_void_attractor: self.suppress_void_attractor,
             shield_gating_enabled: self.shield_gating_enabled,
+            head_armor_group: self.head_armor_group,
             proxy_body_parts: self.hit_proxies.iter().map(|p| p.body_part.clone()).collect(),
             proc_handlers: None,
             sever_body_chance: self.sever_body_chance,

@@ -4,6 +4,7 @@
 use super::*;
 
 mod sentient_controller;
+mod u45_issues_61_to_68;
 mod battery_recharge;
 mod event_order;
 mod irradiate_beam;
@@ -208,6 +209,7 @@ impl Default for FightParams {
             cycle: None,
             magazine_size: 12.0,
             reload_seconds: 2.35,
+            by_round_reload: None,
             infinite_reserve: true,
             has_reserve: true,
             recoil_runtime: None,
@@ -795,6 +797,7 @@ fn frail_target(mode: TargetMode, armor: f64, overguard: f64) -> Foe {
         persistent_melee_multiplier: None,
         suppress_void_attractor: false,
         shield_gating_enabled: true,
+        head_armor_group: None,
         proxy_body_parts: Vec::new(),
         name: "test target".into(),
         spectral: None,

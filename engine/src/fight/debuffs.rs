@@ -2658,10 +2658,11 @@ impl DebuffState {
         let mut n = 0;
         // MICROWAVE counts, and counting is the whole of what it does.
         n += usize::from(self.microwave || self.external_microwave.is_some_and(|t| t > self.pruned_at.unwrap_or(0.)));
-        // ...and so does LIFTED, for the same reason and with an end.
+        // ...and so does LIFTED (`PT_LIFT_HIT`, active while lifted unguarded).
         n += usize::from(self.lifted.is_some());
-        // ...and KNOCKDOWN, which the same wiki row names in the same sentence.
-        n += usize::from(self.knockdown.is_some());
+        // Native `EvalConditionOverload` (`0x56e330`): `PT_KNOCKED_DOWN` (22),
+        // `PT_RAGDOLL` (23), and standard-enemy `PT_BIG_STAGGER` (20) never set
+        // `mIsActive = 1` and therefore contribute 0 CO stacks.
         n += usize::from(!self.stagger.is_empty());
         n += usize::from(!self.weakened.is_empty());
         n += usize::from(!self.freeze.is_empty());

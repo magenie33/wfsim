@@ -328,7 +328,14 @@ pub(super) fn fire_extra_hits(
             foe,
             false,
             mit,
-            WeaponDamageRules { owner, resets_sentient_adaptation, ..params.weapon_damage_rules() },
+            WeaponDamageRules {
+                owner,
+                resets_sentient_adaptation,
+                // Lua AddDamage leaves mHitSubEntityID = -1 (NULL HitProxy -> 0%
+                // non-Toxin gate) unless Xata's Whisper carries the triggering headshot.
+                hit_proxy: extra_head,
+                ..params.weapon_damage_rules()
+            },
             breakdown.as_mut(),
         );
         let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);

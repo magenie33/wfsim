@@ -110,11 +110,11 @@ pub(super) struct ArcRuntime {
     /// Primary Darkshot active expiry timestamp.
     pub(super) darkshot_until: f64,
     pub(super) pistol_ammo_until: f64,
-    /// Shotgun Chipflip per-shot and cumulative multi-hit counters + buff windows.
+    /// Shotgun Chipflip per-shot victim windows, shared Stage 2 pass counter
+    /// (`TennoAvatar.WeakpointMultiHitCount`), and independent 5 s buff windows.
     pub(super) chipflip_instance: u64,
     chipflip_victims: Vec<ChipflipVictim>,
-    pub(super) chipflip_wp_passes: u32,
-    pub(super) chipflip_non_wp_passes: u32,
+    pub(super) chipflip_passes: u32,
     pub(super) chipflip_cc_until: f64,
     pub(super) chipflip_cd_until: f64,
     pub(super) plated_round_bonus: f64,
@@ -291,8 +291,7 @@ impl ArcRuntime {
             pistol_ammo_until: 0.,
             chipflip_instance: 0,
             chipflip_victims: Vec::new(),
-            chipflip_wp_passes: 0,
-            chipflip_non_wp_passes: 0,
+            chipflip_passes: 0,
             chipflip_cc_until: 0.0,
             chipflip_cd_until: 0.0,
             plated_round_bonus,
@@ -392,16 +391,17 @@ impl ArcRuntime {
         v.hits[i] += count;
         // IsDeathInjury lets lethal sub-threshold hits pass Stage 1 immediately.
         if !killed && v.hits[i] < n { return; }
-        // UpgradeOnMultiHitThreshold.lua adds packet +260 once per match.
-        let (passes, until) = if weak {
-            (&mut self.chipflip_wp_passes, &mut self.chipflip_cc_until)
-        } else {
-            (&mut self.chipflip_non_wp_passes, &mut self.chipflip_cd_until)
-        };
-        *passes += count;
-        if *passes >= n {
-            *passes %= n;
-            *until = t + params.arcane.chipflip_duration;
+        // UpgradeOnMultiHitThreshold.lua shares `TennoAvatar.WeakpointMultiHitCount`
+        // across both body and weakpoint Stage 1 passes, refreshing whichever
+        // lane completed the N-pass cycle.
+        self.chipflip_passes += count;
+        if self.chipflip_passes >= n {
+            self.chipflip_passes %= n;
+            if weak {
+                self.chipflip_cc_until = t + params.arcane.chipflip_duration;
+            } else {
+                self.chipflip_cd_until = t + params.arcane.chipflip_duration;
+            }
         }
     }
 
@@ -477,14 +477,6 @@ impl ArcRuntime {
         {
             self.plated_round_bonus = fx.plated_round_bonus(loaded, max_magazine);
             self.plated_round_until = now + fx.plated_round_duration;
-        }
-    }
-
-    #[inline]
-    pub(super) fn clear_plated_round(&mut self, fx: &crate::data::arcanes::ArcaneFx) {
-        if fx.plated_round_duration < crate::model::NO_TIMEOUT {
-            self.plated_round_bonus = 0.0;
-            self.plated_round_until = 0.0;
         }
     }
 

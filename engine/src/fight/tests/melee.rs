@@ -1944,22 +1944,28 @@ fn a_swing_under_full_stance_damage_still_earns_its_point() {
 /// It matters most where it is least visible: a single-target ruler reads
 /// this arcane as worth nothing at all if the host is excluded, and that is
 /// the shape of the board it would publish.
+/// SpreadStatusOnCondition.lua (`PROTO 4 PC 0152: JUMPIFEQ R17, R6 -> PC 0164`)
+/// explicitly skips the source victim: a lone target never receives a copy of
+/// its own status, while two targets struck together spread mutually.
 #[test]
-fn melee_influence_pays_on_the_body_it_came_from() {
+fn melee_influence_skips_source_body_and_spreads_mutually() {
     let lone = |arcane: Option<&str>| {
         melee_fight("praedos", &[], &["shocking_touch"], arcane, 60.0, None).mean_damage
     };
     let bare = lone(None);
     let with = lone(Some("melee_influence"));
     assert!(
-        with > bare,
-        "the host took no copy of its own status: {bare:.4} -> {with:.4}",
+        (with - bare).abs() < 1e-6,
+        "lone target must not receive spread from itself: {bare:.4} vs {with:.4}",
     );
-    // …AND IT IS THE ELEMENT'S OWN NUMBER, not a rounding: an Electricity
-    // build spreading Electricity moves the aimed body by a real share.
+    let pair = |arcane: Option<&str>| {
+        melee_fight("praedos", &[], &["shocking_touch"], arcane, 60.0, Some(1.0)).mean_damage
+    };
+    let pair_bare = pair(None);
+    let pair_with = pair(Some("melee_influence"));
     assert!(
-        with > bare * 1.05,
-        "the copy landed but paid almost nothing: {bare:.4} -> {with:.4}",
+        pair_with > pair_bare * 1.1,
+        "two targets within radius must receive spread from each other: {pair_bare:.4} -> {pair_with:.4}",
     );
 }
 
