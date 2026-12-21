@@ -72,6 +72,7 @@ attack:
   damage: { impact: 150 }   # total 150
   # THE EXPLOSION — rules in MECHANICS §7.
   radial:
+    forced_procs: [impact]
     radius_m: 5.0
     falloff_start_m: 0.0
     falloff_reduction: 0.0   # the page states NO damage falloff
@@ -84,7 +85,7 @@ attack:
 
 unmodeled:
 - The projectile explodes on impact or after 15 m (wiki). This entry treats 15 m as the reach, which stops the direct hit correctly but also stops the explosion, so beyond 15 m it deals nothing here while in game it still explodes.
-- Its guaranteed knockback and ragdoll (wiki) are crowd control, not damage, and are not applied. The number is unaffected.
+- Knockback and ragdoll displacement are unmodeled. The explosion forces Impact, which can trigger Hemorrhage.
 - Projectiles bounce off surfaces (wiki); there are no walls here.
 
 source:

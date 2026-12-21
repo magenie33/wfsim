@@ -335,6 +335,7 @@ fn detonate_mutalist_orb(
         if orb.accumulated_damage.total() > 0.0 && share > 0.0 {
             let bm_rad = crate::build::loadout::ResolvedRadial {
                 co_from_direct_hit: false,
+                co_direct_target_only: false,
                 delay_max_seconds: None,
                 critical_inputs: None,
                 delay_seconds: 0.0,

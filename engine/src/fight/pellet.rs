@@ -2022,8 +2022,7 @@ pub(super) fn settle_pellet(
             // …or the explosion's own bracket: Killing Blow's term on a
             // detonated glaive, and CO where the entry takes it on Hit 1 only.
             Some(r) if r.blast_kind == crate::model::BlastKind::InFlight => co_mult_radial,
-            Some(r) if !replay && r.takes_condition_overload
-                && (!r.co_from_direct_hit || (pellet_lands && spatial.is_none_or(|s| !s.splash))) => co_mult_radial,
+            Some(r) if !replay && r.takes_co_on(pellet_lands && spatial.is_none_or(|s| !s.splash)) => co_mult_radial,
             Some(_) => Gunco { bucket: arc_ratio, ..Default::default() },
         };
         let bucket = gunco.bucket;
@@ -2200,7 +2199,7 @@ pub(super) fn settle_pellet(
             if let (Some(rr), false) = (rad.filter(|_| spatial.is_none() || is_inline_radial), bodies.len() < 2) {
                 let arena_f_norm = if std::ptr::eq(params, arena) { 1.0 } else { arena.faction_at_time(t) / faction_now.max(1e-12) };
                 let rpbpf = ((raw_at_epicentre / bucket) / body_part_denom) * arena_f_norm;
-                spread_from_blast(
+                let mut plain_hits = spread_from_blast(
                     seat, windows, det, body_index, bodies, arena, active, &rr,
                     rpbpf,
                     shares, crit_multiplier, tier, attrition, spread_mb, status_chance, forced, &spread_composition,
@@ -2209,7 +2208,7 @@ pub(super) fn settle_pellet(
                 if stage == 1 && active.radial_on_every_pierced_body && pellet_lands && struck.len() > 1 {
                     for &pb in struck.iter().skip(1) {
                         let Some(fs) = arena.body(pb) else { continue };
-                        blast_at_ex(
+                        plain_hits += blast_at_ex(
                             seat, windows,
                             crate::rules::space::Detonation {
                                 at: crate::rules::space::detonation_point(fs.at, arena.player_at),
@@ -2221,6 +2220,9 @@ pub(super) fn settle_pellet(
                             SpreadBy::Blast,
                         );
                     }
+                }
+                for _ in 0..plain_hits {
+                    bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PlainHit, t, d.extra);
                 }
             }
             replay_armed = arms_replay(params, replay, tier, qtotal, false, d);
@@ -2573,7 +2575,7 @@ pub(super) fn settle_pellet(
             } else {
                 0.0
             };
-            spread_from_blast(
+            let mut plain_hits = spread_from_blast(
                 seat,
                 windows,
                 det,
@@ -2601,7 +2603,7 @@ pub(super) fn settle_pellet(
             if stage == 1 && active.radial_on_every_pierced_body && pellet_lands && struck.len() > 1 {
                 for &pb in struck.iter().skip(1) {
                     let Some(fs) = arena.body(pb) else { continue };
-                    blast_at_ex(
+                    plain_hits += blast_at_ex(
                         seat,
                         windows,
                         crate::rules::space::Detonation {
@@ -2631,6 +2633,9 @@ pub(super) fn settle_pellet(
                         SpreadBy::Blast,
                     );
                 }
+            }
+            for _ in 0..plain_hits {
+                bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PlainHit, t, d.extra);
             }
         }
         // …AND ONE EXPLOSION PER BOUNCE, centred on the body the
@@ -4103,7 +4108,7 @@ pub(super) fn settle_pellet(
         // Melee Duplicate Hit 2 is DoT-typed and carries a damage intermediate,
         // so it neither opens nor spreads Melee Influence.
         if !replay && params.arcane.influence_chance > 0.0 {
-            influence_seeds.push((body_index, Landed { procs: aimed_procs, raw, shares, mb_live, killed: false }));
+            influence_seeds.push((body_index, Landed { plain_blast: false, procs: aimed_procs, raw, shares, mb_live, killed: false }));
             // THE SPREAD READS THE WINDOW THIS SWING FOUND OPEN, and the
             // grant below is rolled after: the buff is what an
             // Electricity status GRANTS, so the swing that grants it has

@@ -42,7 +42,7 @@ attack:
       uniform: false
       hip_min_deg: 6.5
       hip_max_deg: 18.0
-  trigger: auto
+  trigger: semi_auto
   shot_type: hit_scan
   fire_rate: 3
   refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}

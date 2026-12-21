@@ -81,8 +81,8 @@ attack:
     #     target directly hit by bullet. AoE does not scale off multishot."
     #
     # Two behaviours transcribed, one number deliberately left out:
-    takes_condition_overload: true   # "on target directly hit by bullet",
-                                     # which the single-target arena always is
+    takes_condition_overload: true
+    co_direct_target_only: true
     takes_multishot: false           # "AoE does not scale off multishot"
     # NOT TRANSCRIBED — the 776/700 = 90%. 776 - 700 = 76, and 76 is the
     # ZYLOK's Evolution II flat damage; this variant's is +30 (wiki Zylok

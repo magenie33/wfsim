@@ -80,6 +80,7 @@ attack:
     # scale off multishot." See zylok_prime_incarnon.yaml for the full row and
     # for the one number in it that does not add up.
     takes_condition_overload: true
+    co_direct_target_only: true
     takes_multishot: false
 
 # incarnon_evolutions: see data/weapons/secondary/zylok.yaml (shared group)

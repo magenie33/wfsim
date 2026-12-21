@@ -24,7 +24,8 @@ attack:
       hip_min_deg: 1.0
       hip_max_deg: 3.0
   trigger: semi_auto
-  shot_type: hit_scan
+  shot_type: projectile
+  projectile_speed_mps: 85
   fire_rate: 1.6
   multishot: 1.0
   ammo_cost: 4

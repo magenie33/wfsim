@@ -490,6 +490,7 @@ fn an_internal_bleeding_bleed_is_indistinguishable_from_any_other_slash() {
 fn the_vigilante_promotion_reaches_an_explosion_too() {
     let radial = crate::build::loadout::ResolvedRadial {
         co_from_direct_hit: false,
+        co_direct_target_only: false,
         delay_max_seconds: None,
         critical_inputs: None,
         delay_seconds: 0.0,

@@ -334,7 +334,6 @@ start of this pass, and none of them is waiting on the evolution layer:
 | clause | what it is actually blocked on |
 |---|---|
 | Dual Mode Chamber (Felarx) | an OPEN DECISION — see below. |
-| Devastation Cascade (Onos) | every stack pays out on the fully charged blast, an ATTACK PART the weapon entry does not carry. |
 
 That shape is the useful part. A gap in this list is a pointer at a named thing
 somewhere else — a DE bug, an unwritten ruling, a missing attack part, a missing

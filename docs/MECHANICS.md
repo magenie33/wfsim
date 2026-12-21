@@ -1172,11 +1172,9 @@ explosion and the lingering field take a `takes_condition_overload` flag from
 weapon data. The engine deliberately supports what the mods forbid, because the
 game does it: the Torid's cloud declares it (its own catalog row), the
 Burston/Burston Prime Incarnon radial declares it (its own catalog row, and the
-roster's first explosion to take CO), the Zylok's Incarnon radial would, and
-every unlisted AoE part gets nothing. Note the
-Zylok's qualifier — CO reaches the radial only *on the target directly hit* —
-which a single-target arena always satisfies; a multi-target model would have to
-gate it per enemy.
+roster's first explosion to take CO), the Zylok's Incarnon radial takes CO only on
+the target directly struck by the bullet, and every unlisted AoE part gets
+nothing. The Zylok uses the radial damage base for this bonus (CATALOGS §1).
 
 That is the evidence FOR modelling this per entry rather than per weapon or per
 behaviour class, and it is what makes the Dual Toxocyst reading exact rather

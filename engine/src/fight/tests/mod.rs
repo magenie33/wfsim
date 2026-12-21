@@ -4,6 +4,7 @@
 use super::*;
 
 mod sentient_controller;
+mod secondary_radials;
 mod u45_issues_61_to_68;
 mod battery_recharge;
 mod event_order;
@@ -861,6 +862,7 @@ pub(super) fn radial_of(status_chance: f64, crit_chance: f64) -> crate::build::l
     damage.set(DamageType::Heat, 300.0);
     crate::build::loadout::ResolvedRadial {
         co_from_direct_hit: false,
+        co_direct_target_only: false,
         delay_max_seconds: None,
         critical_inputs: None,
         delay_seconds: 0.0,

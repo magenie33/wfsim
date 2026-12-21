@@ -1772,6 +1772,7 @@ pub fn resolve_for(
             falloff_reduction: r.falloff_reduction,
             takes_condition_overload: melee_slam || r.takes_condition_overload,
             co_from_direct_hit: r.co_from_direct_hit,
+            co_direct_target_only: r.co_direct_target_only,
             takes_multishot: r.takes_multishot,
             on_direct_hit: r.on_direct_hit,
             combo_scales: r.combo_scales,
@@ -1851,6 +1852,7 @@ pub fn resolve_for(
             bv.add(DamageType::Blast, blast_damage);
             let rb = RadialBase {
                 co_from_direct_hit: false,
+                co_direct_target_only: false,
                 delay_max_seconds: None,
                 delay_seconds: 0.0,
                 base_vector: bv,
@@ -2141,6 +2143,7 @@ pub fn resolve_for(
         let mk_rad = |dmg: f64, radius: f64, falloff: f64, forced: crate::rules::damage::ForcedProcs| {
             a_resolved(&RadialBase {
                 co_from_direct_hit: false,
+                co_direct_target_only: false,
                 delay_max_seconds: None,
                 delay_seconds: 0.0,
                 base_vector: DamageVector::new().with(DamageType::Magnetic, dmg),
@@ -2227,6 +2230,7 @@ pub fn resolve_for(
         let bsc = base.radial.as_ref().map_or(0.40, |r| r.base_status_chance);
         let merge = a_resolved(&RadialBase {
             co_from_direct_hit: false,
+            co_direct_target_only: false,
             delay_max_seconds: None,
             delay_seconds: 0.0,
             base_vector: DamageVector::new().with(DamageType::Electricity, spec.merge_electricity_damage),

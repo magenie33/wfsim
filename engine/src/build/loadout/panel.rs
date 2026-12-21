@@ -216,6 +216,8 @@ pub struct ResolvedRadial {
     /// See [`RadialBase::takes_condition_overload`] — CO on an explosion is the
     /// exception, not the default.
     pub co_from_direct_hit: bool,
+    /// Restrict radial CO to the struck body while retaining the radial numerator.
+    pub co_direct_target_only: bool,
     pub takes_condition_overload: bool,
     /// See [`RadialBase::takes_multishot`].
     pub takes_multishot: bool,
@@ -406,6 +408,12 @@ impl ResolvedBlob {
 }
 
 impl ResolvedRadial {
+    /// A blast borrowing the direct numerator also inherits its recipient restriction.
+    pub(crate) fn takes_co_on(&self, directly_hit: bool) -> bool {
+        self.takes_condition_overload
+            && (directly_hit || !(self.co_from_direct_hit || self.co_direct_target_only))
+    }
+
     /// A thrown weapon carries its release multiplier into mod-scaled blasts and their proc seeds.
     pub(crate) fn with_throw_factor(mut self, factor: f64) -> Self {
         if factor != 1.0 && !self.fixed_damage {

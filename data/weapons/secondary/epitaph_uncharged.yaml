@@ -46,6 +46,7 @@ attack:
   damage: { impact: 40, puncture: 30, slash: 30 }   # total 100
   # THE EXPLOSION — rules in MECHANICS §7.
   radial:
+    forced_procs: [cold]
     extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
     radius_m: 8.0
     falloff_start_m: 0.0

@@ -210,9 +210,10 @@ pub(super) fn swing_instances(hits: u32, tennokai_heavy: bool) -> u32 {
 ///
 /// Melee Influence spreads from every body a SWING struck rather than from the
 /// aimed one alone, so a Follow Through instance has to report what it applied
-/// and what it was worth. Every other caller of [`spread_hit`] drops it.
+/// and what it was worth. Blast recipients also report plain hits for per-instance buffs.
 #[derive(Debug, Default, Clone)]
 pub(super) struct Landed {
+    pub(super) plain_blast: bool,
     pub(super) procs: Vec<DamageType>,
     /// The instance's own damage before mitigation — what a share of it is
     /// taken from.

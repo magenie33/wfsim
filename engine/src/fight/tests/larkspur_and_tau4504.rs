@@ -9,7 +9,7 @@ use crate::rules::damage::DamageType::{Blast, Electricity, Viral};
 use crate::rules::space::Vec2;
 use crate::scene::Scene;
 
-fn line_scene(xs_zs: &[(f64, f64)], wall_z: Option<f64>) -> Scene {
+pub(super) fn line_scene(xs_zs: &[(f64, f64)], wall_z: Option<f64>) -> Scene {
     let mut input: Scene3d =
         serde_json::from_value(crate::scene::fixture::scene(1, 1, false, false, false)).unwrap();
     input.placement = Placement::Supplied;

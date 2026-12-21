@@ -21,7 +21,7 @@ attack:
       uniform: true
       hip_min_deg: 21.0
       hip_max_deg: 41.0
-  trigger: auto
+  trigger: semi_auto
   shot_type: hit_scan
   fire_rate: 1.5
   multishot: 10.0

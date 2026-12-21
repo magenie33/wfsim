@@ -309,6 +309,7 @@ fn panel_for_spec(
                 r.forced_procs.iter().map(String::as_str),
             ),
             co_from_direct_hit: r.co_from_direct_hit,
+            co_direct_target_only: r.co_direct_target_only,
             takes_condition_overload: r.takes_condition_overload || r.co_from_direct_hit,
             takes_multishot: r.takes_multishot,
             on_direct_hit: r.on_direct_hit,
@@ -371,6 +372,7 @@ fn panel_for_spec(
     // projectile, so neither part takes multishot again.
     let empty_embed_radial = || RadialSpec {
         co_from_direct_hit: false,
+        co_direct_target_only: false,
         delay_max_seconds: None,
         delay_seconds: 0.0,
         damage: BTreeMap::new(),
@@ -424,6 +426,7 @@ fn panel_for_spec(
     let cluster = s.attack.cluster.as_ref().map(|c| {
         let contact = a_radial(&RadialSpec {
             co_from_direct_hit: false,
+            co_direct_target_only: false,
             delay_max_seconds: None,
             delay_seconds: 0.0,
             damage: c.damage.clone(),
@@ -473,6 +476,7 @@ fn panel_for_spec(
     let a_throw = |t: &crate::data::weapons::GrenadeThrowSpec| crate::model::GrenadeThrowBase {
         contact: a_radial(&RadialSpec {
             co_from_direct_hit: false,
+            co_direct_target_only: false,
             delay_max_seconds: None,
             delay_seconds: 0.0,
             damage: t.damage.clone(),
@@ -516,6 +520,7 @@ fn panel_for_spec(
     let spectral_dagger = s.attack.spectral_dagger.as_ref().map(|g| crate::model::SpectralDaggerBase {
         strike: a_radial(&RadialSpec {
             co_from_direct_hit: false,
+            co_direct_target_only: false,
             delay_max_seconds: None,
             delay_seconds: 0.0,
             damage: g.damage.clone(),

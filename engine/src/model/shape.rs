@@ -133,14 +133,10 @@ pub struct RadialBase {
     /// See [`crate::data::weapons::RadialSpec::forced_procs`] — the EXPLOSION's
     /// own, which is not the direct part's.
     pub forced_procs: crate::rules::damage::ForcedProcs,
-    /// Does this explosion take Condition Overload? **Default NO** — the mods
-    /// say CO boosts DIRECT hits, so an AoE part is not supposed to receive it
-    /// at all. Some entries do anyway, and the CO catalog lists them one at a
-    /// time: the Zylok's Incarnon radial has a row reading "Radial hit only
-    /// receives CO bonus on target directly hit by bullet", which the sim's
-    /// single-target arena always is. Declared per weapon because it is a
-    /// per-entry quirk, never a rule (MECHANICS §6).
+    /// Use the direct numerator and restrict radial CO to the struck body.
     pub co_from_direct_hit: bool,
+    /// Restrict radial CO to the struck body while retaining the radial numerator.
+    pub co_direct_target_only: bool,
     pub takes_condition_overload: bool,
     /// See [`crate::data::weapons::RadialSpec::takes_multishot`].
     pub takes_multishot: bool,

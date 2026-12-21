@@ -755,7 +755,7 @@ pub(super) fn spread_hit(
         if push_break_proc(&mut foe.debuffs, seat, params, t, pool, active, spec.params,
             &mut foe.state, gal, arc, r, rec, &mut d.status, 0.0, inst.target) {
             foe.fallen = true;
-            return Landed { procs: Vec::new(), raw, shares, mb_live: 0.0, killed: true };
+            return Landed { plain_blast: false, procs: Vec::new(), raw, shares, mb_live: 0.0, killed: true };
         }
     }
     // …AND IT IS STILL THE WEAPON'S KILL, whichever mechanism carried it there.
@@ -835,7 +835,7 @@ pub(super) fn spread_hit(
         foe.debuffs.on_death(t, seat, None, spec.params);
         // A FRESH INDIVIDUAL TAKES NO STATUS FROM THE HIT THAT KILLED THE LAST
         // ONE — the aimed path returns here for the same reason.
-        return Landed { procs: Vec::new(), raw, shares, mb_live: 0.0, killed };
+        return Landed { plain_blast: false, procs: Vec::new(), raw, shares, mb_live: 0.0, killed };
     }
 
     let xh_bracket = match echo.as_deref() {
@@ -880,7 +880,7 @@ pub(super) fn spread_hit(
             &mut d.status,
         ) {
             foe.fallen = true;
-            return Landed { procs: Vec::new(), raw, shares, mb_live: 0.0, killed: true };
+            return Landed { plain_blast: false, procs: Vec::new(), raw, shares, mb_live: 0.0, killed: true };
         }
     }
 
@@ -929,7 +929,10 @@ pub(super) fn spread_hit(
         SpreadBy::FollowThrough | SpreadBy::Contact | SpreadBy::Blast | SpreadBy::MeleeRadius)
         && status_vector.displacement.accepted(foe, params.scene_3d.as_deref(), inst.target, t);
     let hit_generation = foe.state.generation;
-    let mut landed = Landed { procs: applied, raw, shares, mb_live: mb_here, killed };
+    // M11 counts each surviving blast recipient after its own status immunities.
+    let plain_blast = by == SpreadBy::Blast && crit_tier == 0
+        && status::applied_procs_count(procs, &spec.params.status_immunities) == 0;
+    let mut landed = Landed { plain_blast, procs: applied, raw, shares, mb_live: mb_here, killed };
     let landing = if inst.headshot {
         let mut found = ProcLanding::default();
         for p in spec.body_parts {
@@ -1895,7 +1898,8 @@ pub(super) fn spread_from_tendrils(
     }
 }
 
-/// AN EXPLOSION REACHES EVERY BODY IT TOUCHES, not only the one it went off on.
+/// Returns the number of plain hits on neighbors. Separate spatial arrivals
+/// evaluate their own hit triggers in the pellet path.
 ///
 /// The chain's sibling and the simpler of the two: a blast has no path and no
 /// hops, so every body the sphere catches takes one instance at its own
@@ -1945,7 +1949,7 @@ pub(super) fn spread_from_blast(
     rec: &mut crate::record::Record,
     d: &mut crate::rules::rng::Draws,
     t: f64,
-) {
+) -> usize {
     blast_at_ex(
         seat,
         w,
@@ -1971,7 +1975,7 @@ pub(super) fn spread_from_blast(
         d,
         t,
         SpreadBy::Blast,
-    );
+    )
 }
 
 /// [`spread_from_blast`] AT AN EPICENTRE OF ITS OWN.
@@ -2062,10 +2066,11 @@ pub(super) fn blast_at_ex(
     d: &mut crate::rules::rng::Draws,
     t: f64,
     by: SpreadBy,
-) {
+) -> usize {
     if bodies.len() <= 1 {
-        return;
+        return 0;
     }
+    let mut plain_hits = 0;
     let mut group: Option<EchoInputs<'_>> = None;
     for (b, foe) in bodies.iter_mut().enumerate() {
         if skip_body == Some(b) {
@@ -2115,7 +2120,7 @@ pub(super) fn blast_at_ex(
                 group.insert(g)
             }
         };
-        spread_hit(
+        let landed = spread_hit(
             seat,
             w,
             &inst,
@@ -2140,10 +2145,11 @@ pub(super) fn blast_at_ex(
             t,
             by,
             rad.blast_kind == crate::model::BlastKind::InFlight,
-            rad.takes_condition_overload && !rad.co_from_direct_hit,
+            rad.takes_co_on(false),
             rad.co_base,
             Some(grp),
         );
+        plain_hits += usize::from(landed.plain_blast);
         if !foe.fallen {
             apply_independent_forced(
                 rad.forced_procs,
@@ -2155,6 +2161,7 @@ pub(super) fn blast_at_ex(
             );
         }
     }
+    plain_hits
 }
 
 /// RESOLVE THE SHOT'S CHAIN AND LAND EVERY INSTANCE THAT IS NOT THE AIMED

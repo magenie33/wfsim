@@ -919,6 +919,9 @@ pub struct RadialSpec {
     /// Hitscan radial CO reads the direct damage vector on its directly struck target.
     #[serde(default)]
     pub co_from_direct_hit: bool,
+    /// Restrict radial CO to the struck body while retaining the radial numerator.
+    #[serde(default)]
+    pub co_direct_target_only: bool,
     /// Does the explosion fire once PER PELLET, or once per trigger pull?
     ///
     /// **MOST AoE TAKES MULTISHOT**, by the mechanism rather than a table: a
