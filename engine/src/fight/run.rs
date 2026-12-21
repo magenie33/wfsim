@@ -210,7 +210,13 @@ pub(super) fn magazine_refilled(
         if cleared {
             stacks[i] = LiveStacks::seed(0, b.max_stacks, b.duration);
         }
+        // SobekNightwaveOnReloadSubMod replaces the previous magazine's bonus.
+        if also_a_reload && b.per_landed_shot && b.trigger == crate::model::BuffTrigger::ReloadComplete {
+            let count = (ammo.landed_shots_this_magazine.len() as u32).min(b.max_stacks);
+            stacks[i] = LiveStacks::seed(count, b.max_stacks, b.duration);
+        }
     }
+    ammo.landed_shots_this_magazine.clear();
 }
 
 /// THE WEAPON AS IT STANDS, stamped onto the combat record.
@@ -399,7 +405,7 @@ pub(super) fn bump_on_trigger(
     rng: &mut Rng,
 ) {
     for (i, b) in params.stacking_buffs.iter().enumerate() {
-        if !b.per_shell && b.trigger == want && (b.chance >= 1.0 || rng.chance(b.chance)) {
+        if !b.per_shell && !b.per_landed_shot && b.trigger == want && (b.chance >= 1.0 || rng.chance(b.chance)) {
             for _ in 0..b.stacks_per_trigger.max(1) {
                 stacks[i].bump(t, b.duration, b.max_stacks);
             }
@@ -2159,6 +2165,8 @@ pub fn run_once_traced(
             None => (1.0, 0.0),
         };
         let mut landing = Landing {
+            shot_seq: r.shots,
+            magazine: me.ammo.refills,
             sampled_sweep: None,
             falloff_scale,
             spread,

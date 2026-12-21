@@ -37,6 +37,7 @@ fn no_rostered_buff_draws_a_flat_zero_it_did_not_earn() {
         initial_stacks: 0,
         stacks_per_trigger: 1,
         per_shell: false,
+        per_landed_shot: false,
         cleared_by: crate::model::ClearedBy::Nothing,
         precombat: false,
     };

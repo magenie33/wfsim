@@ -596,6 +596,7 @@ fn reavers_rapture_counts_bursts_and_resets_on_the_refill() {
         initial_stacks: 0,
         stacks_per_trigger: 1,
         per_shell: false,
+        per_landed_shot: false,
         cleared_by: crate::model::ClearedBy::MagazineRefilled,
         precombat: false,
     };
@@ -848,6 +849,7 @@ fn a_transform_on_a_full_magazine_is_not_a_reload_from_empty() {
         initial_stacks: 0,
         stacks_per_trigger: 1,
         per_shell: false,
+        per_landed_shot: false,
         cleared_by: crate::model::ClearedBy::Nothing,
         precombat: false,
     };
@@ -1069,6 +1071,7 @@ fn on_kill_stacks_climb_from_a_kill_the_gun_did_not_land() {
         initial_stacks: 0,
         stacks_per_trigger: 1,
         per_shell: false,
+        per_landed_shot: false,
         cleared_by: crate::model::ClearedBy::Nothing,
         precombat: false,
     };
@@ -1441,6 +1444,7 @@ fn sequential_skullbuster_is_a_streak_and_lands_in_the_additive_bracket() {
         initial_stacks: 0,
         stacks_per_trigger: 1,
         per_shell: false,
+        per_landed_shot: false,
         cleared_by: crate::model::ClearedBy::Nothing,
         precombat: false,
     };

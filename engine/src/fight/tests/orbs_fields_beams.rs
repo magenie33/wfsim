@@ -458,6 +458,7 @@ fn a_weapon_with_no_magazine_never_reloads_so_no_reload_buff_fires() {
                     initial_stacks: 0,
                     stacks_per_trigger: 1,
                     per_shell: false,
+                    per_landed_shot: false,
                     cleared_by: crate::model::ClearedBy::Nothing,
                     precombat: false,
                 }],

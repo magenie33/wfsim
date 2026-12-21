@@ -59,6 +59,7 @@ fn cycle_with(per_shell_perk: bool, base_mag: f64) -> FightParams {
             initial_stacks: 0,
             stacks_per_trigger: base_mag as u32,
             per_shell: true,
+            per_landed_shot: false,
             cleared_by: crate::model::ClearedBy::EmptyMagazine,
             precombat: false,
         }];

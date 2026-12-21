@@ -167,6 +167,7 @@ fn m126_stug_blazing_barrel_resets_in_both_forms() {
             .map(|b| LiveStacks::seed(0, b.max_stacks, b.duration)).collect();
         let mut rng = Rng::new(126);
         let mut ammo = Ammo {
+            landed_shots_this_magazine: Vec::new(), landed_shot_cap: 0,
             reserve_bonus: 0.,
             drop_kill_mark: 0, refill_kill_mark: 0, rounds_this_mag: 0,
             refills: 0, cap: p.magazine_size, growth_stacks: 0,
@@ -967,6 +968,7 @@ fn infinite_ammo_never_leaves_the_magazine_full_enough_to_pay() {
             initial_stacks: 1,
             stacks_per_trigger: 1,
             per_shell: false,
+            per_landed_shot: false,
             cleared_by: crate::model::ClearedBy::Nothing,
             precombat: false,
         }],

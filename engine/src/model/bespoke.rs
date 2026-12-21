@@ -299,6 +299,7 @@ impl WeaponStackingBuffSpec {
             initial_stacks: 0,
             stacks_per_trigger: 1,
             per_shell: false,
+            per_landed_shot: false,
             cleared_by: ClearedBy::Nothing,
             precombat: false,
         })

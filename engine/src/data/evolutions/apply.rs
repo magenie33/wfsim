@@ -255,6 +255,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                         // to know which buffs are counting them.
                         stacks_per_trigger: 0,
                         per_shell: true,
+                        per_landed_shot: false,
                         cleared_by: crate::model::ClearedBy::EmptyMagazine,
                         precombat: false,
                     });
@@ -375,6 +376,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                         initial_stacks: 0,
                         stacks_per_trigger: 1,
                         per_shell: false,
+                        per_landed_shot: false,
                         cleared_by: crate::model::ClearedBy::MagazineRefilled,
                         precombat: false,
                     });
@@ -529,6 +531,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                         initial_stacks: if *precombat { *max_stacks } else { 0 },
                         stacks_per_trigger: 1,
                         per_shell: false,
+                        per_landed_shot: false,
                         cleared_by: *cleared_by,
                         precombat: *precombat,
                     });
@@ -554,6 +557,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                         initial_stacks: 0,
                         stacks_per_trigger: 1,
                         per_shell: false,
+                        per_landed_shot: false,
                         cleared_by: crate::model::ClearedBy::Reload,
                         precombat: false,
                     });
@@ -575,6 +579,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                         initial_stacks: 0,
                         stacks_per_trigger: 1,
                         per_shell: false,
+                        per_landed_shot: false,
                         cleared_by: crate::model::ClearedBy::Nothing,
                         precombat: false,
                     });
@@ -595,6 +600,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                         initial_stacks: 0,
                         stacks_per_trigger: 1,
                         per_shell: false,
+                        per_landed_shot: false,
                         cleared_by: crate::model::ClearedBy::Nothing,
                         precombat: false,
                     });
@@ -631,6 +637,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                         initial_stacks: 0,
                         stacks_per_trigger: 1,
                         per_shell: false,
+                        per_landed_shot: false,
                         cleared_by: crate::model::ClearedBy::Nothing,
                         precombat: false,
                     });
@@ -654,6 +661,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                         initial_stacks: 0,
                         stacks_per_trigger: 1,
                         per_shell: false,
+                        per_landed_shot: false,
                         cleared_by: crate::model::ClearedBy::Nothing,
                         precombat: false,
                     });

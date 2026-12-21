@@ -47,7 +47,7 @@ fn melee_sourced_live_damage_keeps_its_source_when_the_universal_bucket_is_disab
         id: "fixture_melee_damage", trigger: BuffTrigger::Crit, grant: BuffGrant::BaseDamage,
         per_stack: 1.8, max_stacks: 1, duration: 18.0, chance: 1.0,
         decay: BuffDecay::LoseOneAndReset, initial_stacks: 1, stacks_per_trigger: 1,
-        per_shell: false, cleared_by: ClearedBy::Nothing, precombat: false,
+        per_shell: false, per_landed_shot: false, cleared_by: ClearedBy::Nothing, precombat: false,
     });
     base.universal_damage_mods_apply = false;
     let p = loadout::resolve(&base, &[], StackPolicy::Emergent);
@@ -65,7 +65,7 @@ fn masking_damage_preserves_later_runtime_buff_indices() {
         id: "damage", trigger: BuffTrigger::Crit, grant: BuffGrant::BaseDamage,
         per_stack: 1.8, max_stacks: 1, duration: 18.0, chance: 1.0,
         decay: BuffDecay::LoseOneAndReset, initial_stacks: 1, stacks_per_trigger: 1,
-        per_shell: false, cleared_by: ClearedBy::Nothing, precombat: false,
+        per_shell: false, per_landed_shot: false, cleared_by: ClearedBy::Nothing, precombat: false,
     };
     base.stacking_buffs.push(first);
     base.stacking_buffs.push(StackingBuff { id: "speed", grant: BuffGrant::FireRate, per_stack: 0.3, ..first });

@@ -392,6 +392,10 @@ pub(super) struct Ammo {
     /// instant it happened. That is the precise part and the part that decides
     /// which shots carry which stack count.
     pub(super) rounds_this_mag: u32,
+    /// SobekNightwaveOnHitSubMod counts distinct pulls. Impacts from different
+    /// shots can interleave, so keep their ids up to the largest card cap.
+    pub(super) landed_shots_this_magazine: Vec<u32>,
+    pub(super) landed_shot_cap: usize,
     /// How many times the magazine has been full again — see the macro below.
     pub(super) refills: u32,
     /// …and the other half of that split: the reload FINISHED, for the buffs

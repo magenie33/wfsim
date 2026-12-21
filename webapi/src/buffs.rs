@@ -2785,6 +2785,7 @@ mod part_trigger_tests {
                             initial_stacks: 0,
                             stacks_per_trigger: 1,
                             per_shell: false,
+                            per_landed_shot: false,
                             cleared_by: wfsim_engine::model::ClearedBy::Nothing,
                             precombat: false,
                         },

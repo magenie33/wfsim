@@ -569,6 +569,9 @@ pub struct StackingBuff {
     /// so a shell-counting buff gets one per shell and a reload-counting buff
     /// gets one, and nothing else can tell them apart.
     pub per_shell: bool,
+    /// Reload grants one stack per distinct trigger pull that hit an enemy
+    /// during the magazine, independent of ammo spent.
+    pub per_landed_shot: bool,
     /// AN EVENT THAT TAKES THE WHOLE PILE, for a buff that has no clock.
     ///
     /// Mounting Momentum is cleared the instant the magazine reaches zero —

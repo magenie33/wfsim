@@ -46,6 +46,7 @@ fn battery_refill_does_not_trigger_reload_completion_buffs() {
         initial_stacks: 0,
         stacks_per_trigger: 1,
         per_shell: false,
+        per_landed_shot: false,
         cleared_by: crate::model::ClearedBy::Nothing,
         precombat: false,
     });

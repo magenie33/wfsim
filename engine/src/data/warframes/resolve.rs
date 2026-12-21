@@ -598,6 +598,7 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                             initial_stacks: 0,
                             stacks_per_trigger: 1,
                             per_shell: false,
+                            per_landed_shot: false,
                             cleared_by: crate::model::ClearedBy::Nothing,
                             precombat: false,
                         },

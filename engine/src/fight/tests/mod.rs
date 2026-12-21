@@ -22,6 +22,7 @@ mod cadence_ammo_multishot;
 mod negative_fire_rate;
 mod inverse_speed;
 mod chill_and_co_base;
+mod clip_delegation;
 mod cycle_buff_conversion;
 mod debilitate_attrition;
 mod native_packets;
@@ -933,6 +934,7 @@ fn every_buff_params() -> FightParams {
             initial_stacks: 0,
             stacks_per_trigger: 1,
             per_shell: false,
+            per_landed_shot: false,
             cleared_by: crate::model::ClearedBy::Nothing,
             precombat: false,
         }, crate::model::StackingBuff {
@@ -947,6 +949,7 @@ fn every_buff_params() -> FightParams {
             initial_stacks: 0,
             stacks_per_trigger: 1,
             per_shell: false,
+            per_landed_shot: false,
             cleared_by: crate::model::ClearedBy::Nothing,
             precombat: false,
         }],

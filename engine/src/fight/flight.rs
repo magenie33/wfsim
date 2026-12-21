@@ -16,6 +16,9 @@ use super::*;
 /// read when it lands, which is when the game reads it.
 #[derive(Clone)]
 pub(super) struct Landing {
+    /// Shared by all impacts from this pull, even without a combat record.
+    pub(super) shot_seq: u32,
+    pub(super) magazine: u32,
     pub(super) sampled_sweep: Option<Box<crate::scene::Melee3dOutcome>>,
     pub(super) falloff_scale: f64,
     pub(super) spread: Option<crate::model::Spread>,
@@ -1148,6 +1151,12 @@ pub(super) fn land_the_shot(
     if let Some(a) = arrival {
         a.aggregate(&mut landed_this_shot, &mut any_big, &mut any_head);
         me.weakpoint_next_shot_armed=any_head;
+    }
+    if landed_this_shot && !radial_only && l.magazine == me.ammo.refills
+        && me.ammo.landed_shots_this_magazine.len() < me.ammo.landed_shot_cap
+        && !me.ammo.landed_shots_this_magazine.contains(&l.shot_seq)
+    {
+        me.ammo.landed_shots_this_magazine.push(l.shot_seq);
     }
     if active.consume_ammo_only_on_hit
         && !landed_this_shot

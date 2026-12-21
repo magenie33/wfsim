@@ -505,6 +505,9 @@ pub(super) fn open<'a>(
         drop_kill_mark: 0u32,
         refill_kill_mark: 0u32,
         rounds_this_mag: 0,
+        landed_shots_this_magazine: Vec::new(),
+        landed_shot_cap: params.stacking_buffs.iter().filter(|b| b.per_landed_shot)
+            .map(|b| b.max_stacks as usize).max().unwrap_or(0),
         refills: 0u32,
         cap: params.magazine_size,
         growth_stacks: 0,

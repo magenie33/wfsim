@@ -309,6 +309,7 @@ fn a_partial_reload_clears_a_pile_lost_to_one() {
             initial_stacks: 0,
             stacks_per_trigger: 1,
             per_shell: false,
+            per_landed_shot: false,
             cleared_by,
             precombat: false,
         }];

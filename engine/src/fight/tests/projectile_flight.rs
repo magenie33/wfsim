@@ -155,6 +155,7 @@ fn a_headshot_buff_opens_when_the_round_arrives() {
             initial_stacks: 0,
             stacks_per_trigger: 1,
             per_shell: false,
+            per_landed_shot: false,
             cleared_by: crate::model::ClearedBy::Nothing,
             precombat: false,
         }];
@@ -214,6 +215,7 @@ fn an_on_kill_punch_through_window_opens_at_the_landing() {
         initial_stacks: 0,
         stacks_per_trigger: 1,
         per_shell: false,
+        per_landed_shot: false,
         cleared_by: crate::model::ClearedBy::Nothing,
         precombat: false,
     }];

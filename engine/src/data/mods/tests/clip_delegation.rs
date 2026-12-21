@@ -1,6 +1,4 @@
-/// A STACKING BUFF STATES NOTHING THE PARSER DOES NOT READ. Clip Delegation
-/// carried `per_shell` and `cleared_by` and the parser read neither, so the
-/// card a reader saw was not the one the fight ran.
+/// Every stacking buff key in the catalog must have a parser.
 #[test]
 fn stacking_buff_keys_are_all_read() {
     use serde_norway::Value;
@@ -21,12 +19,8 @@ fn stacking_buff_keys_are_all_read() {
     assert!(unread.is_empty(), "keys the parser never reads: {unread:?}");
 }
 
-/// CLIP DELEGATION REACHES THE FIGHT AS THE CARD READS: one stack a shell the
-/// reload loads, kept with no clock until the next refill, on both buckets —
-/// "Next Magazine has Status Chance and Multishot increased by 15% per shot
-/// landed with current Magazine. Max 15 stacks."
 #[test]
-fn clip_delegation_is_one_stack_a_shell_until_the_next_refill() {
+fn clip_delegation_is_one_stack_per_landed_shot_until_the_next_refill() {
     use crate::build::loadout::resolve;
     use crate::model::{BuffTrigger, ClearedBy, StackPolicy, WeaponBase};
     let pool = crate::data::mods::class_pool("shotgun");
@@ -36,7 +30,8 @@ fn clip_delegation_is_one_stack_a_shell_until_the_next_refill() {
     let buffs: Vec<_> = panel.stacking_buffs.iter().filter(|b| b.id == "clip_delegation").collect();
     assert_eq!(buffs.len(), 2, "status chance and multishot");
     for b in buffs {
-        assert!(b.per_shell, "{:?}: not one stack a shell", b.grant);
+        assert!(b.per_landed_shot && !b.per_shell);
+        assert_eq!(b.lifetime(), crate::model::BuffLifetime::Magazine);
         assert_eq!(b.trigger, BuffTrigger::ReloadComplete, "{:?}", b.grant);
         assert_eq!(b.cleared_by, ClearedBy::MagazineRefilled, "{:?}", b.grant);
         assert!(b.duration.is_infinite(), "{:?}: a clock the card does not state", b.grant);

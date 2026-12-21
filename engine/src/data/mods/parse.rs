@@ -370,6 +370,7 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
                 // ONE STACK A SHELL LOADED, where the file says `per_shell` — the
                 // fight counts the shells a reload actually loads (`bump_shells`).
                 stacks_per_trigger: if v.get("per_shell").and_then(Value::as_bool) == Some(true) { 0 } else { 1 },
+                per_landed_shot: v.get("per_landed_shot").and_then(Value::as_bool) == Some(true),
                 per_shell: v.get("per_shell").and_then(Value::as_bool) == Some(true),
                 cleared_by: crate::model::ClearedBy::from_id(v.get("cleared_by").and_then(Value::as_str)),
                 // Read here as well, so a MOD that states it needs no second
@@ -788,7 +789,7 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
 #[cfg(test)]
 pub(crate) const STACKING_BUFF_KEYS: &[&str] = &[
     "kind", "trigger", "grants", "rank0", "rankMax", "rank_values", "max_stacks", "duration",
-    "duration_rank0", "chance", "chance_rank0", "decay", "precombat", "per_shell", "cleared_by", "condition",
+    "duration_rank0", "chance", "chance_rank0", "decay", "precombat", "per_shell", "per_landed_shot", "cleared_by", "condition",
 ];
 
 /// EVERY `<field>_rank0` LADDERS `<field>` from rank 0 to the max-rank value

@@ -40,6 +40,7 @@ fn headshot_infinite_ammo_buff_refreshes_and_prevents_reloads() {
         initial_stacks: 0,
         stacks_per_trigger: 1,
         per_shell: false,
+        per_landed_shot: false,
         cleared_by: crate::model::ClearedBy::Nothing,
         precombat: false,
     };
@@ -87,6 +88,7 @@ fn direct_hit_reload_speed_buff_accelerates_later_reloads() {
         initial_stacks: 0,
         stacks_per_trigger: 1,
         per_shell: false,
+        per_landed_shot: false,
         cleared_by: crate::model::ClearedBy::Nothing,
         precombat: false,
     };

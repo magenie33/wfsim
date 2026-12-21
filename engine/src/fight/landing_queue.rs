@@ -149,6 +149,8 @@ pub(in crate::fight) mod tests {
             sampled_sweep: None,
             falloff_scale: 1.,
             t,
+            shot_seq: id,
+            magazine: 0,
             shot: Some(id),
             spread: None,
             radial_only: false,
