@@ -82,7 +82,10 @@ fn m99_heat_strip_climbs_without_a_tick_on_capped_armour() {
     // The quantized hit: Puncture 31.88 x1.5 (Orokin), Impact 5.80,
     // Slash 55.07, Heat 185.5 — 294.22 before armour.
     let raw = 31.882_812_5 * 1.5 + 5.796_875 + 55.070_312_5 + 185.5;
-    let at = |strip: f64| raw * (1.0 - 0.9 * (1.0 - strip).sqrt());
+    let at = |strip: f64| {
+        let factor = 1.0 - 0.9 * (1.0 - strip).sqrt();
+        pool_loss((raw - 5.796_875) * factor + (5.796_875 * factor).max(1.))
+    };
     let expected = at(0.0) + at(0.15) + at(0.40) + at(0.50);
     assert!(
         (s.mean_effective_damage - expected).abs() < 1e-6,
@@ -713,7 +716,7 @@ fn corrosion_strips_armor_multiplicatively() {
         .map(|&n| {
             let strip = if n == 0 { 0.0 } else { 0.20 + 0.06 * n as f64 };
             let dr = 0.9 * ((2700.0 * (1.0 - strip)) / 2700.0_f64).sqrt();
-            (75.0 * (1.0 - dr)).max(1.0)
+            pool_loss(75.0 * (1.0 - dr))
         })
         .sum();
     assert!(
@@ -820,10 +823,10 @@ fn a_toxin_status_damage_pays_toxin_ticks_and_nothing_else() {
     let tox = dot(DamageType::Toxin, vec![], 1.0);
     assert!(tox > 0.0);
     let with = dot(DamageType::Toxin, vec![(DamageType::Toxin, 0.3)], 1.0);
-    assert!((with / tox - 1.3).abs() < 1e-9, "x{}", with / tox);
+    assert!((with / tox - 49. / 38.).abs() < 1e-9, "x{}", with / tox);
     // ADDITIVE with the global bucket: 1 + 0.6 + 0.3, not 1.6 x 1.3.
     let both = dot(DamageType::Toxin, vec![(DamageType::Toxin, 0.3)], 1.6);
-    assert!((both / tox - 1.9).abs() < 1e-9, "x{}", both / tox);
+    assert!((both / tox - 72. / 38.).abs() < 1e-9, "x{}", both / tox);
     let heat = dot(DamageType::Heat, vec![], 1.0);
     assert_eq!(dot(DamageType::Heat, vec![(DamageType::Toxin, 0.3)], 1.0), heat);
 }
@@ -1073,7 +1076,7 @@ fn vip_heat_issues_separate_packets_and_a_short_hit_evicts_the_oldest_source() {
     assert_eq!(hits[0].0, Seat(0));
     assert_eq!(hits[1].0, Seat(1));
     assert!((hits[0].1 - 251.25).abs() < 1e-6);
-    assert!((hits[1].1 - 39.65).abs() < 1e-6);
+    assert!((hits[1].1 - f64::from(39.65_f32)).abs() < 1e-6);
     add(&mut body.debuffs, Seat(1), 1.1, 1.5, 1., 1.3);
     body.debuffs.prune(1.51, 1.);
     let h = body.debuffs.heat.as_ref().unwrap();

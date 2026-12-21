@@ -60,14 +60,11 @@ pub struct Portion {
     /// [`ENEMY_SHIELD_GATE_LEAK`] and MEASUREMENTS M61.
     pub shield_gate: f64,
     pub virus_amp: f64,
-    /// The armour term, `1 − DR`. The 1-damage floor is its own factor,
-    /// [`Self::floor`], so a lift on an unarmoured pool is never named armour.
+    /// Weighted channel reduction before the armor minimum.
     pub armor: f64,
-    /// Whether the 1-damage floor fired on this portion — `floor` says by how
-    /// much, and a hit driven below zero has no factor to say it with.
+    /// Whether any channel was lifted by the armor minimum.
     pub floored: bool,
-    /// WHAT THE 1-DAMAGE FLOOR LIFTED THIS PORTION BY, as a factor — 1.0 unless
-    /// it fired. `fight::target_state` §"THE 1-DAMAGE FLOOR".
+    /// Sum after channel minima divided by the reduced sum.
     pub floor: f64,
     /// The clamp an attenuating target applied, or 1.
     pub attenuation: f64,

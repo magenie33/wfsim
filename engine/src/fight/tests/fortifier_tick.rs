@@ -33,15 +33,29 @@ fn bleeder(og: f64, mult: f64) -> FightParams {
 fn the_arcane_multiplies_a_status_tick_exactly_once() {
     let dot = |og: f64, mult: f64| {
         let mut rng = crate::rules::rng::Rng::new(4);
-        run_once(&bleeder(og, mult), &mut rng).tally.dot()
+        let p = bleeder(og, mult);
+        let mut rec = crate::record::Record::window(0., 12., 10_000, 0);
+        let run = run_once_traced(&p, &mut rng, None, &mut rec);
+        let factor = if og > 0. { mult } else { 1. };
+        let mut expected = 0.;
+        for e in rec.events() {
+            if let crate::record::Kind::Damage(d) = &e.kind {
+                if d.origin == crate::record::Origin::Status {
+                    let loss = (d.raw * factor).round();
+                    assert_eq!(d.effective, loss);
+                    expected += loss;
+                }
+            }
+        }
+        assert_eq!(run.tally.dot(), expected);
+        expected
     };
     // A pool deep enough that it survives the run, so every tick lands on
-    // Overguard and the ratio is the multiplier itself.
+    // Overguard, with the multiplier applied before rounding each tick.
     let plain = dot(1e15, 1.0);
     assert!(plain > 0.0);
     let buffed = dot(1e15, 8.0);
-    let r = buffed / plain;
-    assert!((r - 8.0).abs() < 1e-6, "once, not squared: x{r:.4} (64 would be twice)");
+    assert!(buffed > plain);
 
     // NO OVERGUARD, NO BONUS — "lost entirely after depleting the Overguard
     // from an enemy". Same build, same seed, a target that never had one.

@@ -3176,7 +3176,10 @@ fn furis_projectile_speed_moves_falloff_and_keeps_the_beam_reach() {
     let bare = beam(json!([]));
     let fast = beam(json!(["lethal_momentum"]));
     let slow = beam(json!(["riven:slow"]));
-    let damage = |p: &fight::FightParams| fight::run_once(p, &mut wfsim_engine::rules::rng::Rng::new(7)).sources.direct;
+    let damage = |p: &fight::FightParams| record(p).events().iter().filter_map(|e| match &e.kind {
+        Kind::Damage(d) if d.origin == wfsim_engine::record::Origin::Own => Some(d.raw),
+        _ => None,
+    }).sum::<f64>();
     let close = |a: f64, b: f64| assert!((a-b).abs() < 1e-5 * b.abs().max(1.), "{a} versus {b}");
     let base_hit = damage(&fast);
     assert!(base_hit > 0.);

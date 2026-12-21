@@ -194,8 +194,8 @@ fn zenurik_temporal_shot_multiplies_headshots_and_dots_after_deadhead() {
     };
     assert!((first_direct(&rec_base) - 390.0).abs() < 1e-6);
     assert!((first_direct(&rec_ts) - 780.0).abs() < 1e-6);
-    assert!((first_dot(&rec_base) - 195.5).abs() < 1e-6);
-    assert!((first_dot(&rec_ts) - 390.5).abs() < 1e-6);
+    assert!((first_dot(&rec_base) - 196.).abs() < 1e-6);
+    assert!((first_dot(&rec_ts) - 391.).abs() < 1e-6);
 
     // Bodyshot: Temporal Shot does nothing (1.00x).
     base_params.body_parts = mono_body(1.0);
@@ -290,7 +290,7 @@ fn zid_an_uskos_adds_uncombined_heat_and_scales_heat_dots_additively() {
     }).expect("a Heat DoT tick landed");
     // Heat tick = (0.5 * modified_base (100) + 0.5 accumulator) * (1.90 + 2.50) = 50.5 * 4.40 = 222.20.
     assert!(
-        (heat_tick.effective - 222.2).abs() < 1e-3,
+        (heat_tick.effective - 222.).abs() < 1e-3,
         "Heat DoT must scale additively (+90% mod + 250% Uskos = 4.40x -> 222.2): {}",
         heat_tick.effective
     );

@@ -172,11 +172,11 @@ fn status_procs_occur_at_the_listed_rate() {
 fn forced_bleed_dot_is_exactly_deterministic() {
     // Forced Slash on every shot, SC 0, mono body 1x, crit_multiplier 1
     // (tier changes nothing): every shot procs one bleed with tick value
-    // `(75 + 1) × 0.35 = 26.6`, ticking at +1..+6 s. A Slash stack is its
-    // own tick group, so each carries its own accumulator
+    // `(75 + 1) × 0.35 = 26.6`, ticking at +1..+6 s. Each shot fills a distinct
+    // tick bucket, so each carries its own accumulator
     // (`Dot::accumulator_unit`). Ticks beyond the 10 s engagement are lost:
     // shots at 0..9 yield 6,6,6,6,5,4,3,2,1,0 ticks = 39 ticks →
-    // dot = 39 × 26.6 = 1037.4; direct = 10 × 75 = 750.
+    // dot = 39 × 27 = 1053; direct = 10 × 75 = 750.
     let p = FightParams {
         crit_multiplier: 1.0,
         forced_procs: vec![DamageType::Slash],
@@ -185,12 +185,12 @@ fn forced_bleed_dot_is_exactly_deterministic() {
     };
     let s = monte_carlo(&p, 50, 5);
     assert!(
-        (s.mean_dot_damage - 1037.4).abs() < 1e-6,
+        (s.mean_dot_damage - 1053.).abs() < 1e-6,
         "dot {}",
         s.mean_dot_damage
     );
     assert!(
-        (s.mean_damage - 1787.4).abs() < 1e-6,
+        (s.mean_damage - (750. + 39. * f64::from(76. * 0.35_f32))).abs() < 1e-6,
         "total {}",
         s.mean_damage
     );
@@ -240,7 +240,7 @@ fn a_status_tick_is_drawn_as_its_two_halves() {
     assert!((parts[0].amount - 16.8).abs() < 1e-9, "seeds {}", parts[0].amount);
     assert!((parts[1].amount - 0.28).abs() < 1e-9, "accumulator {}", parts[1].amount);
     assert!((out - 17.08).abs() < 1e-9, "tick {out}");
-    assert!((tick.base - 17.08).abs() < 1e-9, "the row is its own sum: {}", tick.base);
+    assert!((tick.base - f64::from(17.08_f32)).abs() < 1e-9, "the row is its own sum: {}", tick.base);
 
     // …AND EACH PART SAYS WHERE IT CAME FROM, which is the half a reader
     // checks against a card. The target's multiplier is the term that
@@ -325,7 +325,7 @@ fn hunter_munitions_bleeds_off_a_crit_on_a_weapon_with_no_slash() {
     };
     let s = monte_carlo(&p, 50, 11);
     // Same schedule as the forced-Slash test: 39 ticks x 0.35 x (75 + 1).
-    assert!((s.mean_dot_damage - 1037.4).abs() < 1e-6, "dot {}", s.mean_dot_damage);
+    assert!((s.mean_dot_damage - 1053.).abs() < 1e-6, "dot {}", s.mean_dot_damage);
     assert!((s.mean_procs - 10.0).abs() < 1e-9, "one proc per shot");
 
     // Without the mod the same build bleeds not at all.
@@ -649,7 +649,7 @@ fn bleed_snapshots_the_proccing_hits_multipliers() {
     // Strike at t=0 procs a bleed ticking at t=1 (once before 2 s).
     let s = monte_carlo(&p, 10, 6);
     assert!(
-        (s.mean_dot_damage - 79.1).abs() < 1e-9,
+        (s.mean_dot_damage - 79.).abs() < 1e-9,
         "dot {}",
         s.mean_dot_damage
     );

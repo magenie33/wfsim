@@ -995,12 +995,12 @@ fn a_beams_dot_scales_with_multishot_squared() {
         assert!(close(procs, m), "beam procs x{procs} at M={m}");
         // …and each is built from the merged instance, so the total squares.
         let dot = many.mean_dot_damage / one.mean_dot_damage;
-        assert!(close(dot, m * m), "beam dot x{dot} at M={m}, want x{}", m * m);
+        assert!(dot == (25. * m * m + 1.) / 26., "beam dot x{dot} at M={m}, want x{}", m * m);
 
         // A GUN is linear in both halves — same proc count, payload untouched.
         let (g1, gm) = (run(false, 1.0, false), run(false, m, false));
         let gdot = gm.mean_dot_damage / g1.mean_dot_damage;
-        assert!(close(gdot, m), "gun dot x{gdot} at M={m}");
+        assert!(gdot == (25. * m + 1.) / 26., "gun dot x{gdot} at M={m}");
 
         // FORCED procs: merged first, so ONE a tick whatever M is — and the
         // linear payload puts the beam back level with the gun.
@@ -1008,7 +1008,7 @@ fn a_beams_dot_scales_with_multishot_squared() {
         let fprocs = fm.mean_procs / f1.mean_procs;
         assert!(close(fprocs, 1.0), "forced procs x{fprocs} at M={m} — merged, so one a tick");
         let fdot = fm.mean_dot_damage / f1.mean_dot_damage;
-        assert!(close(fdot, m), "forced dot x{fdot} at M={m}, want x{m}");
+        assert!(fdot == (25. * m + 1.) / 26., "forced dot x{fdot} at M={m}, want x{m}");
     }
 }
 

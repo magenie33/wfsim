@@ -142,7 +142,7 @@ impl TargetState {
         drain: f64, mut by_type: Option<&mut DamageVector>) -> (Portion, Portion, f64) {
         let mut shield = Channels::default();
         let mut health = Channels::default();
-        let armor_mult = if ignores_armor { 1. } else { 1. - scaling::armor_damage_reduction(armor) as f32 };
+        let dr = if ignores_armor { 0. } else { scaling::armor_damage_reduction(armor) as f32 };
         let persistent = if p.persistent_spawn_squad.is_some() { 0.25 } else { 1. };
         let carried = passed / (raw * guardian);
         let bypass = |ty| matches!(ty, DamageType::Toxin | DamageType::True);
@@ -160,7 +160,7 @@ impl TargetState {
                     value * persistent * mit.disrupt_amp as f32);
             }
         }
-        let to_shield = f64::from((shield.total + 0.5).floor());
+        let to_shield = pool_loss(f64::from(shield.total));
         let taken = to_shield.min(self.shield);
         let cap = if to_shield > 0. { taken / to_shield } else { 1. };
         if cap > 0. {
@@ -168,18 +168,19 @@ impl TargetState {
                 if value > 0. { self.sentient.accumulate(id, value * cap as f32); }
             }
         }
-        let overflow = if self.shield > 0. { (1. - cap) * gate } else { 1. };
+        let overflow = if self.shield > 0. { overflow_share(to_shield, self.shield) * gate } else { 1. };
         for ty in shares.positive_types() {
             let id = native_id(ty);
             let share = shares.share(ty) * drain * if bypass(ty) { 1. } else { overflow };
             if share <= 0. { continue; }
             let adapted = (passed * share) as f32 * base(ty) as f32 * self.sentient.multiplier(id);
             self.sentient.accumulate(id, adapted);
-            let armored = if matches!(ty, DamageType::True | DamageType::Cinematic) { adapted } else { adapted * armor_mult };
+            let boosted = adapted * mit.virus_amp as f32;
+            let (_, armored) = armor_channel(boosted, dr, ty);
             let resisted = if ty == DamageType::True { armored } else { armored * persistent };
-            health.add(ty, carried * share, raw * carried * share * base(ty), adapted, armored, resisted * mit.virus_amp as f32);
+            health.add(ty, carried * share, raw * carried * share * base(ty), boosted, armored, resisted);
         }
-        let mut deduction = f64::from((health.total + 0.5).floor());
+        let mut deduction = pool_loss(f64::from(health.total));
         if p.mode != TargetMode::InfiniteHealth {
             deduction = self.sentient.clamp_health_deduction(self.health, self.max_health, deduction, &adapt.thresholds);
         }

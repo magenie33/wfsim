@@ -1134,29 +1134,44 @@ pub(super) fn process_due_ticks(
                     }
                     sum + unit
                 } else {
-                    let d = &mut debuffs.dots[*i];
-                    d.next_tick += 1.0;
-                    d.ticks_left -= 1;
-                    if d.ticks_left == 0 {
-                        any_dot_expired = true;
-                        expired_in_event = 1;
-                    } else if d.next_tick < advanced_due {
-                        advanced_due = d.next_tick;
+                    // One accumulator per firing bucket and source. The queue also
+                    // contains the other stack keys, which become stale on advance.
+                    let first = debuffs.dots[*i];
+                    let source = dot::Source::at_for(params, p, dtype, now, w);
+                    let acc = first.accumulator_unit(&source);
+                    let coeff = if dtype == DamageType::Slash { BLEED_COEFFICIENT } else { DOT_COEFFICIENT };
+                    let mut sum = (acc / coeff) as f32;
+                    let mut parts = rec.is_on().then(Vec::new);
+                    let mut survivor = None;
+                    for (idx, d) in debuffs.dots.iter_mut().enumerate().skip(*i) {
+                        if d.dtype != dtype || d.ticks_left == 0 || d.next_tick != now
+                            || d.native_group != group_id || d.owner != first.owner || d.depth != first.depth {
+                            continue;
+                        }
+                        let seed = d.live(&source);
+                        sum += (seed / coeff) as f32;
+                        if let Some(parts) = &mut parts {
+                            parts.push(d.seed_part(rec, seed, d.explain(params, now, w).0, false));
+                        }
+                        d.next_tick += 1.;
+                        d.ticks_left -= 1;
+                        if d.ticks_left == 0 {
+                            any_dot_expired = true;
+                            expired_in_event += 1;
+                        } else {
+                            survivor.get_or_insert(idx);
+                            advanced_due = advanced_due.min(d.next_tick);
+                        }
                     }
-                    // Slash and Toxin tick independently, so each stack is its
-                    // own tick group and carries its own accumulator.
-                    let source = crate::fight::dot::Source::at_for(params, p, d.dtype, now, w);
-                    let (seeds, acc) = (d.live(&source), d.accumulator_unit(&source));
-                    // THE LEDGER'S HALF, and only the ledger reads it: explaining a
-                    // tick allocates, so a fight nobody records does not.
-                    dot_parts = rec.is_on().then(|| {
-                        let (over_seed, over_acc) = d.explain(params, now, w);
-                        vec![
-                            d.seed_part(rec, seeds, over_seed, false),
-                            d.accumulator_part(acc, over_acc, false),
-                        ]
-                    });
-                    seeds + acc
+                    if let Some(parts) = &mut parts {
+                        parts.push(first.accumulator_part(acc, first.explain(params, now, w).1, false));
+                    }
+                    dot_parts = parts;
+                    // The representative can expire before its longer-lived peers.
+                    if let Some(idx) = survivor.filter(|&idx| use_queue && idx != *i && now + 1. < until) {
+                        q.push(std::cmp::Reverse(TickKey { t: now + 1., class: 0, index: idx as u32 }));
+                    }
+                    f64::from(sum * coeff as f32)
                 };
                 if expired_in_event > 0 {
                     debuffs.note_expired_dots(dtype, expired_in_event);
@@ -1258,7 +1273,7 @@ pub(super) fn process_due_ticks(
                         }
                     }
                     h.next_tick = h.recent.iter().map(|entry| entry.next_tick).fold(f64::INFINITY, f64::min);
-                    ((base + origin.unit).max(1.) - origin.unit, origin.unit, DEPTH_HIT, origin.bracket + live_element, faction)
+                    (base, origin.unit, DEPTH_HIT, origin.bracket + live_element, faction)
                 } else if h.depth == crate::fight::dot::DEPTH_NON_WEAPON {
                     h.next_tick += 1.;
                     (h.value, h.unit, crate::fight::dot::DEPTH_NON_WEAPON, h.bracket, 1.0)
@@ -1286,7 +1301,7 @@ pub(super) fn process_due_ticks(
                             head_factor: None, of: over(DEPTH_HIT) },
                     ]
                 });
-                (seeds + acc, false, true, DamageType::Heat, DamageType::Heat, None)
+                (f64::from(seeds as f32 + acc as f32), false, true, DamageType::Heat, DamageType::Heat, None)
             }
             Ev::Blast(i) => {
                 seeded_by = u32::MAX;
@@ -1431,7 +1446,7 @@ pub(super) fn process_due_ticks(
         }
         // …and the detonation's EXTRA HIT, off the detonation's value. No body
         // part: a detonation struck none.
-        if let Some(bracket) = xh {
+        if let Some(bracket) = xh.filter(|_| settled.contacted_damage() > 0.) {
             if fire_extra_hits(
                 dot_owner,
                 value,

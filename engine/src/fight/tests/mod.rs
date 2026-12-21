@@ -29,6 +29,7 @@ mod dot_ticks_measured;
 mod m100_latest_proc_part;
 mod m8_break_proc;
 mod damage_floor;
+mod dot_buckets;
 mod elements_arcanes_weakpoints;
 mod every_form_runs;
 mod fired_up;
@@ -1094,4 +1095,28 @@ pub(super) fn frame_hit_arcanes(rank: u32) -> crate::data::tenno::HitArcanes {
         ..Default::default()
     };
     crate::data::warframes::resolve(&build).unwrap().hit_arcanes
+}
+
+/// Isolate packet multipliers before the integer pool writeback.
+fn raw_packets(p: &FightParams, seed: u64, origin: crate::record::Origin) -> f64 {
+    let mut rec = crate::record::Record::window(0., p.duration_seconds, 100_000, 0);
+    run_once_traced(p, &mut Rng::new(seed), None, &mut rec);
+    rec.events().iter().filter_map(|e| match &e.kind {
+        crate::record::Kind::Damage(d) if d.origin == origin => Some(d.raw),
+        _ => None,
+    }).sum()
+}
+
+fn packet_losses_match(p: &FightParams, multiplier: f64) -> bool {
+    let mut rec = crate::record::Record::window(0., p.duration_seconds, 100_000, 0);
+    let run = run_once_traced(p, &mut Rng::new(5), None, &mut rec);
+    let mut sum = 0.;
+    for e in rec.events() {
+        if let crate::record::Kind::Damage(d) = &e.kind {
+            let expected = f64::from((d.raw as f32 * multiplier as f32 + 0.5).floor());
+            assert_eq!(d.effective, expected, "raw {}", d.raw);
+            sum += expected;
+        }
+    }
+    sum > 0. && sum == run.effective_damage()
 }

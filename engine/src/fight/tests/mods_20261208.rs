@@ -601,7 +601,7 @@ fn u45_thermodynamic_corecracker_blood_gambit_and_vondar_mechanics() {
         _ => true,
     }));
     let got_elec = run_seed(&p_elec, 1).tally.effective();
-    assert!((got_elec - 581.25).abs() < 1e-6, "got_elec={got_elec}");
+    assert!((got_elec - 581.).abs() < 1e-6, "got_elec={got_elec}");
 
     // Pure Heat single shot at t=0 with forced Heat proc (status_chance=0 so Cold weight does not compete):
     // Direct hit is 100.0 without Thermodynamic vs 581.25 (100 Heat + 240.625 Cold + 240.625 Heat) with Thermodynamic;
@@ -628,7 +628,7 @@ fn u45_thermodynamic_corecracker_blood_gambit_and_vondar_mechanics() {
     let got_base = run_heat_dot(false);
     let got_heat = run_heat_dot(true);
     let base_dots = got_base - 100.0;
-    let thermo_dots = got_heat - 581.25;
+    let thermo_dots = got_heat - 581.;
     assert!((base_dots - 100.0).abs() <= 2.0, "got_base={got_base}, base_dots={base_dots}");
     assert!((thermo_dots - 340.0).abs() <= 4.0, "got_heat={got_heat}, thermo_dots={thermo_dots}");
 
@@ -659,7 +659,7 @@ fn u45_thermodynamic_corecracker_blood_gambit_and_vondar_mechanics() {
     assert!((abilities::multishot_for_weapon_at(&bg_gun, 1.0, Some("corecracker")) - 3.00).abs() < 1e-9);
 
     // 4. Vondar multishot_adds_damage + Blood Gambit (+75% MS at 100% Strength) + Hell's Chamber (+120% MS):
-    // Fixed 6-projectile volley deals 6 * 128 * (1 + 1.20 + 0.75) = 768 * 2.95 = 2265.6 on one pull.
+    // Fixed 6-projectile volley deals 6 * 128 * (1 + 1.20 + 0.75) = 2265.6 raw, six losses of 378.
     let vondar = WeaponBase::from_data("vondar", false, &[]);
     let sg_pool = crate::data::mods::pool_for_weapon("vondar");
     let hells = sg_pool.iter().find(|m| m.id == "hells_chamber").expect("hells_chamber");
@@ -681,7 +681,7 @@ fn u45_thermodynamic_corecracker_blood_gambit_and_vondar_mechanics() {
         body_parts: body_only,
         ..FightParams::default()
     };
-    assert!((run_seed(&p_vondar, 1).tally.effective() - 2265.6).abs() < 1e-4);
+    assert!((run_seed(&p_vondar, 1).tally.effective() - 6. * 378.).abs() < 1e-4);
 }
 
 #[test]

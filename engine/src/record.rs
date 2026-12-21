@@ -301,6 +301,7 @@ pub enum Factor {
     /// `binary32 rounding`
     FloatRounding,
     PowerThrow,
+    PoolRounding,
 }
 
 #[wfsim_gas_macro::metered]
@@ -309,7 +310,7 @@ impl Factor {
     /// for as long as a client older than the server can exist — which for a
     /// page served from the same deploy is never, so this is a convention
     /// rather than a ratchet.
-    pub const ALL: [Factor; 50] = [
+    pub const ALL: [Factor; 51] = [
         Factor::BaseDamageBracket,
         Factor::BaseDamageMods,
         Factor::HalfHealth,
@@ -360,6 +361,7 @@ impl Factor {
         Factor::HeatBurn,
         Factor::FloatRounding,
         Factor::PowerThrow,
+        Factor::PoolRounding,
     ];
 
     /// What a reader is shown, and the key the i18n overlay is written against.
@@ -380,6 +382,7 @@ impl Factor {
             Factor::BeamRamp => "beam ramp",
             Factor::DoubleTap => "Double Tap",
             Factor::PowerThrow => "Power Throw",
+            Factor::PoolRounding => "pool rounding",
             Factor::SynthCharge => "Synth Charge",
             Factor::ChamberFirstRound => "Chamber (first round)",
             Factor::SniperCombo => "sniper combo",

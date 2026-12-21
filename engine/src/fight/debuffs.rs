@@ -269,6 +269,11 @@ pub(super) struct DebuffState {
     /// APPEND THROUGH [`Self::push_dot`], never `dots.push`: it keeps
     /// the due bound, radial provenance and shared clock in sync with the list.
     pub(super) dots: Vec<Dot>,
+    /// Slash and Toxin rotate independently on updates containing applications.
+    pub(super) delayed_cursor: [Option<(f64, u8)>; 2],
+    /// One weapon per seat. The source derivation distinguishes a weapon
+    /// application, its extra hit and transferred status damage.
+    pub(super) delayed_groups: Vec<(u8, u32, crate::rules::status::radial::GroupKey)>,
     /// Caller-supplied radial group keys interned by 1-based `NonZeroU16`.
     pub(super) native_groups: Vec<crate::rules::status::radial::GroupKey>,
     /// First radial group key applied on this body (`native_group = None` fast path).
@@ -1412,6 +1417,40 @@ impl DebuffState {
         self.dots.iter().filter(|d| d.dtype != EVICTED_DOT_TYPE)
     }
 
+    // DamageProc::AddStack / Tick, U45-FLOOR-ROUNDING-DOT-BATCH-01.
+    // Advance lazily at the next distinct application instant. A reused bucket
+    // keeps its running phase even when the new source needs a separate packet.
+    pub(super) fn delayed_group(
+        &mut self, dot: &mut Dot, at: f64, key: crate::rules::status::radial::GroupKey,
+    ) {
+        let family = match dot.dtype {
+            DamageType::Slash => 0,
+            DamageType::Toxin => 1,
+            _ => return,
+        };
+        let cursor = &mut self.delayed_cursor[family];
+        let bucket = match *cursor {
+            Some((last, b)) if last == at => b,
+            Some((_, b)) => (b + 1) % 10,
+            None => 0,
+        };
+        *cursor = Some((at, bucket));
+        let group = (bucket, dot.depth, key);
+        let groups = &mut self.delayed_groups;
+        let index = groups.iter().position(|g| *g == group).unwrap_or_else(|| {
+            groups.push(group);
+            groups.len() - 1
+        });
+        dot.native_group = std::num::NonZeroU16::new((index + 1) as u16);
+        if let Some(active) = self.dots.iter().rev().find(|d| {
+            d.dtype == dot.dtype && d.ticks_left > 0 && d.next_tick >= at
+                && d.native_group.and_then(|id| groups.get(usize::from(id.get()) - 1)).is_some_and(|g| g.0 == bucket)
+        }) {
+            dot.next_tick = active.next_tick;
+            dot.ticks_left = ((dot.expiry - dot.next_tick + 1e-9).floor() + 1.).max(0.) as u32;
+        }
+    }
+
     pub(super) fn intern_group(
         &mut self,
         key: crate::rules::status::radial::GroupKey,
@@ -1593,6 +1632,7 @@ impl DebuffState {
         self.radial_history = 0;
         self.dots_share_clock = false;
         self.default_radial_source = None;
+        self.delayed_cursor = [None; 2];
         self.dots_due = Some(f64::INFINITY);
         if self.live_dot_types != u32::MAX {
             self.live_dot_types = 0;
@@ -1642,7 +1682,7 @@ impl DebuffState {
 
     pub(super) fn push_dot_capped(&mut self, mut dot: Dot, cap: Option<usize>) {
         // A CONSOLIDATED FAMILY TICKS ON ONE CLOCK PER BODY, anchored to the
-        // instance that started it — a THIRD model beside the per-instance one
+        // instance that started it — a THIRD model beside the rotating buckets
         // (Slash, Toxin) and Heat's singleton. Wiki `Damage/Electricity
         // Damage`, Update 33.6, verbatim:
         //
@@ -2219,7 +2259,7 @@ impl DebuffState {
                         h.expiry = h.recent.iter().map(|entry| entry.expiry).fold(expiry, f64::max);
                     }
                     None => {
-                        h.value += contrib;
+                        h.value = f64::from(h.value as f32 + contrib as f32);
                         h.stacks += 1;
                         h.expiry = expiry.max(h.expiry);
                     }

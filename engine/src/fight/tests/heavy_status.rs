@@ -75,10 +75,11 @@ fn cinematic_fraction_of_one_cashout_bypasses_armour() {
     let mut by_type = DamageVector::new();
     let got = target.apply_with_types(200.0, TypeShares::of(&damage), false, 0.0, &p.foe,
         false, &mitigation, 1.0, None, &mut by_type);
-    let expected = 100.0 + 100.0 * (1.0 - crate::rules::scaling::armor_damage_reduction(p.foe.armor()));
+    let expected = 110.;
+    let heat = f64::from(100_f32 * (1. - 0.9_f32));
     assert!((got.effective - expected).abs() < 1e-8, "{} != {expected}", got.effective);
-    assert!((by_type.get(DamageType::Cinematic) - 100.0).abs() < 1e-8);
-    assert!((by_type.get(DamageType::Heat) - (expected - 100.0)).abs() < 1e-8);
+    assert!((by_type.get(DamageType::Cinematic) - expected * 100. / (100. + heat)).abs() < 1e-8);
+    assert!((by_type.get(DamageType::Heat) - expected * heat / (100. + heat)).abs() < 1e-8);
     assert!((by_type.total() - got.effective).abs() < 1e-8);
 }
 

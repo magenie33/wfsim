@@ -2202,12 +2202,12 @@ fn condition_overload_scales_status_dots_on_aimed_follow_through_and_influence()
     // Additive CO: shot 1 sees 0 statuses (seed 35.0, 3 ticks); shots 2 & 3 see
     // 3 statuses (+240% -> x3.4, seed 119.0, 2 + 1 ticks), each carrying +0.35 accumulator.
     let add_dot = monte_carlo(&base_params(crate::model::CoBehavior::AdditiveWithBaseDamage, 0.0, 100.0), 4, 3).mean_dot_damage;
-    let want_add = 3.0 * (35.0 + 0.35) + 3.0 * (119.0 + 0.35);
+    let want_add = 3.0 * 35. + 3.0 * 119.;
     assert!((add_dot - want_add).abs() < 1e-6, "additive CO bleed: got {add_dot:.4}, expected {want_add:.4}");
 
     // Independent CO multiplies the modded base (265 * 3.4 * 0.35 = 315.35).
     let ind_dot = monte_carlo(&base_params(crate::model::CoBehavior::Independent, 1.65, 265.0), 4, 3).mean_dot_damage;
-    let want_ind = 3.0 * (92.75 + 0.35) + 3.0 * (315.35 + 0.35);
+    let want_ind = 3.0 * 93. + 3.0 * 316.;
     assert!((ind_dot - want_ind).abs() < 1e-6, "independent CO bleed: got {ind_dot:.4}, expected {want_ind:.4}");
 
     // Follow Through + Melee Influence: spread DoTs read each struck body's CO-scaled ModifiedBase.

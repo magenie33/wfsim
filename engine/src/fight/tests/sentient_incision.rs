@@ -294,7 +294,7 @@ fn the_real_rank_zero_card_reaches_the_hit_without_preselecting_a_target() {
         assert_eq!(carried.element_for("corpus", false), Some(DamageType::Magnetic));
         let p = FightParams { adaptive_element: Some(carried), ..fixture("corpus") };
         let r = run_once(&p, &mut Rng::new(42));
-        close(r.sources.direct_by_type[DamageType::Magnetic as usize], 100.0 * units / 32.0);
+        close(r.sources.direct_by_type[DamageType::Magnetic as usize], r.sources.direct * units / (32. + units));
     }
 }
 
@@ -316,7 +316,7 @@ fn the_roster_damage_override_reaches_adaptive_selection_independently_of_combat
         ..fixture("corpus")
     };
     let r = run_once(&p, &mut Rng::new(42));
-    close(r.sources.direct_by_type[DamageType::Corrosive as usize], 100.0 * 38.0 / 32.0);
+    close(r.sources.direct_by_type[DamageType::Corrosive as usize], r.sources.direct * 38. / 70.);
     close(r.sources.direct_by_type[DamageType::Void as usize], 0.0);
 }
 

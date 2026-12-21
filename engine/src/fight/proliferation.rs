@@ -226,7 +226,7 @@ impl DebuffState {
                     let seed = make_proc_seed(mb_live, coeff, sdm_here, crit_multiplier, part, 1.0, ecl);
                     let retained = crate::model::StoredStatusSeed::from_unbound_source(seed);
                     let proc_base = retained.snapshot_damage() / coeff * source_faction;
-                    let dot = Dot {
+                    let mut dot = Dot {
                         vip_slot: 0,
                         expiry: exp(STATUS_DURATION),
                         owner,
@@ -245,6 +245,7 @@ impl DebuffState {
                         ignores_armor: proc == DamageType::Slash,
                         seed: u32::MAX,
                     };
+                    self.delayed_group(&mut dot, at, radial_group_key(owner, active));
                     if let Some(cap) = general_cap {
                         let _ = self.push_vip_dot(dot, cap.min(dot_family_cap(proc).unwrap_or(cap)), at);
                     } else {
@@ -473,7 +474,7 @@ pub(super) fn deliver_proliferation(
                             } else {
                                 None
                             };
-                            let dot = Dot {
+                            let mut dot = Dot {
                                 vip_slot: 0,
                                 expiry,
                                 owner,
@@ -492,6 +493,7 @@ pub(super) fn deliver_proliferation(
                                 ignores_armor: dtype == DamageType::Slash,
                                 seed: if rec.is_on() { rec.seed(base_seed) } else { u32::MAX },
                             };
+                            dbf.delayed_group(&mut dot, at, group_key);
                             if let Some(cap) = general_cap {
                                 let _ = dbf.push_vip_dot(dot, cap.min(dot_family_cap(dtype).unwrap_or(cap)), at);
                             } else if tick_count > 0 {
@@ -1030,7 +1032,7 @@ pub(super) fn deliver_mecha_spread(
                 ability_final: 1.0,
             };
             let retained = crate::model::StoredStatusSeed::from_unbound_source(seed);
-            let dot = Dot {
+            let mut dot = Dot {
                 vip_slot: 0,
                 expiry: at + rem,
                 owner: ev.owner,
@@ -1049,6 +1051,7 @@ pub(super) fn deliver_mecha_spread(
                 ignores_armor: dtype == DamageType::Slash,
                 seed: u32::MAX,
             };
+            dbf.delayed_group(&mut dot, at, radial_group_key(ev.owner, params));
             dbf.push_dot(dot);
         }
 

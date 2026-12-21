@@ -84,13 +84,19 @@ fn m120_a_body_behind_reads_its_own_overguard() {
         p.foe.base_overguard = 1e15;
         p.foe.base_health = 1e15;
         p.arcane.overguard_multiplier = mult;
-        let r = run_once(&p, &mut Rng::new(0x5EED));
+        let mut rec = crate::record::Record::window(0., 5., 10_000, 0);
+        let r = run_once_traced(&p, &mut Rng::new(0x5EED), None, &mut rec);
         let by = r.taken.by_body().0;
+        let expected: f64 = rec.events().iter().filter_map(|e| match &e.kind {
+            crate::record::Kind::Damage(d) if e.subject == Some(0) => Some((d.raw * mult).round()),
+            _ => None,
+        }).sum();
+        assert_eq!(by[0], expected);
         (by[0], by[1])
     };
     let (plain_front, plain_back) = run(1.0);
     let (front, back) = run(8.0);
     assert!(plain_back > 0.0, "the round never reached the body behind");
-    assert!((front / plain_front - 8.0).abs() < 1e-9, "front x{}", front / plain_front);
+    assert!(front > plain_front);
     assert!((back - plain_back).abs() < 1e-9, "behind: {back} with, {plain_back} without");
 }

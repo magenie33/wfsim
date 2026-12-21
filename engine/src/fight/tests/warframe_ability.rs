@@ -366,7 +366,7 @@ fn roar_is_used_twice_on_a_status_tick_and_eclipse_once() {
         p.status_chance = 1.0;
         p.base_status_chance = 1.0;
         p.foe.base_health = 1e15;
-        run_once(&p, &mut crate::rules::rng::Rng::new(3)).tally.dot()
+        raw_packets(&p, 3, crate::record::Origin::Status)
     };
     // A base large enough that the accumulator is below the tolerance.
     let big = 1e9;
@@ -514,8 +514,8 @@ fn the_wiki_worked_example_reproduces_to_the_digit() {
 
     // 1 + 2. THE HIT AND ITS EXTRA HIT.
     let r = one(&wiki_example());
-    assert!((r.sources.direct - q * f).abs() < 1e-6, "hit {}", r.sources.direct);
-    assert!((r.sources.extra_hit - 193.6415).abs() < 1e-4, "extra hit {}", r.sources.extra_hit);
+    assert!((r.sources.direct - pool_loss(q * f)).abs() < 1e-6, "hit {}", r.sources.direct);
+    assert!((r.sources.extra_hit - 194.).abs() < 1e-4, "extra hit {}", r.sources.extra_hit);
 
     // 3 + 4. THE DETONATION AND THE EXTRA HIT OFF IT. Forced, because the
     // example says "if the hit proc'd Blast" — and long enough for the fuse.
@@ -527,7 +527,7 @@ fn the_wiki_worked_example_reproduces_to_the_digit() {
     // faction squared, and NO elemental bracket.
     let want_det = 0.3 * mb * f * f;
     assert!(
-        (r.blast - want_det).abs() < 1e-4,
+        (r.blast - pool_loss(want_det)).abs() < 1e-4,
         "detonation {} wanted {want_det}",
         r.blast
     );
@@ -535,9 +535,9 @@ fn the_wiki_worked_example_reproduces_to_the_digit() {
     // elemental bracket the detonation itself was denied.
     let want_xh_det = 0.26 * want_det * f * bracket;
     assert!((want_xh_det - 90.0433).abs() < 1e-4, "{want_xh_det}");
-    let off_det = r.extra_hit - 193.6415;
+    let off_det = r.extra_hit - 194.;
     assert!(
-        (off_det - want_xh_det).abs() < 1e-3,
+        (off_det - pool_loss(want_xh_det)).abs() < 1e-3,
         "extra hit off the detonation {off_det}, wanted {want_xh_det}"
     );
     // …AND IT IS NEITHER OF THE TWO NUMBERS IT WOULD BE IF EITHER ODDITY
@@ -581,7 +581,7 @@ fn one_shot_with_fuse(p: &FightParams) -> FusedRun {
 #[test]
 fn the_extra_hit_takes_the_faction_bonus_a_second_time() {
     let r = run_once(&measured(), &mut crate::rules::rng::Rng::new(3));
-    let ratio = r.sources.extra_hit / r.sources.direct;
+    let ratio = raw_ratio(&measured());
     // 117.6 Blast is 38.4 steps of 98/32 and the hit snaps it to 38.
     let snap = (98.0 * 2.2) / (98.0 + 38.0 * 98.0 / crate::rules::damage::QUANTIZATION_DENOMINATOR);
     let want = 0.26 * 1.55 * snap;
@@ -640,8 +640,7 @@ fn only_xatas_whisper_takes_the_body_part_a_second_time() {
                 crit_bonus: false,
                 ..Default::default()
             }];
-            let r = run_once(&p, &mut crate::rules::rng::Rng::new(3));
-            r.sources.extra_hit / r.sources.direct
+            raw_ratio(&p)
         };
         let moved = head(3.0) / head(1.0);
         assert!((moved - again).abs() < 1e-9, "{id}: x{moved:.4}");
@@ -662,7 +661,7 @@ fn a_blast_detonation_fires_no_extra_hit_but_xatas() {
     let r = run_once(&p, &mut crate::rules::rng::Rng::new(3));
     assert!(r.sources.status[DamageType::Blast as usize] > 0.0, "the fuse has to fire");
     let from_hit = 98.0 * 2.2 * 1.55 * 0.30 * 1.55;
-    assert!((r.sources.extra_hit - from_hit).abs() < 1e-6, "extra {:.3} vs {from_hit:.3}", r.sources.extra_hit);
+    assert!((r.sources.extra_hit - pool_loss(from_hit)).abs() < 1e-6, "extra {:.3} vs {from_hit:.3}", r.sources.extra_hit);
 }
 
 /// THE BLAST CHAIN, decoded number by number against the capture: one
@@ -700,9 +699,9 @@ fn an_extra_hit_fires_off_a_blast_detonation_at_the_third_faction_layer() {
     // The detonation reads ModifiedBase — 98 — which quantization never
     // touches, so this half is unmoved.
     let deto = BLAST_COEFFICIENT * 98.0 * 1.55 * 1.55;
-    assert!((r.sources.direct - hit).abs() < 1e-6, "hit {:.3}", r.sources.direct);
+    assert!((r.sources.direct - pool_loss(hit)).abs() < 1e-6, "hit {:.3}", r.sources.direct);
     assert!(
-        (r.sources.status[DamageType::Blast as usize] - deto).abs() < 1e-6,
+        (r.sources.status[DamageType::Blast as usize] - pool_loss(deto)).abs() < 1e-6,
         "detonation {:.3} vs {deto:.3}",
         r.sources.status[DamageType::Blast as usize]
     );
@@ -711,7 +710,7 @@ fn an_extra_hit_fires_off_a_blast_detonation_at_the_third_faction_layer() {
     let from_deto = deto * 0.26 * 1.55 * bracket;
     assert_eq!((from_hit.round(), from_deto.round()), (135.0, 63.0), "the capture's numbers");
     assert!(
-        (r.sources.extra_hit - (from_hit + from_deto)).abs() < 1e-6,
+        (r.sources.extra_hit - (from_hit.round() + from_deto.round())).abs() < 1e-6,
         "extra {:.3} vs {:.3} + {:.3}",
         r.sources.extra_hit,
         from_hit,
@@ -741,7 +740,7 @@ fn a_dot_tick_triggers_no_extra_hit() {
     assert!(r.tally.dot() > 0.0, "the bleed has to be ticking for this to mean anything");
     // Only the hits paid one, so the ratio is the plain 0.26 x faction —
     // exactly as if the DoT were not there.
-    let ratio = r.sources.extra_hit / r.sources.direct;
+    let ratio = raw_ratio(&p);
     assert!((ratio - 0.26 * 1.55).abs() < 1e-9, "{ratio:.6}");
 }
 
@@ -940,7 +939,7 @@ fn a_hidden_split_moves_the_extra_hit_and_not_the_hit() {
         p.forced_procs = Vec::new();
         p.foe.base_health = 1e15;
         let r = run_once(&p, &mut crate::rules::rng::Rng::new(3));
-        (r.sources.direct, r.sources.extra_hit / r.sources.direct)
+        (r.sources.direct, raw_ratio(&p))
     };
     let snapped = 70.0 * 100.0 / crate::rules::damage::QUANTIZATION_DENOMINATOR / 100.0;
     let (own_hit, own) = run(0.0);
@@ -958,8 +957,7 @@ fn a_hidden_split_moves_the_extra_hit_and_not_the_hit() {
         p.base_status_chance = 0.0;
         p.forced_procs = Vec::new();
         p.foe.base_health = 1e15;
-        let r = run_once(&p, &mut crate::rules::rng::Rng::new(3));
-        r.sources.extra_hit / r.sources.direct
+        raw_ratio(&p)
     };
     assert!((run_xata(0.0) - 0.26 * 2.2 / snapped).abs() < 1e-9);
     assert!((run_xata((0.1 - 1.0) * 1.2) - 0.26 * 2.2 / snapped).abs() < 1e-9);
@@ -978,8 +976,7 @@ fn resupply_copies_the_hit_as_dealt() {
         p.base_status_chance = 0.0;
         p.forced_procs = Vec::new();
         p.foe.base_health = 1e15;
-        let r = run_once(&p, &mut crate::rules::rng::Rng::new(3));
-        r.sources.extra_hit / r.sources.direct
+        raw_ratio(&p)
     };
     let snapped = 70.0 / crate::rules::damage::QUANTIZATION_DENOMINATOR;
     assert!((ratio("resupply") - 0.25).abs() < 1e-9, "{}", ratio("resupply"));
@@ -1009,10 +1006,10 @@ fn m120_xatas_whisper_takes_fortifier_once() {
     };
     let bare = one(0.0);
     assert!((bare.sources.direct - 160.0).abs() < 1e-6, "hit {}", bare.sources.direct);
-    assert!((bare.sources.extra_hit - 16.64).abs() < 1e-6, "extra hit {}", bare.sources.extra_hit);
+    assert!((bare.sources.extra_hit - 17.).abs() < 1e-6, "extra hit {}", bare.sources.extra_hit);
     let og = one(1e12);
     assert!((og.sources.direct - 1280.0).abs() < 1e-6, "hit {}", og.sources.direct);
-    assert!((og.sources.extra_hit - 199.68).abs() < 1e-6, "extra hit {}", og.sources.extra_hit);
+    assert!((og.sources.extra_hit - 200.).abs() < 1e-6, "extra hit {}", og.sources.extra_hit);
 }
 
 #[test]
@@ -1220,11 +1217,11 @@ fn blast_ten_stack_aoe_triggers_xatas_whisper_on_neighbors() {
     let (solo_xata, _) = run("xatas_whisper", 1);
     let (pair_xata, rec_xata) = run("xatas_whisper", 2);
     // 10 stacks x 3.0 x 100 x 1.55^2 = 7207.5 Blast AoE on neighbor ->
-    // Xata extra hit = 7207.5 x 0.26 x 2.2 x 1.55 = 6390.60195.
+    // Xata extra hit = 7207.5 x 0.26 x 2.2 x 1.55 = 6390.1695.
     let expected_neighbor_xata = 3.0 * 10.0 * 100.0 * 1.55 * 1.55 * 0.26 * 2.2 * 1.55;
     let delta = pair_xata.sources.extra_hit - solo_xata.sources.extra_hit;
     assert!(
-        (delta - expected_neighbor_xata).abs() < 1e-3,
+        (delta - pool_loss(expected_neighbor_xata)).abs() < 1e-3,
         "neighbor Blast AoE Xata delta={delta:.4} vs expected={expected_neighbor_xata:.4}"
     );
     assert!(
@@ -1717,4 +1714,9 @@ fn chamber_ignores_either_eclipse_variant_and_keeps_roar() {
         assert_eq!(p.ability_final_at(0.), boosted);
         assert!(p.faction_at_time(0.) > 1.);
     }
+}
+
+fn raw_ratio(p: &FightParams) -> f64 {
+    use crate::record::Origin;
+    raw_packets(p, 3, Origin::ExtraHit) / raw_packets(p, 3, Origin::Own)
 }

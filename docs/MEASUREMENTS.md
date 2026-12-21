@@ -6,7 +6,25 @@ numbers), then CORRECT the data/docs in place (decision 2026-07-24: no
 per-file verification status - the recorded value is always the current
 belief).
 
-General setup:
+## U45-FLOOR-ROUNDING-DOT-BATCH-01
+
+Client 2026.12.18.12.51, original-byte Unicorn controls for #69–71.
+`PoolScale` (0xf47191–0xf471c7) leaves channels at or below one alone.
+With Puncture ×1.5 the 4.5/4.5/9 physical packet loses 20, 14, 10 and 3
+Health at 0, 300, 937 and 2700 armor. Viral ×2 at 2700 yields 4.
+`SubtractPools` (0x3f73c0) rounds each pool half up. Ten 0.49 hits cost
+zero. A 220.6 packet through 100 Overguard and 120 ungated Shield costs
+one Health. Negative Riven damage cannot heal or cause a minimum loss.
+
+`DamageProc::AddStack` (0xfbe890), `Tick` (0x166df20) and the tree insert
+(0x70de80) give three same-update seeds of 20 six packets with one initial
+unit apiece. Toxin loses 186 Health and Slash loses 126. Three staggered
+updates give eighteen packets. A Heat seed of 20 refreshed with 70 at
+0.5 s ticks for 45.5 before rounding. See `fight/tests/damage_floor.rs`
+and `fight/tests/dot_buckets.rs`.
+
+## General setup
+
 - HUD: enable damage numbers (Enhanced Damage Numbers). Color code:
   **blue = damage to shields**, white = health, yellow/orange/red = crits.
   One number per damage instance; a hit that splits across pools shows the
@@ -77,7 +95,6 @@ is only the order to measure them in.
 | **Opticor Vandal** (`opticor_vandal`, `opticor_vandal_quick`) | **Read — M72.** The explosion's term is 400, 388 was 400 quantized, and the charge ramps ×1 → ×2 over the firable 60% of the bar. One reading is still wanted, and it is cheap: a release at a KNOWN point (bar 0.70) to show the ramp is straight — the line predicts 291 + 150 unmodded. It stays here until the change set M72 records is applied. |
 | **Melee heavy timing where action events are unavailable** | Available inputs use separate charge and motion clocks (`docs/MELEE.md` §9). For inputs using legacy scripts, time input to the next possible input at 1.0 attack speed, then with wind-up speed added, to identify which interval changes. M73 remains the recorded Tonfa reading. |
 | **Coda Sporothrix** (`coda_sporothrix`, and `sporothrix` behind it) | **The barb's 0.9 s eruption**, which both yamls admit they do not model — and the delay is an infobox field, not prose. The panel is not the question: every stat checks out against the rendered page, explosion included (48 = 25 Slash + 23 Viral, 2.0 m, 5% / 3.0×, 55%). Five readings, in this order. **Does the barb still erupt when the direct hit KILLS?** — that is what decides whether the delay is scheduling or lost damage, and with 11 rounds at 1.83/s there are two barbs in the air at once. **Does the eruption crit?** — the infobox gives it 5% / 3.0×, so a yellow number is a one-shot confirmation. **Does it take the Coda's valence element**, which is stated as raising "the listed base damage", and **does it take base-damage mods** — the page declines to say for either. **Two status rolls**: *"Initial hit and explosion apply status separately"*, and the eruption carries innate Viral. |
-| **The 1-damage floor, off armour and below zero** | The engine ASSUMES every hit that lands deals at least 1, on every pool and with no armour, and that a hit driven below zero (a Damage total under −100%, e.g. −145% on a Verglas Prime riven) deals exactly 1 — the owner's reading (docs/MECHANICS.md §8). wiki `Armor` states the floor for armour alone, per DAMAGE TYPE ("a Braton will always do a minimum of 3"), and says "Non-Armor sources of damage reduction do not have such a behavior". Three readings settle it: a weapon with a sub-1 physical component (a fraction of Impact) on an unarmoured Simulacrum dummy — 0 or 1 on that type's pop-up; the same weapon on an armoured one — one floor per type or one per hit; and any build whose Damage bonus sums below −100% — 0, 1, or a heal. |
 | **The frame's timeline** (`data::casting`) | Three unmeasured times and one belief. Time, input to input, on top of M105's 1 s Transference: the Chained Sling (`CHAINED_SLING_SECONDS_UNMEASURED`, 1 s), the school's ability (1 s), and Hysteria's cast to the first claw swing (`CAST_SECONDS_UNMEASURED`, 1 s). The belief: Arcane Fury and Strike refresh one buff rather than stacking a second. |
 | **Demolisher Devourer** (`demolisher_devourer`) | **Where M89's 0.8 actually sits.** Both readings behind it are HEADSHOT bleeds, and `3.0 × 0.8² = 1.92` — so "a 0.8 in the faction bracket" and "this unit's head multiplier is 1.92 rather than the page's 3.0" predict the same two numbers, and the Bane does not tell them apart because it moves only the faction term. Two shots do, with an unmodded Aklex Prime: the **body, non-critical bleed** (33.9 if the 0.8 is real, 52.9 if the head is what is wrong) and the **head, non-critical DIRECT** hit (360 against 288). The engine carries the first answer today. |
 | **A Blast pile filled by a staggered pull** (M108) | Whether the rest of the pull that fills a pile is lost because it is the same PULL or the same INSTANT: M108's pellets all landed on one frame. Wiki `Secondary_Encumber` names the weapons whose one pull hits at several instants — Cyanex (rebounds), Kompressa (embed delay), Catchmoon (travel-time punch through). Fill the pile on an early hit of the pull and watch the host for 1.5 s: a later hit that leaves stacks behind says INSTANT, which is the engine today; nothing left says PULL. No number moves either way until the engine lands pellets at different instants. |

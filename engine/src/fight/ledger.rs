@@ -247,7 +247,7 @@ pub(in crate::fight) fn settle(
     let instance = (rec.damage_callbacks.is_some() || rec.wants(t)).then(inst);
     if let (Some(events), Some(row)) = (&mut rec.damage_callbacks, &instance) {
         use crate::record::Origin;
-        if !matches!(row.origin, Origin::DamageLink | Origin::Takedown) && (settled.health > 0.0 || settled.callback_shield > 0.0) {
+        if !matches!(row.origin, Origin::DamageLink | Origin::Takedown) && settled.raw > 0. {
             events.push(crate::record::DamageCallback {
                 generation: settled.generation, at: t, seat: who, body, origin: row.origin, radial: row.radial || settled.callback_origin.is_some() || kind == PopKind::BlastArea,
                 point: settled.callback_origin, health: (settled.health as f32 + 0.5).floor(),

@@ -163,7 +163,7 @@ fn toxin_uses_the_applying_seats_faction() {
             .filter(|(_, _, d)| d.origin == Origin::Status)
             .map(|(t, _, d)| (t, d.combatant.0, d.effective))
             .collect();
-        assert_eq!(hits, [(1., 1, 50.5)]);
+        assert_eq!(hits, [(1., 1, 51.)]);
     }
 }
 
@@ -181,7 +181,7 @@ fn simultaneous_toxin_ticks_keep_distinct_owners_during_fire_and_at_the_end() {
             .filter(|(_, _, d)| d.origin == Origin::Status)
             .map(|(t, _, d)| (t, d.combatant.0, d.effective))
             .collect();
-        assert_eq!(hits, [(1., 0, 201.), (1., 1, 50.5)], "rate {rate}");
+        assert_eq!(hits, [(1., 0, 201.), (1., 1, 51.)], "rate {rate}");
     }
 }
 
@@ -420,7 +420,7 @@ fn crowd(case: Case) {
                 assert_eq!(r.kills, 0);
                 assert_eq!(times(Origin::Status), [1.75]);
             }
-            Expired => assert_eq!(bodies[2].state.overguard, 9974.5),
+            Expired => assert_eq!(bodies[2].state.overguard, 9974.),
             Host => {
                 assert_eq!(r.kills, 1);
                 assert!(times(Origin::Status).is_empty());
@@ -430,12 +430,12 @@ fn crowd(case: Case) {
                 assert_eq!(times(Origin::Status), [0.25]);
             }
             Expiry => {
-                assert_eq!(bodies[2].state.overguard, 9909.5);
+                assert_eq!(bodies[2].state.overguard, 9909.);
                 let hits: Vec<_> = damage(&rec)
                     .filter(|(_, b, _)| *b == Some(2))
                     .map(|(t, _, d)| (t, d.effective))
                     .collect();
-                assert_eq!(hits, [(0.25, 85.), (1., 5.5)]);
+                assert_eq!(hits, [(0.25, 85.), (1., 6.)]);
             }
         }
         assert_eq!(

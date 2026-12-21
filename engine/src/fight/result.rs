@@ -261,6 +261,12 @@ pub(super) fn write_row(
         keep(crate::record::Factor::Attenuation, p.attenuation);
         keep(crate::record::Factor::PoolRanOut, p.pool_remaining);
         keep(crate::record::Factor::DamageFloor, p.floor);
+        // The defensive record stores multiplicative steps. Preserve the
+        // integer pool result separately from armor and attenuation.
+        let before = settled.raw * mit.iter().map(|(_, v)| v).product::<f64>();
+        if before > 0. && (before - p.effective).abs() > 1e-9 {
+            mit.push((crate::record::Factor::PoolRounding, p.effective / before));
+        }
         rec.push(
             t,
             subject,

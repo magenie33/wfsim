@@ -206,7 +206,7 @@ fn synergist_surety_grows_the_bleeds_and_not_the_hits() {
         off.mean_dot_damage,
         on.mean_dot_damage
     );
-    let direct = |s: &Summary| s.mean_damage - s.mean_dot_damage;
+    let direct = |s: &Summary| s.mean_effective_damage - s.mean_dot_damage;
     assert!(
         (direct(&on) - direct(&off)).abs() < 1e-6 * direct(&off),
         "a direct hit is not a status: {:.3} vs {:.3}",

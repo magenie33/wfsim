@@ -471,18 +471,8 @@ pub(super) fn fire_extra_hits(
     false
 }
 
-/// HAND EVERY GAS CLOUD AND TESLA ARC TO THE BODIES STANDING IN IT.
-/// HOW MANY INSTANCES OF ONE DoT FAMILY A BODY CAN CARRY — and the answer is
-/// only ever "ten" for GAS.
-///
-/// TEN IS THE GAS PAGE'S AND NOBODY ELSE'S: *"Up to 10 instances of the effect
-/// can stack on the same target … Any instances after the 10th will REPLACE THE
-/// OLDEST"* — a real cap, and FIFO. Slash and Toxin say each instance keeps its
-/// own timer and that ten is how many "tick numbers are actually SHOWN … to
-/// save performance"; Electricity states no cap at all. Reading the Gas
-/// sentence as a class rule is the Condition Overload lesson in another
-/// mechanic, and it costs a Torid 34 live Gas instances where the game allows
-/// ten.
+/// Gas has a ten-stack FIFO cap. Slash and Toxin use ten timer buckets
+/// independently of the stack count (U45-FLOOR-ROUNDING-DOT-BATCH-01).
 #[wfsim_gas_macro::metered]
 pub(super) fn dot_family_cap(dtype: DamageType) -> Option<usize> {
     match dtype {
@@ -1099,7 +1089,7 @@ pub(super) fn drain_area_for(
                         exploded[j] = true;
                     }
                     dbf.on_death(at_now, hit.owner, acid, fp);
-                } else if hit.corpse_explosion && (params.has_any_abilities() || w.perfect_reload_heat) {
+                } else if settled.contacted_damage() > 0. && hit.corpse_explosion && (params.has_any_abilities() || w.perfect_reload_heat) {
                     // Acid Shells counts as Sobek weapon damage for Extra Hit buffs;
                     // direct Extra Hit kills can chain Acid Shells, while status kills
                     // caused by that Extra Hit are suppressed from retriggering it.
@@ -1139,7 +1129,7 @@ pub(super) fn drain_area_for(
                     {
                         exploded[j] = true;
                     }
-                } else if hit.blast_xh_bracket > 0.0 && params.has_any_abilities() {
+                } else if settled.contacted_damage() > 0. && hit.blast_xh_bracket > 0.0 && params.has_any_abilities() {
                     // Each surviving neighbor struck by a 5 m Blast radial
                     // detonation triggers Xata's Whisper at f^3 with the weapon's
                     // elemental bracket.
@@ -1491,7 +1481,7 @@ fn push_proc_dot(
             debuffs.subtick_dot_until[f] = Some(debuffs.subtick_dot_until[f].map_or(until, |e| e.max(until)));
         }
     }
-    let dot = Dot {
+    let mut dot = Dot {
         vip_slot: 0, expiry, native_group,
         native_part: ctx.native_part,
         owner: ctx.owner,
@@ -1514,12 +1504,13 @@ fn push_proc_dot(
             _ => base_seed,
         }),
     };
+    if !radial { debuffs.delayed_group(&mut dot, ctx.at, group_key); }
     if let Some(cap) = ctx.general_cap {
         let had_live = debuffs.vip_status_count(dtype) > 0;
         debuffs.note_status_corpse_origin(dtype, had_live);
         return debuffs.push_vip_dot(dot, cap.min(dot_family_cap(dtype).unwrap_or(cap)), ctx.at);
     }
-    if ticks > 0 {
+    if dot.ticks_left > 0 {
         let had_live = debuffs.live_dot_count(dtype) > 0;
         debuffs.note_status_corpse_origin(dtype, had_live);
         debuffs.push_dot_capped(dot, dot_cap_with_unit(dtype, ctx.general_cap));
@@ -2078,6 +2069,7 @@ pub(super) fn settle_procs(
                     // already fallen would land it on a FRESH one — a number the
                     // game never dealt, to a body that was not there.
                     let mut killed = false;
+                    let mut contacted = false;
                     let mut broke_any = None;
                     for b in &fired {
                         r.blast_gauge_hits += u32::from(b.charges_gauge);
@@ -2093,6 +2085,7 @@ pub(super) fn settle_procs(
                             WeaponDamageRules { owner, ..params.weapon_damage_rules() },
                             breakdown.as_mut(),
                         );
+                        contacted |= settled.contacted_damage() > 0.;
                         let (eff, k, broke) = (settled.effective, settled.killed, settled.broken);
                         r.sources.add_status(DamageType::Blast, eff);
                         let stack = b.value;
@@ -2142,7 +2135,7 @@ pub(super) fn settle_procs(
                         arc.body_kill(owner, params, active, at, body_index, target.at);
                         let allow_acid = debuffs.allows_corpse_explosion_from_status(DamageType::Blast);
                         debuffs.on_death(at, owner, params.acid_shells.filter(|_| allow_acid), foe);
-                    } else {
+                    } else if contacted {
                         // THE ONE STATUS PAYLOAD THAT TRIGGERS AN EXTRA HIT, and
                         // only Xata's Whisper's.
                         // The bracket is already folded into `xh_total`, and no

@@ -165,7 +165,7 @@ fn queued_radial_ticks_preserve_distinct_opaque_groups_at_the_same_time() {
         q.body.debuffs.push_dot(Dot { proc_base: 0.0, native_group: group, ..template });
     }
     q.tick(0.01);
-    assert_eq!(q.r.tally.effective(), 3841.0);
+    assert_eq!(q.r.tally.effective(), 3842.0);
     assert_eq!(q.r.dot_ticks, 2);
     assert!(q.body.debuffs.dots.iter().all(|d| d.ticks_left == 5));
 }
@@ -427,7 +427,7 @@ fn m8_break_uses_the_breaking_weapons_normal_electric_modifiers_and_duration() {
         let retained = (child as f64 * 1.55) as f32;
         let accumulated = 1.0_f32 + retained;
         let prepared = (0.5_f32 * accumulated).max(1.0) * (1.0_f32 + 1.65_f32);
-        let expected = parent + prepared as f64 * 1.55;
+        let expected = parent + pool_loss(prepared as f64 * 1.55);
         assert!((q.r.tally.effective() - parent).abs() < 1e-8);
         q.tick(0.01);
         assert!((q.r.tally.effective() - expected).abs() < 1e-7,
@@ -602,7 +602,7 @@ fn m8_steel_corrupted_crewman_shield_break_uses_measured_maxima_and_client_coeff
         for until in [0.01, 1.01, 2.01] {
             q.tick(until);
             let tick = q.r.tally.effective() - previous;
-            assert_eq!(tick, predicted, "level={level}, aura={disruption}, tick={tick}");
+            assert_eq!(tick, pool_loss(predicted), "level={level}, aura={disruption}, tick={tick}");
             previous = q.r.tally.effective();
         }
     }
@@ -684,7 +684,7 @@ fn m8_mixed_weapon_and_break_seeds_pay_one_accumulator_at_the_latest_anchor() {
         let seeds = 432.0 * if restore_head { 2.0 } else { 1.0 }
             + 0.0025 * 10.0 * q.p.foe.overguard();
         let expected = 0.005 * 10.0 * q.p.foe.overguard()
-            + (seeds + 0.5) * if restore_head { 1.8 } else { 1.0 };
+            + pool_loss((seeds + 0.5) * if restore_head { 1.8 } else { 1.0 });
         q.tick(0.01);
         assert!((q.r.tally.effective() - expected).abs() < 1e-8);
         assert_eq!(q.r.dot_ticks, 1);
@@ -811,7 +811,7 @@ fn eg01_magnetic_break_inherits_latest_magnetic_group_and_reverts_head_landing_o
     split.break_pool(BrokenPool::Overguard, 0.0);
     split.tick(0.01);
     assert_eq!(split.r.dot_ticks, 2, "cross-behavior Magnetic break splits into 2 radial groups");
-    let expected_split = 5000.0 + (432.0 + 0.5) * 1.8 + (2500.0 + 0.5) * 1.0;
+    let expected_split = 5000.0 + 779.0 + 2501.0;
     assert!((split.r.tally.effective() - expected_split).abs() < 1e-6, "got {}", split.r.tally.effective());
 
     // Case 5: Longer Head Electricity (12 s -> 12 ticks) followed by shorter same-weapon Magnetic
@@ -850,7 +850,7 @@ fn eg01_magnetic_break_inherits_latest_magnetic_group_and_reverts_head_landing_o
     rev.tick(2.01);
     assert_eq!(rev.r.dot_ticks, 3, "merged ticks at t=0, 1, 2");
     let before_revert = rev.r.tally.dot();
-    assert!((before_revert - 3.0 * (432.0 + 2500.0 + 0.5)).abs() < 1e-6, "got {before_revert}");
+    assert!((before_revert - 3.0 * 2933.0).abs() < 1e-6, "got {before_revert}");
 
     // At t = 3.0, the 3-tick break stack has expired; the surviving Head stack reverts to 1.8x and grants Deadhead!
     rev.body.state.health = 500.0;

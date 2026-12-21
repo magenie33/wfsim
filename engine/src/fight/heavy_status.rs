@@ -7,7 +7,7 @@ use super::*;
 impl DebuffState {
     pub(super) fn take_status_damage(&mut self, params: &FightParams, w: &CardWindows, now: f64) -> DamageVector {
         let mut damage = DamageVector::new();
-        let mut groups: Vec<(DamageType, f64)> = Vec::new();
+        let mut groups = Vec::new();
         let landings = self.proc_landings;
         self.retain_dots(|d| {
             if !matches!(d.dtype, DamageType::Slash | DamageType::Toxin | DamageType::Electricity | DamageType::Gas) {
@@ -23,9 +23,10 @@ impl DebuffState {
             let mut total = d.live(&source) * f64::from(d.ticks_left) * landing;
             for tick in 0..d.ticks_left {
                 let at = d.next_tick + f64::from(tick);
-                if !consolidated(d.dtype) || !groups.iter().any(|&(ty, t)| ty == d.dtype && (t - at).abs() < 1e-9) {
+                let group = (d.dtype, d.native_group, d.owner, d.depth, at);
+                if !groups.contains(&group) {
                     total += d.accumulator_unit(&source) * landing;
-                    if consolidated(d.dtype) { groups.push((d.dtype, at)); }
+                    groups.push(group);
                 }
             }
             damage.add(kind, total);

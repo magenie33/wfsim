@@ -65,7 +65,7 @@ fn control_1_to_3_crewman_destructible_helmet_pipeline() {
         .collect();
     assert_eq!(losses0, vec![0.0, 66.0, 83.0, 83.0]);
 
-    // Control 2b: 4 x 83 HEAD pellets at 300 armor (0.7x -> 58.1 -> 58 pre-helmet) -> [0, 16, 58.1, 58.1].
+    // Control 2b: 4 x 83 HEAD pellets at 300 armor (0.7x -> 58.1 -> 58 pre-helmet) -> [0, 16, 58, 58].
     let foe300 = crewman_foe(1, false, 0.0, 300.0);
     let mut st300 = TargetState::spawn(&foe300, crate::rules::space::Vec2::ORIGIN);
     let p1 = st300.apply(83.0, TypeShares::single(DamageType::Impact), true, 0.0, &foe300, false, &mit, 1.0, None);
@@ -74,7 +74,7 @@ fn control_1_to_3_crewman_destructible_helmet_pipeline() {
     let p4 = st300.apply(83.0, TypeShares::single(DamageType::Impact), true, 0.03, &foe300, false, &mit, 1.0, None);
     assert_eq!((p1.health, p1.helmet_absorbed), (0.0, 58.0));
     assert_eq!((p2.health, p2.helmet_absorbed), (16.0, 42.0));
-    assert!((p3.health - 58.1).abs() < 1e-6 && (p4.health - 58.1).abs() < 1e-6);
+    assert!((p3.health - 58.).abs() < 1e-6 && (p4.health - 58.).abs() < 1e-6);
 
     // Control 2c: 150 Toxin headshot vs 120 Shield -> Shield stays 120, helmet breaks, HP loses 50.
     let mut st_tox = TargetState::spawn(&foe_sh, crate::rules::space::Vec2::ORIGIN);
@@ -102,7 +102,7 @@ fn control_4_to_6_enemy_shield_gate_matrix_and_exact_expiry() {
     let foe = shielded_target(100.0, 1e9);
 
     // Control 4: 4 shots of 75 Impact at t = 0.00, 0.05, 0.10, and 4th at 0.145 vs exact 0.150.
-    for (t4, expected) in [(0.145, 110.0), (0.150, 181.25), (0.155, 181.25)] {
+    for (t4, expected) in [(0.145, 111.0), (0.150, 182.), (0.155, 182.)] {
         let mut st = TargetState::spawn(&foe, crate::rules::space::Vec2::ORIGIN);
         let mut total = 0.0;
         for t in [0.0, 0.05, 0.10, t4] {
@@ -113,7 +113,7 @@ fn control_4_to_6_enemy_shield_gate_matrix_and_exact_expiry() {
 
     // Control 5: Mixed 100 Impact + 100 Toxin vs 25 Shield (0 armor -> 103.75 HP; 300 armor -> 72.625 HP).
     let mixed = TypeShares::of(&DamageVector::new().with(DamageType::Impact, 100.0).with(DamageType::Toxin, 100.0));
-    for (armor, expected_hp) in [(0.0, 103.75), (300.0, 72.625)] {
+    for (armor, expected_hp) in [(0.0, 104.), (300.0, 73.)] {
         let mut f = shielded_target(25.0, 1e9);
         f.base_armor = armor;
         let mut st = TargetState::spawn(&f, crate::rules::space::Vec2::ORIGIN);
@@ -271,10 +271,10 @@ fn control_7_and_8_primary_plated_round_incarnon_per_shell_and_synth() {
     let by_round_eff = run_seed(&mk_strun(true, Some((0.4, 0.4, 0.2))), 1).tally.effective();
     let bulk_eff = run_seed(&mk_strun(true, None), 1).tally.effective();
     // 10 shots before reload (1000) + 10 shots after reload:
-    // by_round gains +10.6066% (~1106.07 -> 2106.07) vs bulk +106.066% (~2060.66 -> 3060.66).
+    // Ten separately rounded shots of 111 or 206 follow the reload.
     assert!((bare - 2000.0).abs() < 1e-3, "bare={bare}");
-    assert!((by_round_eff - (1000.0 + 1000.0 * (1.0 + one_shell))).abs() < 1e-1, "by_round={by_round_eff}");
-    assert!((bulk_eff - (1000.0 + 1000.0 * (1.0 + fx.plated_round_bonus(10.0, 10.0)))).abs() < 1e-1, "bulk={bulk_eff}");
+    assert!((by_round_eff - (1000.0 + 10. * pool_loss(100. * (1.0 + one_shell)))).abs() < 1e-1, "by_round={by_round_eff}");
+    assert!((bulk_eff - (1000.0 + 10. * pool_loss(100. * (1.0 + fx.plated_round_bonus(10.0, 10.0))))).abs() < 1e-1, "bulk={bulk_eff}");
 }
 
 #[test]

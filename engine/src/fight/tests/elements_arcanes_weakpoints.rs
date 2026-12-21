@@ -21,7 +21,7 @@ fn electricity_joins_one_clock_per_body() {
     // (`Dot::accumulator_unit`).
     let s = monte_carlo(&bare(DamageType::Electricity), 20, 5);
     assert!(
-        (s.mean_dot_damage - (39.0 * 37.5 + 10.0 * 0.5)).abs() < 1e-6,
+        (s.mean_dot_damage - 1470.0).abs() < 1e-6,
         "dot {}",
         s.mean_dot_damage
     );
@@ -42,7 +42,7 @@ fn heat_is_a_single_refreshing_accumulator() {
     // of a consolidated tick group (`Dot::accumulator_unit`): + 9 × 0.5.
     let s = monte_carlo(&bare(DamageType::Heat), 20, 5);
     assert!(
-        (s.mean_dot_damage - (1687.5 + 9.0 * 0.5)).abs() < 1e-6,
+        (s.mean_dot_damage - 1694.0).abs() < 1e-6,
         "dot {}",
         s.mean_dot_damage
     );
@@ -128,7 +128,7 @@ fn blast_stacks_fire_singly_on_fuse_expiry() {
     // 10; never 10 simultaneous stacks -> no early detonation.
     let s = monte_carlo(&bare(DamageType::Blast), 20, 5);
     assert!(
-        (s.mean_dot_damage - 9.0 * 22.5).abs() < 1e-9,
+        (s.mean_dot_damage - 9.0 * 23.0).abs() < 1e-9,
         "burst {}",
         s.mean_dot_damage
     );
@@ -151,7 +151,7 @@ fn the_shot_that_fills_a_blast_pile_keeps_no_stack_past_ten() {
             duration_seconds: 20.0,
             ..bare(DamageType::Blast)
         };
-        monte_carlo(&p, 5, 1).mean_dot_damage / 22.5
+        monte_carlo(&p, 5, 1).mean_dot_damage / 23.0
     };
     for (shots, want) in [(1.0, 8.0), (2.0, 10.0), (3.0, 18.0)] {
         let got = stacks_paid(shots);
@@ -177,7 +177,7 @@ fn a_blast_proc_past_the_pile_still_fires_cascadia_empowered() {
         monte_carlo(&p, 5, 1)
     };
     let (plain, armed) = (run(0.0), run(750.0));
-    assert!((plain.mean_dot_damage / 22.5 - 10.0).abs() < 1e-9, "host paid {}", plain.mean_dot_damage);
+    assert!((plain.mean_dot_damage / 23.0 - 10.0).abs() < 1e-9, "host paid {}", plain.mean_dot_damage);
     let cascadia = armed.mean_damage - plain.mean_damage;
     assert!((cascadia / 750.0 - 16.0).abs() < 1e-9, "Cascadia paid {cascadia}");
 }
@@ -226,7 +226,7 @@ fn elemental_damage_moves_the_hit_and_never_the_blast_detonation() {
     // it, so x3. Taken as `damage - dot` because `mean_damage` is the
     // WHOLE run and the detonations are in it; leaving them in dilutes the
     // very ratio this half exists to prove (x2.5748 with them).
-    let direct = |s: &Summary| s.mean_damage - s.mean_dot_damage;
+    let direct = |s: &Summary| s.mean_effective_damage - s.mean_dot_damage;
     let ratio = direct(&b) / direct(&a);
     assert!((ratio - 3.0).abs() < 1e-6, "the imbue has to land: x{ratio:.4}");
     // …and the detonation does not, to the last bit.
@@ -244,7 +244,7 @@ fn overguard_break_with_disrupt_fires_the_tesla_payload() {
     // health big enough that nothing dies): shot 1 (amp 1, no stacks
     // yet) leaves 25 and lands a stack; shot 2 (amp 2.0) breaks ->
     // break proc = 3% × 1 stack × 100 = 3 over 6 ticks of 0.5, and the
-    // 1-damage floor lifts each tick to 1: dot damage == 6 exactly.
+    // half-up writeback gives each tick 1: dot damage == 6 exactly.
     let mut t = frail_target(TargetMode::InstantRespawn, 0.0, 100.0);
     t.base_health = 10_000.0;
     let p = FightParams {
@@ -649,14 +649,14 @@ fn cascadia_flare_hard_resets_without_fresh_heat() {
     // tick; ticks at 1..14 carry Σ min(k,12) = 102 contributions →
     // 22,185 — plus ONE accumulator per tick, fourteen of them and not a
     // hundred and two, because Heat consolidates
-    // (`Dot::accumulator_unit`): + 14 × 0.5. DoT = 22,192; total 27,847.
+    // (`Dot::accumulator_unit`): + 14 × 0.5. Raw DoT = 22,192, rounded DoT = 22,196.
     let sustained = FightParams {
         forced_procs: vec![DamageType::Heat],
         ..starved
     };
     let s2 = monte_carlo(&sustained, 20, 5);
     assert!(
-        (s2.mean_dot_damage - (22_185.0 + 14.0 * 0.5)).abs() < 1e-6,
+        (s2.mean_dot_damage - 22_196.0).abs() < 1e-6,
         "dot {}",
         s2.mean_dot_damage
     );
@@ -1275,7 +1275,7 @@ fn a_broken_shield_leaks_and_gates_in_window_until_exact_expiry() {
     //   t=0.10  inside 0.1 s window   -> 75 * 5% = 3.75 HP
     //   t=0.15  dt = 0.100 s expired  -> 75.00 HP (un-gated)
     //
-    // Effective = 75 + 27.50 + 3.75 + 75 = **181.25** (native Control 4).
+    // Effective = 75 + 28 + 4 + 75 = **182.0** (native Control 4).
     let p = FightParams {
         crit_multiplier: 1.0,
         base_crit_chance: 0.0,
@@ -1289,7 +1289,7 @@ fn a_broken_shield_leaks_and_gates_in_window_until_exact_expiry() {
     };
     let s = monte_carlo(&p, 20, 5);
     assert!(
-        (s.mean_effective_damage - 181.25).abs() < 1e-9,
+        (s.mean_effective_damage - 182.0).abs() < 1e-9,
         "eff {}",
         s.mean_effective_damage
     );
@@ -1661,11 +1661,11 @@ fn seek_scales_with_strength_and_only_adds_to_weak_points() {
         run_once(&p, &mut Rng::new(7)).effective_damage()
     };
     // MECHANICS §5, Enemy Body Parts and Seek. Ten 75-damage rounds.
-    assert_eq!(damage(true, true, 1., 3.5, None, None), 750. * 9.375);
-    assert_eq!(damage(false, true, 1., 3.5, None, None), 750. * 7.25);
-    assert_eq!(damage(true, true, 2., 0., None, None), 750. * 5.25);
+    assert_eq!(damage(true, true, 1., 3.5, None, None), 7030.);
+    assert_eq!(damage(false, true, 1., 3.5, None, None), 5440.);
+    assert_eq!(damage(true, true, 2., 0., None, None), 3940.);
     assert_eq!(damage(true, false, 2., 0., None, None), 750. * 3.);
     assert_eq!(damage(false, false, 2., 0., None, None), 750. * 3.);
     assert_eq!(damage(true, true, 2., 0., Some(1.), None), 750.);
-    assert_eq!(damage(true, true, 1., 0., None, Some(1.)), 75. * (4.125 + 9. * 3.));
+    assert_eq!(damage(true, true, 1., 0., None, Some(1.)), 309. + 9. * 225.);
 }

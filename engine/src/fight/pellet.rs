@@ -2195,6 +2195,7 @@ pub(super) fn settle_pellet(
         let raw_at_epicentre = raw_before_roll!(crit_multiplier, attrition) * spore_mult
             * if ground_finisher { 1.0 + active.ground_finisher_damage } else { 1.0 };
         let raw = raw_at_epicentre * falloff;
+        if raw < 0. && forced.is_empty() { continue; }
         if !direct && (falloff <= 0.0 || bodies[body_index].fallen) {
             if let (Some(rr), false) = (rad.filter(|_| spatial.is_none() || is_inline_radial), bodies.len() < 2) {
                 let arena_f_norm = if std::ptr::eq(params, arena) { 1.0 } else { arena.faction_at_time(t) / faction_now.max(1e-12) };
@@ -3675,7 +3676,7 @@ pub(super) fn settle_pellet(
             1.0
         };
         // Melee Duplicate Hit 2 is DoT-typed and cannot trigger Extra Hits.
-        if !replay && has_extra_hits {
+        if !replay && has_extra_hits && settled.contacted_damage() > 0. {
             let stage_bracket = if stage_mb > 0.0 { spread_composition.aimed_total / stage_mb } else { 1.0 };
             let denom = stage_bracket.max(1e-12);
             let reads_shift = match &rad {

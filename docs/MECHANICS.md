@@ -672,10 +672,16 @@ the initial 1 in this reducer. `rules/status/radial.rs` binds the original
 packet-context group and transfer vectors. Other DoT families retain their
 separate measured policy.
 
-- **Once per TICK GROUP.** Heat, Electricity and Gas consolidate, so one `1`
-  however many stacks fold in; Slash and Toxin tick independently and each
-  carries its own. The page says so outright and says why: it is "neither a
-  final flat +1 damage bonus nor a bonus applied once per status stack".
+- **Once per tick group** (U45-FLOOR-ROUNDING-DOT-BATCH-01). Toxin and
+  Slash each have ten rotating buckets. Applications at one simulation
+  instant share a bucket. The next occupied update advances one position
+  modulo ten, reusing the timer phase of a still-active bucket. Within
+  each bucket, source type, attack behavior, extra flag, weapon and
+  instigator identify a packet. Hit part and duration stay on the stack.
+  A firing group folds its live seeds before removing expired stacks.
+  Staggered buckets can fire simultaneously and still pay separately.
+  Stack caps and Condition Overload read statuses before grouping.
+  Heat refreshes one burn and adds each seed to that burn.
 - **Five statuses only.** Blast is not among them, and the capture confirms it
   independently — a detonation reads exactly `0.3 × base` at every tier.
 - **One faction layer, not two.** The page's Toxin example is
@@ -978,8 +984,9 @@ element procs are weighted, not uniform.
 | Gas | Gas Cloud | 6 s | none | 0..5 s (last tick no damage) | no |
 - `total_ticks = floor(tick_rate × (duration − delay)) + 1`; status DoTs
   tick at 1/s (ability DoTs often 2/s).
-- **Two DoT models**: every DoT except Heat is `independent_stacks` (each
-  proc = its own instance with its own clock). **Heat is a
+- **Stack lifetimes and tick clocks**. Slash and Toxin retain individual
+  expiries and share a bucket clock. Electricity and Gas retain individual
+  expiries on their family clock. **Heat is a
   `singleton_accumulator`**: ONE DoT entity per target — each proc adds
   its contribution into the single tick value and refreshes the one
   shared clock ("Heat Inherit"); the entity's Heat%/faction modifier
@@ -2796,21 +2803,28 @@ Radial hits roll back the face's headshot modifiers. See
 ```
 DR = 0.9 × √(armor / 2700)          armor ≤ 2700
 DR = armor / (armor + 300)          armor > 2700
-damage_to_health = incoming × (1 + type_modifier) × (1 − DR)
+channel_before_armor = incoming × (1 + type_modifier) × damage_taken
 ```
 `armor` is the value **after** all strips/debuffs (Corrosive −26%/stack to
 −80%, Heat −50%, Corrosive Projection, Terrify).
 
-**EVERY HIT THAT LANDS DEALS AT LEAST 1 — Status: ASSUMED.** wiki `Armor`
-states the floor for armour only ("each damage type has a minimum damage of
-1", and "Non-Armor sources of damage reduction do not have such a
-behavior"); the engine applies it to every pool, armoured or not, on the
-owner's reading that damage is never zero, and a hit driven below zero (a
-Damage total under −100%) deals exactly 1 to the first pool it meets and
-heals nothing. Per HIT, where the wiki says per type. A ×0 column still lets
-nothing through. `TargetState::apply`; the record names it
-`the 1-damage floor`; the readings that would settle it are queued in
-docs/MEASUREMENTS.md.
+**NPC armor and integer pool losses** (U45-FLOOR-ROUNDING-DOT-BATCH-01).
+For each active health channel, compute `x` after the packet multiplier,
+pool share, shield gate, faction resistance and damage-taken modifiers
+including Viral and aura reduction. Only when `x > 1` and `DR > 0` does
+armor replace it with `max(1, x × (1 − DR))`. Cinematic damage (including
+bleeds) and True finishers ignore armor. A channel of 0.4 stays 0.4.
+Shield gate, adaptation, aura reduction and attenuation have no minimum.
+
+Sum the channels and write each of Overguard, Shield and Health separately
+with binary32 `max(0, floor(v + 0.5))`, capped at 2147483520. Fractions
+expire on each packet. The next pool receives the original packet scaled
+by integer overflow divided by the rounded incoming damage. Thus 120.4
+into 120 Shield stops there. At 120.6 the remaining fraction is 1/121,
+worth 1 Health ungated or 0 on a gated body. Positive hits can roll primary
+status at zero loss. Conditional extra hits require damage to a defense
+layer, including a destructible helmet. A negative damage multiplier drops
+an unforced hit and cannot heal a pool.
 
 **90% is where the two branches MEET, not a ceiling on the reduction** —
 `2700/3000 = 0.9 = 0.9·√1`. Past the cap the curve changes rather than
@@ -2824,11 +2838,6 @@ increases Armor values"*, Ver 36), and every mitigation factor is a
 `1 − strip`, the only armor aura being Corrosive Projection. So the second
 branch is written because the RULE has it, not because a fight reaches it;
 `nothing_in_the_model_lifts_armor_past_the_cap` is what keeps that true.
-
-**Per-type damage floor (armor only)** (wiki `Armor`): damage reduced by
-armor has a **minimum of 1 per damage type** in the hit's vector (a
-3-type Braton always deals ≥3 vs any armor). Non-armor DR sources have
-no such floor.
 
 **Armor stripping — three semantic classes** (wiki `Armor` §Removing):
 1. **Percentage of TOTAL armor** (Warframe abilities, Corrosive
@@ -4408,16 +4417,10 @@ itself, which that control caught.
 
 ## A status has THREE models, not two
 
-**A STATUS HAS THREE MODELS, NOT TWO.** Slash and Toxin are PER INSTANCE —
-each stack its own clock, timer and number. Heat is a SINGLETON that every
-proc refreshes and that pays one consolidated tick. Electricity and Gas are
-the third: *"multiple procs on an enemy no longer deal their respective damage
-separately, like current Slash statuses, but once per second, similar to Heat
-status. However, they still maintain each own timer and will not refresh,
-unlike Heat"* (wiki `Damage/Electricity Damage`, **Update 33.6**); Gas is the
-same shape, confirmed in game where the wiki does not say. `push_dot_capped`
-moves a joining instance onto its family's clock and `Ev::Dot` pays every live
-one as ONE instance.
+**Status clocks.** Slash and Toxin share a timer within each rotating
+bucket. Heat refreshes one accumulator. Electricity and Gas join a family
+clock while retaining individual expiries. Each source group pays one
+packet when its clock fires.
 
 THE CLOCK ALONE IS HALF THE RULE: an instance is the unit attenuation clamps,
 a shield gate multiplies by 5%, and overkill is measured against, so ten small

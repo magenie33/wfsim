@@ -100,7 +100,7 @@ fn the_codas_outer_grenades_reach_the_target_only_where_their_blast_does() {
         if chord <= 5.0 + BODY_RADIUS_M { 1.0 - 0.5 * into / 5.0 } else { 0.0 }
     };
     let near = per_throw(8.0);
-    let want = 11.0 + 1000.0 * (1.0 + 2.0 * outer(8.0));
+    let want = 1011.0 + 2.0 * pool_loss(1000. * outer(8.0));
     assert!(outer(8.0) > 0.5 && outer(8.0) < 1.0, "the fixture puts the outer two inside: {}", outer(8.0));
     assert!((near - want).abs() < 1e-6, "at 8 m: {near} against {want}");
     // Far enough out, the chord is wider than the blast and only the middle
@@ -248,7 +248,7 @@ fn a_neighbour_in_the_blast_takes_its_share_under_its_own_number() {
     // centre: 1 - 0.5 x (3 - radius) / 7 of the blast, and no contact.
     let share = 1.0 - 0.5 * (3.0 - BODY_RADIUS_M) / 7.0;
     assert!((by_body[0] - throws * 1011.0).abs() < 1e-6, "aimed: {by_body:?}");
-    assert!((by_body[1] - throws * 1000.0 * share).abs() < 1e-6, "beside: {by_body:?}");
+    assert!((by_body[1] - throws * pool_loss(1000.0 * share)).abs() < 1e-6, "beside: {by_body:?}");
 }
 
 /// A RELOAD BEFORE EMPTY THROWS THE OTHER GRENADE, and pays nothing a reload

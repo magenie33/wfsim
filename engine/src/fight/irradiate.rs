@@ -156,7 +156,7 @@ mod tests {
         ] {
             let calibration = crate::data::weapons::spec(weapon).unwrap().echo_multiplier;
             let r = run_with_seed(SpreadBy::Contact, 10, direct, calibration);
-            assert!((r.taken.by_body().0[0] - measured).abs() < 1e-9, "{weapon}: {r:?}");
+            assert!((r.taken.by_body().0[0] - pool_loss(measured)).abs() < 1e-9, "{weapon}: {r:?}");
         }
     }
 }

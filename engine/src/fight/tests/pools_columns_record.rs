@@ -26,7 +26,7 @@ fn thrax_9999_takes_everything_on_overguard_neutrally() {
     // THE ULTIMATE STRESS TEST benchmark: Thrax @9999 STEEL PATH
     // (9.67M health behind 15.5M overguard) - every instance (direct
     // pellets AND Cinematic bleed ticks) lands on the neutral Overguard
-    // pool, so effective == raw exactly, and nothing ever dies.
+    // pool, so each loss is the rounded packet and nothing dies.
     let spec = crate::data::enemies::EnemySpec::load(std::path::Path::new(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../data/enemies/thrax_centurion.yaml"
@@ -42,7 +42,7 @@ fn thrax_9999_takes_everything_on_overguard_neutrally() {
     let s = monte_carlo(&p, 50, 12);
     assert_eq!(s.mean_kills, 0.0);
     assert!(
-        (s.mean_effective_damage - s.mean_damage).abs() < 1e-6,
+        packet_losses_match(&p, 1.),
         "overguard must be neutral: eff {} raw {}",
         s.mean_effective_damage,
         s.mean_damage
@@ -60,7 +60,7 @@ fn viral_amps_health_damage_live() {
     // steady 5. Amps 1,2,2.25,2.5,2.75,3,3,3,3,3 -> Σ = 25.5.
     let s = monte_carlo(&bare(DamageType::Viral), 20, 3);
     assert!(
-        (s.mean_effective_damage - 75.0 * 25.5).abs() < 1e-9,
+        (s.mean_effective_damage - 1913.).abs() < 1e-9,
         "eff {}",
         s.mean_effective_damage
     );
@@ -77,7 +77,7 @@ fn magnetic_amps_overguard_damage_live() {
     };
     let s = monte_carlo(&p, 20, 3);
     assert!(
-        (s.mean_effective_damage - 75.0 * 25.5).abs() < 1e-9,
+        (s.mean_effective_damage - 1913.).abs() < 1e-9,
         "eff {}",
         s.mean_effective_damage
     );
@@ -246,7 +246,7 @@ fn the_column_follows_each_component_into_the_pool_it_lands_in() {
 /// under the noise of every fixture this engine had.
 ///
 /// The measured column is the game's pop-up, `floor(x + 0.5)`, which is why
-/// 34.2 reads as 34; the assertion is on the unrounded tick.
+/// 34.2 reads as 34; the assertion is on the rounded tick.
 #[test]
 fn a_base_35_rifles_toxin_ticks_reproduce_the_capture() {
     let tick = |bracket: f64| {
@@ -265,7 +265,7 @@ fn a_base_35_rifles_toxin_ticks_reproduce_the_capture() {
         };
         monte_carlo(&p, 20, 5).mean_dot_damage / 6.0
     };
-    for (bracket, want) in [(1.0, 18.0), (1.9, 34.2), (3.0, 54.0)] {
+    for (bracket, want) in [(1.0, 18.0), (1.9, 34.), (3.0, 54.0)] {
         let got = tick(bracket);
         assert!((got - want).abs() < 1e-6, "bracket {bracket}: {got} vs {want}");
     }
@@ -814,7 +814,7 @@ fn a_dense_electricity_fight_pays_each_stack_once() {
     let s = monte_carlo(&dense, 20, 5);
     assert!(
         // …plus one accumulator per tick group, sixteen of them.
-        (s.mean_dot_damage - (48_000.0 + 16.0 * 0.5)).abs() < 1e-6,
+        (s.mean_dot_damage - 48_016.0).abs() < 1e-6,
         "dot {} — 47,400 is the answer with the stale-key guard removed",
         s.mean_dot_damage
     );

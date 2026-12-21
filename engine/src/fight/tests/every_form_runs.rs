@@ -68,7 +68,7 @@ fn a_shotgun_loses_exactly_its_published_share_over_its_published_window() {
         // pellets well inside this window, which is the aim model's own
         // business and is measured by its own tests.
         p.spread = None;
-        run_once(&p, &mut Rng::new(0x5EED)).sources.direct
+        raw_packets(&p, 0x5EED, crate::record::Origin::Own)
     };
     let full = direct_at(0.0);
     assert!(full > 0.0, "the fixture fired nothing");
@@ -98,7 +98,7 @@ fn a_falloff_floor_is_what_remains_not_what_is_removed() {
             crate::build::loadout::resolve(&base, &refs, crate::model::StackPolicy::Emergent);
         let mut p = FightParams::from_panel(&panel, &arena, &crate::data::arcanes::ArcaneFx::none());
         p.spread = None; // the aim model has its own tests
-        run_once(&p, &mut Rng::new(0x5EED)).sources.direct
+        raw_packets(&p, 0x5EED, crate::record::Origin::Own)
     };
     let full = direct_at(0.0);
     assert!(full > 0.0, "the fixture fired nothing");

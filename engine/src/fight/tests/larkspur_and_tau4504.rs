@@ -267,7 +267,7 @@ fn influence_uses_victim_centers_and_null_proxy_gate() {
         (0.05, 1.0, vec![(Electricity, 1000.)], 0.),
         (0.05, 1.0, vec![(Toxin, 1000.)], 1000.),
         (0.11, 1.0, vec![(Electricity, 1000.)], 1000.),
-        (0.11, 1.55, vec![(Electricity, 387.5), (Blast, 387.5)], 1201.25),
+        (0.11, 1.55, vec![(Electricity, 387.5), (Blast, 387.5)], 1202.),
     ] {
         let foe = shielded_target(0., 1e9);
         let p = FightParams {

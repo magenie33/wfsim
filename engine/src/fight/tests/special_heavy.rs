@@ -22,7 +22,7 @@ fn sarpa_reads_and_spends_combo_once_for_the_whole_burst() {
     let six = run_once(&charged, &mut Rng::new(7));
     assert_eq!(one.shots, 5);
     assert_eq!(six.shots, 5);
-    assert!((six.sources.direct / one.sources.direct - 6.0).abs() < 1e-10);
+    assert!((raw_packets(&charged, 7, crate::record::Origin::Own) / raw_packets(&plain, 7, crate::record::Origin::Own) - 6.0).abs() < 1e-10);
 }
 
 #[test]

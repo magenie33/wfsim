@@ -43,7 +43,7 @@ pub(super) struct Dot {
     /// than only the ones being recorded.
     pub(super) owner: Seat,
     pub(super) native_part: Option<crate::model::HitPart>,
-    /// None retains the scene's measured grouping; interned id into `DebuffState::native_groups`.
+    /// Index into delayed_groups for Slash/Toxin, native_groups for radial statuses.
     pub(super) native_group: Option<std::num::NonZeroU16>,
     pub(super) next_tick: f64,
     pub(super) ticks_left: u32,
@@ -161,7 +161,7 @@ impl Dot {
     ///
     /// IT IS PER TICK GROUP, ONCE: *"If several seeds are consolidated into a
     /// single tick … its initial value of 1 is included only once."* Heat,
-    /// Electricity and Gas consolidate; Slash and Toxin each carry their own.
+    /// Electricity and Gas consolidate; Slash and Toxin group by bucket and source.
     /// ONLY ONE FACTION LAYER, since the seed already holds the hit's own, so a
     /// payload at `depth` puts `depth − 1` in the seed and one here. M56.
     pub(super) fn accumulator_unit(&self, s: &Source) -> f64 {

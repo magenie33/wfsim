@@ -260,9 +260,9 @@ fn nira_and_seismic_wave_scale_only_slam_radial_and_block_exalted() {
     let (d1, r1) = run_slam(1);
     let (d2, r2) = run_slam(2);
     let (d3, r3) = run_slam(3);
-    assert!((d1 - 265.0).abs() < 1e-6 && (r1 - 1192.5).abs() < 1e-6, "1pc: direct={d1}, radial={r1}");
+    assert!((d1 - 265.0).abs() < 1e-6 && (r1 - 1193.).abs() < 1e-6, "1pc: direct={d1}, radial={r1}");
     assert!((d2 - 265.0).abs() < 1e-6 && (r2 - 1590.0).abs() < 1e-6, "2pc: direct={d2}, radial={r2}");
-    assert!((d3 - 265.0).abs() < 1e-6 && (r3 - 1987.5).abs() < 1e-6, "3pc: direct={d3}, radial={r3}");
+    assert!((d3 - 265.0).abs() < 1e-6 && (r3 - 1988.).abs() < 1e-6, "3pc: direct={d3}, radial={r3}");
 
     // POWER_WEAPON blocks Nira on exalted melee.
     let mut tenno = default_tenno();
@@ -443,8 +443,8 @@ fn mecha_empowered_double_dips_marked_dot_and_spreads_combined_dot_plus_viral() 
     );
     // Slash bleed: (0.35 * (100 * 2.5) + 0.35 accumulator) * 2.5 = 219.625 (6.25x over base 35.0 + unit).
     assert!(
-        (res.sources.status[Slash as usize] - 219.625).abs() < 1e-5,
-        "Mecha Empowered marked Slash tick must double-dip to 219.625, got {}",
+        (res.sources.status[Slash as usize] - 220.).abs() < 1e-5,
+        "Mecha Empowered marked Slash tick must double-dip to 220, got {}",
         res.sources.status[Slash as usize],
     );
 
@@ -567,7 +567,7 @@ fn hunter_multiplies_after_maul_against_bleed_only() {
         res.sources.direct - 430.0
     };
 
-    assert!((run_hunter(0.75, true) - 752.5).abs() < 1e-6);
+    assert!((run_hunter(0.75, true) - 753.).abs() < 1e-6);
     assert!((run_hunter(1.50, true) - 1075.0).abs() < 1e-6);
     assert!((run_hunter(1.50, false) - 430.0).abs() < 1e-6);
 }
