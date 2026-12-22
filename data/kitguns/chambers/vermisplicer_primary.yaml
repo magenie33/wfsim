@@ -4,8 +4,6 @@
 #
 # see notes: why_separate_file_from
 #
-# A BEAM WHOSE TENDRIL SPLITS: three more enemies within 6 m of the one it
-# strikes, each at 70% of it. The grip trades REACH for damage, as on the Gaze.
 id: vermisplicer_primary
 name: Vermisplicer
 chamber: vermisplicer
@@ -32,29 +30,27 @@ tags: ["BEAM"]
 
 # see notes: damage_per_grip_published
 damage:
-  base: { impact: 5, puncture: 6, slash: 10, toxin: 12 }
+  base: { impact: 6, puncture: 7, slash: 11, toxin: 13 }
   brash: { impact: 5, puncture: 6, slash: 10, toxin: 12 }
-  palmaris: { impact: 5.3, puncture: 6.3, slash: 10.3, toxin: 12.3 }
+  palmaris: { impact: 5.25, puncture: 6.25, slash: 10.25, toxin: 12.25 }
   shrewd: { impact: 5.5, puncture: 6.5, slash: 10.5, toxin: 12.5 }
-  steadyslam: { impact: 5, puncture: 6, slash: 10, toxin: 12 }
-  tremor: { impact: 6.5, puncture: 7.5, slash: 11.5, toxin: 13.5 }
+  steadyslam: { impact: 6.5, puncture: 7.5, slash: 11.5, toxin: 13.5 }
+  tremor: { impact: 7, puncture: 8, slash: 12, toxin: 14 }
 
 # …AND SO IS FIRE RATE.
 fire_rate:
-  brash: 12
-  palmaris: 12
-  shrewd: 12
-  steadyslam: 12
-  tremor: 12
+  brash: 8
+  palmaris: 8
+  shrewd: 8
+  steadyslam: 8
+  tremor: 8
 
-# THE GRIP SETS THE REACH ON A BEAM, and the Vermisplicer barrel installs
-# `WEAPON_RANGE ADD -9` onto primary grip `TraceDistance` overrides (30..16 m).
 range_m:
-  brash: 21
-  palmaris: 19
-  shrewd: 17
-  steadyslam: 11
-  tremor: 7
+  brash: 30
+  palmaris: 28
+  shrewd: 26
+  steadyslam: 20
+  tremor: 16
 
 # THE MAGAZINE IS A SIZE CLASS, and the loader names which one.
 magazine:

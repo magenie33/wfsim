@@ -21,6 +21,7 @@ gauge_form:
   transmute_out_seconds: 0.0
 
 attack:
+  ignore_headshot_bonus: true
   extra_hit_reads: { impact: 0.4, slash: 0.55, puncture: 0.05 }   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from_2
   spread:

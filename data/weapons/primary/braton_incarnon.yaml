@@ -38,6 +38,7 @@ co_behavior: additive_with_base_damage
 
 # see notes: two_attack_parts_incarnon
 attack:
+  radial_first: true
   # see notes: cone_half_angle_from
   spread:
     min_deg: 0.3

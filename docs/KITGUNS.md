@@ -60,15 +60,22 @@ chamber's own page, as for any weapon:
 | chamber | primary | secondary |
 | --- | --- | --- |
 | Catchmoon | wide projectile, infinite body punch through, 42 m, no head | the same, 20 m, semi-auto |
-| Gaze | beam with a 3 m sphere (the Ignis shape) | beam chaining twice at 0.2^n, 1 m punch through |
+| Gaze | 8 ticks/s, 2.2 m endpoint sphere excluding the direct victim | beam chaining twice at 0.2^n, 1 m punch through |
 | Rattleguts | plain hit-scan auto | plain hit-scan auto |
 | Sporelacer | Impact sac, 2.1 m Toxin explosion, bounces | Impact sac, 4.7 m Toxin explosion, three bomblets |
 | Tombfinger | charged; quick and charged explosions per grip | carved explosion, 80.5% of the Radiation |
-| Vermisplicer | tendril splitting to three at 70% | five tendrils (multishot 5), 1 m punch through |
+| Vermisplicer | 8 ticks/s, nearest three within 7 m at 0.75ⁿ | five tendrils (multishot 5), 1 m punch through |
 
 An explosion is `blast:` on the chamber — ADDED (its own per-grip table) or
 CARVED (a share of the shot's own damage type). A beam's sphere and chain are
 the entry's `beam:` block, because they are geometry rather than damage.
+
+Primary beam reach follows the grip directly. The endpoint sphere has
+uniform damage. For fractional grip changes the packet amount rounds the
+delta with `floor(delta + 0.5)` and retains the unrounded channel proportions.
+Tombfinger applies the full grip change to both parts. The quick direct
+packet splits it across Impact, Puncture and Radiation (21, 19, 18).
+The charged packet splits it across Impact and Radiation (40, 18).
 
 ## THE EXCLUSIVE ARCANES
 

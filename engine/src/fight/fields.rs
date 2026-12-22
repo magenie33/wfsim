@@ -525,13 +525,15 @@ pub(super) fn field_tick_seeded(
     } else {
         &forced_buf[..forced_n]
     };
-    let procs = status::procs_for_hit(
+    let mut procs = status::procs_for_hit(
         forced,
         debuffs.received_proc_chance(f.status_chance, at),
         &status_vector,
         foe.proc_handlers(),
         &mut d.status,
     );
+    packet_extras(active, tier, &foe.status_immunities, d, &mut procs);
+    roll_proc_conversion(active, d, arc.packet_fire_rate.unwrap_or(active.fire_rate), &foe.status_immunities, &mut procs);
     let scale = InstanceScale { extra_proc_seconds: 0.0, native_source: None, native_part: None,
             mb_live,
             crit_multiplier,

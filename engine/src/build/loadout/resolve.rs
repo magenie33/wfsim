@@ -411,7 +411,8 @@ pub fn resolve_for(
     let mut acid = AcidShells { blast_and_stagger: false, flat_damage: 0.0, flat_element: DamageType::Corrosive, health_fraction: 0.0, radius_m: 0.0 };
     let mut acid_seen = false;
     let mut requires_ground_finisher = false;
-    let mut flat_blast_radius_m = 0.0f64;
+    let mut attached_radius_m = None;
+    let mut aimed_damage = 0.0;
     let mut radial_sc_bonus = 0.0f64;
     let mut volatile_variant_instant_barb = false;
     let mut ss_damage = 0.0f64;
@@ -585,6 +586,12 @@ pub fn resolve_for(
                 // `resolve_for`, which has the Tenno, exactly as `gated` is.
                 ModEffect::TennoScaled { stat, above, unit, per_unit, cap, grant } => {
                     tenno_scaled.push(TennoScaledTerm { stat, above, unit, per_unit, cap, grant });
+                }
+                ModEffect::AimedShotDamage(v) => aimed_damage = stacking_add(aimed_damage, v),
+                ModEffect::DischargeDamage(v) => {
+                    if base.form == crate::model::FormKind::Charged {
+                        base_damage = stacking_add(base_damage, v);
+                    }
                 }
                 ModEffect::BaseDamage(v) => base_damage = stacking_add(base_damage, v),
                 ModEffect::BaseDamageIfNoEnemyWithin { bonus, metres } => {
@@ -923,10 +930,7 @@ pub fn resolve_for(
                     bespoke.get_or_insert_with(Default::default).petrify_hits = Some((n, seconds))
                 }
                 ModEffect::DischargeRandomStatus => {
-                    if matches!(
-                        base.form,
-                        crate::model::FormKind::AltFire | crate::model::FormKind::Charged
-                    ) {
+                    if base.form == crate::model::FormKind::Charged {
                         bespoke.get_or_insert_with(Default::default).discharge_random_status = true;
                     }
                 }
@@ -1015,7 +1019,7 @@ pub fn resolve_for(
                 ModEffect::MagazineCapacity(v) => mag += v,
                 ModEffect::FlatBaseMagazine(v) => flat_base_magazine += v,
                 ModEffect::BlastRadius(v) => br += v,
-                ModEffect::FlatBlastRadius(v) => flat_blast_radius_m += v,
+                ModEffect::FlatBlastRadius(v) => attached_radius_m = Some(v),
                 ModEffect::RadialStatusChanceBonus(v) => radial_sc_bonus += v,
                 ModEffect::VolatileVariantInstantBarb => volatile_variant_instant_barb = true,
                 ModEffect::SpontaneousSingularityDamage(v) => {
@@ -1460,7 +1464,7 @@ pub fn resolve_for(
             .radial
             .as_ref()
             .map(|r| {
-                ((r.radius_m + flat_blast_radius_m) * if r.takes_blast_radius_mods { 1.0 + br } else { 1.0 }
+                (attached_radius_m.unwrap_or(r.radius_m) * if r.takes_blast_radius_mods { 1.0 + br } else { 1.0 }
                     + if r.takes_melee_range_mods { radial_melee_add } else { 0.0 })
                     .max(0.0)
             })
@@ -1469,7 +1473,7 @@ pub fn resolve_for(
         let merged = c.radius_calculation == "merged";
         let primary_radius_lost_m = if merged {
             crate::data::weapons::spec(base.group_id).and_then(|s| s.attack.radial.as_ref()).map_or(0.0, |r| {
-                let radius = ((r.radius_m + flat_blast_radius_m) * if r.takes_blast_radius_mods { 1.0 + br } else { 1.0 }
+                let radius = (attached_radius_m.unwrap_or(r.radius_m) * if r.takes_blast_radius_mods { 1.0 + br } else { 1.0 }
                     + if r.takes_melee_range_mods { radial_melee_add } else { 0.0 })
                     .max(0.0);
                 radius * (1.0 - COMPRESSION_RADIUS_KEPT)
@@ -1512,7 +1516,9 @@ pub fn resolve_for(
             &converted_base
         } else { base_vector };
         let original_base = base_vector.total();
-        let modified_base = relative_for(UpgradeType::WEAPON_DAMAGE_AMOUNT, original_base, base_damage, 0.0);
+        // UT 217 reads the collapsed UT 253 result at launch (0x01478c38, 0x00a94fd8).
+        let modified_base = relative_for(UpgradeType::WEAPON_DAMAGE_AMOUNT, original_base, base_damage, 0.0)
+            * (1. + aimed_damage);
         let scale = if original_base != 0.0 { modified_base / original_base } else { 1.0 + base_damage };
         let mut physical = DamageVector::new();
         let mut input = ElementalInput::default();
@@ -1727,6 +1733,7 @@ pub fn resolve_for(
         let (rd, rmb) = build_in(&r.base_vector.scale(charge_scale), None, base_damage, true, None);
         let melee_slam = r.blast_kind == crate::model::BlastKind::Slam && base.slot == "melee" && base.class != "glaive";
         ResolvedRadial {
+            unattached_radius_m: None,
             critical_inputs: Some(CriticalInputs::selected(r.base_crit_chance, quantize_base_crit_damage(r.base_crit_damage),
                 cc + if r.blast_kind == crate::model::BlastKind::InFlight { cc_heavy_again } else { 0.0 }, cd,
                 base.post_mod_crit_chance + post_mod_cc_extra, fb.final_crit_damage)),
@@ -1917,8 +1924,9 @@ pub fn resolve_for(
     });
     let radial = base.radial.as_ref().map(|base_r| {
         let mut r = a_resolved(base_r);
-        if flat_blast_radius_m != 0.0 {
-            r.radius_m = ((base_r.radius_m + flat_blast_radius_m)
+        if let Some(radius) = attached_radius_m {
+            r.unattached_radius_m = Some(r.radius_m);
+            r.radius_m = (radius
                 * if base_r.takes_blast_radius_mods { 1.0 + br } else { 1.0 }
                 + if base_r.takes_melee_range_mods { melee_range_add + base.evo_melee_range_m } else { 0.0 })
                 .max(0.0);
@@ -1933,7 +1941,7 @@ pub fn resolve_for(
             .max(0.0);
         }
         if volatile_variant_instant_barb {
-            r.delay_seconds = 0.0;
+            r.delay_seconds = 0.0001;
             r.delay_max_seconds = None;
         }
         if r.blast_kind == crate::model::BlastKind::Slam {
@@ -2644,6 +2652,8 @@ pub fn resolve_for(
             .map(|(_, value)| value)
             .sum::<f64>()
             .clamp(0.0, 1.0),
+        ignore_headshot_bonus: base.ignore_headshot_bonus,
+        radial_first: base.radial_first,
         wave_ignore_headshot: base.wave_ignore_headshot,
         thrown_bounce,
         unaimed_headshot_chance: base.unaimed_headshot_chance,

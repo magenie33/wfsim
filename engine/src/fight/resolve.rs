@@ -564,11 +564,12 @@ pub(super) fn resolve_the_shot(
         // "set to its default ignoring other bonuses", and an arcane's stacks
         // are other bonuses. `resolve` has already emptied the panel's own
         // buckets; this is the live half it cannot reach.
-        let ms_locked = params.locks("multishot");
+        let ms_locked = active.locks("multishot");
         let fixed_central = if active.has_central_beam && active.base_multishot > 1.0 { 1.0 } else { 0.0 };
         let scaled_ms_base = (active.base_multishot - fixed_central).max(0.0);
         let ms_bucket_ratio = (active.multishot - fixed_central) / scaled_ms_base.max(1e-9);
         let ms_eff = active.multishot
+            + if !ms_locked && t < arc.multishot_aura.1 { scaled_ms_base * arc.multishot_aura.0 } else { 0. }
             + if !ms_locked && t < bespoke.mercy_boon_until { scaled_ms_base } else { 0. }
             + params
                 .multishot_stack
@@ -632,6 +633,7 @@ pub(super) fn resolve_the_shot(
                     + buff_total(active, crate::model::BuffGrant::Multishot, buff_stacks, t)
                         * scaled_ms_base
             };
+        let ms_eff = if ms_locked { active.multishot } else { ms_eff };
         let (roll_base_pellets, ms_eff) = match active.bespoke.as_ref().and_then(|b| b.pellet_spool) {
             Some(ps) if !ms_locked => {
                 let spooled = ps.pellets_at(shots_now);

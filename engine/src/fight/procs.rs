@@ -1588,6 +1588,19 @@ pub(super) fn settle_procs(
     // through an extra damage instance.
     depth: u32,
 ) {
+    // OnDamaged clears Frailty before applying the target's full stack limit.
+    let extra = active.bespoke.as_ref().map_or(0, |b| b.replace_puncture_stacks);
+    let weakened_cap = foe.stack_caps.map_or(WEAKENED_CAP, |c| c.puncture.min(WEAKENED_CAP))
+        + if target.overguard > 0. { 0 } else { extra + active.puncture_max_stacks_bonus };
+    let mut replaced;
+    let procs = if extra > 0 && depth == DEPTH_PROC && !foe.status_immunities.contains(&DamageType::Puncture) {
+        debuffs.weakened.clear();
+        replaced = crate::rules::status::HitProcs::from_slice(procs);
+        for _ in 0..weakened_cap {
+            replaced.push(DamageType::Puncture);
+        }
+        &replaced[..]
+    } else { procs };
     if procs.is_empty() { return; }
     let InstanceScale { extra_proc_seconds, native_source, native_part, mb_live, crit_multiplier, part_factor, landing, attrition, xh_bracket, status_damage_live } =
         scale;
@@ -1604,10 +1617,6 @@ pub(super) fn settle_procs(
         Some(g) => TEN_STACK_CAP.min(g),
         None => TEN_STACK_CAP,
     };
-    let weakened_cap = match caps {
-        Some(c) => WEAKENED_CAP.min(c.puncture),
-        None => WEAKENED_CAP,
-    } + active.puncture_max_stacks_bonus;
     let mut corrosion_cap = None;
     let stagger_cap = match caps {
         Some(c) => STAGGER_CAP.min(c.impact),
@@ -2296,6 +2305,22 @@ pub(super) fn forced_procs(
             }
         }
         n
+}
+
+// ReceiveDamage (0x01756456, 0x01757ce8). Each incoming packet owns its draws.
+#[wfsim_gas_macro::metered]
+pub(super) fn packet_extras(
+    active: &FightParams, tier: u32, immune: &[DamageType], d: &mut crate::rules::rng::Draws,
+    procs: &mut crate::rules::status::HitProcs,
+) {
+    if tier > 0 && active.slash_on_crit > 0. && !immune.contains(&DamageType::Slash)
+        && d.extra.chance(active.slash_on_crit) {
+        procs.push(DamageType::Slash);
+    }
+    if active.bespoke.as_ref().is_some_and(|b| b.discharge_random_status) {
+        let pool = &crate::rules::status::ORDINARY_DAMAGE_TYPES;
+        procs.push(pool[d.extra.index(pool.len())]);
+    }
 }
 
 /// HEMORRHAGE'S ROLL: a proc the instance already applied can bring another

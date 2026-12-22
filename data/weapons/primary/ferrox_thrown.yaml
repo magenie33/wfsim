@@ -41,6 +41,7 @@ attack:
   projectile_speed_mps: 90
   fire_rate: 1.0
   multishot: 1.0
+  takes_multishot: false
   # One throw empties the declared single-shot magazine.
   ammo_cost: 1
   crit_chance: 0.04

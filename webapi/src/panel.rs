@@ -635,6 +635,12 @@ fn mod_sources(
                 BounceCount(_) | ExplodeOnBounce(_) | BounceBlastRadius(_) => conditionals.push(json!({
                     "mod": name, "desc": e.describe(), "active": true,
                     "why": "a thrown glaive's bounces: each body it cannot pass turns it, and the last its count allows sends it home (docs/MELEE.md §10)"})),
+                AimedShotDamage(_) => conditionals.push(json!({
+                    "mod": name, "desc": e.describe(), "active": panel_tenno.state.aiming,
+                    "why": "Multiplies damage after base damage bonuses while aiming at launch."})),
+                DischargeDamage(_) => conditionals.push(json!({
+                    "mod": name, "desc": e.describe(), "active": forms_list.iter().any(|(_, _, b)| b.form == wfsim_engine::model::FormKind::Charged),
+                    "why": "Applies to the charged discharge only."})),
                 BaseDamage(x) => push("base_damage", x, None),
                 BaseDamageIfNoEnemyWithin { .. } => conditionals.push(json!({
                     "mod": name, "desc": e.describe(), "active": true,

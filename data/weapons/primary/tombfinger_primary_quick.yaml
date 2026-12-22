@@ -27,7 +27,7 @@ attack:
     effectiveness: 1.00
     stacking: multiplies
     radius_calculation: snapshot
-  damage: { impact: 35, radiation: 13 }
+  damage: { impact: 17.666666666666668, puncture: 15.666666666666666, radiation: 14.666666666666666 }
 
   radial:
     extra_hit_reads: { impact: 0, slash: 0.5, puncture: 0.5 }   # see notes: extra_hit_reads

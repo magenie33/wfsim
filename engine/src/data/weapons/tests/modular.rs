@@ -244,8 +244,8 @@ fn a_beam_kitguns_reach_is_its_grips() {
     };
     assert_eq!(reach("gaze", "gaze_secondary", "haymaker"), 21.0);
     assert_eq!(reach("gaze", "gaze_secondary", "gibber"), 40.0);
-    assert_eq!(reach("vermisplicer", "vermisplicer_primary", "brash"), 21.0);
-    assert_eq!(reach("vermisplicer", "vermisplicer_primary", "tremor"), 7.0);
+    assert_eq!(reach("vermisplicer", "vermisplicer_primary", "brash"), 30.0);
+    assert_eq!(reach("vermisplicer", "vermisplicer_primary", "tremor"), 16.0);
     // A FLAT REACH LANDS ON THE ATTACK: Catchmoon's 42 m wall.
     let a = Assembly { chamber: "catchmoon".into(), grip: "brash".into(), loader: "bellows".into() };
     let s = spec_assembled(spec("catchmoon_primary").unwrap(), Some(&a.clone().into())).expect("composes");

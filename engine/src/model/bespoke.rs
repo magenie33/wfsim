@@ -543,6 +543,10 @@ pub struct BespokeSpec {
     pub granted_field_heat_seconds: Option<f64>,
     pub heal_every_status_hits: Option<(u32, f64)>,
     pub petrify_hits: Option<(u32, f64)>,
+    pub replace_puncture_stacks: usize,
+    /// Relative multishot, duration, affinity range.
+    pub kill_multishot_aura: Option<(f64, f64, f64)>,
+    pub exclude_direct_from_blast: bool,
     pub discharge_random_status: bool,
     pub weakpoint_element_window: f64,
     pub magazine_burst: Option<(f64, f64)>,

@@ -66,6 +66,8 @@ fn dual_toxocyst_baseline() -> FightParams {
         glaive_3d: None,
         ranged_melee_3d: None,
         beast_melee_3d: None,
+        ignore_headshot_bonus: false,
+        radial_first: false,
         wave_ignore_headshot: false,
         radial_impulse: None,
         self_stagger_reduction: 0.0,

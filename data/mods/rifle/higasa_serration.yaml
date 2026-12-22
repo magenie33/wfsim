@@ -11,7 +11,7 @@ family: serration
 incompatible_with: [serration, amalgam_serration]
 
 effects:
-  - kind: base_damage_bonus
+  - kind: discharge_damage_bonus
     UpgradeType: 253
     OperationType: STACKING_MULTIPLY
     Value: 0.75

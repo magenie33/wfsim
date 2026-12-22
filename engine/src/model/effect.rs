@@ -390,6 +390,8 @@ pub enum ModEffect {
     GrantsStackingBuff(StackingBuff),
     /// Additive base-damage bucket (Hornet Strike).
     BaseDamage(f64),
+    AimedShotDamage(f64),
+    DischargeDamage(f64),
     /// Range Advantage: additive base damage while every enemy is farther than
     /// `metres` from the player (wiki `Range_Advantage`).
     BaseDamageIfNoEnemyWithin { bonus: f64, metres: f64 },
@@ -1813,6 +1815,8 @@ impl ModEffect {
         use ModEffect::*;
         Some(match self {
             BaseDamage(v) => BaseDamage(*v * k),
+            AimedShotDamage(v) => AimedShotDamage(*v * k),
+            DischargeDamage(v) => DischargeDamage(*v * k),
             CritChance(v) => CritChance(*v * k),
             CritChanceHeavyDoubled(v) => CritChanceHeavyDoubled(*v * k),
             CritDamage(v) => CritDamage(*v * k),

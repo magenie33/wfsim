@@ -1768,6 +1768,8 @@ impl FightParams {
             radial_impulse: panel.radial_impulse,
             self_stagger_reduction: panel.self_stagger_reduction,
             beast_melee_3d: panel.beast_melee_3d,
+            ignore_headshot_bonus: panel.ignore_headshot_bonus,
+            radial_first: panel.radial_first,
             wave_ignore_headshot: panel.wave_ignore_headshot,
             faction_damage: panel.faction_damage.clone(),
             thrown_bounce: panel.thrown_bounce,

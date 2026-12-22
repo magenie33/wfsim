@@ -181,6 +181,8 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
                 grant,
             }
         }
+        "aimed_shot_damage_bonus" => ModEffect::AimedShotDamage(max("rankMax")),
+        "discharge_damage_bonus" => ModEffect::DischargeDamage(max("rankMax")),
         "base_damage_bonus" => ModEffect::BaseDamage(max("rankMax")),
         "noncrit_damage_bonus" => ModEffect::NonCritDamage(max("rankMax")),
         "post_coalesce_element" => ModEffect::PostCoalesceElement(
@@ -768,7 +770,7 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
             radius_m: n(v, "radius_m").unwrap_or(15.0),
         },
         "volatile_variant_instant_barb" => ModEffect::VolatileVariantInstantBarb,
-        "flat_blast_radius" => ModEffect::FlatBlastRadius(max("rankMax")),
+        "attached_blast_radius" => ModEffect::FlatBlastRadius(max("rankMax")),
         "radial_status_chance_bonus" => ModEffect::RadialStatusChanceBonus(max("rankMax")),
         "puncture_max_stacks" => ModEffect::PunctureMaxStacks(u(v, "value").max(max("rankMax") as u32)),
         "mercy_weakpoint_damage" => ModEffect::MercyWeakpointDamage(max("rankMax")),
@@ -864,7 +866,7 @@ pub(super) fn native_upgrade(e: &Value) -> Option<crate::model::RankedUpgrade> {
     let kind = e.get("kind").and_then(Value::as_str).expect("mod effect kind");
     use crate::rules::upgrades::{OperationType, UpgradeType as U};
     let expected = match kind {
-        "base_damage_bonus" => U::WEAPON_DAMAGE_AMOUNT,
+        "base_damage_bonus" | "discharge_damage_bonus" => U::WEAPON_DAMAGE_AMOUNT,
         "crit_chance_bonus" => U::WEAPON_CRIT_CHANCE,
         "weakpoint_crit_chance_bonus" => U::WEAPON_CRIT_CHANCE_WEAKPOINT,
         "crit_damage_bonus" => U::WEAPON_CRIT_DAMAGE,

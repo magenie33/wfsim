@@ -290,6 +290,7 @@ pub(super) fn land_the_shot(
     // radial included.
     if first { me.arc.next_instance(); }
     // Spatial contacts share the pull's landing even when arrival times differ.
+    me.arc.packet_fire_rate = Some(l.live_rate);
     me.arc.shot_key = l.t.to_bits().wrapping_add(1);
     // Secondary Encumber: at most ONE extra proc per instant — pellets of one
     // pull land simultaneously, so one roll per pull.
@@ -655,6 +656,7 @@ pub(super) fn land_the_shot(
         }
         if let Some(parts) = active.simulor_parts.as_ref().filter(|_| !radial_only) {
             land_simulor_shot(
+                l.shot_seq,
                 n_pellets,
                 t,
                 spatial.map_or(l.orb_pos, |s| super::interactive_orbs::OrbCentre::Spatial(s.impact.point)),

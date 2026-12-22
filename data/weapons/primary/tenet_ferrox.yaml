@@ -111,7 +111,6 @@ attack:
   # punch through distance", with a 1x body-part multiplier and no headshot
   # conditions, the engine's standing rule for every radial.
   radial:
-    takes_multishot: false
     # see notes: terminal_blast_bores_through
     blast_kind: terminal
     damage: { impact: 6, puncture: 42, slash: 12 }   # total 60

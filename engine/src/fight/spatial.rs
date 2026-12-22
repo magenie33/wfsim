@@ -103,6 +103,7 @@ pub(super) struct SpatialLanding {
     pub follows: bool,
     pub contact: usize,
     pub splash: bool,
+    pub unattached: bool,
     pub impact_pulse: bool,
     pub dissolving_blast: Option<bool>,
     pub planted_contact: bool,
@@ -367,6 +368,7 @@ struct PendingLanding {
     contact: usize,
     follows: bool,
     splash: bool,
+    unattached: bool,
     impact_pulse: bool,
     dissolving_blast: Option<bool>,
     planted_contact: bool,
@@ -395,6 +397,7 @@ impl PendingLanding {
             contact: 0,
             follows: false,
             splash: false,
+            unattached: false,
             impact_pulse: false,
             dissolving_blast: None,
             planted_contact: false,
@@ -442,6 +445,7 @@ impl PendingLanding {
                 follows: self.follows,
                 contact: self.contact,
                 splash: self.splash,
+                unattached: self.unattached,
                 impact_pulse: self.impact_pulse,
                 dissolving_blast: self.dissolving_blast,
                 planted_contact: self.planted_contact,
@@ -1182,6 +1186,16 @@ pub(super) fn launch<'p>(
                     surface_blasts.extend(hits);
                 }
             }
+        } else if let Some(radial) = active.radial.filter(|_| active.radial_on_every_pierced_body && !path.impacts.is_empty()) {
+            for &hit in &path.impacts {
+                let blast = radial.for_attachment(hit.remaining <= 0.);
+                let hits = scene.radial_distances(hit.point, blast.radius_m, &eligible)
+                    .filter_map(|(body, distance)| (blast.falloff_at(distance) > 0.).then_some(crate::scene::Impact {
+                        body, part: 0, radial: true, radial_distance: distance, ..hit
+                    })).collect::<Vec<_>>();
+                path.radial_impacts.extend_from_slice(&hits);
+                contact_blasts.push(hits);
+            }
         } else if let (Some(hit), Some(radial)) = (path.impacts.first().copied(), active.radial) {
             if radial.on_direct_hit
                 && hit.travel >= arming_m
@@ -1207,6 +1221,7 @@ pub(super) fn launch<'p>(
                 }
             }
         } else if let Some(radial) = active.radial.filter(|_| rebound.is_none() && active.homing.is_none()) {
+            let radial = radial.for_attachment(false);
             let floor_hit = scene.floor_contact(
                 path.muzzle, path.direction, projectile_speed_mps, active.range_m,
             );
@@ -1342,6 +1357,7 @@ pub(super) fn launch<'p>(
                             speed: speed * (0..bounce).fold(1.,|v,_|v*model.restitution),
                             until: l.t + path.detonations[0].seconds + model.lifetime_seconds })
                     });
+                let first_event = events.len();
                 events.push(PendingLanding {
                     instance,
                     follows,
@@ -1374,7 +1390,7 @@ pub(super) fn launch<'p>(
                     }
                 }
                 if let Some(rad) = active.radial {
-                    let radial_impacts = if rebound.is_some() {
+                    let radial_impacts = if rebound.is_some() || active.radial_on_every_pierced_body {
                         contact_blasts[contact].as_slice()
                     } else if !terminal_wave && contact == 0 {
                         path.radial_impacts.as_slice()
@@ -1384,11 +1400,19 @@ pub(super) fn launch<'p>(
                     if radial_impacts.is_empty() { continue; }
                     let delay = if sticky_delay > 0.0 { sticky_delay } else { rad.contact_delay(&mut me.d.extra) };
                     for &impact in radial_impacts {
+                        if active.radial_first && impact.body == hit.body {
+                            events.insert(first_event, PendingLanding {
+                                instance, follows, contact, radial_only: true, round_multishot: instance_each,
+                                ..PendingLanding::new(l.t + hit.seconds + delay, crate::scene::Impact { radial_distance: 0., ..impact })
+                            });
+                            continue;
+                        }
                         events.push(PendingLanding {
                             instance,
                             follows,
                             contact,
                             splash: impact.body != hit.body,
+                            unattached: hit.remaining > 0.,
                             redirected: contact >= reflected_from,
                             radial_only: true,
                             round_multishot: instance_each,
@@ -1409,6 +1433,7 @@ pub(super) fn launch<'p>(
                         instance,
                         follows,
                         splash: true,
+                        unattached: true,
                         radial_only: true,
                         round_multishot: instance_each,
                         ..PendingLanding::new(l.t + impact.seconds + if sticky_delay > 0.0 { sticky_delay } else { delays.as_ref().map_or(rad.delay_seconds, |v| v[local as usize]) }, impact)

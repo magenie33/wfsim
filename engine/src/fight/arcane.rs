@@ -120,6 +120,9 @@ pub(super) struct ArcRuntime {
     pub(super) plated_round_bonus: f64,
     pub(super) plated_round_until: f64,
     pub(super) shot_key: u64,
+    pub(super) packet_fire_rate: Option<f64>,
+    pub(super) multishot_aura_event: Option<(f64, f64, f64)>,
+    pub(super) multishot_aura: (f64, f64),
     pub(super) shot_invisible: bool,
     pub(super) shot_combo_multiplier: f64,
 }
@@ -297,6 +300,9 @@ impl ArcRuntime {
             plated_round_bonus,
             plated_round_until,
             shot_key: 0,
+            packet_fire_rate: None,
+            multishot_aura_event: None,
+            multishot_aura: (0., 0.),
             shot_invisible: params.tenno.state.invisible,
             shot_combo_multiplier: 1.0,
         }
@@ -601,6 +607,9 @@ impl ArcRuntime {
     /// ANY kill: arcane on-kill buffs stack when within any per-spec distance
     /// gate; Sharpened Bullets refreshes.
     pub(super) fn on_kill(&mut self, params: &FightParams, now: f64, kill_distance_m: f64) {
+        if let Some((value, duration, range)) = params.bespoke.as_ref().and_then(|b| b.kill_multishot_aura) {
+            self.multishot_aura_event = Some((value, now + duration, range));
+        }
         self.bump_trigger_at(&params.arcane.buffs, ArcTrigger::Kill, now, Some(kill_distance_m));
         if let Some(b) = params.crit_damage_on_kill {
             self.crit_damage_kill_expiry_seconds = now + b.duration;

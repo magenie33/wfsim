@@ -916,6 +916,14 @@ pub(super) fn spread_hit(
             &ordinary
         }
     };
+    let mut packet;
+    let procs = if !matches!(by, SpreadBy::Echo) && (active.slash_on_crit > 0. || active.proc_conversion.is_some()
+        || active.bespoke.as_ref().is_some_and(|b| b.discharge_random_status)) {
+        packet = status::HitProcs::from_slice(procs);
+        packet_extras(active, crit_tier, &spec.params.status_immunities, d, &mut packet);
+        roll_proc_conversion(active, d, arc.packet_fire_rate.unwrap_or(active.fire_rate), &spec.params.status_immunities, &mut packet);
+        &packet[..]
+    } else { procs };
     if matches!(by, SpreadBy::Echo | SpreadBy::Chain | SpreadBy::Tendril) {
         rec.note_spread_procs(record_index, t, inst.target, procs, &spec.params.status_immunities);
     }

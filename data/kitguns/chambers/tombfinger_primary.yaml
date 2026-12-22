@@ -108,6 +108,7 @@ blast:
   forms:
   # THE QUICK SHOT: fired before the charge completes.
     base:
+      direct_base: { impact: 21, puncture: 19, radiation: 18 }
       radius_m: 1.7
       # 100% at the centre to 75% at the rim — a shallow falloff, because the
       # radius is small.

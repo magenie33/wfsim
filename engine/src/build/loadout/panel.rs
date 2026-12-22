@@ -179,6 +179,8 @@ pub struct ImpactExplosion {
 /// The radial part after mod resolution.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ResolvedRadial {
+    /// UT 275 with an empty symbol on terrain and penetration.
+    pub unattached_radius_m: Option<f64>,
     /// Authoritative pending queries; numeric crit fields are display or supplied-fixture projections.
     pub critical_inputs: Option<crate::rules::critical::CriticalInputs>,
     pub delay_seconds: f64,
@@ -408,6 +410,13 @@ impl ResolvedBlob {
 }
 
 impl ResolvedRadial {
+    pub fn for_attachment(mut self, attached: bool) -> Self {
+        if let Some(radius) = self.unattached_radius_m.filter(|_| !attached) {
+            self.radius_m = radius;
+        }
+        self
+    }
+
     /// A blast borrowing the direct numerator also inherits its recipient restriction.
     pub(crate) fn takes_co_on(&self, directly_hit: bool) -> bool {
         self.takes_condition_overload
@@ -460,6 +469,10 @@ impl ResolvedRadial {
         let span = self.radius_m - self.falloff_start_m;
         if span <= 0.0 {
             return 1.0 - self.falloff_reduction;
+        }
+        if self.unattached_radius_m.is_some() {
+            // Explosive barb distance curve (0x005d079b).
+            return f64::from(crate::rules::math::powf_f32(1. - d as f32 / self.radius_m as f32, 0.1));
         }
         1.0 - self.falloff_reduction * ((d - self.falloff_start_m) / span)
     }
@@ -752,6 +765,8 @@ pub struct ResolvedPanel {
     pub beast_melee_3d: Option<&'static crate::rules::geometry::BeastMelee3d>,
     pub radial_impulse: Option<&'static crate::data::unified_3d::RadialImpulse3d>,
     pub self_stagger_reduction: f64,
+    pub ignore_headshot_bonus: bool,
+    pub radial_first: bool,
     pub wave_ignore_headshot: bool,
     /// A thrown glaive's bounces, with what its cards did to them.
     pub thrown_bounce: Option<ThrownBounce>,

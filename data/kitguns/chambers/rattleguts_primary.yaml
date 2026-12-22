@@ -31,12 +31,13 @@ spread:
 tags: []
 
 # see notes: damage_per_grip_published
+quantize_amount: true
 damage:
-  base: { impact: 2, puncture: 10, radiation: 13, slash: 8 }
+  base: { impact: 2, puncture: 5, radiation: 9, slash: 3 }
   brash: { impact: 1.5, puncture: 4.5, radiation: 8.5, slash: 2.5 }
-  palmaris: { impact: 1.7, puncture: 4.8, radiation: 8.9, slash: 2.7 }
-  shrewd: { impact: 1.8, puncture: 4.8, radiation: 8.8, slash: 2.8 }
-  steadyslam: { impact: 4.3, puncture: 7.3, radiation: 11.3, slash: 5.3 }
+  palmaris: { impact: 1.625, puncture: 4.625, radiation: 8.625, slash: 2.625 }
+  shrewd: { impact: 1.75, puncture: 4.75, radiation: 8.75, slash: 2.75 }
+  steadyslam: { impact: 4.25, puncture: 7.25, radiation: 11.25, slash: 5.25 }
   tremor: { impact: 6.5, puncture: 9.5, radiation: 13.5, slash: 7.5 }
 
 # …AND SO IS FIRE RATE.

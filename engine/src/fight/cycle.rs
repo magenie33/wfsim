@@ -431,16 +431,22 @@ pub(super) fn charge_magazine_cycle(
                 }
             }
             let want = reload_draw(ammo.cap, ammo.loaded);
-            let loaded = draw_from(&mut ammo.reserve, params.infinite_reserve, want);
-            ammo.loaded += loaded;
-            if let Some(rule) = params.bespoke.as_ref().filter(|b| b.reload_health_fraction > 0.0) {
-                if *t <= params.duration_seconds {
-                    let paid = arc.wielder_at(&params.tenno, *t)
-                        .pay_health(rule.reload_health_fraction * (loaded / ammo.cap.max(1.0)).clamp(0.0, 1.0));
+            let mut requested = want;
+            if let Some(rule) = params.bespoke.as_ref().filter(|b| b.reload_health_fraction > 0.0 && *t <= params.duration_seconds) {
+                let wielder = arc.wielder_at(&params.tenno, *t);
+                if rule.reload_critical_per_step > 0. {
+                    let (rounds, paid) = wielder.reload_health(ammo.loaded, ammo.cap, want);
+                    requested = rounds;
                     r.incoming.reload_health_paid += paid;
-                    bespoke.reload_critical = ((paid / 20.).floor() * rule.reload_critical_per_step).min(3.6);
+                    bespoke.reload_critical = super::wielder::reload_critical(paid, rule.reload_critical_per_step);
+                    if requested <= 0. { return Flow::Break; }
+                } else {
+                    let available = if params.infinite_reserve { want } else { want.min(ammo.reserve) };
+                    r.incoming.reload_health_paid += wielder.pay_health(rule.reload_health_fraction * (available / ammo.cap.max(1.0)).clamp(0.0, 1.0));
                 }
             }
+            let loaded = draw_from(&mut ammo.reserve, params.infinite_reserve, requested);
+            ammo.loaded += loaded;
             record_weapon(params, rec, ammo, incarnon);
             rec.push(*t, None, crate::record::Kind::ReloadEnd);
             if is_magazine_reload {

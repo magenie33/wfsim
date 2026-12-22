@@ -672,6 +672,7 @@ pub fn run_once_traced(
     let has_arc_traps = seats
         .iter()
         .any(|s| s.params.bespoke.as_ref().is_some_and(|b| b.airborne_trap_seconds > 0.));
+    let has_kill_aura = seats.iter().any(|s| s.params.bespoke.as_ref().is_some_and(|b| b.kill_multishot_aura.is_some()));
     let has_support_field = seats.iter().any(|s| {
         [Some(s.params), s.other.as_ref().map(|o| o.params)]
             .into_iter()
@@ -1232,6 +1233,9 @@ pub fn run_once_traced(
                     &mut seats, &r, &bodies,
                 );
             }
+        }
+        if has_kill_aura {
+            distribute_kill_auras(&mut seats);
         }
         if has_support_field {
             super::support_spear::sample(&mut seats, seat_index, t);
@@ -2076,7 +2080,7 @@ pub fn run_once_traced(
             .map(|p| (p.spec.initial_speed_mps, p.spec.drag_per_second))
             .or_else(|| active.mutalist_parts.as_ref().map(|p| (p.spec.initial_speed_mps, p.spec.drag_per_second)));
         let (orb_pos, drag_flight_t) = if let Some((speed, drag)) = drag {
-            let (pos, dt) = drag_stop_position(me.params, active, speed, drag, &bodies, &mut d.aim, t, rec);
+            let (pos, dt) = drag_stop_position(me.params, active, speed, drag, &bodies, &mut d.aim, (0, n_pellets), t, rec);
             (pos, Some(dt))
         } else {
             (interactive_orbs::OrbCentre::Planar(me.params.aim_point()), None)
@@ -2335,6 +2339,16 @@ pub fn run_once_traced(
                     .filter(|_| me.bespoke.vendetta_attacks_left > 0).map_or(0., |v| v.follow_through_bonus);
                 let ft = (active.follow_through.unwrap_or(1.) + bonus).clamp(0., 1.);
                 spatial::enqueue_sweep(&mut me.in_flight, landing, flight, &bodies, ft, burst, rec);
+            } else if let Some((speed, drag)) = drag.filter(|_| n_pellets > 1) {
+                for index in 0..n_pellets {
+                    let (at, dt) = if index == 0 { (orb_pos, arrival_delay) } else {
+                        drag_stop_position(me.params, active, speed, drag, &bodies, &mut me.d.aim, (index, n_pellets), t, rec)
+                    };
+                    me.in_flight.push_back(Landing {
+                        t: t + dt, n_pellets: 1, orb_pos: at, burst_completed: Some(index + 1 == n_pellets),
+                        ..landing.clone()
+                    });
+                }
             } else if spatial {
                 spatial::launch(landing, active, me, &mut r, &bodies, rec, &mut entities);
             } else {
@@ -2863,6 +2877,24 @@ fn apply_stormpath_slide(
         bespoke.pulled_bodies_mask |= mask;
         bespoke.stormpath_stage = 1;
         bespoke.stormpath_until = t + sp.window_seconds;
+    }
+}
+
+// ChoirSetApplicator grants the timed buff to each avatar in affinity range at the kill.
+#[wfsim_gas_macro::metered]
+pub(super) fn distribute_kill_auras(seats: &mut [Combatant]) {
+    for index in 0..seats.len() {
+        let Some((value, until, range)) = seats[index].arc.multishot_aura_event.take() else { continue };
+        let source = seats[index].params;
+        for recipient in seats.iter_mut() {
+            let distance = match (&source.scene_3d, &recipient.params.scene_3d) {
+                (Some(a), Some(b)) => a.player_origin().minus(b.player_origin()).length(),
+                _ => source.player_at.distance(recipient.params.player_at),
+            };
+            if distance <= range && until >= recipient.arc.multishot_aura.1 {
+                recipient.arc.multishot_aura = (value, until);
+            }
+        }
     }
 }
 

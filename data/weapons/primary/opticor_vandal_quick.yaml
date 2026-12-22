@@ -11,6 +11,7 @@ introduced: "24.4"
 co_behavior: additive_with_base_damage
 
 attack:
+  radial_first: true
   # see notes: cone_half_angle_from_2
   spread:
     min_deg: 0.0

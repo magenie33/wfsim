@@ -86,6 +86,10 @@ attack:
     takes_blast_radius_mods: true
     damage: { puncture: 45, slash: 105 }   # total 150
 
+bespoke:
+  replace_puncture_stacks: 2
+  kill_multishot_aura: [0.35, 30.0, 50.0]
+
 source:
   url: https://wiki.warframe.com/w/Evensong
 

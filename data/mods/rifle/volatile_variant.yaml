@@ -12,7 +12,7 @@ effects:
     rank0: 3.0
     rankMax: 3.0
   - kind: volatile_variant_instant_barb
-  - kind: flat_blast_radius
+  - kind: attached_blast_radius
     rank0: 4.0
     rankMax: 4.0
   - kind: radial_status_chance_bonus

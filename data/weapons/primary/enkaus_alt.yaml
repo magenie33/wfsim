@@ -23,6 +23,7 @@ attack:
   fire_rate: 2
   refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
   multishot: 1.0
+  takes_multishot: false
   # "Alternate Fire consumes 15 ammo" (page). The module's AmmoCost of 1 is
   # the beam's seed, and the page wins.
   ammo_cost: 15
@@ -59,6 +60,7 @@ attack:
     damage: { corrosive: 10, puncture: 4 }   # total 14
 
 bespoke:
+  exclude_direct_from_blast: true
   ink_cull_fraction: 0.35
   signature: { warframes: [follie], inkblot_seconds: 10 }
   ink_on_blast_seconds: 20

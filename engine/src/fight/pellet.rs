@@ -931,7 +931,7 @@ pub(super) fn settle_pellet(
     //
     //   (3 + 1.5 * (3.5 + 0.75)) = 9.375x   head weak point
     //   (3 + 1.0 * (3.5 + 0.75)) = 7.25x    weak point, not a head
-    let no_headshot_bonus = m3d_sweep.is_some_and(|m| m.ignore_headshot_bonus)
+    let no_headshot_bonus = active.ignore_headshot_bonus || m3d_sweep.is_some_and(|m| m.ignore_headshot_bonus)
         || (spatial.is_some() && active.wave_ignore_headshot);
     let wp_rate = weak_point_damage_rate(part);
     let wp_mult = if no_headshot_bonus {
@@ -1408,7 +1408,8 @@ pub(super) fn settle_pellet(
         && part.is_head
         && !no_headshot_bonus
         && active.embed.is_some_and(|e| e.head_only);
-    let radial_stage = match attack_radial {
+    let attached = spatial.map_or(pellet_lands && struck.len() <= 1, |s| !s.unattached);
+    let radial_stage = match attack_radial.map(|r| r.for_attachment(attached)) {
         _ if skip_radial || under_arming || early_impact_dud || head_embed_suppresses_radial || spatial.is_some_and(|s| s.impact_pulse) => None,
         Some(r) if pellet_lands && !r.on_direct_hit && spatial.is_none_or(|s| !s.splash) => None,
         Some(r) if !r.takes_multishot && multishot_copy => None,
@@ -1578,6 +1579,8 @@ pub(super) fn settle_pellet(
     let mut replay_armed = false;
     for slot in 0..2 * n_stages {
         let stage = slot / 2;
+        // RadialOnMissImpactBehavior re-enters before the direct packet (0x016e6ae0).
+        let stage = if active.radial_first && radial_stage.is_some() && stage < 2 { 1 - stage } else { stage };
         let replay = slot % 2 == 1;
         if replay && !std::mem::take(&mut replay_armed) {
             continue;
@@ -2195,7 +2198,9 @@ pub(super) fn settle_pellet(
             * if ground_finisher { 1.0 + active.ground_finisher_damage } else { 1.0 };
         let raw = raw_at_epicentre * falloff;
         if raw < 0. && forced.is_empty() { continue; }
-        if !direct && (falloff <= 0.0 || bodies[body_index].fallen) {
+        let excluded = pellet_lands && spatial.is_none_or(|s| !s.splash)
+            && active.bespoke.as_ref().is_some_and(|b| b.exclude_direct_from_blast);
+        if !direct && (excluded || falloff <= 0.0 || bodies[body_index].fallen) {
             if let (Some(rr), false) = (rad.filter(|_| spatial.is_none() || is_inline_radial), bodies.len() < 2) {
                 let arena_f_norm = if std::ptr::eq(params, arena) { 1.0 } else { arena.faction_at_time(t) / faction_now.max(1e-12) };
                 let rpbpf = ((raw_at_epicentre / bucket) / body_part_denom) * arena_f_norm;
@@ -2214,7 +2219,7 @@ pub(super) fn settle_pellet(
                                 at: crate::rules::space::detonation_point(fs.at, arena.player_at),
                                 height_m: 0.0,
                             },
-                            None, bodies, arena, active, &rr, rpbpf,
+                            None, bodies, arena, active, &active.radial.unwrap_or(rr).for_attachment(Some(&pb) == struck.last()), rpbpf,
                             shares, crit_multiplier, tier, attrition, spread_mb, status_chance, forced,
                             &spread_composition, &mut *gal, &mut *arc, &mut *r, rec, d, t,
                             SpreadBy::Blast,
@@ -2427,7 +2432,7 @@ pub(super) fn settle_pellet(
             }
             arc.note_darkshot_hit(params, arc.shot_invisible, target_had_overguard, contacted, t);
             if direct && contacted > 0.0 {
-                if settled.killed && part.is_weak_point && part.multiplier >= 1.5 {
+                if settled.killed && !no_headshot_bonus && part.is_weak_point && part.multiplier >= 1.5 {
                     arc.pistol_weakpoint_kill(active, t, &mut d.extra);
                 }
                 arc.note_chipflip_pellet(params, arc.shot_key, (body_index, hit_generation), part.is_weak_point && !no_headshot_bonus, killed, t, 1);
@@ -2511,7 +2516,7 @@ pub(super) fn settle_pellet(
             {
                 bodies[body_index].debuffs.trap_mark = Some((seat, weapon.airborne_trap_seconds));
             }
-            if killed && direct && part.is_weak_point && weapon.weakpoint_kill_energy > 0. {
+            if killed && direct && !no_headshot_bonus && part.is_weak_point && weapon.weakpoint_kill_energy > 0. {
                 r.incoming.weakpoint_energy += arc
                     .wielder_at(&params.tenno, t)
                     .gain_energy(weapon.weakpoint_kill_energy);
@@ -2519,7 +2524,7 @@ pub(super) fn settle_pellet(
             if direct && weapon.energy_orb_per_cold > 0. {
                 bodies[body_index].debuffs.orb_contributors[seat.0] = weapon.energy_orb_per_cold;
             }
-            if killed && direct && part.is_weak_point && weapon.weakpoint_element_window > 0. {
+            if killed && direct && !no_headshot_bonus && part.is_weak_point && weapon.weakpoint_element_window > 0. {
                 bespoke.elemental_boon_until = t + 15.;
             }
             if !killed
@@ -2614,7 +2619,7 @@ pub(super) fn settle_pellet(
                         bodies,
                         arena,
                         active,
-                        &rr,
+                        &active.radial.unwrap_or(rr).for_attachment(Some(&pb) == struck.last()),
                         rpbpf,
                         shares,
                         crit_multiplier,
@@ -3297,7 +3302,7 @@ pub(super) fn settle_pellet(
                 if b.toxin_death_burst.is_some() {
                     bodies[body_index].debuffs.spinnerex_hit_at = Some((seat, t));
                 }
-                if let Some(fa) = b.free_ammo_on_headshots.filter(|_| part.is_head) {
+                if let Some(fa) = b.free_ammo_on_headshots.filter(|_| head_direct) {
                     let times = &mut bespoke.ammo_headshot_times;
                     times.retain(|&at| t - at <= fa.within_seconds);
                     times.push(t);
@@ -3380,7 +3385,7 @@ pub(super) fn settle_pellet(
                 weakpoint_contact(params, arc, windows, buff_stacks, weakpoint_pile,
                     rec_buff_index, rec, t, d, effective_wp, params.foe.eximus);
             }
-        } else if direct && redirected && part.is_weak_point {
+        } else if direct && redirected && !no_headshot_bonus && part.is_weak_point {
             weakpoint_contact(params, arc, windows, buff_stacks, weakpoint_pile,
                 rec_buff_index, rec, t, d, true, params.foe.eximus);
         }
@@ -3516,7 +3521,7 @@ pub(super) fn settle_pellet(
                     }
                 }
             }
-            if direct && part.is_weak_point {
+            if direct && !no_headshot_bonus && part.is_weak_point {
                 weakpoint_kill(params, arc, windows, t);
                 bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::HeadshotKill, t, d.extra);
                 if let Some(od) = active.bespoke.as_deref().and_then(|b| b.overdrive_on_weakpoint_kill) {
@@ -3556,14 +3561,9 @@ pub(super) fn settle_pellet(
                 } else {
                     status::procs_for_hit(forced, received_sc, qvec, handlers, &mut d.status)
                 };
-                if want_prolif
-                    && active.slash_on_crit > 0.0
-                    && tier >= 1
-                    && !params.forced_procs.contains(&DamageType::Slash)
-                    && !params.foe.status_immunities.contains(&DamageType::Slash)
-                    && d.extra.chance(active.slash_on_crit)
-                {
-                    killing_procs.push(DamageType::Slash);
+                if want_prolif {
+                    packet_extras(active, tier, &params.foe.status_immunities, d, &mut killing_procs);
+                    roll_proc_conversion(active, d, live_rate, &params.foe.status_immunities, &mut killing_procs);
                 }
                 if want_irradiate {
                     let source = if spatial.is_some() { active } else { params };
@@ -3752,38 +3752,8 @@ pub(super) fn settle_pellet(
                     gal, arc, r, rec, d, t);
             }
         }
-        // HUNTER MUNITIONS: a critical hit rolls its OWN Slash status,
-        // per pellet, "not affected by the weapon's Status Chance, or
-        // damage type distribution, besides being indirectly affected
-        // by its Critical Chance" (wiki). So it is a separate draw
-        // pushed onto this pellet's proc list rather than anything
-        // that touches the status roll above — and a weapon with no
-        // Slash in its vector still gets one, which is the whole point
-        // of the mod.
-        //
-        // Pushed HERE rather than applied as a bleed, which makes
-        // its damage right for free: a Slash proc is `0.35 x ModdedBase
-        // x the PROCCING HIT's crit/part`, so the tier this pellet
-        // rolled and the part it struck already scale it.
-        //
-        // It STACKS with an innate Slash ("but can stack with Slash
-        // statuses applied using a weapon's innate status chance") and
-        // does not check `procs`. It cannot double a FORCED one, and a
-        // weapon-forced Slash is checked here at its source, since
-        // `procs` cannot say which Slash came from where; Internal
-        // Bleeding's own guard runs after and sees this push.
-        if active.slash_on_crit > 0.0
-            && tier >= 1
-            && !params.forced_procs.contains(&DamageType::Slash)
-            && !params
-                .foe
-                .status_immunities
-                .contains(&DamageType::Slash)
-            && d.extra.chance(active.slash_on_crit)
-        {
-            procs.push(DamageType::Slash);
-        }
-        if random_heavy_status || (direct && active.bespoke.as_ref().is_some_and(|b| b.discharge_random_status)) {
+        packet_extras(active, tier, &params.foe.status_immunities, d, &mut procs);
+        if random_heavy_status {
             let pool = &status::ORDINARY_DAMAGE_TYPES;
             procs.push(pool[d.extra.index(pool.len())]);
         }
@@ -3984,6 +3954,7 @@ pub(super) fn settle_pellet(
         };
         if direct
             && !killed
+            && !no_headshot_bonus
             && part.is_weak_point
             && part.multiplier >= 1.5
             && bodies[body_index].debuffs.point_attraction(&params.foe, t, active.weakpoint_void_proc_seconds)

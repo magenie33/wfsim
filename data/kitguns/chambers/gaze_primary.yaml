@@ -6,7 +6,7 @@
 #
 # A BEAM, and the grip trades REACH for damage rather than fire rate: "the Grip
 # chosen with the Gaze affects the range of the beam, and not the fire rate".
-# Its 3 m sphere at the beam's end is the BEAM's geometry (the entry's `beam:`
+# Its 2.2 m sphere at the beam's end is the BEAM's geometry (the entry's `beam:`
 # block), not an explosion — so no `blast:` here, the Ignis's shape exactly.
 id: gaze_primary
 name: Gaze
@@ -43,11 +43,11 @@ damage:
 
 # …AND SO IS FIRE RATE.
 fire_rate:
-  brash: 12
-  palmaris: 12
-  shrewd: 12
-  steadyslam: 12
-  tremor: 12
+  brash: 8
+  palmaris: 8
+  shrewd: 8
+  steadyslam: 8
+  tremor: 8
 
 # THE GRIP SETS THE REACH ON A BEAM, published per grip beside the
 # damage: a grip that hits harder reaches less far.

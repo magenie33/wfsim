@@ -46,11 +46,7 @@ pub struct Spec {
     /// Does `falloff` COMPOUND along the path, or does every hop deal the same
     /// share of the main beam?
     ///
-    /// Compounding is the common shape — the Atomos is *"0.75^n times the main
-    /// beam's damage, where n is the chain number"*. The Kuva Nukor is not:
-    /// *"each doing 50% of the main beam's damage"*, both hops at 50% rather
-    /// than 50% and 25%. One word's difference on the page and a factor of two
-    /// on the second hop.
+    /// Non-sequential search can still copy damage from the preceding link.
     pub compounds: bool,
     pub branching: Branching,
 }
@@ -573,12 +569,12 @@ mod tests {
     /// a candidate anyway.
     #[test]
     fn a_layout_answers_exactly_what_the_scan_does() {
-        let nukor = Spec { hops: 2, range_m: 9.0, falloff: 0.5, compounds: false, branching: Branching::Serial };
-        let vermisplicer = Spec { hops: 3, range_m: 6.0, falloff: 0.7, compounds: false, branching: Branching::LastContact };
+        let flat = Spec { hops: 2, range_m: 9.0, falloff: 0.5, compounds: false, branching: Branching::Serial };
+        let vermisplicer = Spec { hops: 3, range_m: 7.0, falloff: 0.75, compounds: true, branching: Branching::LastContact };
         for spacing in [1.5_f64, 2.0, 3.0] {
             let bodies = grid(spacing);
             for radius in [0.0_f64, 2.3, 5.0] {
-                for spec in [TORID, nukor, vermisplicer] {
+                for spec in [TORID, flat, vermisplicer] {
                     for struck in [vec![], vec![FRONT_MIDDLE], vec![0usize, 4], vec![0, 1, 2]] {
                         let at = bodies[FRONT_MIDDLE];
                         let splash = Splash { at, radius_m: radius };
@@ -999,16 +995,12 @@ mod tests {
 
     /// A FLAT CHAIN PAYS EVERY HOP THE SAME, and a compounding one does not.
     ///
-    /// The Kuva Nukor is the roster's only flat one: *"chain up to 2 nearby
-    /// enemies within 9 meters from the initial target, each doing 50% of the
-    /// MAIN BEAM's damage"* — where every other page reads "of the PREVIOUS
-    /// chain's". One word, and a factor of two on the second hop.
     #[test]
     fn a_flat_chain_pays_every_hop_the_same() {
         let bodies: Vec<Vec2> = (0..3).map(|i| Vec2::new(i as f64 * 2.0, 0.0)).collect();
         let splash = Splash { at: bodies[0], radius_m: 0.0 };
-        let nukor = Spec { hops: 2, range_m: 9.0, falloff: 0.5, compounds: false, branching: Branching::Serial };
-        let hops: Vec<f64> = resolve(&bodies, &[0], splash, nukor)
+        let flat = Spec { hops: 2, range_m: 9.0, falloff: 0.5, compounds: false, branching: Branching::Serial };
+        let hops: Vec<f64> = resolve(&bodies, &[0], splash, flat)
             .iter()
             .filter(|i| i.share < 1.0)
             .map(|i| i.share)
@@ -1016,7 +1008,7 @@ mod tests {
         assert_eq!(hops, vec![0.5, 0.5], "both hops at half the main beam");
 
         // …and the same weapon read the other way would have halved twice.
-        let compounding = Spec { compounds: true, ..nukor };
+        let compounding = Spec { compounds: true, ..flat };
         let hops: Vec<f64> = resolve(&bodies, &[0], splash, compounding)
             .iter()
             .filter(|i| i.share < 1.0)

@@ -251,6 +251,12 @@ impl Wielder {
         amount
     }
 
+    pub(super) fn reload_health(&mut self, loaded: f64, cap: f64, want: f64) -> (f64, f64) {
+        let (rounds, paid) = health_reload(self.capacity(Attribute::Health), self.health, loaded, cap, want);
+        self.health -= paid;
+        (rounds, paid)
+    }
+
     pub(super) fn pay_health(&mut self, fraction: f64) -> f64 {
         let amount = (self.capacity(Attribute::Health) * fraction).min((self.health - 1.0).max(0.0));
         self.health -= amount;
@@ -296,6 +302,22 @@ impl Wielder {
             _ => unreachable!("restorable syndicate resource"),
         }
     }
+}
+
+// NightwaveHemaAugmentModScript awards whole 20-health steps.
+#[wfsim_gas_macro::metered]
+pub(super) fn reload_critical(paid: f64, per_step: f64) -> f64 {
+    f64::from(((paid as f32 / 20.).floor() * per_step as f32).min(3.6))
+}
+
+// CalcReloadHealthCost and ReloadAmmo (0x009f5990, 0x013df74d).
+#[wfsim_gas_macro::metered]
+pub(super) fn health_reload(max_hp: f64, hp: f64, loaded: f64, cap: f64, missing: f64) -> (f64, f64) {
+    let cost = ((1. - loaded as f32 / cap.max(1.) as f32) * (0.5 * max_hp as f32)).ceil();
+    let rounds = if hp as f32 <= cost && cost > 0. {
+        f64::from((hp as f32 / cost * missing as f32).ceil())
+    } else { missing };
+    (rounds, hp.min(f64::from(cost.max(0.))))
 }
 
 #[cfg(test)]

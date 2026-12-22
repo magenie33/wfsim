@@ -1583,6 +1583,8 @@ pub struct WeaponBase {
     pub glaive_3d: Option<crate::rules::geometry::GlaiveProj3d>,
     pub ranged_melee_3d: Option<crate::rules::geometry::RangedMelee3d>,
     pub beast_melee_3d: Option<&'static crate::rules::geometry::BeastMelee3d>,
+    pub ignore_headshot_bonus: bool,
+    pub radial_first: bool,
     pub wave_ignore_headshot: bool,
     /// A thrown glaive's bounces — a throw form's, and nothing else's.
     pub thrown_bounce: Option<ThrownBounceBase>,

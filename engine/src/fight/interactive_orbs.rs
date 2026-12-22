@@ -14,6 +14,15 @@ pub(super) enum OrbCentre {
 
 #[wfsim_gas_macro::metered]
 impl OrbCentre {
+    pub(super) fn within_merge_range(self, other: Self) -> bool {
+        // Projectile group overlap (0x0138b200).
+        match (self, other) {
+            (Self::Spatial(a), Self::Spatial(b)) => a.minus(b).length() <= 3.5,
+            (Self::Planar(a), Self::Planar(b)) => a.distance(b) <= 3.5,
+            _ => false,
+        }
+    }
+
     fn reach(self, params: &FightParams, body: usize, pos: Vec2) -> f64 {
         match self {
             Self::Spatial(point) => params.scene_3d.as_ref().expect("spatial orb").distance_to_radial_body(point, body),
@@ -24,6 +33,7 @@ impl OrbCentre {
 
 #[derive(Debug, Clone, Copy)]
 pub(super) struct LiveSimulorOrb {
+    pub(super) group: u32,
     pub(super) stacks: u32,
     pub(super) at: OrbCentre,
     pub(super) expires_at: f64,
@@ -75,17 +85,23 @@ pub(super) fn drag_stop_position(
     drag_per_second: f64,
     bodies: &[Body],
     aim_rng: &mut Rng,
+    emission: (u32, u32),
     fired_at: f64,
     rec: &mut crate::record::Record,
 ) -> (OrbCentre, f64) {
     let aim = params.aim_point();
     let muz = crate::rules::space::muzzle(params.player_at, aim);
+    let (index, count) = emission;
+    let (dev, phi) = match active.spread.filter(|s| count > 1 && !s.is_pinpoint()) {
+        Some(s) => s.sample(aim_rng.next_f64(), aim_rng.next_f64(), aim_rng.next_f64(), index, count),
+        None => (0., 0.),
+    };
     let flight = params.scene_3d.as_ref().map(|scene| {
         let eligible: Vec<_> = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
         let head_weight = params.body_parts.iter().filter(|p| p.is_head).map(|p| p.aim_weight).sum::<f64>();
         let total = params.body_parts.iter().map(|p| p.aim_weight).sum::<f64>();
         let head = aim_rng.chance(scene.weakpoint_aim.unwrap_or(head_weight / total.max(1e-20)));
-        scene.launch_flight_with_regime(head, 0.0, 0.0, &eligible, None,
+        scene.launch_flight_with_regime(head, dev, phi, &eligible, None,
             scene.active_aim_regime(Some(active.form.id())))
     });
     let gap = flight.as_ref().map_or_else(|| muz.distance(aim), |f| f.aim_target.minus(f.muzzle).length());
@@ -106,9 +122,12 @@ pub(super) fn drag_stop_position(
         Some(mut f) => {
             let point = f.muzzle.along(f.direction, travel);
             f.stopped_at = Some(point);
-            rec.trace_spatial(fired_at, rec.shot(), 0, f);
+            rec.trace_spatial(fired_at, rec.shot(), index, f);
             OrbCentre::Spatial(point)
         }
+        None if dev > 0. => OrbCentre::Planar(crate::rules::space::detonation_of_miss(
+            muz, aim, muz.toward(aim, travel), dev, phi,
+        ).at),
         None => OrbCentre::Planar(muz.toward(aim, travel)),
     };
     (centre, flight_t)
@@ -334,6 +353,7 @@ fn detonate_mutalist_orb(
     if let Some((share, radius_m)) = orb.bursting_mass {
         if orb.accumulated_damage.total() > 0.0 && share > 0.0 {
             let bm_rad = crate::build::loadout::ResolvedRadial {
+                unattached_radius_m: None,
                 co_from_direct_hit: false,
                 co_direct_target_only: false,
                 delay_max_seconds: None,
@@ -628,6 +648,7 @@ pub(super) fn tick_interactive_orbs(
 #[allow(clippy::too_many_arguments)]
 #[wfsim_gas_macro::metered]
 pub(super) fn land_simulor_shot(
+    group: u32,
     n_pellets: u32,
     at: f64,
     orb_pos: OrbCentre,
@@ -675,6 +696,7 @@ pub(super) fn land_simulor_shot(
             );
             if vortex_chance > 0.0 && d.extra.chance(vortex_chance) {
                 bespoke.simulor_orbs.push(LiveSimulorOrb {
+                    group,
                     stacks: parts.spec.max_stacks,
                     at: orb_pos,
                     expires_at: at + 5.0,
@@ -693,7 +715,7 @@ pub(super) fn land_simulor_shot(
         if let Some(idx) = bespoke
             .simulor_orbs
             .iter()
-            .position(|o| !o.expires_silently && o.stacks < spec.max_stacks)
+            .position(|o| o.group != group && !o.expires_silently && o.stacks < spec.max_stacks)
         {
             bespoke.simulor_orbs[idx].stacks += 1;
             bespoke.simulor_orbs[idx].expires_at = at + spec.merged_life_seconds;
@@ -761,6 +783,7 @@ pub(super) fn land_simulor_shot(
                 }
             }
             bespoke.simulor_orbs.push(LiveSimulorOrb {
+                group,
                 stacks: 1,
                 at: orb_pos,
                 expires_at: at + spec.unmerged_life_seconds,
@@ -805,7 +828,7 @@ pub(super) fn land_mutalist_orb_shot(
         if let Some(idx) = bespoke
             .mutalist_orbs
             .iter()
-            .position(|o| o.stacks < spec.max_stacks)
+            .position(|o| o.stacks < spec.max_stacks && o.at.within_merge_range(orb_pos))
         {
             bespoke.mutalist_orbs[idx].stacks += 1;
             bespoke.mutalist_orbs[idx].expires_at = at + spec.life_seconds;

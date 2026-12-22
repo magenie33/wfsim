@@ -55,14 +55,14 @@ attack:
     max_deg: 6
   trigger: auto
   shot_type: hit_scan
-  fire_rate: 9
+  fire_rate: 14
   multishot: 1.0
   ammo_cost: 1
   crit_chance: 0.19
   crit_multiplier: 2
   status_chance: 0.19
   punch_through_m: 0.0
-  damage: { impact: 6.5, puncture: 9.5, radiation: 13.5, slash: 7.5 }
+  damage: { impact: 1.75, puncture: 4.75, radiation: 8.75, slash: 2.75 }
 
 source:
   url: https://wiki.warframe.com/w/Rattleguts

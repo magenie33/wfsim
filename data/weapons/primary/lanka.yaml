@@ -45,14 +45,9 @@ co_base_fraction: 0.38
 sniper_combo:
   min: 2
   seconds: 6.0
-# ...AND THE SCOPE BONUS THE MECHANIC PAGE CALLS AN EXCEPTION. VERBATIM (wiki
-# `Lanka`): "The zoom bonus adds a flat +20/30/50 critical chance, applied
-# after mods." So it is NOT a bucket term — a relative +50% would be half of
-# this weapon's 25% base, five points; this is fifty. It lands on the post-mod
-# layer, which is a different arithmetic and a different field.
 scope:   # zoom levels, lowest first (wiki `Sniper_Rifle` §Zoom and Minimum Combo Stats)
-  - { magnification: 3.0, crit_chance_post_mod: 0.2 }
-  - { magnification: 5.0, crit_chance_post_mod: 0.3 }
+  - { magnification: 3.0, crit_chance_post_mod: 0.15 }
+  - { magnification: 5.0, crit_chance_post_mod: 0.25 }
   - { magnification: 8.0, crit_chance_post_mod: 0.5 }
 attack:
   extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads

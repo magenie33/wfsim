@@ -44,6 +44,7 @@ attack:
   projectile_speed_mps: 150
   fire_rate: 1.0
   multishot: 1.0
+  takes_multishot: false
   # "Throwing the spear consumes no ammo", and "Multishot has no effect on the
   # number of spears thrown" — so one spear, and the magazine of 1 above is what
   # paces it rather than an ammo cost.

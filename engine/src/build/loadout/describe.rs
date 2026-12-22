@@ -100,6 +100,8 @@ impl ModEffect {
             BounceCount(v) => format!("{v:+} Bounce"),
             ExplodeOnBounce(v) => format!("{} Chance to explode on Bounce (no Punch Through)", pct(v)),
             BounceBlastRadius(v) => format!("+{v} m Bounce explosion radius"),
+            AimedShotDamage(v) => format!("{} Aimed Shot Damage", pct(v)),
+            DischargeDamage(v) => format!("{} Discharge Damage", pct(v)),
             BaseDamage(v) => format!("{} Base Damage", pct(v)),
             BaseDamageIfNoEnemyWithin { bonus, metres } => {
                 format!("{} Base Damage if no enemy is within {metres:.0} m", pct(bonus))
@@ -351,7 +353,7 @@ impl ModEffect {
             MagazineCapacity(v) => format!("{} Magazine Capacity", pct(v)),
             FlatBaseMagazine(v) => format!("+{v:.0} Magazine Capacity"),
             BlastRadius(v) => format!("{} Blast Range (radius)", pct(v)),
-            FlatBlastRadius(v) => format!("+{v}m Blast Radius"),
+            FlatBlastRadius(v) => format!("{v}m Attached Blast Radius"),
             RadialStatusChanceBonus(v) => format!("{} Explosion Status Chance", pct(v)),
             VolatileVariantInstantBarb => "Barbs explode instantly and pierce targets".to_string(),
             SpontaneousSingularityDamage(v) => format!("{} Orb Impact Bonus Damage", pct(v)),

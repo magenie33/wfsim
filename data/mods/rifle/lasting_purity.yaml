@@ -9,7 +9,7 @@ description: "+X% Damage when Aiming\n+X Purity"
 exclusive_to: [vulkar, vulkar_wraith]
 
 effects:
-  - kind: base_damage_bonus
+  - kind: aimed_shot_damage_bonus
     condition: aiming
     rank0: 0.15
     rankMax: 0.60

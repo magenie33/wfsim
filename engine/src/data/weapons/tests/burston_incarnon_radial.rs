@@ -179,20 +179,18 @@ fn a_flat_damage_evolution_raises_the_explosion_but_not_its_co_base() {
     }
 }
 
-/// Both instances land on the SAME enemy, and multishot moves only one of
-/// them: `takes_multishot: false` means the explosion fires once per pull
-/// while the direct hit fires once per pellet.
+/// Each trace carries the direct hit. The radial can belong to the pull or trace.
 #[test]
-fn multishot_multiplies_the_direct_hit_and_not_the_explosion() {
-    for id in ["burston_prime_incarnon", "ferrox", "tenet_ferrox"] {
-        check_multishot(id);
-    }
+fn multishot_respects_radial_ownership() {
+    check_multishot("burston_prime_incarnon", false);
+    check_multishot("ferrox", true);
+    check_multishot("tenet_ferrox", true);
 }
 
-fn check_multishot(id: &str) {
+fn check_multishot(id: &str, per_trace: bool) {
     use crate::fight::{monte_carlo, FightParams};
     let b = WeaponBase::from_data(id, true, &[]);
-    assert!(!b.radial.as_ref().unwrap().takes_multishot, "{id}");
+    assert_eq!(b.radial.as_ref().unwrap().takes_multishot, per_trace, "{id}");
     let body = || {
         vec![crate::target::BodyPart {
             name: "body".into(),
@@ -230,8 +228,8 @@ fn check_multishot(id: &str) {
         multishot.direct
     );
     assert!(
-        (multishot.radial / bare.radial - 1.0).abs() < 0.1,
-        "the explosion must not follow it: {} -> {}",
+        (multishot.radial / bare.radial - if per_trace { 1.9 } else { 1.0 }).abs() < 0.1,
+        "{id} radial damage: {} -> {}",
         bare.radial,
         multishot.radial
     );

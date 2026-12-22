@@ -69,6 +69,8 @@ pub struct Chamber {
     /// PER GRIP, published that way. `base` is the preview a part picker shows
     /// with no grip chosen and is NOT a grip's answer — `damage_for` refuses it.
     pub damage: BTreeMap<String, BTreeMap<String, f64>>,
+    #[serde(default)]
+    pub quantize_amount: bool,
     pub fire_rate: BTreeMap<String, f64>,
     #[serde(default)]
     pub charge_seconds: BTreeMap<String, f64>,
@@ -115,6 +117,8 @@ pub struct Blast {
 /// that claims both or neither.
 #[derive(Debug, Clone, Deserialize)]
 pub struct BlastForm {
+    #[serde(default)]
+    pub direct_base: BTreeMap<String, f64>,
     pub radius_m: f64,
     /// The share still paid at the RIM — 1.0 is no falloff at all. An
     /// explosion's falloff is centre-to-rim and therefore needs no distances,
@@ -490,7 +494,14 @@ pub fn assemble(a: &Assembly) -> Option<Assembled> {
     }
     // THE SHOT, before any explosion is carved out of it. A CARVED explosion
     // needs it and so does the direct hit, which is why it is read once.
-    let shot = c.damage.get(&g.id)?;
+    // AddFlatDamage and InitFromAttackData (0x0014b7f0, 0x00e9e020).
+    let mut shot = c.damage.get(&g.id)?.clone();
+    let amount = shot.values().sum::<f64>();
+    if c.quantize_amount && amount > 0. {
+        for v in shot.values_mut() {
+            *v *= (amount + 0.5).floor() / amount;
+        }
+    }
     Some(Assembled {
         name: c.name.clone(),
         chamber_record_id: c.id.clone(),
@@ -536,7 +547,16 @@ pub fn assemble(a: &Assembly) -> Option<Assembled> {
             Some(b) => {
                 let mut out = BTreeMap::new();
                 for (form, f) in &b.forms {
-                    let (damage, direct) = f.resolve(&g.id, shot)?;
+                    let (damage, mut direct) = f.resolve(&g.id, &shot)?;
+                    if !f.direct_base.is_empty() {
+                        // ApplyModularModifiers (0x00409320) splits the grip across this form's channels.
+                        let delta = amount - c.damage.get("base")?.values().sum::<f64>();
+                        direct.clone_from(&f.direct_base);
+                        let n = direct.values().filter(|&&v| v > 0.).count() as f64;
+                        for v in direct.values_mut().filter(|v| **v > 0.) {
+                            *v += delta / n;
+                        }
+                    }
                     out.insert(
                         form.clone(),
                         AssembledBlast {
@@ -732,11 +752,11 @@ mod tests {
         assert_eq!(a("gaze", "tremor").range_m, Some(16.0));
         assert_eq!(a("vermisplicer", "haymaker").range_m, Some(12.0));
         assert_eq!(a("vermisplicer", "gibber").range_m, Some(31.0));
-        assert_eq!(a("vermisplicer", "brash").range_m, Some(21.0));
-        assert_eq!(a("vermisplicer", "palmaris").range_m, Some(19.0));
-        assert_eq!(a("vermisplicer", "shrewd").range_m, Some(17.0));
-        assert_eq!(a("vermisplicer", "steadyslam").range_m, Some(11.0));
-        assert_eq!(a("vermisplicer", "tremor").range_m, Some(7.0));
+        assert_eq!(a("vermisplicer", "brash").range_m, Some(30.0));
+        assert_eq!(a("vermisplicer", "palmaris").range_m, Some(28.0));
+        assert_eq!(a("vermisplicer", "shrewd").range_m, Some(26.0));
+        assert_eq!(a("vermisplicer", "steadyslam").range_m, Some(20.0));
+        assert_eq!(a("vermisplicer", "tremor").range_m, Some(16.0));
         // …AND THE FIRE RATE DOES NOT MOVE: twelve ticks a second on every grip.
         for g in ["haymaker", "gibber"] {
             assert_eq!(a("gaze", g).fire_rate, 12.0);
@@ -834,8 +854,8 @@ mod tests {
         assert_eq!(charged.radius_m, 6.2);
         assert_eq!(quick.damage["radiation"], 108.0);
         assert_eq!(charged.damage["radiation"], 490.0);
-        // ADDED: the direct hit is the whole shot, untouched.
-        assert_eq!(quick.direct, a.damage);
+        assert_eq!(charged.direct, a.damage);
+        assert_eq!(quick.direct["puncture"], 19. + 58. / 3.);
         assert_eq!(a.blast_radius_mods, vec!["firestorm".to_string()]);
 
         // SECONDARY: one form, CARVED out of the Radiation. Haymaker is the

@@ -3,10 +3,7 @@
 #
 # see notes: kitgun_entry_is_default_assembly
 #
-# A BEAM WITH A SPHERE AT ITS END — the Ignis's shape: "The zone of impact or
-# maximum beam range creates a spherical area of effect of 3 meters, dealing the
-# weapon's full damage." The GRIP sets the reach (30 m on Brash to 16 m on
-# Tremor), and `spec_assembled` composes it into `beam.range_m`.
+# The endpoint sphere deals full damage once per recipient.
 id: gaze_primary
 name: Gaze
 wiki_name: Gaze
@@ -57,7 +54,7 @@ attack:
     max_deg: 0
   trigger: held
   shot_type: hit_scan
-  fire_rate: 12
+  fire_rate: 8
   multishot: 1.0
   ammo_cost: 0.5
   crit_chance: 0.25
@@ -74,7 +71,7 @@ attack:
       per_target: true
     # The default grip's reach; an assembly replaces it with its own grip's.
     range_m: 30
-    damage_radius_m: 3.0
+    damage_radius_m: 2.2
     radius_takes_multishot: false
     chain:
       hops: 0

@@ -1039,6 +1039,8 @@ fn panel_for_spec(
         }).flatten(),
         ranged_melee_3d: (s.weapon_type.as_str() == "melee").then(|| crate::data::unified_3d::ranged_melee_spec(id)).flatten(),
         beast_melee_3d: (s.weapon_type.as_str() == "melee").then(|| crate::data::unified_3d::beast_melee_spec(id)).flatten(),
+        ignore_headshot_bonus: s.attack.ignore_headshot_bonus,
+        radial_first: s.attack.radial_first,
         wave_ignore_headshot: s.attack.wave_ignore_headshot.unwrap_or_else(|| {
             let rm_spec = (s.weapon_type.as_str() == "melee")
                 .then(|| crate::data::unified_3d::ranged_melee_spec(id))

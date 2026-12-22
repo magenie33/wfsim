@@ -12,7 +12,7 @@ use crate::model::{CoBehavior, StackPolicy, WeaponBase};
 use crate::rules::damage::DamageType;
 use crate::rules::space::Vec2;
 
-fn build_weapon_fight(id: &str, mod_ids: &[&str], evos: &[&str], duration: f64) -> FightParams {
+pub(super) fn build_weapon_fight(id: &str, mod_ids: &[&str], evos: &[&str], duration: f64) -> FightParams {
     let base = WeaponBase::from_data(id, false, evos);
     let pool = crate::data::mods::pool_for_weapon(id);
     let picked: Vec<&crate::model::ModDef> = mod_ids
@@ -30,7 +30,7 @@ fn build_weapon_fight(id: &str, mod_ids: &[&str], evos: &[&str], duration: f64) 
     p
 }
 
-fn strip_crit(p: &mut FightParams) {
+pub(super) fn strip_crit(p: &mut FightParams) {
     p.base_crit_chance = 0.0;
     p.unmodded_crit_chance = 0.0;
     p.crit_multiplier = 1.0;
@@ -533,11 +533,11 @@ fn sporothrix_delay_and_volatile_variant_instant_multi_pierce_blast() {
     let panel = resolve(&base_spec, &[vv, pfs], StackPolicy::Emergent);
     let rad = panel.radial.expect("sporothrix radial");
     assert!((panel.punch_through_m - 3.0).abs() < 1e-9, "AoE punch-through unlocked at 3.0m");
-    assert!((rad.delay_seconds - 0.0).abs() < 1e-9, "instant barb delay = 0.0");
+    assert!((rad.delay_seconds - 0.0001).abs() < 1e-9, "barb embed timer");
     assert!(
-        (rad.radius_m - 5.7 * 1.44).abs() < 1e-6,
-        "+4m flat base radius before Primed Firestorm: expected {}, got {}",
-        5.7 * 1.44,
+        (rad.radius_m - 4.0 * 1.44).abs() < 1e-6,
+        "4m attached radius before Primed Firestorm: expected {}, got {}",
+        4.0 * 1.44,
         rad.radius_m
     );
     assert!(

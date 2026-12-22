@@ -94,6 +94,7 @@ mod tau_vulnerability;
 mod void_attractor;
 mod warframe_ability;
 mod phase2_guns_orbs;
+mod primary_203_closure;
 
 #[cfg(test)]
 impl Default for FightParams {
@@ -427,6 +428,8 @@ impl Default for FightParams {
             radial_impulse: None,
             self_stagger_reduction: 0.0,
             beast_melee_3d: None,
+            ignore_headshot_bonus: false,
+            radial_first: false,
             wave_ignore_headshot: false,
             faction_damage: Vec::new(),
             thrown_bounce: None,
@@ -861,6 +864,7 @@ pub(super) fn radial_of(status_chance: f64, crit_chance: f64) -> crate::build::l
     let mut damage = DamageVector::default();
     damage.set(DamageType::Heat, 300.0);
     crate::build::loadout::ResolvedRadial {
+        unattached_radius_m: None,
         co_from_direct_hit: false,
         co_direct_target_only: false,
         delay_max_seconds: None,

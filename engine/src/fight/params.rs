@@ -916,6 +916,8 @@ pub struct FightParams {
     pub radial_impulse: Option<&'static crate::data::unified_3d::RadialImpulse3d>,
     pub self_stagger_reduction: f64,
     pub beast_melee_3d: Option<&'static crate::rules::geometry::BeastMelee3d>,
+    pub ignore_headshot_bonus: bool,
+    pub radial_first: bool,
     pub wave_ignore_headshot: bool,
     pub faction_damage: Vec<(crate::model::Faction, f64)>,
     /// A THROWN GLAIVE'S BOUNCES — docs/MELEE.md §10.

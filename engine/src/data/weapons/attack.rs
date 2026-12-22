@@ -111,6 +111,10 @@ pub struct AttackSpec {
     #[serde(default)]
     pub combo_hits_per_enemy: Option<f64>,
     #[serde(default)]
+    pub ignore_headshot_bonus: bool,
+    #[serde(default)]
+    pub radial_first: bool,
+    #[serde(default)]
     pub wave_ignore_headshot: Option<bool>,
     #[serde(default)]
     pub wait_for_lingering: bool,
@@ -836,13 +840,7 @@ pub struct ChainSpec {
     /// Does `damage_per_hop` COMPOUND along the path, or does every hop deal
     /// the same share of the main beam?
     ///
-    /// Compounding is the common shape and the default — the Atomos is
-    /// *"0.75^n times the main beam's damage, where n is the chain number"*,
-    /// and the Torid, Larkspur and Boar all read the same way ("of the previous
-    /// chain's damage"). The Kuva Nukor does NOT: *"chain up to 2 nearby
-    /// enemies … each doing 50% of the main beam's damage"* — both hops at 50%,
-    /// not 50% and 25%. It is one word's difference on the page and a factor of
-    /// two on the second hop.
+    /// Non-sequential search can still copy damage from the preceding link.
     #[serde(default = "chain_compounds_default")]
     pub compounds: bool,
     #[serde(default)]

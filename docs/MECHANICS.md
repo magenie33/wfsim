@@ -459,18 +459,12 @@ trigger** — an Impact status instead of a crit — and it has always fed the
 same per-pellet proc list, so it has always had the same parent
 (`an_internal_bleeding_bleed_is_indistinguishable_from_any_other_slash`).
 
-The two STACKING rules differ, and the difference is not decorative:
-
-- Hunter Munitions "can stack with Slash statuses applied using a weapon's
-  innate status chance" — two bleeds on one hit — but "cannot produce multiple
-  procs in a single instance of damage alongside FORCED Slash". So its push is
-  guarded on `forced_procs`, not on the proc list.
-- Internal Bleeding is stricter: it cannot double up with **any** other Slash
-  source, "such as a weapon's innate Slash, Hunter Munitions, or the debuff
-  from Seeking Talons". So its guard reads the proc list.
-- Together: "drawn independently, and if both proc at the same time, only 1
-  slash proc is applied." Hunter Munitions pushes first, so Internal
-  Bleeding's guard sees it and skips — which IS the exclusion.
+Each direct hit, radial contact, chain link and pierced victim owns a packet.
+Hunter Munitions rolls once for a positive crit tier, independently of
+ordinary and forced Slash. Internal Bleeding and Hemorrhage then test for
+Impact (PT_KNOCKBACK) and absence of Slash. Stagger and big stagger do not
+qualify. Multiple Impact stacks still give one draw. A Slash already present
+skips that draw. The chance doubles strictly below 2.5 live shots per second.
 
 That exclusion reproduces a number the wiki publishes. On a shot that both
 crits and applies an Impact status the Slash chance is 54.5% at fire rate
@@ -919,9 +913,11 @@ element procs are weighted, not uniform.
   damage distribution, and occur **alongside** rolled procs ("not the same
   as 100% status chance"; DE-internal term, never shown in-game). They are
   **weapon-data attributes declared per attack part** (e.g. Astilla:
-  direct hit forces Impact; the radial part does not). Special cases can
-  even **bypass stack caps**: Evensong applies 7 Weakened procs on hit
-  past the normal 5-stack limit.
+  direct hit forces Impact; the radial part does not). Evensong clears Weakened on each quick or charged direct
+  hit and each charged explosion, then fills the new cap. Normal and VIP
+  targets receive 7 and 5 stacks respectively, or 5 and 3 while Overguard
+  blocks cap bonuses. A kill grants the wielder and allies within 50 m
+  +35% multishot for 30 seconds. Further kills refresh the duration.
 - Per-hit proc set = `forced_list + N typed draws`, where N follows the
   ordinary loop above. The statistical approximation for average procs per
   trigger pull is `Multishot × (forced_count + SC)` (official formula).
@@ -3945,16 +3941,14 @@ made. It was a `bool` for an hour and the hour was spent on a flipped argument.
 ### The chaining roster
 
 Seven entries, and their constants are the whole of what differs between them.
-The wiki's `Beam` page names which weapons chain; each number below is
-transcribed from that weapon's own page.
-
 | entry | hops | range | per hop | compounds |
 | --- | --- | --- | --- | --- |
 | Torid, Incarnon form | 5 | 7 m | 75% | yes |
 | Atomos | 3 | 7 m | 75% | yes |
 | Larkspur / Prime | 3 | **6 m** | 80% | yes |
 | Boar / Prime, Incarnon form | 2 | 10 m | 80% | yes |
-| **Kuva Nukor** | 2 | 9 m | 50% | **no** |
+| Kuva Nukor | 2 | 9 m | 50% | yes |
+| Vermisplicer primary | 3 | 7 m | 75% | yes |
 
 **Link origins.** A serial chain measures each link from the previous body.
 A fan measures every link from its seed. The [Tenet Cycron](https://wiki.warframe.com/w/Tenet_Cycron)
@@ -3963,10 +3957,9 @@ The Vermisplicer primary starts its fan at the final direct contact. Both
 planar and 3D selection exclude bodies already taken by a fan. Link origin
 and damage compounding are independent.
 
-**THE KUVA NUKOR DOES NOT COMPOUND**, and it is one word on the page: *"each
-doing 50% of the MAIN BEAM's damage"*, where every other reads "of the PREVIOUS
-chain's". Both hops at 50%, not 50% and 25% — a factor of two on the second hop,
-which is why `compounds` is a field rather than an assumption.
+A non-sequential search can still compound damage. Each emitted link reads
+the previous entry's damage while measuring range from the original victim.
+The nearest three Vermisplicer links receive 75%, 56.25% and 42.1875%.
 
 **THE LARKSPUR'S 6 m IS THE GROUND COLUMN.** *"In Atmospheric Mode, the beam
 chains within 6 meters … In Archwing Mode, maximum chain distance extends to 30
@@ -4035,7 +4028,7 @@ two-enemy case is the clean first one for the DAMAGE side: both bodies take
   and not a chain that started from a target the radius caught rather than the
   beam.
 * **The same code family** runs on other weapons with other constants: the
-  Amprex chains 3 within 10 m at 0.5ⁿ, the Kuva Nukor 2 within 9 m at 50%.
+  Amprex chains 3 within 10 m at 0.5ⁿ, the Kuva Nukor 2 within 9 m at 0.5ⁿ.
 
 ### The reference implementation, and what it is worth
 
@@ -4562,8 +4555,26 @@ control has no animation displacement.
   without mods. The bow's ordinary critical chance stays 40%.
 - Interactive Simulor and Mutalist Quanta orbs deploy at the drag-model
   stopping position and use posed target volumes for field and burst reach.
-  The 3D placement approximation uses the shot's reticle line for the emitted
-  group. Orb merging and passthrough retain the existing grouping policy.
+  Mutalist Quanta orbs merge within 3.5 m even within one shot.
+  Simulor and Synoid Simulor exclude their own firing group from merges.
+  Each isolated orb detonates separately.
+- Each charged Ferrox trace emits one radial packet. A throw and the Enkaus
+  alternate shot ignore extra iterations. The latter excludes the struck
+  body from its splash.
+- RadialOnMissImpactBehavior sends the struck victim a full radial packet
+  before the direct hit. Both read direct crit stats and roll separately.
+  Further penetration contacts carry direct damage only. M53 governs the
+  planar terminal detonation position.
+- IgnoreHeadshotBonus preserves head identity for weak-point critical chance.
+  It suppresses head damage, weak-point damage and headshot triggers.
+  Lanka adds 15%, 25% or 50% crit chance after relative mods at 3×, 5× or 8×.
+- Lasting Purity multiplies the base damage result at full aim. Projectiles
+  carry the launch value through impact and detonation. Higasa Serration
+  adds damage only on discharge and draws one of 13 ordinary statuses
+  uniformly for each discharge packet, independent of status chance.
+- Volatile Variant sets an attached barb to 4 m before radius mods.
+  Terrain and penetration retain the native radius. Damage scales with
+  `max(0, 1 - distance / radius)^0.1`.
 
 ### Thunderbolt
 
@@ -4704,8 +4715,10 @@ be spent after the field expires.
 - Biotic Rounds adds its ranked amount separately to Viral damage, Magnetic
   damage and the status-chance bucket for 15 seconds after a weak-point kill.
   Critical Precision tracks headshots during burst fire and removes up to 100%
-  after a whole burst misses. Necrophagic Vigor reads health actually spent
-  at reload, in 20-health steps, up to its 360% cap.
+  after a whole burst misses. Necrophagic Vigor charges half maximum health
+  times the missing magazine fraction, rounded up. Insufficient health
+  restores the affordable fraction of missing rounds, rounded up. Each
+  full 20 health spent grants a critical bonus up to 360%.
 - Flux Overdrive combines a permanent additive status chance with a
   multiplicative fluctuation while firing. The fluctuation is sampled once
   per second using the fight seed. Its within-second waveform is an estimate.

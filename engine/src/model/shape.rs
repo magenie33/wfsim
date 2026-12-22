@@ -793,7 +793,7 @@ pub struct BeamGeometry {
     pub chain_hops: u32,
     pub chain_range_m: f64,
     /// Each hop deals this fraction of the hop before it — or of the MAIN beam
-    /// when `chain_compounds` is false, which is the Kuva Nukor's shape.
+    /// when `chain_compounds` is false.
     pub chain_damage_per_hop: f64,
     pub chain_compounds: bool,
     pub chain_branching: crate::rules::chain::Branching,
