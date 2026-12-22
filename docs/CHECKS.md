@@ -1940,17 +1940,17 @@ go untested.
 
 ## `check_equip_rules`
 
-What a mod's CARD says the weapon may do, in both
-directions. An equip rule is asked of EVERY firing mode, and an Incarnon
-weapon always has its form installed. The engine decides (`pool_for_build`),
-`/api/meta` states the consequence per evolution (`evo_forbids`), and the page
-acts on it: the picker never offers a Cannonade on Dual Toxocyst and does on
-Magnus, and a saved build still carrying the pair greys the Incarnon modes
-with the reason on screen and is refused by the sim. It covers the LOCK the
-same families carry ("set to its default ignoring other bonuses, even negative
-effects"), on Magnus: the panel pins the stat and NAMES what pinned it. That a
-lock also removes a live buff is the engine's
-(`a_multishot_lock_removes_a_live_multishot_buff_too`, MEASUREMENTS M30).
+What a mod's CARD says the weapon may do, in both directions. Cannonade
+eligibility follows the weapon's static `SEMI_AUTO` compatibility tag, and
+`/api/meta` still publishes `evo_forbids` for any evolution that removes a mod.
+The engine decides (`pool_for_build`) and the page acts on it: the picker never
+offers a Cannonade on Dual Toxocyst or Pandero, does on Euphona Prime and
+Magnus, and a request carrying Dual Toxocyst + Semi-Pistol Cannonade is refused
+by the sim. It covers the LOCK the same families carry ("set to its default
+ignoring other bonuses, even negative effects"), on Magnus: the panel pins the
+stat and NAMES what pinned it. That a lock also removes a live buff is the
+engine's (`a_multishot_lock_removes_a_live_multishot_buff_too`, MEASUREMENTS
+M30).
 
 ## `check_board_link`
 
@@ -2604,8 +2604,8 @@ A weapon opens holding each evolution tier's first option, and the quick-calc
 gain scan's evolution candidates swap ONE tier's perk, never empty one. It also
 holds the MODE axis to its one field: a mode moves no other part of the build,
 so a candidate that overrode a second field would be measuring a build nobody
-asked for — and a mode a mod has taken off the weapon is listed without being
-measured.
+asked for — and `modeOpts` disables cycle modes whenever `evo_forbids` names an
+equipped card alongside the Incarnon unlock.
 
 ## `check_replay`
 

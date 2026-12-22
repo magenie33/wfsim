@@ -37,8 +37,8 @@ check("a swap replaces ONE tier and leaves the rest alone",
 // exactly where it is and the candidate is ONE request field. A payload that
 // grew a second field would be a build the reader did not ask for.
 //
-// Its one exclusion: a mode a mod has taken off the weapon is still listed
-// and still not measured.
+// A mode whose evolution is forbidden by an equipped mod is still listed as
+// disabled in modeOpts.
 const m = await evaluate(`(async () => {
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   history.pushState({},'','/weapons/Torid/builder'); route(); await sleep(3000);
@@ -46,20 +46,30 @@ const m = await evaluate(`(async () => {
   const w = weaponInfo('torid');
   const cands = () => gainCandidates({kind:'mode',idx:0});
   const open = await cands();
-  const blocker = ((w.evo_forbids || {})[w.unlock_evo] || [])[0];
   // THE CONTROL IS A PLAIN DROPDOWN AND STILL AN AXIS: what makes a list
   // measure is the declaration, not the shape of the thing that opens it.
   const trigger = document.querySelector('#mode-row [data-dd]');
   const declared = ((ddReg.get('dd-mode') || {}).axis || {}).kind || '';
-  // READ FROM BASE, BOTH SIDES OF THE BLOCKER. A weapon with a cycle OPENS in
-  // it, and the current mode is never a candidate — so from there the cycle
-  // is missing for the wrong reason and the exclusion is never reached.
+  // READ FROM BASE: a weapon with a cycle OPENS in it, and the current mode
+  // is never a candidate — so reading from base verifies that switching to
+  // the cycle is offered as a single-field candidate.
   const opened = mode;
   mode = 'base';
   const unblocked = (await cands()).map(c => c.id);
-  slots[0] = { mod: blocker, pol: slots[0].pol, rank: null };
-  const blocked = (await cands()).map(c => c.id);
-  mode = opened;
+  const savedForbids = w.evo_forbids;
+  const savedSlot0 = { ...slots[0] };
+  let blockedCycles = false, baseEnabled = false;
+  try {
+    w.evo_forbids = { ...(savedForbids || {}), [w.unlock_evo]: ['serration'] };
+    slots[0] = { mod: 'serration', pol: slots[0].pol, rank: null };
+    const opts = modeOpts(w);
+    blockedCycles = opts.filter(o => isCycleMode(o[0])).every(o => !!o[2]);
+    baseEnabled = opts.some(o => o[0] === 'base' && !o[2]);
+  } finally {
+    w.evo_forbids = savedForbids;
+    slots[0] = savedSlot0;
+    mode = opened;
+  }
   return {
     unblocked,
     declared,
@@ -70,8 +80,8 @@ const m = await evaluate(`(async () => {
     open: open.map(c => c.id),
     fields: [...new Set(open.flatMap(c => Object.keys(c.payload)))],
     carried: open.every(c => c.payload.mode === c.id),
-    blocker,
-    blocked,
+    blockedCycles,
+    baseEnabled,
   };
 })()`);
 
@@ -85,10 +95,10 @@ check("a mode candidate overrides ONE field, and it is its own id",
   JSON.stringify(m.fields) === JSON.stringify(["mode"]) && m.carried,
   m.fields.join(","));
 check("from base, with nothing blocking it, a cycle IS measured",
-  !!m.blocker && m.unblocked.some((x) => m.cycles.includes(x)),
-  `${m.blocker} / ${m.unblocked.join(",")}`);
-check("a mod that takes the Incarnon form off leaves no cycle to measure",
-  !m.blocked.some((x) => m.cycles.includes(x)), m.blocked.join(","));
+  m.unblocked.some((x) => m.cycles.includes(x)),
+  m.unblocked.join(","));
+check("a mod forbidden alongside the Incarnon unlock disables cycle modes while keeping base enabled",
+  m.blockedCycles && m.baseEnabled, `blockedCycles=${m.blockedCycles} baseEnabled=${m.baseEnabled}`);
 
 const picker = await evaluate(`(() => {
   const previousScan = gainScan, previousAxis = gainAxis, inputs = gainInputs;
