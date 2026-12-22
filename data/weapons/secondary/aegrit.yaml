@@ -66,7 +66,7 @@ attack:
     falloff_start_m: 0.0
     falloff_reduction: 0.7
     crit_chance: 0.37
-    crit_multiplier: 2.0
+    crit_multiplier: 1.9
     status_chance: 0.19
     takes_multishot: true
     takes_blast_radius_mods: true

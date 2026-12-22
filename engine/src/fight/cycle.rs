@@ -288,8 +288,8 @@ pub(super) fn charge_magazine_cycle(
                 }
                 schedule_reload_effects(&cy.base_form, ammo, incarnon.base_magazine, cy.base_form.magazine_size, *t, spent, from_empty);
                 windows.perfect_reload_heat = false;
-                if from_empty && cy.base_form.empty_reload_radial.is_some() {
-                    bespoke.empty_reload_burst_at = Some(*t);
+                if let Some(rad) = cy.base_form.empty_reload_radial.filter(|_| from_empty) {
+                    bespoke.empty_reload_burst_at = Some(*t + spent * rad.delay_seconds / cy.base_form.reload_seconds.max(1e-9));
                 }
                 // THE OPENING WINDOW closes when the first reload STARTS, which
                 // is here — everything dealt up to this instant is what the
@@ -406,8 +406,8 @@ pub(super) fn charge_magazine_cycle(
                 bespoke.shield_closed_until = bespoke.shield_closed_until.max(*t + spent);
             }
             schedule_reload_effects(params, ammo, ammo.loaded, ammo.cap, *t, spent, from_empty);
-            if from_empty && params.empty_reload_radial.is_some() {
-                bespoke.empty_reload_burst_at = Some(*t);
+            if let Some(rad) = params.empty_reload_radial.filter(|_| from_empty) {
+                bespoke.empty_reload_burst_at = Some(*t + spent * rad.delay_seconds / params.reload_seconds.max(1e-9));
             }
             rec.push(*t, None, crate::record::Kind::ReloadStart { seconds: spent });
             r.downtime_seconds += spent;

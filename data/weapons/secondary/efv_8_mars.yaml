@@ -1,6 +1,7 @@
 id: efv_8_mars
 name: EFV-8 Mars
 slot: secondary
+lacks_semi_auto_tag: true
 weapon_type: secondary
 # A 1999 PISTOL with a grenade in its alternate fire — a three-metre blast.
 class: pistol
@@ -8,7 +9,6 @@ form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 transform_group: efv_8_mars
 mod_pools: [pistol]   # CompatibilityTags PROJECTILE, AOE
-compatibility_tags: [aoe]
 mastery_rank: 14
 max_rank: 30
 

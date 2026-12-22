@@ -28,11 +28,11 @@ fn an_assembly_composes_all_the_way_into_a_panel() {
     assert_eq!(unnamed.base_fire_rate, named.base_fire_rate);
     assert_eq!(unnamed.magazine_size, named.magazine_size);
     // …and it is NOT the preview: the module's no-grip row totals 84 and
-    // Ulnaris totals 100.01. The panel's own vector is the DIRECT hit, so
+    // Ulnaris totals 100.0. The panel's own vector is the DIRECT hit, so
     // the shot is that plus the explosion — which is the carve holding.
     let whole = unnamed.base_vector.total()
         + unnamed.radial.as_ref().map_or(0.0, |r| r.base_vector.total());
-    assert!((whole - 100.01).abs() < 1e-6, "{whole}");
+    assert!((whole - 100.0).abs() < 1e-6, "{whole}");
     let haymaker = Assembly {
         chamber: "tombfinger".into(),
         grip: "haymaker".into(),
@@ -46,18 +46,18 @@ fn an_assembly_composes_all_the_way_into_a_panel() {
     );
 
     // THE DIRECT HIT IS WHAT THE EXPLOSION LEAVES. Haymaker is 32 Impact +
-    // 25 Puncture + 123 Radiation, and 19.5% of the Radiation stays here.
+    // 25 Puncture + 123 Radiation, and 34 Radiation stays here.
     let d = &built.base_vector;
     assert!((d.get(crate::rules::damage::DamageType::Impact) - 32.0).abs() < 1e-9, "{d:?}");
     assert!((d.get(crate::rules::damage::DamageType::Puncture) - 25.0).abs() < 1e-9, "{d:?}");
     assert!(
-        (d.get(crate::rules::damage::DamageType::Radiation) - 123.0 * 0.195).abs() < 1e-9,
+        (d.get(crate::rules::damage::DamageType::Radiation) - 34.0).abs() < 1e-9,
         "{d:?}"
     );
-    // …AND THE OTHER 80.5% IS THE EXPLOSION.
+    // …AND THE OTHER 89 IS THE EXPLOSION.
     let r = built.radial.as_ref().expect("the secondary explodes");
     assert!(
-        (r.base_vector.get(crate::rules::damage::DamageType::Radiation) - 123.0 * 0.805).abs() < 1e-9,
+        (r.base_vector.get(crate::rules::damage::DamageType::Radiation) - 89.0).abs() < 1e-9,
         "{:?}",
         r.base_vector
     );
@@ -156,7 +156,8 @@ fn every_modular_entry_matches_its_chamber() {
             (None, None) => {}
             (Some(k), Some(e)) => {
                 assert_eq!((k.start_m, k.end_m), (e.start_m, e.end_m), "{}: falloff window", s.id);
-                assert!((k.reduction - e.reduction).abs() < 1e-9,
+                let reduction = k.minimum_damage.map_or(k.reduction, |min| 1.0 - min / s.attack.damage.values().sum::<f64>());
+                assert!((reduction - e.reduction).abs() < 1e-9,
                     "{}: the chamber removes {} and the entry {}", s.id, k.reduction, e.reduction);
             }
             (k, e) => panic!("{}: chamber falloff {k:?}, entry falloff {e:?}", s.id),

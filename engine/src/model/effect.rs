@@ -922,6 +922,7 @@ pub enum ModEffect {
 /// and a 15 m reach, all at max rank.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AcidShells {
+    pub single_pulse: bool,
     pub blast_and_stagger: bool,
     pub flat_element: DamageType,
     pub flat_damage: f64,
@@ -937,6 +938,7 @@ pub struct AcidShells {
 /// two X's nothing can answer.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AcidShellsPart {
+    SinglePulse,
     BlastAndStagger(f64),
     GroundFinisherRadius(f64),
     FlatDamage(DamageType, f64),

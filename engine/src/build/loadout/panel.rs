@@ -186,6 +186,7 @@ pub struct ResolvedRadial {
     pub delay_seconds: f64,
     /// Upper endpoint of a projectile embed timer.
     pub delay_max_seconds: Option<f32>,
+    pub falloff_exponent: Option<f32>,
     /// Where this explosion goes off — see
     /// [`crate::model::BlastKind`]. `Contact` on every weapon but the
     /// handful whose round bores on through and detonates behind what it hit.
@@ -474,7 +475,11 @@ impl ResolvedRadial {
             // Explosive barb distance curve (0x005d079b).
             return f64::from(crate::rules::math::powf_f32(1. - d as f32 / self.radius_m as f32, 0.1));
         }
-        1.0 - self.falloff_reduction * ((d - self.falloff_start_m) / span)
+        let progress = (d - self.falloff_start_m) / span;
+        match self.falloff_exponent {
+            Some(power) => f64::from(crate::rules::math::powf_f32(1.0 - progress as f32, power)),
+            None => 1.0 - self.falloff_reduction * progress,
+        }
     }
 }
 

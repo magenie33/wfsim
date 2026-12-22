@@ -1,6 +1,7 @@
 id: vasto
 name: Vasto
 slot: secondary
+lacks_semi_auto_tag: true
 weapon_type: secondary
 class: pistol
 form: base

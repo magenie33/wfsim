@@ -36,12 +36,13 @@ co_behavior: additive_with_base_damage
 attack:
   # see notes: cone_half_angle_from_2
   empty_reload_radial:
+    delay_seconds: 1.581724827
     radius_m: 8.0
     falloff_start_m: 0.0
     falloff_reduction: 0.0
     crit_chance: 0.0
     crit_multiplier: 1.0
-    status_chance: 1.0
+    status_chance: 0.0
     forced_procs: [electricity]
     takes_multishot: false
     takes_blast_radius_mods: true

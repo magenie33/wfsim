@@ -4762,3 +4762,25 @@ seat or weapon on-kill triggers. Zero strength seeds the condition alone.
 Slash uses Cinematic damage, Toxin retains shield bypass, and each tick enters
 the common damage ledger. The configured external payload remains local to
 its selected targets and retains its own expiry.
+
+## Secondary projectile and Arsenal rules
+
+Static compatibility tags govern Cannonade, Energizing Shot and Eject
+Magazine across firing modes and Incarnon unlocks. For weapons missing a
+verified semi-auto tag determination, the default trigger approximates the
+tag. Synth Charge reads the last round at any magazine capacity.
+
+Kulstar and Kompressa use `(1 − distance / radius)^exponent` inside the
+blast radius. Kulstar has exponent 0.4 on the rocket and 1 on each cluster.
+Kompressa's contact divides status by four. Each embedded explosion rolls
+120% status and uses exponent 0.2. Cyanex and secondary Sporelacer retain
+weak-point crit inputs while suppressing headshot damage and triggers.
+
+Pox clouds tick at seconds 0 through 4. Azima spends the clip once and
+launches a disc per multishot projectile. Each disc fires four traces per
+volley at 6 to 8 Hz scaled by fire rate, limited by the original clip count
+and a 30 s lifetime. Quatz discharges once at 58.582401% of an empty reload.
+
+Thermagnetic Shells emits one non-chaining Magnetic pulse per weapon kill.
+At rank r the centre takes `(20 + 0.1 × maximum health) × (r + 1)`.
+Damage falls linearly to zero at 10 m.

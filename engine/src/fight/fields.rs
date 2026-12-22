@@ -5,6 +5,7 @@ use super::*;
 /// cloud. `FieldStacking::Reresh` keeps this list at length 1.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct FieldState {
+    pub(super) disc: Option<DiscClock>,
     pub(super) carrier: Option<(usize, u32)>,
     pub(super) corpse_motion: Option<super::displacement::CorpseMotion>,
     pub(super) attraction: Option<crate::model::AttractionField>,
@@ -615,4 +616,22 @@ pub(super) fn field_tick_seeded(
     );
     }
     FieldOutcome { killed: false, crit_tier: tier }
+}
+
+/// Each trace has its own damage roll. The four clocks on a disc stay in phase.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct DiscClock {
+    pub(super) start: f64,
+    pub(super) duration: f64,
+    pub(super) end_ratio: f64,
+    pub(super) due: f64,
+}
+
+#[wfsim_gas_macro::metered]
+impl DiscClock {
+    pub(super) fn advance(&mut self, at: f64, rate: f64) -> f64 {
+        let progress = ((at - self.start + 1.0 / 60.0) / self.duration).clamp(0.0, 1.0);
+        self.due += 1.0 / (rate * (1.0 + (self.end_ratio - 1.0) * progress)).max(1e-9);
+        self.start + ((self.due * 60.0).ceil() - 1.0) / 60.0
+    }
 }

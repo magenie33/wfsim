@@ -379,13 +379,6 @@ pub(super) fn weapon_of(spec: &'static crate::data::weapons::WeaponSpec)
 /// Every trigger a BUILD can FIRE: the weapon's own, plus that of any form an
 /// installed evolution UNLOCKS.
 ///
-/// A firing MODE is what an equip rule is asked about, and an Incarnon weapon
-/// has two of them: "Weapons with an Incarnon mode must have Semi-Auto trigger
-/// type for both firing modes in order to equip this mod" (wiki,
-/// Semi-Pistol_Cannonade). So Dual Toxocyst — semi-auto, with a full-auto
-/// Incarnon form — takes a Cannonade while the Genesis is not installed and
-/// refuses it the moment tier 1 is.
-///
 /// A CHARGED form is NOT a second firing mode: charged vs uncharged is chosen
 /// freely on every trigger pull and the weapon comparison lists ONE trigger for
 /// such a weapon (Cernos Prime is "Charge", Larkspur Prime "Held"). That is
@@ -433,9 +426,8 @@ fn build_pool(weapon_id: &str, evolutions: &[&str]) -> Vec<&'static ModDef> {
     let all = |t: &str| !triggers.is_empty() && triggers.iter().all(|x| *x == t);
     // What `WeaponBase::continuous` reads, asked of every mode.
     let continuous = all("held");
-    // Same rule, other trigger: the Cannonades state "Only compatible with
-    // Semi-Auto Trigger" on the card and DE enforces it at the slot.
-    let semi_auto = all("semi_auto");
+    let weapon = weapon_of(spec);
+    let semi_auto = crate::data::weapons::traits_of(weapon).contains(&"semi_auto");
     // "Mods that affect Ammo Maximum have no effect on Robotic weapon because
     // they already have unlimited ammo reserves" (wiki `Sentinel`). Stated for
     // robotic weapons, true of any weapon with no ammo pool, and read off the
@@ -447,7 +439,6 @@ fn build_pool(weapon_id: &str, evolutions: &[&str]) -> Vec<&'static ModDef> {
     // `data::weapons::INHERITED`, which already says a form takes its weapon's
     // `class`, `magazine` and `ammo_max`. A form that read its own answered
     // "no ammo pool" and dropped every ammo mod off a weapon that has one.
-    let weapon = weapon_of(spec);
     let no_ammo_pool = weapon.ammo_max.is_none();
     let only_ammo_max = |m: &ModDef| {
         !m.effects.is_empty()

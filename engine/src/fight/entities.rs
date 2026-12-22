@@ -510,7 +510,12 @@ fn cloud_tick(
     let speed = if part.melee_scaling.is_some_and(|s| s.tick_rate_from_attack_speed) {
         cadence_rate(params, active, at, turn.bar, turn.buff_stacks, turn.w) / active.fire_rate.max(1e-9)
     } else { 1.0 };
-    f.next_tick += 1.0 / (part.tick_rate * speed).max(1e-9);
+    if let Some(clock) = &mut f.disc {
+        f.next_tick = clock.advance(at, part.tick_rate);
+        f.ticks_left -= 1;
+    } else {
+        f.next_tick += 1.0 / (part.tick_rate * speed).max(1e-9);
+    }
     if let Some(end) = f.expires_at {
         if f.next_tick >= end - 1e-9 { f.ticks_left = 0; }
     } else {

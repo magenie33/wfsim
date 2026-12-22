@@ -86,6 +86,16 @@ pub fn spec_assembled<'a>(
         r.falloff_reduction = Some(1.0 - b.falloff_to);
     }
 
+    // BuildHitInfo clamps the unmodified packet before damage upgrades.
+    if let Some(minimum) = built.falloff.and_then(|f| f.minimum_damage) {
+        let f = out.attack.falloff.as_mut()?;
+        let keep = (minimum / out.attack.damage.values().sum::<f64>()).min(1.0);
+        f.reduction = 1.0 - keep;
+        f.points = vec![crate::model::FalloffPoint {
+            distance_m: f.start_m + (f.end_m - f.start_m) * f.reduction,
+            damage_multiplier: 1.0 - f.reduction,
+        }];
+    }
     out.attack.fire_rate = built.fire_rate;
     // A CHARGE ONLY WHERE THE CHAMBER HAS ONE, and it is the GRIP's — the one
     // trigger in the roster whose charge belongs to a part rather than to the
@@ -294,6 +304,7 @@ fn panel_for_spec(
         RadialBase {
             delay_seconds: r.delay_seconds,
             delay_max_seconds: r.delay_max_seconds,
+            falloff_exponent: r.falloff_exponent,
             base_vector: v,
             blast_kind: r.blast_kind,
             // Each stat falls back to the direct part's when unstated.
@@ -374,6 +385,7 @@ fn panel_for_spec(
         co_from_direct_hit: false,
         co_direct_target_only: false,
         delay_max_seconds: None,
+        falloff_exponent: None,
         delay_seconds: 0.0,
         damage: BTreeMap::new(),
         radius_m: 0.0,
@@ -428,6 +440,7 @@ fn panel_for_spec(
             co_from_direct_hit: false,
             co_direct_target_only: false,
             delay_max_seconds: None,
+            falloff_exponent: None,
             delay_seconds: 0.0,
             damage: c.damage.clone(),
             radius_m: crate::rules::space::BODY_RADIUS_M,
@@ -478,6 +491,7 @@ fn panel_for_spec(
             co_from_direct_hit: false,
             co_direct_target_only: false,
             delay_max_seconds: None,
+            falloff_exponent: None,
             delay_seconds: 0.0,
             damage: t.damage.clone(),
             radius_m: crate::rules::space::BODY_RADIUS_M,
@@ -522,6 +536,7 @@ fn panel_for_spec(
             co_from_direct_hit: false,
             co_direct_target_only: false,
             delay_max_seconds: None,
+            falloff_exponent: None,
             delay_seconds: 0.0,
             damage: g.damage.clone(),
             radius_m: crate::rules::space::BODY_RADIUS_M,
@@ -742,7 +757,9 @@ fn panel_for_spec(
         ammo_pickup: s.ammo_pickup.unwrap_or(0.0),
         super_crit_on_status: s.super_crit_on_status.as_deref().copied(),
         bespoke: s.bespoke.clone(),
-        empty_reload_radial: s.attack.empty_reload_radial.as_ref().map(|r| Box::new(a_radial(r))),
+        empty_reload_radial: s.attack.empty_reload_radial.as_deref()
+            .or_else(|| s.group_default().and_then(|w| w.attack.empty_reload_radial.as_deref()))
+            .map(|r| Box::new(a_radial(r))),
         heavy_status: s.heavy_status.as_deref().copied(),
         physical_mods: s.physical_mods.as_deref().copied().map(|rules| {
             assert!(rules.multiplier.is_finite() && rules.multiplier >= 0.0, "invalid physical mod potency");

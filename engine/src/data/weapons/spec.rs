@@ -358,6 +358,9 @@ pub struct WeaponSpec {
     /// (`crpbow`). A weapon that states none is refused by no tag of its own.
     #[serde(default)]
     pub compatibility_tags: Vec<String>,
+    /// The client tag list explicitly excludes SEMI_AUTO even on a semi trigger.
+    #[serde(default)]
+    pub lacks_semi_auto_tag: bool,
     /// A STANCE THE WEAPON CANNOT TAKE OFF, by mod id. Seated on every build,
     /// never removed, and its slot takes no Forma (Valkyr Talons' Hysteria,
     /// MEASUREMENTS M94) — so it is the weapon's fact and a build only repeats it.

@@ -312,13 +312,14 @@ impl ModEffect {
             ),
             LingeringAreaFraction(v) => format!("over {} of the explosion area", pct(v)),
             AcidShells(part) => match part {
+                AcidShellsPart::SinglePulse => "one non-chaining pulse in the flat damage type".into(),
                 AcidShellsPart::GroundFinisherRadius(v) => format!("within {v} m on a lethal ground finisher"),
                 AcidShellsPart::BlastAndStagger(v) => format!("on kill, applies Blast and stagger within {v} m"),
                 AcidShellsPart::FlatDamage(element, v) => {
                     format!("on kill, the corpse explodes for {v} {}", element.name())
                 }
                 AcidShellsPart::HealthFraction(v) => {
-                    format!("…plus {} of its max health as Blast", pct(v))
+                    format!("…plus {} of its max health", pct(v))
                 }
                 AcidShellsPart::RadiusM(v) => format!("…within {v} m, falling to nothing at the rim"),
             },

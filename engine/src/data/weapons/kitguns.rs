@@ -133,6 +133,8 @@ pub struct BlastForm {
     /// CARVED: how much of it goes to the explosion.
     #[serde(default)]
     pub splash_share: Option<f64>,
+    #[serde(default)]
+    pub splash_amount: BTreeMap<String, f64>,
 }
 
 impl BlastForm {
@@ -147,6 +149,13 @@ impl BlastForm {
         grip_id: &str,
         shot: &BTreeMap<String, f64>,
     ) -> Option<(BTreeMap<String, f64>, BTreeMap<String, f64>)> {
+        if !self.splash_amount.is_empty() {
+            let ty = self.splash_share_of.as_ref()?;
+            let amount = *self.splash_amount.get(grip_id)?;
+            let mut direct = shot.clone();
+            *direct.get_mut(ty)? -= amount;
+            return Some((BTreeMap::from([(ty.clone(), amount)]), direct));
+        }
         match (&self.splash_share_of, self.splash_share) {
             (Some(t), Some(share)) => {
                 if !self.damage.is_empty() {
@@ -207,6 +216,7 @@ pub struct Falloff {
     pub start_m: f64,
     pub end_m: f64,
     pub reduction: f64,
+    pub minimum_damage: Option<f64>,
 }
 
 /// A grip. Its ONLY stat of its own is recoil: what it does to damage and fire
@@ -805,7 +815,7 @@ mod tests {
                 assert_ne!(added, carved, "{}/{name}: added {added}, carved {carved}", c.id);
                 assert_eq!(
                     carved,
-                    f.splash_share.is_some(),
+                    f.splash_share.is_some() ^ !f.splash_amount.is_empty(),
                     "{}/{name}: half a carve",
                     c.id
                 );
@@ -869,9 +879,8 @@ mod tests {
         assert_eq!(b.slot, "secondary");
         let imp = &b.blasts["base"];
         assert_eq!(imp.radius_m, 1.9);
-        // 80.5% of 123 to the explosion, 19.5% left on the direct hit.
-        assert!((imp.damage["radiation"] - 99.015).abs() < 1e-9, "{:?}", imp.damage);
-        assert!((imp.direct["radiation"] - 23.985).abs() < 1e-9, "{:?}", imp.direct);
+        assert!((imp.damage["radiation"] - 89.0).abs() < 1e-9, "{:?}", imp.damage);
+        assert!((imp.direct["radiation"] - 34.0).abs() < 1e-9, "{:?}", imp.direct);
         // THE CARVE CONSERVES: every type, explosion plus direct, is the shot.
         for (t, whole) in &b.damage {
             let got = imp.direct.get(t).copied().unwrap_or(0.0)

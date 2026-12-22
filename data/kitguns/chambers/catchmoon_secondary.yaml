@@ -34,7 +34,8 @@ forced_procs: [impact]
 falloff:
   start_m: 8
   end_m: 16
-  reduction: 0.9375
+  reduction: 1.0
+  minimum_damage: 10
 # see notes: de_s_own_compatibility
 tags: ["MODULAR_GUN", "SEMI_AUTO"]
 

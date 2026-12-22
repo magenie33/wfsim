@@ -357,6 +357,7 @@ fn detonate_mutalist_orb(
                 co_from_direct_hit: false,
                 co_direct_target_only: false,
                 delay_max_seconds: None,
+                falloff_exponent: None,
                 critical_inputs: None,
                 delay_seconds: 0.0,
                 blast_kind: crate::model::BlastKind::Contact,

@@ -36,6 +36,9 @@ reload_seconds: 2.2
 # see notes: entry_read_adding_at
 co_behavior: independent
 
+bespoke:
+  ignore_headshot_bonus: true
+
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from_2

@@ -135,6 +135,7 @@ fn fixed_tail_effect(e: &ModEffect) -> bool {
         }
         ModEffect::SyndicateRadial { amount, .. } => amount.is_finite(),
         ModEffect::AcidShells(part) => match part {
+            AcidShellsPart::SinglePulse => true,
             AcidShellsPart::GroundFinisherRadius(v) | AcidShellsPart::BlastAndStagger(v) | AcidShellsPart::FlatDamage(_, v)
             | AcidShellsPart::HealthFraction(v)
             | AcidShellsPart::RadiusM(v) => v.is_finite(),

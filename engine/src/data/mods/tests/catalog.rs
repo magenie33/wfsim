@@ -226,7 +226,7 @@ fn the_cannonades_need_a_semi_auto_trigger() {
     // not blanket-hide.
     assert!(has("torid", "semi_rifle_cannonade"), "a semi-auto rifle keeps it");
     for w in ["dual_toxocyst", "laetum"] {
-        assert!(has(w, "semi_pistol_cannonade"), "{w} is semi-auto");
+        assert!(!has(w, "semi_pistol_cannonade"), "{w} lacks the tag");
     }
     // Cernos Prime CHARGES; its uncharged form is semi-auto and does not
     // decide the pool.
@@ -313,7 +313,7 @@ fn a_declared_trigger_rule_decides_every_pool() {
             // an Arch-Gun draws neither the rifle nor the pistol pool.
             let draws = pool_for_weapon(&w.id).iter().any(|x| x.id == m.id)
                 || pool_union(&w.mod_pools).iter().any(|x| x.id == m.id);
-            let eligible = w.attack.trigger == want && draws;
+            let eligible = !w.lacks_semi_auto_tag && w.attack.trigger == want && draws;
             if offered != eligible {
                 wrong.push(format!(
                     "{}: {} offered={offered} but trigger={} draws={draws}",
@@ -470,55 +470,18 @@ fn every_form_is_modded_as_the_weapon_it_is_a_form_of() {
     assert!(forms > 60, "the roster has forms to check: {forms}");
 }
 
-/// INSTALLING THE GENESIS IS WHAT TAKES THE CANNONADE OFF. "Weapons with an Incarnon mode must have Semi-Auto trigger
-/// type for both firing modes in order to equip this mod" (wiki,
-/// Semi-Pistol_Cannonade), and the roster's three semi-auto Incarnon
-/// weapons all transform into something that is not: Dual Toxocyst and
-/// Laetum into full-auto, the Torid into a held beam.
-///
-/// So the pool is a question about the BUILD, not about the weapon: with
-/// tier 1 unpicked the weapon has one firing mode and the mod fits, and the
-/// moment tier 1 goes in it has two and the mod is gone.
 #[test]
-fn an_unlocked_incarnon_form_is_a_second_firing_mode() {
-    let has = |w: &str, evos: &[&str], m: &str| {
-        pool_for_build(w, evos).iter().any(|x| x.id == m)
-    };
-    for (w, evo, m) in [
-        ("dual_toxocyst", "dual_toxocyst_evo1_incarnon_form", "semi_pistol_cannonade"),
-        ("laetum", "laetum_evo1_incarnon_form", "semi_pistol_cannonade"),
-        ("torid", "torid_evo1_incarnon_form", "semi_rifle_cannonade"),
+fn cannonade_eligibility_is_static_across_incarnon_unlocks() {
+    for (w, evo, m, expected) in [
+        ("dual_toxocyst", "dual_toxocyst_evo1_incarnon_form", "semi_pistol_cannonade", false),
+        ("laetum", "laetum_evo1_incarnon_form", "semi_pistol_cannonade", false),
+        ("torid", "torid_evo1_incarnon_form", "semi_rifle_cannonade", true),
     ] {
-        assert!(has(w, &[], m), "{w} with nothing installed is pure semi-auto");
-        assert!(!has(w, &[evo], m), "{w} with the Incarnon form installed is not");
-        // The rest of the pool is untouched — this excludes one mod, it is
-        // not a second pool for the transformed weapon.
-        assert!(
-            has(w, &[evo], "serration") || has(w, &[evo], "hornet_strike"),
-            "{w} keeps its ordinary mods with the form unlocked"
-        );
-    }
-    // An evolution that unlocks NOTHING changes nothing: only a form the
-    // weapon gains can be a second trigger.
-    assert!(
-        has("dual_toxocyst", &["dual_toxocyst_carnage_reign"], "semi_pistol_cannonade"),
-        "a stat evolution is not a firing mode"
-    );
-    // ...and a weapon whose Incarnon form is ALSO semi-auto would keep it.
-    // The roster has none yet (the wiki names Bronco / Lato / Lex), so the
-    // claim is pinned on the data instead: every entry here transforms into
-    // a trigger that is not semi-auto, which is why all three drop it.
-    for (w, evo) in [
-        ("dual_toxocyst", "dual_toxocyst_evo1_incarnon_form"),
-        ("laetum", "laetum_evo1_incarnon_form"),
-        ("torid", "torid_evo1_incarnon_form"),
-    ] {
-        let form = crate::data::evolutions::get(evo).and_then(|e| e.unlocks_form()).unwrap();
-        assert_ne!(
-            crate::data::weapons::spec(form).unwrap().attack.trigger,
-            "semi_auto",
-            "{w}: the test above only proves the rule while this holds"
-        );
+        for evos in [&[][..], &[evo][..]] {
+            let pool = pool_for_build(w, evos);
+            assert_eq!(pool.iter().any(|x| x.id == m), expected, "{w}");
+            assert!(pool.iter().any(|x| matches!(x.id, "serration" | "hornet_strike")));
+        }
     }
 }
 

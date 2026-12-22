@@ -812,6 +812,14 @@ pub fn run_once_traced(
                 }
             }
         }
+        // Reload animation events can land before the seat can act again.
+        for (si, actor) in seats.iter().enumerate() {
+            if let Some(at) = actor.bespoke.empty_reload_burst_at {
+                if at < params.duration_seconds && at <= next_action && entity_due.is_none_or(|(_, due)| at < due) {
+                    entity_due = Some((si, at));
+                }
+            }
+        }
         let mut hound_due = None;
         if let Some(hits) = &mut rec.damage_callbacks {
             for (i, hound) in hounds.iter_mut().enumerate() {
@@ -1028,6 +1036,43 @@ pub fn run_once_traced(
             let active = me.current_form();
             process_entities(&mut entities, at + 1e-9, &mut turn!(me, active, &mut me.d),
                 &mut r, rec, &mut bodies);
+            if me.bespoke.empty_reload_burst_at == Some(at) {
+                me.bespoke.empty_reload_burst_at = None;
+                let burst_at = at;
+                if let Some(rad) = active.empty_reload_radial.or(me.params.empty_reload_radial) {
+                    let shares = TypeShares::of(&rad.damage);
+                    let total = rad.damage.total();
+                    let mut forced_buf = [DamageType::Impact; DamageType::ALL.len()];
+                    let forced_n = rad.forced_procs.fill(&mut forced_buf);
+                    let forced = &forced_buf[..forced_n];
+                    for (bi, body) in bodies.iter_mut().enumerate() {
+                        let Some(spec) = me.params.body(bi) else { continue };
+                        let dist = spec.at.distance(me.params.player_at);
+                        if !crate::rules::space::caught_by_blast(dist, rad.radius_m) || body.state.phase != Phase::Physical {
+                            continue;
+                        }
+                        let falloff = rad.falloff_at(dist);
+                        let mit = body.debuffs.amps(burst_at, me.fixed.status_damage, active.armor_strip_per_puncture, me.params.squad.enemy_armor_multiplier);
+                        let col = body.state.incoming_column(spec.params);
+                        let settled = body.state.apply(total * falloff, shares, false, burst_at, spec.params, false, &mit, WeaponDamageRules { owner: me.seat, strip_armor: 0., ..me.params.weapon_damage_rules() }, None);
+                        r.sources.radial += settled.effective;
+                        add_by_type(&mut r.sources.radial_by_type, shares, settled.effective, &col);
+                        r.note_kills(settled.killed as u32, burst_at, me.params.drop_is_in_reach(body.state.at));
+                        if !settled.killed {
+                            let procs = status::procs_for_hit(forced, rad.status_chance, &rad.damage, body.state.proc_handlers, &mut me.d.status);
+                            for p in procs {
+                                if spec.params.status_immunities.contains(&p) { continue; }
+                                r.procs += 1;
+                                if p == DamageType::Impact {
+                                    body.debuffs.push_proc_stack(super::debuffs::ProcStackKind::Stagger, burst_at + STAGGER_DURATION, STAGGER_CAP, burst_at);
+                                } else if p == DamageType::Electricity {
+                                    me.arc.bump_trigger(&me.params.arcane.buffs, ArcTrigger::ElectricityStatus, burst_at);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             if let Some(cy) = me.params.cycle.as_ref().filter(|_| me.incarnon.in_base_form) {
                 if let Arms::Gauge { charge_on, charges_to_fill } = cy.arms {
                     if me.incarnon.charges >= charges_to_fill {
@@ -1832,41 +1877,6 @@ pub fn run_once_traced(
             ) + power_shot_crit_bonus,
         );
         me.bespoke.shot_aimed_generation = bodies[0].state.generation;
-        if let Some(burst_at) = me.bespoke.empty_reload_burst_at.take() {
-            if let Some(rad) = active.empty_reload_radial.or(me.params.empty_reload_radial) {
-                let shares = TypeShares::of(&rad.damage);
-                let total = rad.damage.total();
-                let mut forced_buf = [DamageType::Impact; DamageType::ALL.len()];
-                let forced_n = rad.forced_procs.fill(&mut forced_buf);
-                let forced = &forced_buf[..forced_n];
-                for (bi, body) in bodies.iter_mut().enumerate() {
-                    let Some(spec) = me.params.body(bi) else { continue };
-                    let dist = spec.at.distance(me.params.player_at);
-                    if !crate::rules::space::caught_by_blast(dist, rad.radius_m) || body.state.phase != Phase::Physical {
-                        continue;
-                    }
-                    let falloff = rad.falloff_at(dist);
-                    let mit = body.debuffs.amps(burst_at, me.fixed.status_damage, active.armor_strip_per_puncture, me.params.squad.enemy_armor_multiplier);
-                    let col = body.state.incoming_column(spec.params);
-                    let settled = body.state.apply(total * falloff, shares, false, burst_at, spec.params, false, &mit, WeaponDamageRules { owner: me.seat, strip_armor: 0., ..me.params.weapon_damage_rules() }, None);
-                    r.sources.radial += settled.effective;
-                    add_by_type(&mut r.sources.radial_by_type, shares, settled.effective, &col);
-                    r.note_kills(settled.killed as u32, burst_at, me.params.drop_is_in_reach(body.state.at));
-                    if !settled.killed {
-                        let procs = status::procs_for_hit(forced, rad.status_chance, &rad.damage, body.state.proc_handlers, &mut d.status);
-                        for p in procs {
-                            if spec.params.status_immunities.contains(&p) { continue; }
-                            r.procs += 1;
-                            if p == DamageType::Impact {
-                                body.debuffs.push_proc_stack(super::debuffs::ProcStackKind::Stagger, burst_at + STAGGER_DURATION, STAGGER_CAP, burst_at);
-                            } else if p == DamageType::Electricity {
-                                me.arc.bump_trigger(&me.params.arcane.buffs, ArcTrigger::ElectricityStatus, burst_at);
-                            }
-                        }
-                    }
-                }
-            }
-        }
         // AN ORB ATTACK FIRES NO PELLETS — when the TRIGGER is what deploys it.
         // The shot settles no collision and no explosion, because everything it
         // deals is delivered later by the orb from wherever the orb is.

@@ -22,7 +22,7 @@ fn foe(hp: f64, og: f64) -> Foe {
     f
 }
 
-fn add(p: &mut FightParams, x: f64, y: f64, hp: f64, og: f64) {
+pub(super) fn add(p: &mut FightParams, x: f64, y: f64, hp: f64, og: f64) {
     p.others.push(FoeSpec {
         id: format!("n{}", p.others.len()),
         params: foe(hp, og),
@@ -31,7 +31,7 @@ fn add(p: &mut FightParams, x: f64, y: f64, hp: f64, og: f64) {
     });
 }
 
-fn base(tox: bool, dmg: f64, dot: f64, hp: f64) -> FightParams {
+pub(super) fn base(tox: bool, dmg: f64, dot: f64, hp: f64) -> FightParams {
     FightParams {
         damage: DamageVector::new().with(Impact, dmg),
         dot_modified_base: Some(dot),
@@ -47,6 +47,7 @@ fn base(tox: bool, dmg: f64, dot: f64, hp: f64) -> FightParams {
 
 fn acid(radius_m: f64) -> crate::model::AcidShells {
     crate::model::AcidShells {
+        single_pulse: false,
         blast_and_stagger: false,
         flat_element: Corrosive,
         flat_damage: 450.,

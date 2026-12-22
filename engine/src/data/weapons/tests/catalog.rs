@@ -1581,7 +1581,7 @@ fn base_panels_match_the_wiki_values() {
     assert!((b.base_crit_chance - 0.05).abs() < 1e-9);
     assert!((b.magazine_size - 12.0).abs() < 1e-9);
     assert_eq!(b.injected_elements, vec![(DamageType::Toxin, 1.0)]);
-    assert_eq!(b.traits, &["semi_auto", "dual_pistols", "akimbo"]);
+    assert_eq!(b.traits, &["dual_pistols", "akimbo"]);
     assert!(b.gauge_form.is_none());
 
     let i = base_panel("dual_toxocyst_incarnon", false);
@@ -1595,7 +1595,7 @@ fn base_panels_match_the_wiki_values() {
     assert!(i.injected_elements.is_empty());
     // The TRIGGER comes from the transform group's BASE entry; the CLASS
     // is the form's own, and both halves of a pair share it anyway.
-    assert_eq!(i.traits, &["semi_auto", "dual_pistols", "akimbo"]);
+    assert_eq!(i.traits, &["dual_pistols", "akimbo"]);
 }
 
 /// data/README.md's promotion rule, enforced: perk ids are GLOBALLY

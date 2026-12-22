@@ -70,17 +70,17 @@ fn evolution_filtered_ranks_and_unknown_ids_keep_their_refusals() {
     let mut req = json!({"weapon":"dual_toxocyst", "mode":"base", "duration":1, "runs":1, "seed":7,
         "evolutions":[], "evolutions_as_given":true, "mods":["semi_pistol_cannonade@3"]});
     let bare = Entrant::new(&req, false).unwrap();
-    assert!(bare.seat(&["semi_pistol_cannonade@3"]).is_ok());
+    assert!(bare.seat(&["semi_pistol_cannonade@3"]).is_err());
     req["evolutions"] = json!(["dual_toxocyst_evo1_incarnon_form"]);
     let evolved = Entrant::new(&req, false).unwrap();
     let error = evolved.seat(&["semi_pistol_cannonade@3"]).unwrap_err();
     assert!(error["error"]
         .as_str()
         .unwrap()
-        .contains("with these evolutions installed"));
+        .contains("cannot be equipped"));
     assert_eq!(
         evolved.seat(&["riven:missing"]).unwrap_err(),
         err_json("unknown mod id: riven:missing")
     );
-    assert!(bare.seat(&["semi_pistol_cannonade@3"]).is_ok());
+    assert!(bare.seat(&["semi_pistol_cannonade@3"]).is_err());
 }

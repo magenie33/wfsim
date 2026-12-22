@@ -45,6 +45,9 @@ reload_seconds: 2.1
 # ORDINARY, and not because there is no row — see `unmodeled:`.
 co_behavior: additive_with_base_damage
 
+bespoke:
+  ignore_headshot_bonus: true
+
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from
@@ -77,6 +80,8 @@ attack:
     falloff_reduction: 0.50
   cluster:
     count: 3
+    crit_chance: 0.0
+    crit_multiplier: 1.0
     damage: { impact: 9 }
     status_chance: 0.0
     contact_co_behavior: additive_with_base_damage
@@ -84,6 +89,9 @@ attack:
     radial:
       extra_hit_reads: even   # see notes: extra_hit_reads
       damage: { toxin: 33 }
+      crit_chance: 0.0
+      crit_multiplier: 1.0
+      status_chance: 0.0
       radius_m: 1.9
       takes_blast_radius_mods: true
       falloff_start_m: 0.0

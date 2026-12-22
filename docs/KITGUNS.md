@@ -63,7 +63,7 @@ chamber's own page, as for any weapon:
 | Gaze | 8 ticks/s, 2.2 m endpoint sphere excluding the direct victim | beam chaining twice at 0.2^n, 1 m punch through |
 | Rattleguts | plain hit-scan auto | plain hit-scan auto |
 | Sporelacer | Impact sac, 2.1 m Toxin explosion, bounces | Impact sac, 4.7 m Toxin explosion, three bomblets |
-| Tombfinger | charged; quick and charged explosions per grip | carved explosion, 80.5% of the Radiation |
+| Tombfinger | charged; quick and charged explosions per grip | 43 contact and 41 radial, each plus the grip delta |
 | Vermisplicer | 8 ticks/s, nearest three within 7 m at 0.75ⁿ | five tendrils (multishot 5), 1 m punch through |
 
 An explosion is `blast:` on the chamber — ADDED (its own per-grip table) or
@@ -88,3 +88,12 @@ seat of its own:
 | **Pax Seeker** | admitted — its bolts are a second attack triggered by a KILL; the formula is transcribed on the arcane |
 | **Pax Bolt**, **Pax Soar** | admitted — the Warframe layer and handling |
 | **Residual Boils / Malodor / Shock / Viremia** | admitted — lingering ground effects on a headshot kill |
+
+## Secondary grip and loader rules
+
+Tombfinger splits the grip delta equally across its three contact channels
+and adds the full delta to radial Radiation. Ulnaris deals 51 plus 49.
+Catchmoon loses damage linearly from 8 to 16 m with a flat floor of 10
+before upgrades. Sporelacer adds the loader delta to 3× on contact and blast.
+Its three children retain 0% critical chance and a 1× multiplier.
+Rattleguts holds 67 rounds with a high-capacity class I loader.

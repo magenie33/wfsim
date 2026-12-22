@@ -2677,17 +2677,6 @@ mod optimizer_evolution_tests {
     }
 }
 
-/// INSTALLING THE INCARNON FORM TAKES THE CANNONADE OFF THE WEAPON.
-///
-/// "Weapons with an Incarnon mode must have Semi-Auto trigger type for both
-/// firing modes in order to equip this mod" (wiki, Semi-Pistol_Cannonade), and
-/// Dual Toxocyst transforms into a full-auto one. So the pool is a question
-/// about the BUILD: with tier 1 unpicked the weapon is still pure semi-auto and
-/// the mod fits; with it picked the weapon has two firing modes and it does not.
-///
-/// Both modules are pinned here, and that is the point — the optimizer obeys
-/// the simulator's rule by CALLING it (`pool_for_build`), so the two cannot
-/// answer differently about the same build.
 #[cfg(test)]
 mod equip_rule_tests {
     use super::*;
@@ -2709,54 +2698,31 @@ mod equip_rule_tests {
 
     #[test]
     fn the_simulator_refuses_a_cannonade_beside_an_unlocked_incarnon_form() {
-        // Every tier is installed, so the weapon has its full-auto firing mode
-        // whichever form is fired — the mod is refused in all of them.
         for form in ["base", "incarnon", "incarnon_cycle"] {
             let bad = sim(form, json!([]));
             assert_eq!(bad["ok"], json!(false), "form {form}: {bad}");
             let msg = bad["error"].as_str().unwrap_or_default();
-            assert!(msg.contains("firing mode"), "the error says WHY: {msg}");
+            assert!(msg.contains("cannot be equipped"), "the error says WHY: {msg}");
         }
-        // The rule is the pool's, asked of the evolutions: without tier 1
-        // (only the Shapley analysis can ask for that) it is an ordinary build.
-        let ok = simulate_json(&json!({
+        let bare = simulate_json(&json!({
             "weapon": "dual_toxocyst", "form": "base", "mods": [CANNON], "arcane": "none",
             "evolutions": [], "evolutions_as_given": true,
             "enemy": "thrax_centurion", "duration": 10.0, "runs": 2,
             "headshot_pct": 100.0, "seed": 7,
         }));
-        assert_eq!(ok["ok"], json!(true), "{ok}");
+        assert_eq!(bare["ok"], json!(false), "{bare}");
         assert_eq!(sim("base", json!([EVO1]))["ok"], json!(false));
     }
 
-    /// Evolutions are a search DIMENSION, so what a set can wear is decided per
-    /// candidate: narrowing the pool to what every set can wear would throw
-    /// away the builds a mod is FOR, and leaving it alone would crown one the
-    /// game refuses.
     #[test]
-    fn the_optimizer_forbids_the_pair_and_not_the_mod() {
-        let plan = |evolutions: Value| {
-            parse_optimize(&json!({
-                "weapon": "dual_toxocyst",
-                "build_size": 1,
-                "mods": { CANNON: "search", "hornet_strike": "search" },
-                "evolutions": evolutions,
-            }))
-            .expect("a plan")
-        };
-        let forbids = |p: &OptimizePlan, m: &str| -> Vec<bool> {
-            let i = p.pool.iter().position(|x| x.id == m).expect("in scope");
-            p.variant_forbids.iter().map(|f| f[i]).collect()
-        };
-
-        // Every set installs the form, so the Cannonade is out of all of them —
-        // and `hornet_strike` is out of none, because this rule excludes one
-        // mod and does not narrow the pool.
-        let inc = plan(json!({ "2": ["dual_toxocyst_fevered_frenzy", "dual_toxocyst_carnage_reign"] }));
-        assert_eq!(inc.evo_sets.len(), 2);
-        assert!(inc.evo_sets.iter().all(|s| s.iter().any(|e| e == EVO1)));
-        assert!(forbids(&inc, CANNON).iter().all(|&f| f), "the pair is illegal");
-        assert!(forbids(&inc, "hornet_strike").iter().all(|&f| !f), "the pool is not");
+    fn the_optimizer_refuses_an_incompatible_search_card_before_enumeration() {
+        let plan = parse_optimize(&json!({
+            "weapon": "dual_toxocyst",
+            "build_size": 1,
+            "mods": { CANNON: "search", "hornet_strike": "search" },
+            "evolutions": { "2": ["dual_toxocyst_fevered_frenzy", "dual_toxocyst_carnage_reign"] },
+        }));
+        assert!(plan.err().unwrap()["error"].as_str().unwrap().contains("cannot be equipped"));
     }
 
     /// EVERY SLOT AXIS SAYS HOW MANY OF ITS SLOTS TO FILL, and the empty
@@ -2951,7 +2917,7 @@ mod equip_rule_tests {
             Ok(_) => panic!("a required mod no variant can wear is a contradiction"),
         };
         let msg = e["error"].as_str().unwrap_or_default();
-        assert!(msg.contains("firing mode"), "{msg}");
+        assert!(msg.contains("cannot be equipped"), "{msg}");
     }
 
     /// The client is told the CONSEQUENCE, not the rule — the last time it
@@ -2965,7 +2931,7 @@ mod equip_rule_tests {
             .iter()
             .find(|w| w["id"] == json!("dual_toxocyst"))
             .expect("dual toxocyst");
-        assert_eq!(w["evo_forbids"][EVO1], json!([CANNON]));
+        assert!(w["evo_forbids"][EVO1].is_null());
         // A stat evolution costs nothing, and says so by being absent.
         assert!(w["evo_forbids"]["dual_toxocyst_carnage_reign"].is_null());
         // The form the cost belongs to is flagged, so the Form control can grey

@@ -11,6 +11,7 @@ class: pistol
 form: base
 default_form: true
 mod_pools: [pistol]
+compatibility_tags: [semi_auto, aoe]
 mastery_rank: 0
 max_rank: 30
 
@@ -63,17 +64,10 @@ attack:
   # Radiation damage with a guaranteed Impact proc" (wiki Tombfinger, verbatim),
   # and the infobox module's `ForcedProcs`; Module:Modular/data omits it.
   forced_procs: [impact]
-  # THE DIRECT HIT IS WHAT THE EXPLOSION LEAVES. "The Impact, Puncture and
-  # ~19.5% of the Radiation damage make up the direct hit, the remaining ~80.5%
-  # of Radiation damage is assigned to the explosion" — so 19.5% of Ulnaris's
-  # 69.67 Radiation stays here and the rest is below. It is CARVED, not added:
-  # the two halves add back to the grip's own 100.
-  damage: { impact: 18.67, puncture: 11.67, radiation: 13.58565 }
-
-  # …AND THE OTHER 80.5%.
+  damage: { impact: 18.666666666666668, puncture: 11.666666666666666, radiation: 20.666666666666668 }
   radial:
     extra_hit_reads: { impact: 0, slash: 0.5, puncture: 0.5 }   # see notes: extra_hit_reads
-    damage: { radiation: 56.08435 }
+    damage: { radiation: 49 }
     radius_m: 1.9
     # A CONTACT blast: it goes off on the first thing it touches, which is what
     # "detonates upon the first enemy or surface hit" says, and therefore takes

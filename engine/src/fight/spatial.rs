@@ -1293,7 +1293,7 @@ pub(super) fn launch<'p>(
                     }
                 }
                 for _ in 0..copies {
-                    entities.push(Entity::Cloud(FieldState {
+                    entities.push(Entity::Cloud(FieldState { disc: None,
                         carrier: None, corpse_motion: None, attraction: Some(rule), attached_host: None, evolution: false, co_host: None, glass_recipient: None,
                         expires_at: Some(start + part.duration_seconds), owner: me.seat,
                         next_tick: start + part.first_tick_delay_seconds,

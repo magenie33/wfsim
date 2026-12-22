@@ -1300,7 +1300,7 @@ impl DebuffState {
         if let Some(a) = acid {
             let mut v = DamageVector::new();
             v.add(a.flat_element, a.flat_damage);
-            v.add(DamageType::Blast, a.health_fraction * victim.max_health_before_steel_path());
+            v.add(if a.single_pulse { a.flat_element } else { DamageType::Blast }, a.health_fraction * victim.max_health_before_steel_path());
             if v.total() > 0.0 || a.blast_and_stagger {
                 hits.push(AreaHit {
                     at: now,

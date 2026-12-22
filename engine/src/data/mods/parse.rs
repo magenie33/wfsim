@@ -684,6 +684,7 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
         // read together because none of them means anything alone.
         "ground_finisher_explosion_radius" => ModEffect::AcidShells(crate::model::AcidShellsPart::GroundFinisherRadius(n(v, "radius_m")?)),
         "blast_and_stagger_on_kill" => ModEffect::AcidShells(crate::model::AcidShellsPart::BlastAndStagger(n(v, "radius_m")?)),
+        "single_element_death_pulse" => ModEffect::AcidShells(crate::model::AcidShellsPart::SinglePulse),
         "acid_shells_flat_damage" => {
             let ty = element(v.get("element").and_then(Value::as_str).unwrap_or("corrosive"))?;
             ModEffect::AcidShells(crate::model::AcidShellsPart::FlatDamage(ty, max("rankMax")))

@@ -1084,7 +1084,7 @@ pub(super) fn drain_area_for(
                     // explosion is queued here and drained on the next pass, which
                     // is the wiki's "chain reaction that can lead to very large
                     // areas being cleared from a single shot".
-                    let acid = params.acid_shells.filter(|_| !exploded[j]);
+                    let acid = params.acid_shells.filter(|a| !exploded[j] && !(hit.corpse_explosion && a.single_pulse));
                     if acid.is_some() {
                         exploded[j] = true;
                     }
@@ -1099,7 +1099,7 @@ pub(super) fn drain_area_for(
                         1.0
                     };
                     let xh_hidden = xh_bracket + active.extra_hit_reads_shift;
-                    let can_chain = !exploded[j];
+                    let can_chain = !exploded[j] && !params.acid_shells.is_some_and(|a| a.single_pulse);
                     if fire_extra_hits(
                         hit.owner,
                         dmg,

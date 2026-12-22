@@ -931,7 +931,9 @@ pub(super) fn settle_pellet(
     //
     //   (3 + 1.5 * (3.5 + 0.75)) = 9.375x   head weak point
     //   (3 + 1.0 * (3.5 + 0.75)) = 7.25x    weak point, not a head
-    let no_headshot_bonus = active.ignore_headshot_bonus || m3d_sweep.is_some_and(|m| m.ignore_headshot_bonus)
+    let no_headshot_bonus = active.ignore_headshot_bonus
+        || active.bespoke.as_ref().is_some_and(|b| b.ignore_headshot_bonus)
+        || m3d_sweep.is_some_and(|m| m.ignore_headshot_bonus)
         || (spatial.is_some() && active.wave_ignore_headshot);
     let wp_rate = weak_point_damage_rate(part);
     let wp_mult = if no_headshot_bonus {
@@ -3183,7 +3185,6 @@ pub(super) fn settle_pellet(
                         .and_then(|b| b.harpoon)
                         .is_none_or(|h| !h.contact_ticks || grabbed)
                 })
-                .filter(|_| !multishot_copy || active.bespoke.as_deref().is_none_or(|b| b.turret_disc.is_none()))
             {
                 // Renewed Horror doubles THIS field's lifetime, so it
                 // ticks 20 times instead of 10 — ✅ measured (M13): one
@@ -3212,15 +3213,22 @@ pub(super) fn settle_pellet(
                     part.damage = part.damage.scale(shot.combo_multiplier);
                     part.modified_base *= shot.combo_multiplier;
                 }
+                let turret = active.bespoke.as_ref().and_then(|b| b.turret_disc);
                 let fresh = FieldState {
+                    disc: turret.map(|td| DiscClock {
+                        start: t + part.first_tick_delay_seconds,
+                        duration: f64::from(bespoke.turret_rounds) / ((6.0 + td.end_rate) * 0.5),
+                        end_ratio: td.end_rate / 6.0,
+                        due: 0.0,
+                    }),
                     carrier: active.pins_corpses.then_some((body_index, hit_generation)), corpse_motion,
                     attraction: None, attached_host: grabbed.then_some((body_index, hit_generation)),
                     evolution: false, glass_recipient: None,
                     co_host: part.takes_condition_overload.then_some((body_index, hit_generation)),
-                    expires_at: part.melee_scaling.map(|_| t + part.duration_seconds),
+                    expires_at: (turret.is_some() || part.melee_scaling.is_some()).then_some(t + part.duration_seconds),
                     owner: seat,
                     next_tick: t + part.first_tick_delay_seconds,
-                    ticks_left: if part.melee_scaling.is_some() { u32::MAX } else { (part.duration_seconds * part.tick_rate).round() as u32 },
+                    ticks_left: if turret.is_some() { bespoke.turret_rounds } else if part.melee_scaling.is_some() { u32::MAX } else { (part.duration_seconds * part.tick_rate).round() as u32 },
                     part,
                     damage_multiplier: pm_mult,
                     center: spatial.map(|s| s.impact.point),
@@ -3228,7 +3236,11 @@ pub(super) fn settle_pellet(
                 if fp.stacking == crate::model::FieldStacking::Refresh {
                     entities.retain(|e| !matches!(e, Entity::Cloud(field) if field.owner == seat));
                 }
-                entities.push(Entity::Cloud(fresh));
+                if fresh.expires_at.is_none_or(|end| fresh.next_tick < end) {
+                    for _ in 0..turret.map_or(1, |td| td.traces_per_volley) {
+                        entities.push(Entity::Cloud(fresh));
+                    }
+                }
             }
             if let Some(e) = active.embed.filter(|e| {
                 (!e.head_only || head_direct)

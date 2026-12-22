@@ -641,7 +641,7 @@ fn lenz_cold_pulse_tenet_plinx_mag_scaling_alternox_field_panthera_miss_and_azim
     assert_eq!(pan_res.effective_damage(), 0.0);
     assert_eq!(pan_res.reloads, 0, "Panthera sawblade spends 0 ammo when missing");
 
-    // 5. Azima Alt: 1 full-magazine (75 rounds) turret disc spins for 11 s (110 ticks x 20 IPS = 2200) + 75 Blast end burst = 2275!
+    // 5. Azima Alt: 1 full-magazine (75 rounds) turret disc spins for 75 volleys of four traces plus a 75 Blast end burst.
     let mut az = build_weapon_fight("azima_alt", &[], &[], 12.0);
     strip_crit(&mut az);
     az.infinite_reserve = false;
@@ -660,8 +660,8 @@ fn lenz_cold_pulse_tenet_plinx_mag_scaling_alternox_field_panthera_miss_and_azim
     }
     let az_res = run_once(&az, &mut Rng::new(7));
     assert!(
-        (az_res.effective_damage() - 2275.0).abs() < 5.0,
-        "Azima turret disc 110 x 20 + 75 Blast = 2275, got {}",
+        (az_res.effective_damage() - 6075.0).abs() < 5.0,
+        "Azima turret disc 300 x 20 + 75 Blast = 6075, got {}",
         az_res.effective_damage()
     );
 }

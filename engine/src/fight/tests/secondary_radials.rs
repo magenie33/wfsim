@@ -17,7 +17,8 @@ fn secondary_triggers_polarity_and_snare_flight() {
         "pandero_prime",
     ] {
         assert_eq!(spec(id).unwrap().attack.trigger, "semi_auto");
-        assert!(
+        assert_eq!(
+            id.starts_with("euphona"),
             pool_for_weapon(id)
                 .iter()
                 .any(|m| m.id == "semi_pistol_cannonade"),

@@ -61,7 +61,7 @@ attack:
     extra_hit_reads: even   # see notes: extra_hit_reads
     radius_m: 3.9
     falloff_start_m: 0.0
-    falloff_reduction: 0.4
+    falloff_exponent: 0.4
     crit_chance: 0.17
     crit_multiplier: 2.3
     status_chance: 0.19
@@ -75,19 +75,19 @@ attack:
   cluster:
     count: 3
     damage: { impact: 75.0 }
-    crit_chance: 0.17
-    crit_multiplier: 2.3
-    status_chance: 0.19
+    crit_chance: 0.10
+    crit_multiplier: 2.0
+    status_chance: 0.10
     contact_co_behavior: additive_with_base_damage
     contact_co_base_fraction: 2.6666666666666665
     radial:
       damage: { blast: 90.0 }
-      radius_m: 3.9
+      radius_m: 4.0
       falloff_start_m: 0.0
-      falloff_reduction: 0.4
-      crit_chance: 0.17
-      crit_multiplier: 2.3
-      status_chance: 0.19
+      falloff_exponent: 1.0
+      crit_chance: 0.10
+      crit_multiplier: 2.0
+      status_chance: 0.10
 
 source:
   url: https://wiki.warframe.com/w/Kulstar

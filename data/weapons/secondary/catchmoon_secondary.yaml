@@ -67,12 +67,11 @@ attack:
   # "Limited range of 20 meters."
   range_m: 20
   projectile_speed_mps: 100
-  # "linear damage falloff from 100% to 6.25% from 8m to 16m" — the module's
-  # 0.9375 is the share removed.
   falloff:
     start_m: 8
     end_m: 16
-    reduction: 0.9375
+    reduction: 0.9655172413793104
+    points: [{ distance_m: 15.724137931034482, damage_multiplier: 0.034482758620689655 }]
   forced_impact_range: { within_m: 9, scales_with_projectile_speed: true }
   damage: { heat: 184, impact: 106 }
 

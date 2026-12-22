@@ -408,7 +408,7 @@ pub fn resolve_for(
     let mut combo_seconds_bonus = 0.0f64;
     // Assembled from the card's three columns; `seen` is what tells "no augment"
     // from "an augment whose radius happens to be zero".
-    let mut acid = AcidShells { blast_and_stagger: false, flat_damage: 0.0, flat_element: DamageType::Corrosive, health_fraction: 0.0, radius_m: 0.0 };
+    let mut acid = AcidShells { single_pulse: false, blast_and_stagger: false, flat_damage: 0.0, flat_element: DamageType::Corrosive, health_fraction: 0.0, radius_m: 0.0 };
     let mut acid_seen = false;
     let mut requires_ground_finisher = false;
     let mut attached_radius_m = None;
@@ -907,6 +907,7 @@ pub fn resolve_for(
                 ModEffect::AcidShells(part) => {
                     acid_seen = true;
                     match part {
+                        AcidShellsPart::SinglePulse => acid.single_pulse = true,
                         AcidShellsPart::GroundFinisherRadius(radius) => {
                             requires_ground_finisher = true;
                             acid.radius_m = radius;
@@ -1739,6 +1740,7 @@ pub fn resolve_for(
                 base.post_mod_crit_chance + post_mod_cc_extra, fb.final_crit_damage)),
             delay_seconds: r.delay_seconds,
             delay_max_seconds: r.delay_max_seconds,
+            falloff_exponent: r.falloff_exponent,
             blast_kind: r.blast_kind,
             damage: rd,
             modified_base: rmb,
@@ -1861,6 +1863,7 @@ pub fn resolve_for(
                 co_from_direct_hit: false,
                 co_direct_target_only: false,
                 delay_max_seconds: None,
+                falloff_exponent: None,
                 delay_seconds: 0.0,
                 base_vector: bv,
                 base_crit_chance: crit_chance,
@@ -1966,7 +1969,11 @@ pub fn resolve_for(
     let slam = base.slam.as_ref().map(&a_resolved);
     let secondary_slam = base.secondary_slam.as_ref().map(&a_resolved);
     let heavy_radial = base.heavy_radial.as_ref().map(&a_resolved);
-    let empty_reload_radial = base.empty_reload_radial.as_ref().map(|r| a_resolved(r));
+    let empty_reload_radial = base.empty_reload_radial.as_ref().map(|r| {
+        let mut radial = a_resolved(r);
+        radial.delay_seconds = crate::rules::sim::reload_time(r.delay_seconds, rl);
+        radial
+    });
     // THE BOMBLETS, both halves through the same buckets: they are the weapon's
     // damage arriving in a smaller package, so a Serration the shell reads is a
     // Serration they read.
@@ -2092,14 +2099,7 @@ pub fn resolve_for(
         };
         let turret_scale = if base.bespoke.as_ref().is_some_and(|b| b.turret_disc.is_some()) {
             let modded_fr = base.refire.modified_rate(base.base_fire_rate, stacking_add(fr, evo_fr_bonus));
-            let modded_ms = relative_for(
-                UpgradeType::WEAPON_FIRE_ITERATIONS,
-                own_multishot,
-                stacking_add(multishot, evo_ms_bonus),
-                0.0,
-            )
-            .max(0.0);
-            (modded_fr / base.base_fire_rate.max(1e-9)) * (modded_ms / own_multishot.max(1e-9))
+            modded_fr / base.base_fire_rate.max(1e-9)
         } else {
             1.0
         };
@@ -2153,6 +2153,7 @@ pub fn resolve_for(
                 co_from_direct_hit: false,
                 co_direct_target_only: false,
                 delay_max_seconds: None,
+                falloff_exponent: None,
                 delay_seconds: 0.0,
                 base_vector: DamageVector::new().with(DamageType::Magnetic, dmg),
                 base_crit_chance: bcc,
@@ -2240,6 +2241,7 @@ pub fn resolve_for(
             co_from_direct_hit: false,
             co_direct_target_only: false,
             delay_max_seconds: None,
+            falloff_exponent: None,
             delay_seconds: 0.0,
             base_vector: DamageVector::new().with(DamageType::Electricity, spec.merge_electricity_damage),
             base_crit_chance: bcc,

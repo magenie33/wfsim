@@ -1516,6 +1516,7 @@ fn a_radial_takes_condition_overload_only_where_the_weapon_declares_it() {
         co_from_direct_hit: false,
         co_direct_target_only: false,
         delay_max_seconds: None,
+        falloff_exponent: None,
         critical_inputs: None,
         delay_seconds: 0.0,
         blast_kind: crate::model::BlastKind::Contact,

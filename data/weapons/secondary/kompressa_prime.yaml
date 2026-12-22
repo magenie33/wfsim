@@ -64,10 +64,10 @@ attack:
     extra_hit_reads: even   # see notes: extra_hit_reads
     radius_m: 2.8
     falloff_start_m: 0.0
-    falloff_reduction: 0.2
+    falloff_exponent: 0.2
     crit_chance: 0.16
     crit_multiplier: 1.8
-    status_chance: 0.36
+    status_chance: 1.2
     takes_blast_radius_mods: true
     damage: { viral: 46 }   # total 46
 

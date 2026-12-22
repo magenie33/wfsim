@@ -870,6 +870,7 @@ pub struct RadialSpec {
     /// Upper endpoint of a projectile embed timer.
     #[serde(default)]
     pub delay_max_seconds: Option<f32>,
+    pub falloff_exponent: Option<f32>,
     /// See [`BlastKind`] — `contact` unless the entry says otherwise.
     #[serde(default)]
     pub blast_kind: BlastKind,

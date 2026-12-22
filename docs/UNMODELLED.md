@@ -1049,3 +1049,7 @@ redirection are simulated. Non-damage root locomotion limits on living
 weapon damage calculations without enemy patrol locomotion or health-orb
 consumption rules. Operator Amp arcanes (`Magus Phase`) remain outside the
 weapon arena while Amp firing is not part of Operator builds.
+
+Azima traces use the field footprint. Individual spinning trace directions
+and obstruction are unresolved. Secondary Sporelacer models child contact
+and blast. The separate 35-damage embed-death path lacks a placement rule.

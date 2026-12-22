@@ -1432,14 +1432,17 @@ fn aiming_gates_the_while_aiming_effects_and_only_those() {
 
 #[test]
 fn requires_gate_disables_and_cond_buff() {
-    let base = WeaponBase::from_data("dual_toxocyst", true, &["dual_toxocyst_commodores_fortune", "dual_toxocyst_evolved_autoloader", "dual_toxocyst_fevered_frenzy"]); // traits: semi_auto
+    let base = WeaponBase::from_data("dual_toxocyst", true, &["dual_toxocyst_commodores_fortune", "dual_toxocyst_evolved_autoloader", "dual_toxocyst_fevered_frenzy"]);
     let p0 = resolve(&base, &[], StackPolicy::AssumedMax);
     // requires: a mod needing `beam` is INERT on Dual Toxocyst (no beam);
-    // a mod needing `semi_auto` applies.
+    // only weapons tagged semi_auto receive the gated bonus.
     let beam_mod = m_req("beam", Some("beam"), vec![], vec![ModEffect::BaseDamage(3.0)]);
     assert!(crate::rules::upgrades::near_f32(resolve(&base, &[&beam_mod], StackPolicy::AssumedMax).modified_base, p0.modified_base));
     let semi = m_req("semi", Some("semi_auto"), vec![], vec![ModEffect::BaseDamage(3.0)]);
-    assert!(resolve(&base, &[&semi], StackPolicy::AssumedMax).modified_base > p0.modified_base);
+    assert_eq!(resolve(&base, &[&semi], StackPolicy::AssumedMax).modified_base, p0.modified_base);
+    let tagged = WeaponBase::from_data("euphona_prime", false, &[]);
+    assert!(resolve(&tagged, &[&semi], StackPolicy::AssumedMax).modified_base
+        > resolve(&tagged, &[], StackPolicy::AssumedMax).modified_base);
     // disables: a mod locking `multishot` sets it to the weapon's DEFAULT.
     //
     // Not "voids other multishot MODS" — the card says "set weapon's

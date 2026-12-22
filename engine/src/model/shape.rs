@@ -111,6 +111,7 @@ pub struct RadialBase {
     pub delay_seconds: f64,
     /// Upper endpoint of a projectile embed timer.
     pub delay_max_seconds: Option<f32>,
+    pub falloff_exponent: Option<f32>,
     pub base_vector: DamageVector,
     pub base_crit_chance: f64,
     pub base_crit_damage: f64,

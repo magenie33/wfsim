@@ -36,7 +36,3 @@ effects:
 
 source:
   url: https://wiki.warframe.com/w/Synth_Charge
-  # Rank table, Notes and Patch History, read 2026-08-13. The Kulstar bug
-  # ("can be equipped … despite having a magazine capacity of 3") is DE's and
-  # not reproduced: that weapon is not in this roster, and a bug that lets ONE
-  # weapon past a rule is not a reason to drop the rule.

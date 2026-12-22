@@ -317,8 +317,8 @@ pub struct ClipChargeSpec {
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TurretDiscSpec {
-    pub base_magazine: f64,
-    pub base_duration_seconds: f64,
+    pub end_rate: f64,
+    pub traces_per_volley: u32,
     pub max_duration_seconds: f64,
 }
 
@@ -606,6 +606,7 @@ pub struct BespokeSpec {
     pub radial_random_nonrepeating_primary_proc: bool,
     pub pellet_spool: Option<PelletSpoolSpec>,
     pub clip_charge: Option<ClipChargeSpec>,
+    pub ignore_headshot_bonus: bool,
     pub turret_disc: Option<TurretDiscSpec>,
     pub simulor_orb: Option<SimulorOrbSpec>,
     pub mutalist_orb: Option<MutalistOrbSpec>,

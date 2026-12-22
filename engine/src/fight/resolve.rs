@@ -290,9 +290,13 @@ pub(super) fn resolve_the_shot(
         }
         if let Some(td) = active.bespoke.as_ref().and_then(|b| b.turret_disc) {
             let rounds_used = ammo.loaded.max(0.0);
-            bespoke.turret_duration_seconds =
-                (td.base_duration_seconds * rounds_used / td.base_magazine.max(1.0)).min(td.max_duration_seconds);
-            round_cost = rounds_used.max(round_cost);
+            let field = active.lingering.as_ref().expect("disc field");
+            bespoke.turret_rounds = rounds_used as u32;
+            // The hover ends three frames before the first volley at 60 Hz.
+            let duration = rounds_used / ((6.0 + td.end_rate) * 0.5);
+            bespoke.turret_duration_seconds = (duration + field.first_tick_delay_seconds - 0.05)
+                .min(td.max_duration_seconds - active.flight_seconds(params.gap())).max(0.0);
+            round_cost = rounds_used;
         }
         bespoke.vendetta_spent_this_shot = false;
         // THE FINAL BURST (Final Fusillade and Forceful Finality), read BEFORE the round is spent: this pull is in the magazine's
