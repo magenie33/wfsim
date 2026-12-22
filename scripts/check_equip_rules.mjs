@@ -2,17 +2,16 @@
 //
 // Two claims, one pair of mod families (the Cannonades and the Acuity twins),
 // both about a weapon the game will not let you build or a number it will not
-// let you move. "Weapons with an Incarnon mode must have Semi-Auto trigger type
-// for both firing modes in order to equip this mod" — and every Incarnon tier
-// is always installed, so Dual Toxocyst never wears it.
+// let you move. Cannonade eligibility follows the weapon's static SEMI_AUTO
+// compatibility tag, so Dual Toxocyst and Pandero never wear it while Euphona
+// Prime and Magnus do.
 //
-// The engine decides (`pool_for_build`) and the page is TOLD the consequence
-// (`evo_forbids`); this asserts the page acts on it, on SCREEN:
+// The engine decides (`pool_for_weapon`) and the page acts on it on SCREEN:
 //
-//   · the picker never offers the mod on Dual Toxocyst, and does on a plain
-//     semi-auto pistol (Magnus)
-//   · a saved build that still carries the pair greys the Incarnon modes with
-//     the reason on screen, and the sim refuses it through the shipping wasm
+//   · the picker never offers the mod on Dual Toxocyst or Pandero, and does on
+//     Euphona Prime and Magnus
+//   · the mode control lives in the builder, not the simulator
+//   · a request carrying Dual Toxocyst + Semi-Pistol Cannonade is refused
 //
 // Then the LOCK, on Magnus: "set weapon's Fire Rate to its default ignoring
 // other bonuses", so the panel pins the stat and NAMES what pinned it.
@@ -41,93 +40,30 @@ const r = await evaluate(`(async () => {
   };
 
   out.incarnonOffered = (await offered()).includes('${MOD}');
+  await go('/weapons/Pandero/builder');
+  out.panderoOffered = (await offered()).includes('${MOD}');
+  await go('/weapons/Euphona_Prime/builder');
+  out.euphonaOffered = (await offered()).includes('${MOD}');
   await go('/weapons/Magnus/builder');
   out.plainOffered = (await offered()).includes('${MOD}');
 
-  // A SAVED BUILD THAT STILL CARRIES THE PAIR — written before every tier was
-  // installed. It is restored as it is and refused out loud, never repriced.
   await go('/weapons/Dual_Toxocyst/builder');
-  restoreState({ weapon: 'dual_toxocyst', slots: [{ mod: '${MOD}' }], evoSel: {} });
-  await sleep(900);
-  out.equipped = slots.some(s => s.mod === '${MOD}');
-
-  // THE MODE CONTROL, and it is in the BUILDER. How a weapon is played is part
-  // of the build — "Torid, played through its cycle" is the thing a board ranks
-  // — so the fight may not offer it at all, and this asserts both halves.
-  //
-  // It is the site's ONE dropdown (ddButton), not a native <select>. Its
-  // options exist only while the panel is open, and a greyed one is .dis with
-  // its data-v kept: an option carries its identity whether or not it can be
-  // clicked.
   const trigger = document.querySelector('#mode-row [data-dd]');
   out.modeIsOneDropdown = !!trigger && trigger.tagName === 'BUTTON';
-  document.querySelectorAll('.popover').forEach((x) => { if (x.id !== 'dd-popover') x.hidden = true; });
-  if (trigger) trigger.click();
-  await sleep(900);
-  const opts = [...document.querySelectorAll('#dd-menu .opt')];
-  out.formOff = opts.filter((o) => o.classList.contains('dis')).map((o) => o.dataset.v);
-  out.formOn = opts.filter((o) => !o.classList.contains('dis')).map((o) => o.dataset.v);
-  out.offText = opts.filter((o) => o.classList.contains('dis')).map((o) => o.textContent.trim()).join(' | ');
-  // READ WHILE THE BUILD IS STILL IN THE BLOCKED MODE. The control names the
-  // reason for the mode you are IN — once the build moves to a playable one
-  // there is nothing left to explain, which is correct and is why this is read
-  // here rather than at the end.
-  out.why = (document.querySelector('#mode-row .warn') || {}).textContent || '';
-  closePopovers();
 
-  // ...and the FIGHT does not offer it. This is the decoupling: a scenario that
-  // could decide how the weapon is fired could only ever measure whichever way
-  // it happened to pin.
+  // ...and the FIGHT does not offer a form control.
   await go('/weapons/Dual_Toxocyst/simulator');
-  // A CONTROL THAT BINDS THE FORM, in either shape — a native field or one of
-  // the page's own dropdowns, both of which carry data-k.
-  //
-  // NOT "any dropdown in this block at all", which is a PROXY for "a form
-  // control" and holds only while this block has no dropdowns of its own: a
-  // Warframe picker that becomes a dropdown is then read as a form. A proxy
-  // that names the wrong thing passes for months and
-  // then fails for a reason unrelated to what it is about.
   const formish = (el) => /form|mode/i.test(
     (el.dataset.k || '') + ' ' + (el.dataset.dd || '') + ' ' + (el.id || ''));
   out.fightOffersForm = [...document.querySelectorAll('#sim-technique [data-k], #sim-technique [data-dd]')]
     .some(formish);
-  // The scenario still says what it said: a build may report that an option is
-  // unavailable to it, and may not move a selection the visitor owns.
-  out.formKept = sim.form === 'incarnon_cycle';
 
-  // ...and the sim REFUSES the pair rather than reporting a number for it, in
-  // the shipping wasm build. Run it for real — the form is still the cycle,
-  // because nothing moved it — and read what lands ON SCREEN.
-  document.getElementById('run-sim').click();
-  for (let i = 0; i < 60 && !document.querySelector('#sim-results .error'); i++) await sleep(500);
-  out.simSaid = (document.querySelector('#sim-results .error') || {}).textContent || '';
-
-  // ...and NOW the click test, because it moves the build out of the blocked
-  // mode and the two claims above only exist while it is in it.
-  await go('/weapons/Dual_Toxocyst/builder');
-  restoreState({ weapon: 'dual_toxocyst', slots: [{ mod: '${MOD}' }], evoSel: {} });
-  await sleep(900);
-  const trigger2 = document.querySelector('#mode-row [data-dd]');
-  if (trigger2) trigger2.click();
-  await sleep(800);
-  // GREYED MUST MEAN UNCLICKABLE, not merely grey. The build arrives in the
-  // mode that is now blocked, so it is moved to a playable one FIRST — clicking
-  // the option you are already on moves nothing whatever the rule says, and
-  // could not tell a working guard from a missing one.
-  const playable = [...document.querySelectorAll('#dd-menu .opt')].find((o) => !o.classList.contains('dis'));
-  if (playable) playable.click();
-  await sleep(700);
-  out.movedToPlayable = mode;
-  if (trigger2) trigger2.click();
-  await sleep(800);
-  const opts2 = [...document.querySelectorAll('#dd-menu .opt')];
-  const before = mode;
-  const greyed = opts2.find((o) => o.classList.contains('dis'));
-  out.greyedTried = greyed ? greyed.dataset.v : null;
-  if (greyed) greyed.click();
-  await sleep(700);
-  out.clickTook = mode !== before ? mode : null;
-  closePopovers();
+  // A request carrying an incompatible Cannonade on Dual Toxocyst is refused.
+  const refused = await api('/api/simulate', {
+    weapon: 'dual_toxocyst', form: 'base', mods: ['${MOD}'], arcane: 'none',
+    enemy: 'thrax_centurion', level: 100, duration: 5, runs: 1, headshot_pct: 100, seed: 7,
+  });
+  out.simRefused = refused && refused.ok === false ? String(refused.error || '') : '';
 
   // ---- THE LOCK, on a pistol that can wear the mod.
   await go('/weapons/Magnus/builder');
@@ -175,21 +111,13 @@ const r = await evaluate(`(async () => {
   return out;
 })()`);
 
-check("Dual Toxocyst, every tier installed, is never offered the Cannonade", r.incarnonOffered === false);
-check("a plain semi-auto pistol is", r.plainOffered === true);
-check("a saved build carrying the pair is restored as it is", r.equipped === true);
-check("the cycle is greyed while it is worn",
-  r.formOff.includes("cycle"), JSON.stringify(r.formOff));
-check("the base form stays available", r.formOn.includes("base"), JSON.stringify(r.formOn));
+check("Dual Toxocyst is never offered the Cannonade", r.incarnonOffered === false);
+check("Pandero is never offered the Cannonade", r.panderoOffered === false);
+check("Euphona Prime is offered the Cannonade", r.euphonaOffered === true);
+check("a plain semi-auto pistol is offered the Cannonade", r.plainOffered === true);
 check("the mode lives in the BUILDER", r.modeIsOneDropdown === true);
 check("...and the fight does not offer it at all", r.fightOffersForm === false);
-check("a playable mode can be picked", r.movedToPlayable === "base", String(r.movedToPlayable));
-check("...and a greyed option cannot be clicked into the build",
-  r.greyedTried !== null && r.clickTook === null,
-  `tried ${r.greyedTried}, mode moved to ${r.clickTook}`);
-check("...each saying why", /trigger on every firing mode/.test(r.offText), JSON.stringify(r.offText.slice(0, 120)));
-check("the reason is on screen", /firing mode/.test(r.why), JSON.stringify(r.why));
-check("the sim refuses the pair", /firing mode/.test(r.simSaid), JSON.stringify(r.simSaid));
+check("the sim refuses an incompatible Cannonade", /cannot be equipped/.test(r.simRefused), JSON.stringify(r.simRefused));
 check("the panel pins Fire Rate at the weapon's default",
   /locked at the weapon's default by/.test(r.frRow) && /Semi-Pistol Cannonade/.test(r.frRow),
   JSON.stringify(r.frRow));

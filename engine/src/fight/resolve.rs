@@ -288,9 +288,8 @@ pub(super) fn resolve_the_shot(
         } else {
             bespoke.clip_rounds_consumed = 0.0;
         }
-        if let Some(td) = active.bespoke.as_ref().and_then(|b| b.turret_disc) {
+        if let Some((td, field)) = active.bespoke.as_ref().and_then(|b| b.turret_disc).zip(active.lingering.as_ref()) {
             let rounds_used = ammo.loaded.max(0.0);
-            let field = active.lingering.as_ref().expect("disc field");
             bespoke.turret_rounds = rounds_used as u32;
             // The hover ends three frames before the first volley at 60 Hz.
             let duration = rounds_used / ((6.0 + td.end_rate) * 0.5);

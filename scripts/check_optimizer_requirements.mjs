@@ -60,8 +60,10 @@ const r = await app.evaluate(`(async () => {
   out.clearWorks = !opt.limits.require.mods.length && !startsBlocked();
   await open('dual_toxocyst');
   renderOptLimits();
-  document.querySelector('#opt-limit-mods [data-require="semi_pistol_cannonade"]').click();
-  out.evolutionConflict = !!startsBlocked();
+  out.cannonadeAbsent = !document.querySelector('#opt-limit-mods [data-require="semi_pistol_cannonade"]');
+  document.querySelector('#opt-limit-mods [data-require="barrel_diffusion"]').click();
+  document.querySelector('#opt-limit-mods [data-require="galvanized_diffusion"]').click();
+  out.familyConflict = !!startsBlocked();
 
   await open('plague_kripath_two_handed');
   editStart(0); await wait(400);
@@ -142,7 +144,7 @@ app.check("a final requirement reaches the request and survives saved search sta
 app.check("an unfixed full start can make room for a required mod", r.fullUnfixedAllowed);
 app.check("pinned slots and exclusions report contradictions and block running", r.pinsConflict && r.exclusionConflict, r.message);
 app.check("removing the conflicting requirement enables running", r.clearWorks);
-app.check("requirements use the whole weapon pool and report evolution conflicts", r.evolutionConflict);
+app.check("requirements follow the weapon pool and report family conflicts", r.cannonadeAbsent && r.familyConflict);
 app.check("MOD pins distinguish containment and a physical slot without squeezing the card", r.containsPin && r.slotPin && r.pinReadable, JSON.stringify(r.pinLayout));
 app.check("the layout check rejects a pin control that squeezes the card", r.pinLayoutNegative);
 app.check("final constraints reach the request and survive saved search state", r.finalPayload && r.finalSaved);
