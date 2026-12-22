@@ -313,8 +313,7 @@ pub struct OrbSpec {
     /// no falloff does. It is also what the page supports on
     /// its own (it names a count and no reduction). Per entry rather than a
     /// constant, because a chain's falloff is per weapon everywhere else in
-    /// this roster — the Atomos compounds at 0.75 and the Kuva Nukor does not
-    /// compound at all.
+    /// this roster.
     #[serde(default = "one")]
     pub chain_damage_per_hop: f64,
 }
@@ -1178,7 +1177,7 @@ pub struct WeaponBase {
     pub beam_ramp_floor: f64,
     /// Beam attenuation timing and per-target selector.
     pub beam_ramp: Option<BeamRampSpec>,
-    /// Does this weapon apply MICROWAVE? See `fight::DebuffState::microwave`.
+    /// Does this weapon apply MICROWAVE? See `fight::DebuffState::microwave_until`.
     pub applies_microwave: bool,
     /// See `data::weapons::WeaponSpec::independent_procs`. No mod adds or
     /// removes one — it is what the weapon DOES, not what the build asks for.

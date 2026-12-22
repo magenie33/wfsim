@@ -840,7 +840,7 @@ pub struct ChainSpec {
     /// Does `damage_per_hop` COMPOUND along the path, or does every hop deal
     /// the same share of the main beam?
     ///
-    /// Non-sequential search can still copy damage from the preceding link.
+    /// Search origin and serial damage decay are independent.
     #[serde(default = "chain_compounds_default")]
     pub compounds: bool,
     #[serde(default)]

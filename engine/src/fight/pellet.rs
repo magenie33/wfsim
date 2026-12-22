@@ -221,7 +221,7 @@ pub(super) fn weakpoint_contact(
     params: &FightParams, arc: &mut ArcRuntime, windows: &mut CardWindows,
     stacks: &mut [LiveStacks], weakpoint_pile: &mut LiveStacks,
     rec_index: &[Option<usize>], rec: &mut crate::record::Record,
-    t: f64, d: &mut crate::rules::rng::Draws, weakpoint: bool, eximus: bool,
+    t: f64, d: &mut crate::rules::rng::Draws, weakpoint: bool, head: bool, eximus: bool,
 ) {
     if !weakpoint {
         for (i, b) in params.stacking_buffs.iter().enumerate() {
@@ -236,7 +236,7 @@ pub(super) fn weakpoint_contact(
     if eximus {
         if let Some(b) = params.base_damage_on_eximus_weakpoint { windows.base_damage_eximus = t + b.duration; }
     }
-    bump_buffs!(params, stacks, rec_index, rec, crate::model::BuffTrigger::Headshot, t, d.extra);
+    bump_buffs!(params, stacks, rec_index, rec, crate::model::BuffTrigger::Headshot, t, d.extra, head);
     if let Some(w) = params.weakpoint_stacks {
         weakpoint_pile.bump(t, w.duration_seconds, w.max_stacks);
     }
@@ -2189,7 +2189,7 @@ pub(super) fn settle_pellet(
                 }
             };
         }
-        let spore_mult = match bodies[body_index].debuffs.spore_until {
+        let spore_mult = match bodies[body_index].debuffs.spore_buff_until {
             Some(until) if !fixed_stage && t < until && active.bespoke.as_deref().is_some_and(|b| b.spore_on_kill.is_some()) => {
                 bodies[body_index].debuffs.spore_damage_multiplier.max(1.0)
             }
@@ -2696,7 +2696,7 @@ pub(super) fn settle_pellet(
         // a head — decided ONCE for this pellet, because the collision
         // (direct part) and the explosion (radial part) are two passes
         // over the same flight and must not disagree about it.
-        if direct && ric_path.is_none() {
+        if direct && !active.continuous && ric_path.is_none() {
             if let Some(rc) = params.ricochet.filter(|rc| {
                 spatial.is_none() && (!rc.weakpoint_only || part.is_head || part.is_weak_point)
             }) {
@@ -2746,6 +2746,7 @@ pub(super) fn settle_pellet(
         let mut influence_seeds: Vec<(usize, Landed)> = Vec::new();
         // WHAT THE ROUND DID BEHIND THE FIRST BODY — read below, where a
         // weak point's triggers are fired.
+        arc.shot_rate = Some(live_rate);
         let mut punched = PunchedWeakPoints::default();
         if direct && bodies.len() > 1 {
             if params.arcane.echo_share > 0. {
@@ -3308,9 +3309,6 @@ pub(super) fn settle_pellet(
                 if let Some(dur) = b.beacon_duration_seconds {
                     bespoke.beacon_until = t + dur;
                 }
-                if b.spore_on_kill.is_some() {
-                    bodies[body_index].debuffs.spore_hit = true;
-                }
                 if b.toxin_death_burst.is_some() {
                     bodies[body_index].debuffs.spinnerex_hit_at = Some((seat, t));
                 }
@@ -3395,11 +3393,11 @@ pub(super) fn settle_pellet(
             }
             for _ in 0..=punched.hits {
                 weakpoint_contact(params, arc, windows, buff_stacks, weakpoint_pile,
-                    rec_buff_index, rec, t, d, effective_wp, params.foe.eximus);
+                    rec_buff_index, rec, t, d, effective_wp, effective_head, params.foe.eximus);
             }
         } else if direct && redirected && !no_headshot_bonus && part.is_weak_point {
             weakpoint_contact(params, arc, windows, buff_stacks, weakpoint_pile,
-                rec_buff_index, rec, t, d, true, params.foe.eximus);
+                rec_buff_index, rec, t, d, true, head_direct, params.foe.eximus);
         }
 
         let break_killed = match broke {
@@ -3494,6 +3492,13 @@ pub(super) fn settle_pellet(
             );
             };
         }
+        if let Some(sp) = active.bespoke.as_deref().and_then(|b| b.spore_on_kill) {
+            bodies[body_index].debuffs.spore_contact(sp, t, killed);
+        }
+        for _ in 0..punched.shocked {
+            bump_buffs!(params, buff_stacks, rec_buff_index, rec,
+                crate::model::BuffTrigger::HitEnemyWithStatus(DamageType::Electricity), t, d.extra);
+        }
         if killed {
             if params.tenno.state.airborne || params.tenno.state.aim_gliding {
                 bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::AirborneKill, t, d.extra);
@@ -3501,7 +3506,6 @@ pub(super) fn settle_pellet(
             if bodies[body_index].debuffs.cold_status_count(t) >= 3 {
                 bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::ColdKill, t, d.extra);
             }
-            let had_spore_hit = bodies[body_index].debuffs.spore_hit || active.bespoke.as_deref().is_some_and(|b| b.spore_on_kill.is_some() && direct);
             bodies[body_index].fallen = true;
             gal.bump_on_kill(params, t);
             arc.body_kill(seat, params, active, t, body_index, bodies[body_index].state.at);
@@ -3510,27 +3514,6 @@ pub(super) fn settle_pellet(
                 if let Some(hk) = active.bespoke.as_deref().and_then(|b| b.heavy_kill_speed) {
                     let dur = hk.base_duration_seconds + hk.duration_per_combo_tier_seconds * (shot.combo_multiplier - 1.0).max(0.0);
                     bespoke.heavy_kill_expiries.push(t + dur);
-                }
-            }
-            if let Some(sp) = active.bespoke.as_deref().and_then(|b| b.spore_on_kill).filter(|_| had_spore_hit && bodies.len() > 1) {
-                let origin = bodies[body_index].state.at;
-                let mut infected = 0u32;
-                for (other_idx, other_body) in bodies.iter_mut().enumerate() {
-                    if other_idx == body_index || other_body.fallen || other_body.state.phase != Phase::Physical {
-                        continue;
-                    }
-                    let Some(spec) = params.body(other_idx) else { continue };
-                    if spec.at.distance(origin) <= sp.range_m {
-                        other_body.debuffs.spore_until = Some(t + sp.duration_seconds);
-                        other_body.debuffs.spore_damage_multiplier = sp.damage_multiplier;
-                        if !spec.params.status_immunities.contains(&DamageType::Cold) {
-                            other_body.debuffs.apply_cold_to_target(&mut other_body.state, spec.params, t, status_damage);
-                        }
-                        infected += 1;
-                        if infected >= sp.targets {
-                            break;
-                        }
-                    }
                 }
             }
             if direct && !no_headshot_bonus && part.is_weak_point {
@@ -3818,11 +3801,10 @@ pub(super) fn settle_pellet(
     if tier == 0 && applied_count == 0 {
         bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PlainHit, t, d.extra);
     }
-    // STORMBURST: the condition is on the TARGET, read here where the
-    // debuffs are in hand. Bumped AFTER this pull's multishot was
-    // rolled, so the hit that earns a stack does not fire it — the same
-    // rule every other stacking buff in this loop follows.
-    bump_status_buffs!(params, buff_stacks, &bodies[body_index].debuffs, t, d.extra);
+    if direct && active.applies_microwave {
+        let body = &mut bodies[body_index];
+        body.debuffs.microwave_contact(params.body(body_index).map_or(&params.foe, |s| s.params), body.state.overguard, t);
+    }
     // ...and ARM it for the next pellet. ONE roll per pellet that
     // landed at least one status — "Applying multiple status effects in
     // a single hit does not increase the chance for the effect" — and
@@ -3942,6 +3924,12 @@ pub(super) fn settle_pellet(
             bodies[body_index].debuffs.last_interrupt = Some(t);
         }
     }
+    if direct && active.independent_procs.contains(&"big_stagger") {
+        apply_independent_forced(
+            crate::rules::damage::ForcedProcs::from_names(["big_stagger"]),
+            &mut bodies[body_index], body_index, scene_cc, t, params.status_duration_multiplier,
+        );
+    }
     if let Some(radial) = radial_stage {
         apply_independent_forced(
             radial.forced_procs,
@@ -3989,7 +3977,7 @@ pub(super) fn settle_pellet(
             // layers — the split instance rolls one, and the other can
             // only be the applying hit's, carried here. A DoT is not a
             // hit, so it never rolls one of its own. MEASUREMENTS M37.
-            InstanceScale { extra_proc_seconds: if direct { 0.0 } else { active.bespoke.as_ref().map_or(0.0, |b| b.radial_extra_proc_seconds) }, native_source: None, native_part: None,
+            InstanceScale { extra_proc_seconds: active.bespoke.as_ref().map_or(0.0, |b| if direct { b.direct_extra_proc_seconds } else { b.radial_extra_proc_seconds }), native_source: None, native_part: None,
                 mb_live,
                 crit_multiplier,
                 part_factor: part_factor_here,
@@ -4014,6 +4002,8 @@ pub(super) fn settle_pellet(
             &params.foe,
             DEPTH_PROC,
         );
+        // NotifyChallengeManager sees the status applied by this hit.
+        bump_status_buffs!(params, buff_stacks, &bodies[body_index].debuffs, t, d.extra);
         if direct && !replay && !fixed_stage && bodies[body_index].state.generation == hit_generation {
             let mut scourge_buf = crate::rules::status::ORDINARY_DAMAGE_TYPES;
             let scourge_len = ArcRuntime::sample_scourge_procs(

@@ -37,7 +37,7 @@ impl PendingEvents {
             let db = &body.debuffs;
             db.radial_ticks.is_empty() && db.area_hit.is_empty()
                 && db.pending_proliferations.is_empty() && db.pending_saxum.is_empty()
-                && db.pending_mecha.is_empty() && db.pending_cold_spreads.is_empty()
+                && db.transfers.is_empty() && db.pending_mecha.is_empty() && db.pending_cold_spreads.is_empty()
                 && db.pending_pulls.is_empty() && db.magnetic_wielder_kill_offset.is_none()
                 && db.corpse_clouds.is_empty()
         }));
@@ -156,25 +156,8 @@ pub(super) struct DebuffState {
     /// Bitmask by `DamageType as u32` of live damaging status families that
     /// received an Acid-Shells-Extra-Hit application.
     pub(super) corpse_extra_status_mask: u32,
-    /// MICROWAVE — the Nukor family's own status effect, and the only one in
-    /// this file that carries no payload at all.
-    ///
-    /// VERBATIM (wiki `Microwave`): *"a unique Status Effect that enlarges the
-    /// body parts of the enemies that was shot at … not listed in the game UI,
-    /// however is counted towards the damage calculation bonus with
-    /// Condition-Overload type equipment"* — Condition Overload, Galvanized
-    /// Aptitude, Galvanized Savvy, Galvanized Strike, Secondary Shiver, the Cedo.
-    ///
-    /// A BOOL, not a stack list, because the Kuva Nukor's page says its procs
-    /// have INFINITE duration. So it is on or it is off, and the only thing
-    /// that turns it off is the target dying — which resets this whole struct.
-    ///
-    /// It is worth modelling precisely because it is invisible: on a CO build
-    /// this weapon carries one more status TYPE than its damage vector can
-    /// explain, and a sim that counted the vector alone was one type short for
-    /// the whole engagement.
-    pub(super) microwave: bool,
-    pub(super) external_microwave: Option<f64>,
+    /// One six-second Microwave stack shared with starting conditions.
+    pub(super) microwave_until: Option<f64>,
     pub(super) slow_fields: Vec<(Seat, u64, f64, f64)>,
     pub(super) last_interrupt: Option<f64>,
     pub(super) shard_proxies: Vec<melee_shards::AttachedProxy>,
@@ -324,7 +307,9 @@ pub(super) struct DebuffState {
     /// Heat armor-strip ramp-DOWN (ignite.yaml): after the entity dies at
     /// `.0` with strip `.1`, armor returns 50→40→30→15→0% in 1.5 s steps.
     pub(super) heat_decay: Option<(f64, f64)>,
-    pub(super) spore_hit: bool,
+    pub(super) spore_hit: Option<(f64, crate::model::SporeOnKillSpec)>,
+    pub(super) spore_buff_until: Option<f64>,
+    pub(super) transfers: Vec<super::procs::Transfer>,
     pub(super) spore_until: Option<f64>,
     pub(super) spore_damage_multiplier: f64,
     pub(super) head_attractor_until: Option<f64>,
@@ -914,7 +899,7 @@ impl DebuffState {
                 self.heat.as_ref().map_or(unknown, |h| h.expiry),
             ),
 
-            if self.microwave { (1, f64::INFINITY) } else { one(self.external_microwave.is_some_and(|t| t > now), self.external_microwave.unwrap_or(unknown)) },
+            one(self.microwave_until.is_some_and(|t| t > now), self.microwave_until.unwrap_or(unknown)),
             one(self.lifted.is_some_and(|e| e > now), self.lifted.unwrap_or(f64::NAN)),
             // POSITIONALLY MATCHING `DEBUFF_ROSTER`, which is why these two sit
             // at the END rather than beside the other DoTs: the series are
@@ -984,6 +969,21 @@ pub(super) fn retain_gt(list: &mut Vec<f64>, now: f64) {
 #[wfsim_gas_macro::metered]
 impl DebuffState {
     #[inline]
+    pub(super) fn spore_contact(&mut self, sp: crate::model::SporeOnKillSpec, at: f64, killed: bool) {
+        self.spore_hit = Some((at, sp));
+        if !killed && self.spore_until.is_some_and(|end| end > at) {
+            self.spore_buff_until = Some(at + 10.);
+            self.spore_until = Some(at + sp.duration_seconds);
+            self.spore_damage_multiplier = sp.damage_multiplier;
+        }
+    }
+
+    pub(super) fn microwave_contact(&mut self, foe: &Foe, overguard: f64, at: f64) {
+        if foe.proc_handlers().ordinary_mask != 0 && !(overguard > 0. && foe.overguard_blocks_microwave) {
+            self.microwave_until = Some(self.microwave_until.unwrap_or(0.).max(at + 6.));
+        }
+    }
+
     pub(super) fn mark_area_pending(&self) {
         if let Some(events) = &self.pending_events { events.area.set(true); }
     }
@@ -1164,6 +1164,7 @@ impl DebuffState {
             || !self.pending_proliferations.is_empty()
             || !self.pending_saxum.is_empty()
             || !self.pending_mecha.is_empty()
+            || !self.transfers.is_empty()
             || !self.pending_cold_spreads.is_empty()
             || !self.pending_pulls.is_empty()
             || self.magnetic_wielder_kill_offset.is_some()
@@ -1211,6 +1212,14 @@ impl DebuffState {
         let mut proliferations = std::mem::take(&mut self.pending_proliferations);
         let mut saxum_queue = std::mem::take(&mut self.pending_saxum);
         let mut mecha_queue = std::mem::take(&mut self.pending_mecha);
+        let mut transfers = std::mem::take(&mut self.transfers);
+        if let Some((_, sp)) = self.spore_hit.filter(|(hit, _)| now - hit <= 5.) {
+            let unbuffed = self.spore_until.is_some_and(|end| end > now)
+                && self.spore_buff_until.is_none_or(|end| end <= now);
+            transfers.push(super::procs::Transfer::Spores {
+                at: now, spec: sp, count: if unbuffed { 1 } else { sp.targets },
+            });
+        }
         let cold_spreads = std::mem::take(&mut self.pending_cold_spreads);
         let mut pulls = std::mem::take(&mut self.pending_pulls);
         let death_clock = super::displacement::effective_clock(self, now);
@@ -1399,6 +1408,7 @@ impl DebuffState {
         self.pending_proliferations = proliferations;
         self.pending_saxum = saxum_queue;
         self.pending_mecha = mecha_queue;
+        self.transfers = transfers;
         self.pending_cold_spreads = cold_spreads;
         self.pending_pulls = pulls;
         self.magnetic_wielder_kill_offset = mag_kill_off;
@@ -2697,7 +2707,7 @@ impl DebuffState {
     pub(super) fn distinct_statuses(&self) -> usize {
         let mut n = 0;
         // MICROWAVE counts, and counting is the whole of what it does.
-        n += usize::from(self.microwave || self.external_microwave.is_some_and(|t| t > self.pruned_at.unwrap_or(0.)));
+        n += usize::from(self.microwave_until.is_some_and(|t| t > self.pruned_at.unwrap_or(0.)));
         // ...and so does LIFTED (`PT_LIFT_HIT`, active while lifted unguarded).
         n += usize::from(self.lifted.is_some());
         // Native `EvalConditionOverload` (`0x56e330`): `PT_KNOCKED_DOWN` (22),

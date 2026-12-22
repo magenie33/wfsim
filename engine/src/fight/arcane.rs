@@ -85,12 +85,9 @@ pub(super) struct ArcRuntime {
     pub(super) states: Vec<ArcState>,
     /// Sharpened Bullets' single refreshable on-kill buff expiry.
     pub(super) crit_damage_kill_expiry_seconds: f64,
-    /// The current DAMAGE INSTANCE, counted from 1. A trigger pull is ONE
-    /// instance however many pellets it puts out — which is the whole point,
-    /// since Cascadia Flare's rule names multishot as the case that must not
-    /// multiply its stacks. A field tick and a syndicate blast each open their
-    /// own, because they are their own instances at their own times.
+    /// A pull, field tick or syndicate blast opens one instance.
     pub(super) instance: u64,
+    pub(super) shot_rate: Option<f64>,
     /// WHEN A BLAST WENT OFF, and ONCE PER MOMENT however many stacks did.
     ///
     /// A Blast fuse pays out a damage number, and what an arcane counting
@@ -277,6 +274,7 @@ impl ArcRuntime {
                 .crit_damage_on_kill
                 .map_or(0.0, |b| if b.initial_active { b.duration } else { 0.0 }),
             instance: 0,
+            shot_rate: None,
             blast_pops: Vec::new(),
             rage: (params.rage_open != Some((-1.0, false)))
                 .then(|| frame.and_then(|f| f.rage))
@@ -524,13 +522,7 @@ impl ArcRuntime {
 
     /// Fire `trigger`: every matching buff gains a stack.
     ///
-    /// A spec marked `one_per_instance` gains AT MOST ONE per damage instance,
-    /// however many procs of that type this instance applied and however many
-    /// pellets applied them — wiki (Cascadia Flare): *"Only one stack can be
-    /// added per damage instance; applying multiple Heat status effects, such
-    /// as via Multishot or Archon Vitality in a single hit will not generate
-    /// multiple stacks."* Every other spec still bumps per proc, because
-    /// nothing says otherwise about it.
+    /// Only specs with an explicit instance gate coalesce simultaneous procs.
     pub(super) fn bump_trigger(&mut self, specs: &[ArcBuffSpec], trigger: ArcTrigger, now: f64) {
         self.bump_trigger_at(specs, trigger, now, None);
     }

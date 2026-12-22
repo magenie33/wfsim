@@ -315,6 +315,8 @@ pub struct EnemySpec {
     /// 33.33/8.33/16.67/41.67%.
     #[serde(default)]
     pub status_immunities: Vec<String>,
+    #[serde(default)]
+    pub overguard_blocks_microwave: bool,
     /// THE OTHER KIND, and it is a different arithmetic: the proc LANDS and its
     /// EFFECT does nothing.
     ///

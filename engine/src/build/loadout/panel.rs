@@ -888,7 +888,7 @@ pub struct ResolvedPanel {
     pub beam_ramp_floor: f64,
     /// Native client beam attenuation timing and per-target selector.
     pub beam_ramp: Option<crate::model::BeamRampSpec>,
-    /// Does this weapon apply MICROWAVE? See `fight::DebuffState::microwave`.
+    /// Does this weapon apply MICROWAVE? See `fight::DebuffState::microwave_until`.
     pub applies_microwave: bool,
     /// See `data::weapons::WeaponSpec::independent_procs`.
     pub independent_procs: &'static [&'static str],

@@ -1660,12 +1660,6 @@ fn arcane_stacks_all_drop_on_timeout_or_bleed_off_one_at_a_time() {
 }
 
 /// ONE STACK PER DAMAGE INSTANCE, and the instance is the TRIGGER PULL.
-/// Wiki (Cascadia Flare), verbatim: *"Only one stack can be added per
-/// damage instance; applying multiple Heat status effects, such as via
-/// Multishot or Archon Vitality in a single hit will not generate multiple
-/// stacks."* The sim bumped once per PROC — inside `settle_procs`, which
-/// runs per pellet — so five pellets each proccing Heat granted five.
-///
 /// Measured through the REPLAY rather than through damage: the claim is
 /// about the stack count, and reading anything else would let a wrong
 /// count pass by cancelling against a right multiplier.

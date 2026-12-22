@@ -15,6 +15,16 @@ the page is for a player deciding whether to trust a number.
 
 ---
 
+## Secondary status geometry
+
+Microwave tracks status duration and Condition Overload eligibility. Visual
+inflation leaves hit volumes unchanged. Explicit Overguard immunity requires
+an enemy profile that declares it.
+
+Dual Coda Torxica transfers use formation distances and alternate callbacks
+within one area update. The arena omits terrain occlusion, frame delays between
+transfers, and separate cyst ownership for multiple wielders.
+
 ## Warframe ability execution
 
 The Warframe panel resolves the four equipped slots, their declared input

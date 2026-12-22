@@ -209,11 +209,7 @@ pub(super) fn charge_magazine_cycle(
                     *beam = BeamRamp::default();
                 }
                 incarnon.power_shot_armed = false;
-                // Charge magazine spent: revert to the base form. The swap
-                // fully reloads the base magazine (wiki side effect). The
-                // revert does NOT count as a transform — `transforms` counts
-                // TRANSMUTES INTO the Incarnon form only (user:
-                // both-directions counting read as doubled).
+                // Only entry increments the transform count.
                 // COMING OUT OF INCARNON FORM is scaled by reload speed, so it
                 // takes Ready Retaliation when the buff is up — and, not being
                 // a reload, neither arms nor drops it.
@@ -232,11 +228,8 @@ pub(super) fn charge_magazine_cycle(
                 incarnon.frozen_beam.swap(beam, target_ramps, suspend_at, *t);
                 double_tap.swap(*t);
                 incarnon.charges = 0;
-                // Per-shell shotgun Incarnons (Strun Prime, Felarx: Beh[1].ReloadDuringModeSwitch = 1,
-                // AmmoTakenPerReload = -1) bulk-load all remaining missing shells on Exit, triggering
-                // Primary Plated Round for the bulk delta. Magazine Incarnons (Beh[1].ReloadDuringModeSwitch = 0)
-                // do not reload on Exit.
-                if cy.base_form.by_round_reload.is_some() {
+                // The outgoing behavior owns ReloadDuringModeSwitch.
+                if cy.base_form.by_round_reload.is_some() || params.bespoke.as_deref().is_some_and(|b| b.reload_on_exit) {
                     let loaded = draw_from(&mut ammo.reserve, params.infinite_reserve,
                         reload_draw(cy.base_form.magazine_size, incarnon.base_magazine));
                     incarnon.base_magazine += loaded;
@@ -244,7 +237,7 @@ pub(super) fn charge_magazine_cycle(
                         arc.note_plated_round(&params.arcane, loaded, cy.base_form.magazine_size, *t);
                     }
                     let shells = loaded.round().max(0.0) as u32;
-                    if shells > 0 {
+                    if shells > 0 && cy.base_form.by_round_reload.is_some() {
                         bump_shells(params, buff_stacks, shells, *t, rng);
                         bump_on_trigger(params, buff_stacks, crate::model::BuffTrigger::ReloadComplete, *t, rng);
                     }
@@ -577,11 +570,6 @@ pub(super) fn charge_the_gauge(
                 // magazine is the proof — the animation is faster, so the
                 // buff was there before any reload began.
                 //
-                // AND IT IS SPENT WHEN THE TRANSFORM COMPLETES, which
-                // collapses the rule to one line: swapping either way fully
-                // reloads the base form's magazine (wiki), so both
-                // transforms are reloads and the buff is spent by whatever
-                // refills the magazine.
                 // WAS THE BASE MAGAZINE ACTUALLY EMPTY? Read BEFORE the
                 // refill below, because that is the question the card asks:
                 // "Switching to Incarnon Form from empty will also trigger

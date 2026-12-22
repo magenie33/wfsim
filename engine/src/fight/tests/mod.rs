@@ -6,6 +6,7 @@ use super::*;
 mod sentient_controller;
 mod secondary_154_data_closure;
 mod secondary_radials;
+mod secondary_154_combat_closure;
 mod u45_issues_61_to_68;
 mod battery_recharge;
 mod event_order;
@@ -833,6 +834,7 @@ fn frail_target(mode: TargetMode, armor: f64, overguard: f64) -> Foe {
         tether_immune: false,
         flying: false,
         nullifier_radius_m: 0.,
+        overguard_blocks_microwave: false,
         status_immunities: Vec::new(),
         faction: crate::model::Faction::Unknown,
         type_mods: crate::data::factions::Columns::NEUTRAL,

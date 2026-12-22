@@ -15,8 +15,11 @@
 /// EVERY BUFF ONE EVENT GRANTS, and the row that says it fired.
 macro_rules! bump_buffs {
     ($params:expr, $stacks:expr, $rec_index:expr, $rec:expr, $trigger:expr, $t:expr, $rng:expr) => {
+        bump_buffs!($params, $stacks, $rec_index, $rec, $trigger, $t, $rng, true)
+    };
+    ($params:expr, $stacks:expr, $rec_index:expr, $rec:expr, $trigger:expr, $t:expr, $rng:expr, $head:expr) => {
         wfsim_gas_macro::metered_expr! { for (i, b) in $params.stacking_buffs.iter().enumerate() {
-            if b.trigger == $trigger && (b.chance >= 1.0 || $rng.chance(b.chance)) {
+            if b.trigger == $trigger && ($head || b.grant != crate::model::BuffGrant::InfiniteAmmo) && (b.chance >= 1.0 || $rng.chance(b.chance)) {
                 // …AND THE ROW SAYS SO. One line here rather than at seven
                 // call sites, so a trigger added later is covered by nobody
                 // having to remember it.

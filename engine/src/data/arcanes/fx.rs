@@ -135,6 +135,7 @@ pub struct ArcaneFx {
     /// Secondary Cryogenic: Cold statuses applied to the target on each
     /// Puncture status (single-target: the radius burst collapses onto the
     /// main target, which the wiki confirms is also hit).
+    pub cold_burst_radius_m: f64,
     pub cold_bursts_on_puncture: u32,
     /// Secondary Fortifier: total damage multiplier while the target still
     /// has Overguard (x3..x8 in-game → stored as the multiplier). 1.0 = none.
@@ -232,6 +233,7 @@ impl Default for ArcaneFx {
             flat_damage_on_status: 0.0,
             encumber_chance: 0.0,
             encumber_condition: crate::model::ConditionalUpgrade::default(),
+            cold_burst_radius_m: 0.,
             cold_bursts_on_puncture: 0,
             overguard_multiplier: 1.0,
             frozen_multiplier: 1.0,
@@ -367,6 +369,7 @@ impl ArcaneFx {
                     out.flat_damage_on_status += a.flat_damage_on_status;
                     out.encumber_chance += a.encumber_chance;
                     if a.encumber_chance > 0.0 { out.encumber_condition = a.encumber_condition; }
+                    out.cold_burst_radius_m = out.cold_burst_radius_m.max(a.cold_burst_radius_m);
                     out.cold_bursts_on_puncture += a.cold_bursts_on_puncture;
                     out.ammo_efficiency += a.ammo_efficiency;
                     out.compression_damage_per_m += a.compression_damage_per_m;

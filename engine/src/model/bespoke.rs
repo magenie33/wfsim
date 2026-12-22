@@ -539,6 +539,8 @@ pub enum GrenadePayload {
 #[serde(default, deny_unknown_fields)]
 pub struct BespokeSpec {
     pub beam_radius_hits_nearest_part: bool,
+    pub reload_on_exit: bool,
+    pub direct_extra_proc_seconds: f64,
     pub radial_extra_proc_seconds: f64,
     pub granted_field_heat_seconds: Option<f64>,
     pub heal_every_status_hits: Option<(u32, f64)>,

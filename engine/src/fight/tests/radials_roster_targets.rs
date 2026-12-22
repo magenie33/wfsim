@@ -317,15 +317,8 @@ fn the_magazine_refill_pays_each_kill_once() {
     assert!(surge_reloads < bare_reloads, "the refill must save reloads");
     assert!(surge_shots > bare_shots, "and buy shots with the time saved");
 
-    // THE ARITHMETIC, on a refill too small to outrun the drain. 5% of 10
-    // is 0.5 rounds a kill against 1 spent, so the magazine still empties —
-    // just half as often. NEVER near zero, which is where the bug put it.
-    let (_, slow_reloads) = run(0.05);
-    assert!(
-        slow_reloads > bare_reloads / 3 && slow_reloads < bare_reloads,
-        "a 5% refill halves the drain, it does not remove it: bare {bare_reloads}, \
-             with refill {slow_reloads}"
-    );
+    // Each kill truncates 5% of ten rounds to zero before the next kill.
+    assert_eq!(run(0.05), (bare_shots, bare_reloads));
 
     // AND A REFILL IS NOT A RELOAD, which is the entire point of pairing it
     // with a passive that a reload destroys. Measured as tendrils SURVIVING:

@@ -820,7 +820,7 @@ fn panel_for_spec(
             forced_impact_range: s.attack.forced_impact_range,
         separate_innate_element: s.attack.separate_innate_element.as_deref().map(damage_type),
         conversion_sets_element_priority: s.attack.conversion_sets_element_priority,
-        forced_procs: s.attack.forced_procs.iter().map(|t| damage_type(t)).collect(),
+        forced_procs: s.attack.forced_procs.iter().filter(|t| *t != "big_stagger").map(|t| damage_type(t)).collect(),
         pellet_elements: s.attack.pellet_elements.iter().map(|t| damage_type(t)).collect(),
         multishot_adds_damage: s.attack.multishot_adds_damage,
         attractor_seconds: s.attack.attractor_seconds,

@@ -208,7 +208,8 @@ pub(super) fn after_the_landing(
             }
         }
         // A blob's creation tick already submitted the contact's damage.
-        if let Some(en) = enervate.as_mut().filter(|_| active.blob.is_none()) {
+        if let Some(en) = enervate.as_mut().filter(|_| active.blob.is_none()
+            && active.bespoke.as_deref().is_none_or(|b| b.turret_disc.is_none())) {
             en.on_event(&hit, *t, bar);
         }
         if active.frenzy {

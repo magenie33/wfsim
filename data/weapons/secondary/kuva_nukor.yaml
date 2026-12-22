@@ -41,18 +41,7 @@ reload_seconds: 2
 
 beam_ramp_floor: 0.2
 
-# MICROWAVE — this weapon's own invisible status effect, and the one thing on its
-# page that changes the SINGLE-TARGET number. VERBATIM (wiki `Microwave`): "a
-# unique Status Effect that enlarges the body parts of the enemies that was shot
-# at … not listed in the game UI, however is counted towards the damage
-# calculation bonus with Condition-Overload type equipment", which names
-# Condition Overload, Galvanized Aptitude, Galvanized Savvy, Galvanized Shot,
-# Secondary Shiver and the Cedo. Its procs have INFINITE duration (this weapon's
-# own page), so once it lands it is on until the target dies.
-#
-# So on a CO build this weapon carries one more status TYPE than its damage
-# vector can explain — and the count is the whole payload: the enlarged hitbox
-# is a hit-location mechanic this arena has no aim for.
+# Each beam contact refreshes one six-second Microwave status.
 applies_microwave: true
 
 # see notes: no_co_catalog_row
@@ -98,17 +87,7 @@ attack:
   crit_multiplier: 5.0
   status_chance: 0.50
   punch_through_m: 0.0
-  # THE CHAIN, and it is the one that does NOT compound:
-  #
-  #   "Beam can chain up to 2 nearby enemies within 9 meters from the initial
-  #    target, each doing 50% of the main beam's damage"
-  #
-  # "OF THE MAIN BEAM'S", not "of the previous chain's" — both hops at 50%,
-  # where every other chaining weapon in the roster reads the second way. One
-  # word on the page and a factor of two on the second hop, which is why
-  # `compounds` is a field rather than an assumption.
-  #
-  # No damage radius: the page gives none and calls it hit-scan.
+  # Fixed search origin and serial damage decay.
   beam:
     range_m: 29.0
     damage_radius_m: 0.0
@@ -117,8 +96,9 @@ attack:
       hops: 2
       range_m: 9.0
       damage_per_hop: 0.50
-      compounds: false
-      origin: radius_targets
+      compounds: true
+      fanout: true
+      origin: beam_target
     ramp:
       rise_seconds: 0.6
       cooldown_delay_seconds: 0.8

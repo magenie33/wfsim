@@ -16,6 +16,9 @@ introduced: "30"
 # see notes: entry_read_adding_at
 co_behavior: independent
 
+bespoke:
+  direct_extra_proc_seconds: 4
+
 attack:
   extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from_2

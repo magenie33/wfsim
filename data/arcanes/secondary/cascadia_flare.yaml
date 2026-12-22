@@ -18,17 +18,6 @@ effects:
     max_stacks: 40
     duration: 10
     decay: all_at_once
-    # VERBATIM: "Only one stack can be added per damage instance; applying
-    # multiple Heat status effects, such as via Multishot or Archon Vitality in
-    # a single hit will not generate multiple stacks." So the instance is the
-    # TRIGGER PULL, not the pellet - which is what makes this a real key rather
-    # than a comment: the engine bumped once per PROC, so a multishot weapon
-    # reached 40 stacks several times faster than it can.
-    #
-    # NOT copied to the other three of this 40-stack on-status family (Primary
-    # Blight, Primary Frostbite, Conjunction Voltage): their pages do not state
-    # the rule, and absence is not evidence of it.
-    one_stack_per_instance: true
 
 source:
   url: https://wiki.warframe.com/w/Cascadia_Flare

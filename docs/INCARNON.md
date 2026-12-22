@@ -143,6 +143,11 @@ Each firearm declares both `gauge_form.transmute_in_seconds` and
 reload time; both directions scale with reload-speed bonuses (clamped to a
 minimum speed of 0.01).
 
+The outgoing behavior controls the magazine refill. Gammacor, Synoid
+Gammacor and Sicarus draw missing rounds from reserve on entry and on
+manual or automatic exit. Sicarus Prime draws only on entry. Exiting with
+an empty Sicarus Prime clip requires an ordinary reload after the switch.
+
 The locked-gauge reload reduction derives its duration from entry plus exit;
 `pseudo_reload` supplies the charge capacity, not a second timing value.
 The panel and the cycle simulator consume the same transition data.

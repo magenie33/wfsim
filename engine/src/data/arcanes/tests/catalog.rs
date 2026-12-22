@@ -283,12 +283,7 @@ fn deadhead_and_flare_match_the_historical_hardcoded_specs() {
     assert_eq!(b.trigger, ArcTrigger::HeatStatus);
     assert!((b.per_stack - 0.12).abs() < 1e-9);
     assert_eq!((b.max_stacks, b.all_drop), (40, true));
-    // Flare is the one page in this family that states the per-instance
-    // cap, so it is the one entry that carries it. The other three are
-    // asserted FALSE rather than left unsaid: absence of the rule on their
-    // pages is not evidence of it, and a later copy-paste that spread the
-    // flag would otherwise pass unnoticed.
-    assert!(b.one_per_instance, "wiki: one stack per damage instance");
+    assert!(!b.one_per_instance);
     for (pool, id) in [
         ("primary", "primary_blight"),
         ("primary", "primary_frostbite"),

@@ -50,7 +50,7 @@ pub(super) fn spawn(foe: &Foe, at: crate::rules::space::Vec2) -> Body {
                 "sleep" if b.state.overguard <= 0. => d.sleep_until = s.seconds,
                 "stunned" if b.state.overguard <= 0. => d.stunned_until = s.seconds,
                 "impaled" if b.state.overguard <= 0. => d.impaled_until = s.seconds,
-                "microwave" => d.external_microwave = Some(s.seconds),
+                "microwave" => d.microwave_until = Some(s.seconds),
                 _ => {}
             }
             continue;

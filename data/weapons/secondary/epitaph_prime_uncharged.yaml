@@ -10,6 +10,9 @@ introduced: "36.1"
 # CARRIED FROM `epitaph_uncharged` — see notes: co_carried_from_the_family
 co_behavior: independent
 
+bespoke:
+  direct_extra_proc_seconds: 4
+
 attack:
   extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from_2
@@ -40,6 +43,7 @@ attack:
   damage: { impact: 40, puncture: 30, slash: 30 }   # total 100
   # THE EXPLOSION — rules in MECHANICS §7.
   radial:
+    forced_procs: [cold]
     extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
     radius_m: 10.0
     falloff_start_m: 0.0

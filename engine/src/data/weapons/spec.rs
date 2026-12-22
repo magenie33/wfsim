@@ -238,7 +238,7 @@ pub struct WeaponSpec {
     #[serde(default)]
     pub heavy_status: Option<Box<crate::model::HeavyStatusSpec>>,
     /// Does this weapon apply MICROWAVE — the Nukor family's own invisible
-    /// status? See `fight::DebuffState::microwave`. Two weapons in the game
+    /// status? See `fight::DebuffState::microwave_until`. Two weapons in the game
     /// have it and the wiki names both.
     #[serde(default)]
     pub applies_microwave: bool,

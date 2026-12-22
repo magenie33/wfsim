@@ -4,6 +4,62 @@ use crate::rules::{geometry::Vec3, math::Portable, space::Neighbours};
 use crate::scene::Scene;
 use super::*;
 
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Transfer {
+    Cold { at: f64, duration: f64, radius: f64, count: u32 },
+    Spores { at: f64, spec: crate::model::SporeOnKillSpec, count: u32 },
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn drain_transfers(bodies: &mut [Body], params: &FightParams, r: &mut RunResult) {
+    let mut callbacks = Vec::new();
+    for from in 0..bodies.len() {
+        let origin = bodies[from].state.at;
+        while let Some(event) = bodies[from].debuffs.transfers.pop() {
+            match event {
+                Transfer::Cold { at, duration, radius, count } => {
+                    for (i, body) in bodies.iter_mut().enumerate() {
+                        if i == from || body.fallen || body.state.phase != Phase::Physical
+                            || body.state.at.distance(origin) > radius { continue; }
+                        let Some(spec) = params.body(i) else { continue };
+                        if spec.params.status_immunities.contains(&DamageType::Cold) { continue; }
+                        for _ in 0..count {
+                            r.procs += u32::from(body.debuffs.apply_cold_to_target(&mut body.state, spec.params, at, duration));
+                        }
+                    }
+                }
+                Transfer::Spores { at, spec, count } => callbacks.push((from, at, spec, count)),
+            }
+        }
+    }
+    // Each callback transfers one spore before yielding to the next callback.
+    while !callbacks.is_empty() {
+        callbacks.retain_mut(|&mut (from, at, spec, ref mut remaining)| {
+            let origin = bodies[from].state.at;
+            let mut nearest = None;
+            let mut best = spec.range_m;
+            for (i, body) in bodies.iter().enumerate() {
+                if i == from || body.fallen || body.state.phase != Phase::Physical
+                    || body.debuffs.spore_until.is_some_and(|e| e > at) { continue; }
+                let distance = origin.distance(body.state.at);
+                if distance < best || (nearest.is_none() && distance == best) {
+                    nearest = Some(i);
+                    best = distance;
+                }
+            }
+            let Some(i) = nearest else { return false };
+            let body = &mut bodies[i];
+            body.debuffs.spore_until = Some(at + spec.duration_seconds);
+            if let Some(target) = params.body(i).filter(|s| !s.params.status_immunities.contains(&DamageType::Cold)) {
+                body.debuffs.apply_cold_to_target(&mut body.state, target.params, at, params.status_duration_multiplier);
+            }
+            *remaining = remaining.saturating_sub(1);
+            *remaining > 0
+        });
+    }
+}
+
+
 #[wfsim_gas_macro::metered]
 pub(super) fn apply_independent_forced(
     forced: crate::rules::damage::ForcedProcs,
@@ -614,6 +670,7 @@ pub(super) fn drain_area_for(
             f.debuffs.pending_proliferations.clear();
             f.debuffs.pending_saxum.clear();
             f.debuffs.pending_mecha.clear();
+            f.debuffs.transfers.clear();
             f.debuffs.pending_cold_spreads.clear();
             f.debuffs.pending_pulls.clear();
             f.debuffs.magnetic_wielder_kill_offset = None;
@@ -626,6 +683,7 @@ pub(super) fn drain_area_for(
         }
         return;
     }
+    drain_transfers(bodies, params, r);
     let mut tick_count = 0usize;
     let mut hit_count = 0usize;
     let mut prolif_count = 0usize;
@@ -1672,9 +1730,6 @@ pub(super) fn settle_procs(
         duration: duration(STATUS_DURATION),
         group_key: group_key(),
     });
-    if active.applies_microwave && status::has_applied_proc(procs, &foe.status_immunities) {
-        debuffs.microwave = true;
-    }
     let incoming = if params.arcane.debilitate_chance > 0.0 {
         let mut packet = crate::model::DamageData::new(scale);
         packet.source = Some(crate::model::SourceId(owner.0 as u32));
@@ -1746,13 +1801,19 @@ pub(super) fn settle_procs(
                     debuffs.flensed_by = Some(r.pellets);
                     debuffs.flensed += 1;
                 }
-                // Secondary Cryogenic: each Puncture status applies
-                // N Cold stacks to targets around the hit — the
-                // single-target arena collapses that onto the main
-                // target (the wiki confirms it is included). The
-                // Cold procs scale with Status Duration.
-                for _ in 0..params.arcane.cold_bursts_on_puncture {
-                    debuffs.apply_cold_to_target(target, foe, at, status_damage);
+                let count = params.arcane.cold_bursts_on_puncture;
+                if count > 0 {
+                    if !foe.status_immunities.contains(&DamageType::Cold) {
+                        for _ in 0..count {
+                            r.procs += u32::from(debuffs.apply_cold_to_target(target, foe, at, status_damage));
+                        }
+                    }
+                    if !params.others.is_empty() {
+                        debuffs.transfers.push(Transfer::Cold {
+                            at, duration: status_damage, radius: params.arcane.cold_burst_radius_m, count,
+                        });
+                        debuffs.mark_area_pending();
+                    }
                 }
             }
             DamageType::Slash => {

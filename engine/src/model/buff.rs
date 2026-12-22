@@ -118,9 +118,7 @@ pub enum BuffTrigger {
     PierceThreeTargets,
     ReelTarget,
     FiveHeadPellets,
-    /// Stormburst: a hit on a target that ALREADY carries this status. The
-    /// condition is on the TARGET, not on the shot, so it is read where the
-    /// target's debuffs are in hand: a live buff bumped inside the fight.
+    /// Test the recipient after this hit applies its statuses.
     HitEnemyWithStatus(crate::rules::damage::DamageType),
     /// Mounting Momentum: a completed RELOAD, not a shot. The first trigger in
     /// this vocabulary that is not something the weapon does to a target — and

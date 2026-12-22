@@ -28,6 +28,9 @@ gauge_form:
   transmute_in_seconds: 1.4
   transmute_out_seconds: 0.6
 
+bespoke:
+  reload_on_exit: true
+
 pseudo_reload:
   magazine: 15
 

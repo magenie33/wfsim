@@ -812,8 +812,32 @@ the duration, the same way it owns every other proc's. Implemented so far:
   crowd control (the target is suspended) is not modelled and cannot be: this
   arena has no movement. What is modelled is the count.
 
-**Microwave** predates the list and still has its own flag
-(`applies_microwave`); it is the same class of effect with an infinite duration.
+**Microwave** refreshes one six-second status on direct and chained Nukor
+contacts, independent of the ordinary status roll. Each recipient contributes
+one additional type to Condition Overload starting on the following hit.
+Ordinary Overguard permits the status. Full status immunity and explicit
+Overguard Microwave immunity block it.
+
+### Secondary hit and status callbacks
+
+- Cascadia Flare counts each Heat application, up to 40 stacks on one
+  refreshable ten-second timer. Linked damage and DoT ticks grant no stacks.
+- Each Puncture on a surviving victim triggers Secondary Cryogenic at that
+  victim's position. The source and every susceptible neighbor within 10–15 m
+  receive 1/1/2/2/3/3 Cold stacks, independent of cover and distance falloff.
+- Secondary Enervate reads the firing behavior at launch. Azima disc traces
+  remain alternate fire after a mode change and grant no stacks.
+- Uncharged Epitaph and Epitaph Prime contacts add four seconds before status
+  duration scaling, including Hemorrhage bleeds. Their explosions force Cold
+  and use ordinary duration. Onos power shots force Heat and big stagger,
+  which supplies no Impact for Hemorrhage.
+- Stormburst checks each victim after status application. Fresh Electricity
+  qualifies immediately. Each stack grants 0.4 multishot for two seconds,
+  up to three stacks.
+- Dual Coda Torxica assists qualify through five seconds. A surviving hit
+  on an infected host empowers it for ten seconds. Death transfers three
+  spores from an empowered or unmarked host and one from an ordinary infected
+  host. Concurrent transfers alternate among nearby uninfected recipients.
 
 Melee **combo** raises effective crit chance/damage; interaction with tiers is a
 high-risk area.
@@ -3417,7 +3441,7 @@ up a shot costs nothing. The engine's sources are Frenzy (Dual Toxocyst, on the
 buff bar), Death Knell (`weakpoint_stacks.infinite_ammo`, while any stack is
 up), and the `infinite_ammo` stacking-buff grant — Brain Storm and Skull Shots,
 a 40% chance on a headshot for 2 s at max rank (10% and 0.5 s unranked,
-linear between). Arcane Pistoleer applies a 12 s zero-cost ceiling on a
+linear between). Skull Shots requires direct HEAD contact. Other weak points and radial hits do not qualify. Arcane Pistoleer applies a 12 s zero-cost ceiling on a
 qualifying pistol weak-point kill. See `WARFRAMES.md` for the trigger.
 The fractional magazine keeps its remainder during free shots. The
 attribute evaluator applies SET_MAX after SET_MIN, while SET overrides both
@@ -3914,7 +3938,9 @@ as the arena held one target. Four tendrils on four bodies are four more beams.
 
 **A KILL IS WORTH SOMETHING BEYOND ITSELF**, and that is where a crowd
 compounds. Two mechanics read the kill count and both now see the whole
-formation: an on-kill MAGAZINE REFILL (Sentient Surge) postpones the reload,
+formation: Sentient Surge draws whole rounds from reserve, truncating the
+single-precision product of capacity and rank fraction per kill and limiting
+the draw to missing ammunition. The refill postpones the reload,
 and a reload is what clears the Ocucor's tendrils — so more bodies means more
 kills, more refills, fewer reloads, longer-lived tendrils, and more damage
 again. Nothing was added for it; it fell out of spread damage counting toward
@@ -3947,7 +3973,7 @@ Seven entries, and their constants are the whole of what differs between them.
 | Atomos | 3 | 7 m | 75% | yes |
 | Larkspur / Prime | 3 | **6 m** | 80% | yes |
 | Boar / Prime, Incarnon form | 2 | 10 m | 80% | yes |
-| Kuva Nukor | 2 | 9 m | 50% | yes |
+| **Kuva Nukor** | 2 | 9 m | 50% | yes |
 | Vermisplicer primary | 3 | 7 m | 75% | yes |
 
 **Link origins.** A serial chain measures each link from the previous body.
@@ -3959,7 +3985,11 @@ and damage compounding are independent.
 
 A non-sequential search can still compound damage. Each emitted link reads
 the previous entry's damage while measuring range from the original victim.
-The nearest three Vermisplicer links receive 75%, 56.25% and 42.1875%.
+The nearest three Vermisplicer links receive 75%, 56.25% and 42.1875%, and
+Kuva Nukor searches within 9 m of the beam target for both links, halving
+the preceding damage to yield 50% and 25%.
+Spectra Vandal uses a separate ramp per target from 20% to full over
+0.6 s, with 0.8 s of idle time before cooldown. Beam traces skip ricochet.
 
 **THE LARKSPUR'S 6 m IS THE GROUND COLUMN.** *"In Atmospheric Mode, the beam
 chains within 6 meters … In Archwing Mode, maximum chain distance extends to 30

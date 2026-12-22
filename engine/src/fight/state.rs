@@ -368,6 +368,11 @@ pub(super) struct Spool {
     pub(super) due: f64,
 }
 
+#[wfsim_gas_macro::metered]
+pub(super) fn refill_rounds(capacity: f64, fraction: f64) -> f64 {
+    f64::from((capacity as f32 * fraction as f32) as i32)
+}
+
 /// THE MAGAZINE AND THE RESERVE — what is loaded, what is carried, what the
 /// magazine holds now, and the bookkeeping the ammo cards read.
 pub(super) struct Ammo {
@@ -806,9 +811,9 @@ impl Ammo {
         // "Magazine refill effects such as ... kills with Sentient Surge
         // ... will PREVENT the tendrils from disappearing."
         if params.magazine_refill_on_kill > 0.0 && r.kills > ammo.refill_kill_mark {
+            // RefillAmmoOnEnemyKill truncates each float32 product separately.
             let earned = f64::from(r.kills - ammo.refill_kill_mark)
-                * params.magazine_refill_on_kill
-                * ammo.cap;
+                * refill_rounds(ammo.cap, params.magazine_refill_on_kill);
             ammo.refill_kill_mark = r.kills;
             // Capped at the magazine: a refill tops up, it does not bank.
             // Overflow is simply lost, which is what "Refill X% of the

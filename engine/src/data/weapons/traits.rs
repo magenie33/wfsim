@@ -8,6 +8,11 @@ use super::*;
 /// a typo fails at load with the whole roster's names rather than silently
 /// applying nothing in a fight.
 pub(super) fn independent_procs_for(s: &WeaponSpec) -> &'static [&'static str] {
+    // Profiles share the parent id but carry their own forced reactions.
+    if s.attack.forced_procs.iter().any(|p| p == "big_stagger") {
+        assert!(s.independent_procs.is_empty());
+        return &["big_stagger"];
+    }
     static CACHE: crate::data::Memo<[&'static str]> = crate::data::Memo::new();
     CACHE.get_or(&s.id, || {
         let out: Vec<&'static str> = s

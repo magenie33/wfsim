@@ -359,7 +359,8 @@ impl ArcaneDef {
                     fx.encumber_chance = sc.at(rank, self.max_rank);
                     fx.encumber_condition = *condition;
                 }
-                ArcEffect::ColdBurst { scale, .. } => {
+                ArcEffect::ColdBurst { scale, radius0, radius1 } => {
+                    fx.cold_burst_radius_m = radius0 + (radius1 - radius0) * f64::from(rank) / f64::from(self.max_rank.max(1));
                     fx.cold_bursts_on_puncture = scale.at(rank, self.max_rank).round() as u32;
                 }
                 // Team-context / out-of-scope — no sim payload.

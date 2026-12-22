@@ -954,7 +954,7 @@ fn a_gas_cloud_survives_the_death_and_nothing_else_does() {
     d.push_dot(dot(DamageType::Toxin));
     d.push_dot(dot(DamageType::Electricity));
     d.blast.push(BlastStack { owner: Seat::WIELDER, proc_base: 100.0, charges_gauge: false, fuse: 9.0, value: 30.0, xh_bracket: 1.0, seed: u32::MAX });
-    d.microwave = true;
+    d.microwave_until = Some(6.);
 
     d.on_death(0.0, Seat::WIELDER, None, &frail_target(TargetMode::InstantRespawn, 0.0, 0.0));
 
@@ -962,7 +962,7 @@ fn a_gas_cloud_survives_the_death_and_nothing_else_does() {
     assert_eq!(d.corpse_clouds.len(), 1);
     assert_eq!(d.corpse_clouds[0].1, 4.0);
     assert!(d.blast.is_empty(), "the stacks detonated on the way out");
-    assert!(!d.microwave, "everything else was the dead individual's");
+    assert!(d.microwave_until.is_none(), "everything else was the dead individual's");
     // …AND THE DETONATION IS OWED TO THE NEIGHBOURS: 300% a stack against
     // the 30% the host carried, so ten times what it held.
     assert_eq!(d.area_hit.len(), 1);

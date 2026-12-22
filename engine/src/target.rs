@@ -170,6 +170,7 @@ pub struct Foe {
     /// Interactions). Mechanic states (Frozen, Overguard suppression) are NOT
     /// immunities: those procs are drawn normally and nulled on landing.
     pub status_immunities: Vec<DamageType>,
+    pub overguard_blocks_microwave: bool,
     /// Combat faction — the match key for faction-damage mods (Bane/Expel).
     /// `Unknown` (the default for hand-made targets) means no faction mod
     /// applies. Set from the enemy YAML `combat_faction:` field.
@@ -529,6 +530,7 @@ impl Foe {
             guardian_aura: false, starting_conditions: None,
             ancient_protector_aura: false,
             status_immunities: Vec::new(),
+            overguard_blocks_microwave: false,
             faction: crate::model::Faction::Unknown,
             // A training dummy has no faction and takes damage as written.
             type_mods: crate::data::factions::Columns::NEUTRAL,
@@ -938,6 +940,7 @@ impl crate::data::enemies::EnemySpec {
             ancient_protector_aura: false,
             type_mods,
             damage_column: if self.damage_modifiers.is_some() { "custom" } else { self.damage_column_key() }.to_string(),
+            overguard_blocks_microwave: self.overguard_blocks_microwave,
             status_immunities: self
                 .status_immunities
                 .iter()

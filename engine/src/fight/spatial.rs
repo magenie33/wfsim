@@ -1369,7 +1369,7 @@ pub(super) fn launch<'p>(
                     round_multishot: instance_each,
                     ..PendingLanding::new(l.t + hit.seconds, *hit)
                 });
-                if let Some(rc) = active.ricochet.filter(|r| !r.reflects_from_surfaces && (!r.weakpoint_only || hit.part == 1)) {
+                if let Some(rc) = active.ricochet.filter(|r| !active.continuous && !r.reflects_from_surfaces && (!r.weakpoint_only || hit.part == 1)) {
                     for impact in redirects(&scene, *hit, rc, &eligible, &mut me.d.spine) {
                         path.redirects.push(impact);
                         events.push(PendingLanding {

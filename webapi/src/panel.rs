@@ -3497,7 +3497,7 @@ mod source_row_tests {
         let nukor_range = row(&nukor, "Base Form", "Beam Range");
         assert_eq!(nukor_range["base"], json!("29 m"));
         assert_eq!(nukor_range["final"], json!("37 m"));
-        assert_eq!(row(&nukor, "Base Form", "Beam Chain")["final"], json!("2 × 9 m (×0.5)"));
+        assert_eq!(row(&nukor, "Base Form", "Beam Chain")["final"], json!("2 × 9 m (×0.5^n)"));
         assert_eq!(row(&nukor, "Base Form", "Ramp Decay")["final"], json!("0.8s → 1.2s"));
         assert!(nukor["forms"][0]["indirect"].as_array().unwrap().is_empty(), "{nukor}");
 

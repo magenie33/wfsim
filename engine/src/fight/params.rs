@@ -48,8 +48,8 @@ pub enum Ends {
 /// The real Incarnon combat cycle: the run STARTS IN THE BASE FORM WITH AN
 /// EMPTY GAUGE and earns its way in — weakpoint hits (each multishot pellet
 /// counts) fill it, transmute (`transmute_seconds`), spend the charge
-/// magazine, revert (`transmute_out_seconds`), repeat. Swapping either way fully reloads the
-/// base form's magazine (wiki side effect). Frenzy EXISTS in the Incarnon
+/// magazine, revert (`transmute_out_seconds`), repeat. The source behavior controls
+/// the base clip refill. Frenzy EXISTS in the Incarnon
 /// Form too: the buff persists across
 /// transforms and headshots keep triggering it in both forms.
 #[derive(Debug, Clone)]
@@ -753,7 +753,7 @@ pub struct FightParams {
     pub beam_ramp_floor: f64,
     /// Native client beam attenuation timing and per-target selector.
     pub beam_ramp: Option<crate::model::BeamRampSpec>,
-    /// Does this weapon apply MICROWAVE? See [`DebuffState::microwave`].
+    /// Does this weapon apply MICROWAVE? See [`DebuffState::microwave_until`].
     pub applies_microwave: bool,
     /// See `data::weapons::WeaponSpec::independent_procs` — status effects this
     /// attack lands on its own, outside the damage-type draw.

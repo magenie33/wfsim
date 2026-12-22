@@ -83,7 +83,7 @@ attack:
       crit_chance: 0.38
       crit_multiplier: 3.2
       status_chance: 0.26
-      forced_procs: [heat, impact]
+      forced_procs: [heat, big_stagger]
       punch_through_m: 1.0
       infinite_body_punch_through: true
       range_m: 300

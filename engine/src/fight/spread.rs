@@ -740,6 +740,9 @@ pub(super) fn spread_hit(
     } else {
         add_by_type(by_type, shares, eff, &col);
     }
+    if let Some(sp) = active.bespoke.as_deref().and_then(|b| b.spore_on_kill) {
+        foe.debuffs.spore_contact(sp, t, killed);
+    }
     if killed && (active.projectile_speed_mps.is_none() || active.pins_corpses) && matches!(by, SpreadBy::Contact | SpreadBy::FollowThrough | SpreadBy::PunchThrough | SpreadBy::MeleeRadius) {
         r.dismember(seat, spec.params, &foe.debuffs, t);
     }
@@ -895,6 +898,13 @@ pub(super) fn spread_hit(
     // nothing else, so a hop dealing 24% of the hit still
     // rolls the whole status chance — which is why a chain is worth more in
     // procs than it is in damage.
+    if active.applies_microwave && matches!(by, SpreadBy::Chain | SpreadBy::PunchThrough | SpreadBy::Contact) {
+        foe.debuffs.microwave_contact(spec.params, foe.state.overguard, t);
+    }
+    if by == SpreadBy::PunchThrough && active.independent_procs.contains(&"big_stagger") {
+        apply_independent_forced(crate::rules::damage::ForcedProcs::from_names(["big_stagger"]),
+            foe, inst.target, params.scene_3d.as_deref(), t, params.status_duration_multiplier);
+    }
     arc.next_instance();
     let received_chance = foe.debuffs.received_proc_chance(status_chance, t);
     let handlers = foe.state.proc_handlers;
@@ -921,7 +931,7 @@ pub(super) fn spread_hit(
         || active.bespoke.as_ref().is_some_and(|b| b.discharge_random_status)) {
         packet = status::HitProcs::from_slice(procs);
         packet_extras(active, crit_tier, &spec.params.status_immunities, d, &mut packet);
-        roll_proc_conversion(active, d, arc.packet_fire_rate.unwrap_or(active.fire_rate), &spec.params.status_immunities, &mut packet);
+        roll_proc_conversion(active, d, arc.packet_fire_rate.or(arc.shot_rate).unwrap_or(active.fire_rate), &spec.params.status_immunities, &mut packet);
         &packet[..]
     } else { procs };
     if matches!(by, SpreadBy::Echo | SpreadBy::Chain | SpreadBy::Tendril) {
@@ -958,7 +968,7 @@ pub(super) fn spread_hit(
         seat,
         t,
         inst.target,
-        InstanceScale { extra_proc_seconds: if by == SpreadBy::Blast { active.bespoke.as_ref().map_or(0.0, |b| b.radial_extra_proc_seconds) } else { 0.0 }, native_source: None, native_part: None,
+        InstanceScale { extra_proc_seconds: if by == SpreadBy::Blast { active.bespoke.as_ref().map_or(0.0, |b| b.radial_extra_proc_seconds) } else if by == SpreadBy::PunchThrough { active.bespoke.as_ref().map_or(0.0, |b| b.direct_extra_proc_seconds) } else { 0.0 }, native_source: None, native_part: None,
             // THE HEAD FACTOR IS NOT IN HERE, which is the point of keeping it
             // off `share`: a Slash bleed off a headshot is the same size as one
             // off a bodyshot, because a status effect reads the modded base.
@@ -1348,6 +1358,7 @@ pub(super) fn spread_from_melee(
 /// assumption of ours rather than the shot's own line.
 #[derive(Debug, Clone, Copy, Default)]
 pub(super) struct PunchedWeakPoints {
+    pub(super) shocked: u32,
     pub(super) hits: u32,
     pub(super) kills: u32,
 }
@@ -1513,6 +1524,9 @@ pub(super) fn spread_from_punch_through(
                 active.co_base,
                 Some(&mut group),
             );
+            if !landed.killed && has_status(&foe.debuffs, DamageType::Electricity) {
+                punched.shocked += 1;
+            }
             r.punched_contacts += 1;
             if inst.headshot {
                 punched.hits += 1;
