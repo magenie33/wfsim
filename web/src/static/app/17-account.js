@@ -172,6 +172,7 @@ function loadAccount() {
     await extHook("accountLoaded", accountState.account);
     authArrival = { kind: at, ready: true };
     renderAccountEntry();
+    if (typeof renderPartners === "function") renderPartners();
     refreshUtilityShortcuts();
     refreshLibraryRecommendations();
     if (stripLocalePrefix(location.pathname).replace(/\/$/, "") === "/support") renderSupport();
@@ -233,15 +234,17 @@ function renderAccountEntry() {
   const { providers, account } = accountState;
   box.hidden = !providers.length && !account;
   renderFeedbackEntry();
+  const links = renderExtTopbar(box.hidden ? [] : extTopbarItems(account));
   if (box.hidden) return;
   const here = location.pathname + location.search;
   box.innerHTML = account
-    ? `<button class="avatar${account.display_name_hidden ? " noted" : ""}" id="account-toggle" aria-haspopup="dialog" aria-controls="account-panel" aria-expanded="false" title="${aT("Personal center")}" aria-label="${aT("Personal center")}">${escHtml(accountInitial(account))}</button>
+    ? `${links}<button class="avatar${account.display_name_hidden ? " noted" : ""}" id="account-toggle" aria-haspopup="dialog" aria-controls="account-panel" aria-expanded="false" title="${aT("Personal center")}" aria-label="${aT("Personal center")}">${escHtml(accountInitial(account))}</button>
       <div class="account-panel-window" id="acct-menu" hidden><section class="account-panel-dialog" id="account-panel" role="dialog" aria-modal="true" aria-labelledby="account-panel-title">
         <header class="jump-head"><h2 id="account-panel-title">${aT("Personal center")}</h2><button class="ghost-btn small" data-acct="close">${aT("Close")} · Esc</button></header>
         <div class="account-panel-body"><div class="who"><span class="avatar avatar-lg">${escHtml(accountInitial(account))}</span><div><b>${escHtml(accountName(account))}</b>
           <span>@${escHtml(account.username || "")}</span></div></div>
         <a class="account-home-card" href="${userProfilePath()}"><span>${aT("My profile")}</span><strong>${aT("Verified calculations")} <span aria-hidden="true">↗</span></strong></a>
+        ${extHookNow("accountPanelCard", account) || ""}
         <nav class="account-panel-links" aria-label="${aT("Personal center")}">
           <a href="${userProfilePath()}?kind=board">${aT("Verified builds")}</a>
           <a href="${userProfilePath()}?kind=optimization">${aT("Optimizations · last 14 days")}</a>
@@ -252,11 +255,7 @@ function renderAccountEntry() {
           ${extMenuItems(account).map((p) => `<a href="${escHtml(p.path)}?from=menu">${aT(p.label)}</a>`).join("")}
         </nav><button class="ghost-btn small" data-acct="logout">${aT("Sign out")}</button></div>
       </section></div>`
-    // SIGNED OUT, an extension's page anyone may open stands beside "Sign in",
-    // a plain link at the bar's weight: the menu that names it is not there yet.
-    : `${extMenuItems(null).map((p) =>
-        `<a class="topbar-page" href="${escHtml(p.path)}?from=topbar">${aT(p.label)}</a>`).join("")}`
-      + `<a class="signin-btn" href="/login?return=${encodeURIComponent(authKindOf(location.pathname) ? "/" : here)}">${aT("Sign in")}</a>`;
+    : `${links}<a class="signin-btn" href="/login?return=${encodeURIComponent(authKindOf(location.pathname) ? "/" : here)}">${aT("Sign in")}</a>`;
 }
 
 function setAccountPanel(open, restore = true) {

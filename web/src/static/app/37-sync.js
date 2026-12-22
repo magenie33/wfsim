@@ -87,10 +87,10 @@ function setCloudSync(list, id, on) {
   const p = Array.isArray(ps) && ps.find((x) => x && x.id === id);
   if (!p || isCloudSynced(p) === on) return false;
   if (on && !syncRoom(syncPool(list))) {
-    // THE LIMIT, AND WHAT IS OPEN TO THE READER — never a membership (docs/UI.md
-    // §"The page that asks for something": the app never asks).
+    const pool = syncPool(list);
+    const extra = extHookNow("syncLimitNote", { pool, allowance: syncAllowance[pool] });
     noteInline(tr("the account syncs {n} of these already, its allowance - turn another off. This browser keeps saving it, and Export takes your saved items anywhere.")
-      .replace("{n}", syncAllowance[syncPool(list)]));
+      .replace("{n}", syncAllowance[pool]), extra);
     return false;
   }
   if (!syncSwitch(list, id, on)) return false;

@@ -568,7 +568,7 @@ const BUILD_NOUN = "build";
 /// A ONE-LINE NOTICE, in the page. No native dialog — `alert` is blocked in the
 /// owner's browser, and a message nobody can see is not a message. It replaces
 /// itself, so a repeated failure is one line rather than a stack.
-function noteInline(msg) {
+function noteInline(msg, link) {
   let el = document.getElementById("page-note");
   if (!el) {
     el = document.createElement("div");
@@ -578,6 +578,13 @@ function noteInline(msg) {
     document.body.appendChild(el);
   }
   el.textContent = msg;
+  if (link && typeof link.href === "string" && link.href.startsWith("/") && typeof link.label === "string") {
+    const a = document.createElement("a");
+    a.href = link.href;
+    if (a.origin !== location.origin) return;
+    a.textContent = link.label;
+    el.append(" ", a);
+  }
 }
 
 const storePresetList = (d, ps, w) => {

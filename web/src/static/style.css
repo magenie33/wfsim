@@ -2225,7 +2225,14 @@ body.on-home #home-nav .slotf-search{display:none}
 .topbar-page{display:inline-flex;align-items:center;height:28px;padding:0 10px;margin-right:4px;color:var(--text-2);
   font-weight:600;font-size:13px;text-decoration:none;white-space:nowrap}
 .topbar-page:hover{color:var(--text)}
-@media (max-width:420px){.topbar-page{display:none}}
+.topbar-page.topbar-accent{border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:8px;color:var(--gold)}
+.topbar-page.topbar-accent:hover{background:color-mix(in srgb,var(--gold) 12%,transparent)}
+.topbar-page.topbar-tier{height:24px;padding:0 8px;border-radius:12px;font-size:12px;background:var(--surface);border:1px solid var(--line)}
+.topmenu-ext{display:none}
+@media (max-width:768px){
+  .topmenu-ext:not([hidden]){display:flex;flex-wrap:wrap;flex-basis:100%;gap:6px}
+  #account .topbar-page{display:none}
+}
 .avatar{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:13px;
   display:inline-flex;align-items:center;justify-content:center;border:0;cursor:pointer;line-height:1;flex:none}
 .avatar.noted{position:relative}

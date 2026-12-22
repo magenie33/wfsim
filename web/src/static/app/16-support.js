@@ -400,7 +400,7 @@ function observePartnerView(el, subjects) {
 
 function partnerBizNoteHtml(visible) {
   return `<div class="partners-biz-note"${visible ? "" : " hidden"}>
-      <span>${escHtml(tr("Language-scoped exclusive placements across Home, Weapon, Benchmark and Support · First-party viewable reporting"))}</span>
+      <span>${escHtml(tr("Category-exclusive placements across Home, Weapon, Benchmark and Support · First-party viewable reporting"))}</span>
       <span class="partners-biz-meta"><span>${escHtml(tr("Contact"))}: <b>${PARTNER_CONTACT_EMAIL}</b><button type="button" class="qq-copy-btn" data-partner-email-copy title="${escHtml(tr("Copy"))}">⧉</button></span><a data-native href="${reusePolicyHref()}">${escHtml(tr("Sponsorship & reuse policy"))} →</a></span>
     </div>`;
 }
@@ -461,10 +461,21 @@ function renderBenchSponsor() {
 
 function renderPartners() {
   loadVisitorRegion();
+  renderPartnerSection($("support-partners"), tr("Zero-cost support"), "support", { openCall: true });
+  const hideToolSponsors = !!extHookNow("hideToolSponsors");
+  if (hideToolSponsors) {
+    for (const id of ["home-partners", "weapon-partners", "bench-partners", "bench-sponsor", "footer-partners"]) {
+      const el = $(id);
+      if (!el) continue;
+      el.hidden = true;
+      el.innerHTML = "";
+      observePartnerView(el, []);
+    }
+    return;
+  }
   renderPartnerSection($("home-partners"), tr("Partners & Perks"), "home");
   renderPartnerSection($("weapon-partners"), tr("Partners & Perks"), "weapon", { compact: true });
   renderPartnerSection($("bench-partners"), tr("Partners & Perks"), "benchmark", { compact: true });
-  renderPartnerSection($("support-partners"), tr("Zero-cost support"), "support", { openCall: true });
   renderBenchSponsor();
   const foot = $("footer-partners");
   if (!foot) return;

@@ -114,7 +114,8 @@ function cloudPage(a) {
         <button class="ghost-btn btn-sm" data-saves="export">${aT("Export")}</button>
         <button class="ghost-btn btn-sm" data-saves="import">${aT("Import")}</button>
         ${syncEnabled() ? `<button class="ghost-btn btn-sm" data-auth="sync-pause">${aT("Pause sync")}</button>` : ""}
-        <button class="ghost-btn btn-sm" data-auth="sync-now">${aT(syncEnabled() ? "Sync now" : "Enable sync")}</button></div></div></div>`;
+        <button class="ghost-btn btn-sm" data-auth="sync-now">${aT(syncEnabled() ? "Sync now" : "Enable sync")}</button></div>
+      ${extHookNow("syncUsageNote", { counts: n, allowance: syncAllowance }) || ""}</div></div>`;
   return `<div class="settings">${settingsNav(a, "sync")}
     <div class="set-main"><h1 class="page">${aT("Cloud sync")}</h1>${usage}${cloudDevicesHtml()}
       <div class="block" id="cloud-items">${cloudListHtml()}</div>

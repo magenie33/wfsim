@@ -41,6 +41,28 @@ function extMenuItems(account) {
   });
 }
 
+function extTopbarItems(account) {
+  return Object.values(EXT.pages).flatMap((p) => {
+    try {
+      const item = p.topbar ? p.topbar(account)
+        : account ? null : p.entry ? p.entry(null) : p.menu && p.open ? { path: p.path, label: p.menu } : null;
+      if (!item || typeof item.path !== "string" || !item.path.startsWith("/") || typeof item.label !== "string") return [];
+      return [{ path: item.path, label: item.label, cls: typeof item.cls === "string" ? item.cls : "" }];
+    } catch (_) { return []; }
+  });
+}
+
+function renderExtTopbar(topItems) {
+  const links = topItems.map((p) =>
+    `<a class="topbar-page${p.cls ? " " + escHtml(p.cls) : ""}" href="${escHtml(p.path)}?from=topbar">${aT(p.label)}</a>`).join("");
+  const mobile = $("topmenu-ext");
+  if (mobile) {
+    mobile.hidden = !topItems.length;
+    mobile.innerHTML = links;
+  }
+  return links;
+}
+
 /// Once settled, a route starts synchronously as it always has.
 let extSettled = false;
 /// MOUNTED ONCE, BEFORE THE FIRST ROUTE: `route` waits on this, so an
