@@ -229,6 +229,7 @@ function renderAccountEntry() {
   setAccountPanel(false, false);
   const footer = $("ext-footer");
   if (footer) footer.innerHTML = extHookNow("footer") || "";
+  if (typeof renderExtHomeBanner === "function") renderExtHomeBanner();
   const box = $("account");
   if (!box) return;
   const { providers, account } = accountState;

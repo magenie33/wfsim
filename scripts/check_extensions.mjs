@@ -5,8 +5,8 @@ import { runInNewContext } from "node:vm";
 
 const noop = () => {};
 const slots = Object.fromEntries(["home-partners", "weapon-partners", "bench-partners",
-  "bench-sponsor", "footer-partners", "support-partners"].map(id => [id, {
-  id, closest() { return this.hidden; }, querySelector: () => null,
+  "bench-sponsor", "footer-partners", "support-partners", "ext-home-banner"].map(id => [id, {
+  id, hidden: true, innerHTML: "", closest() { return this.hidden; }, querySelector: () => null,
 }]));
 const observed = new Set(), events = [];
 let notify;
@@ -56,6 +56,19 @@ for (const el of Object.values(slots)) {
 notify(Object.values(slots).map(target => ({ target, isIntersecting: true, intersectionRatio: 1 })));
 assert.deepEqual(events, [["partner.view", "example_support"]]);
 delete EXT.hooks.hideToolSponsors;
+let mounted = 0;
+EXT.hooks.homeBanner = () => "<div class='banner'>hi</div>";
+EXT.hooks.homeBannerMount = () => { mounted++; };
+EXT.hooks.sponsorHeadLink = (slot) => `<a data-slot="${slot}">hide</a>`;
 context.renderPartners();
 assert.equal(observed.size, 6);
+assert.equal(slots["ext-home-banner"].hidden, false);
+assert.equal(slots["ext-home-banner"].innerHTML, "<div class='banner'>hi</div>");
+assert.equal(mounted, 1);
+assert.equal(slots["home-partners"].innerHTML.includes('data-slot="home"'), true);
+assert.equal(slots["weapon-partners"].innerHTML.includes('data-slot="weapon"'), true);
+assert.equal(slots["support-partners"].innerHTML.includes('data-slot="support"'), false);
+EXT.hooks.homeBanner = () => "";
+context.renderPartners();
+assert.equal(slots["ext-home-banner"].hidden, true);
 console.log("Extension locale, navigation and partner visibility checks passed");

@@ -424,9 +424,10 @@ function renderPartnerSection(el, title, slot, opts = {}) {
   const cards = opts.compact
     ? `<div class="partners-featured">${list.slice(0, 1).map((p) => partnerCardHtml(p, true)).join("")}</div>`
     : `${featured.length ? `<div class="partners-featured${featured.length > 1 ? " is-multi" : ""}">${featured.map((p) => partnerCardHtml(p, true)).join("")}</div>` : ""}${standard.length ? `<div class="partners-grid">${standard.map((p) => partnerCardHtml(p, false)).join("")}</div>` : ""}`;
+  const extHead = slot !== "support" ? (extHookNow("sponsorHeadLink", slot) || "") : "";
   el.innerHTML = `<div class="partners-head">
       <span class="partners-title"><span class="partners-dot" aria-hidden="true"></span>${escHtml(title)}</span>
-      <button type="button" class="partners-biz-btn" data-partner-biz>${escHtml(tr(partnersBizOpen ? "Hide details" : "Business inquiries ↗"))}</button>
+      <span class="partners-head-acts">${extHead}<button type="button" class="partners-biz-btn" data-partner-biz>${escHtml(tr(partnersBizOpen ? "Hide details" : "Business inquiries ↗"))}</button></span>
     </div>
     ${partnerBizNoteHtml(partnersBizOpen)}
     ${cards}`;
@@ -459,8 +460,18 @@ function renderBenchSponsor() {
   observePartnerView(el, [partnerSubject(p.id, "benchmark_head")]);
 }
 
+function renderExtHomeBanner() {
+  const el = $("ext-home-banner");
+  if (!el) return;
+  const html = extHookNow("homeBanner", typeof accountState !== "undefined" ? accountState.account : null) || "";
+  el.hidden = !html;
+  if (el.innerHTML !== html) el.innerHTML = html;
+  if (html) extHookNow("homeBannerMount", el);
+}
+
 function renderPartners() {
   loadVisitorRegion();
+  renderExtHomeBanner();
   renderPartnerSection($("support-partners"), tr("Zero-cost support"), "support", { openCall: true });
   const hideToolSponsors = !!extHookNow("hideToolSponsors");
   if (hideToolSponsors) {
