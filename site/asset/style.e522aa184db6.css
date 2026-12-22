@@ -1427,7 +1427,9 @@ body.on-home #home-nav .slotf-search{display:none}
 .partners-inline .pcard-name{font-size:14px}
 .partners-inline .pcard-desc{font-size:12.4px}
 .support-partners{max-width:780px;margin:20px 0 22px}
-.partners-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+.partners-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px;flex-wrap:wrap}
+.partners-head-acts{display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.ext-home-banner{margin:4px 0 18px}
 .partners-title{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .partners-dot{width:5px;height:5px;border-radius:50%;background:var(--gold);display:inline-block}
 .partners-biz-btn{font:inherit;font-size:12px;color:var(--muted);background:none;border:0;padding:2px 4px;cursor:pointer}
@@ -2225,7 +2227,19 @@ body.on-home #home-nav .slotf-search{display:none}
 .topbar-page{display:inline-flex;align-items:center;height:28px;padding:0 10px;margin-right:4px;color:var(--text-2);
   font-weight:600;font-size:13px;text-decoration:none;white-space:nowrap}
 .topbar-page:hover{color:var(--text)}
-@media (max-width:420px){.topbar-page{display:none}}
+.topbar-page.topbar-accent{gap:5px;border:1px solid color-mix(in srgb,var(--gold) 68%,transparent);border-radius:999px;
+  padding:0 12px;background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold);font-weight:700}
+.topbar-page.topbar-accent::before{content:"\2726";font-size:11px;line-height:1}
+.topbar-page.topbar-accent:hover{background:color-mix(in srgb,var(--gold) 26%,transparent);border-color:var(--gold);color:var(--gold)}
+.topbar-page.topbar-tier{height:24px;padding:0 8px;border-radius:12px;font-size:12px;background:var(--surface);border:1px solid var(--line)}
+.topmenu-ext{display:none}
+@media (max-width:768px){
+  #account .topbar-page{padding:0 9px;font-size:12px}
+}
+@media (max-width:480px){
+  .topmenu-ext:not([hidden]){display:flex;flex-wrap:wrap;flex-basis:100%;gap:6px}
+  #account .topbar-page{display:none}
+}
 .avatar{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:13px;
   display:inline-flex;align-items:center;justify-content:center;border:0;cursor:pointer;line-height:1;flex:none}
 .avatar.noted{position:relative}
