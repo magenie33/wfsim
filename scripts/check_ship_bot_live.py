@@ -431,4 +431,29 @@ def test_native_pin_sync(ship):
               and cfg_path.read_text() == prev_cfg)
         print(f"  {'ok  ' if ok else 'FAIL'}  failed health check automatically rolls back pins and exits non-zero")
         failures += 0 if ok else 1
+        # 6. Outer SSH wrapper grants enough timeout for slow drain restarts and exits cleanly on timeout.
+        target = {"root": str(live), "host": "fixture", "key": "fixture-key", "known_hosts": "fixture-hosts"}
+        seen = []
+        def fake_ssh_ok(cmd, **kwargs):
+            seen.append((cmd, kwargs))
+            return subprocess.CompletedProcess(cmd, 0, json.dumps({"synced": [], "unchanged": ["wfsim-board-read"]}), "")
+        with patch.object(ship.subprocess, "run", fake_ssh_ok):
+            summary = ship.sync_board_native_pins(target, live / "bin", "7658629dbf9e")
+        cmd, kw = seen[-1]
+        ok = (summary["unchanged"] == ["wfsim-board-read"]
+              and kw.get("timeout", 0) >= 420
+              and "ServerAliveInterval=15" in cmd and "ServerAliveCountMax=4" in cmd)
+        print(f"  {'ok  ' if ok else 'FAIL'}  native pin sync SSH call keeps keepalive and >=420s timeout")
+        failures += 0 if ok else 1
+        def fake_ssh_timeout(cmd, **kwargs):
+            raise subprocess.TimeoutExpired(cmd, kwargs.get("timeout", 0))
+        try:
+            with patch.object(ship.subprocess, "run", fake_ssh_timeout):
+                ship.sync_board_native_pins(target, live / "bin", "7658629dbf9e")
+        except SystemExit as exc:
+            ok = "board native pin sync timed out" in str(exc)
+        else:
+            ok = False
+        print(f"  {'ok  ' if ok else 'FAIL'}  native pin sync timeout exits cleanly without dumping remote script")
+        failures += 0 if ok else 1
     return failures

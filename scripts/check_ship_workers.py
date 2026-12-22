@@ -14,7 +14,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 
-def exercise(script, failure=False, readiness_failure=False, mirror_only=False, library_failure=None):
+def exercise(script, failure=False, readiness_failure=False, mirror_only=False, library_failure=None,
+             git_status="", git_cached=""):
     spec = importlib.util.spec_from_file_location("ship_workers", script)
     ship = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ship)
@@ -38,11 +39,19 @@ def exercise(script, failure=False, readiness_failure=False, mirror_only=False, 
                 call.update(config=config.relative_to(root).as_posix(),
                             artifact=hashlib.sha256(artifact.read_bytes()).hexdigest())
             calls.append(call)
-            code = 23 if failure and call.get("config") == "wrangler.jsonc" else 0
+            code, stdout = 0, ""
+            if failure and call.get("config") == "wrangler.jsonc":
+                code = 23
             if any(a.endswith("release_engine_lib.py") for a in args):
                 if library_failure == ("stage" if "--stage" in args else "publish"):
                     code = 24
-            return subprocess.CompletedProcess(command, code, stdout="", stderr="")
+            if args[:3] == ["git", "status", "--porcelain"] and "--" in args:
+                stdout = git_status
+            elif args[:3] == ["git", "diff", "--cached"]:
+                stdout = git_cached
+            elif args[:2] == ["git", "commit"] and not git_cached:
+                code = 1
+            return subprocess.CompletedProcess(command, code, stdout=stdout, stderr="")
 
         def verify(bot=True):
             calls.append({"kind": "verify", "bot": bot})
@@ -126,6 +135,10 @@ def exercise(script, failure=False, readiness_failure=False, mirror_only=False, 
             assert calls.index(deploys[2]) < calls.index(indexnow) < len(calls) - 2, calls
             assert [c["kind"] for c in calls[-2:]] == ["bot", "verify"], calls[-2:]
             assert calls[-1]["bot"], "the full publication must verify the bot"
+            adds = [c for c in calls if c.get("args", [])[:2] == ["git", "add"]]
+            commits = [c for c in calls if c.get("args", [])[:2] == ["git", "commit"]]
+            assert bool(adds) == bool(git_status), adds
+            assert bool(commits) == bool(git_cached), commits
         builds = [c for c in calls if "build_site_app.py" in " ".join(c.get("args", []))]
         assert len(builds) == 1 and builds[0]["args"][-1] == "--board-files", builds
 
@@ -273,6 +286,8 @@ def main():
     parser.add_argument("--ship-script", type=Path, default=Path(__file__).with_name("ship.py"))
     args = parser.parse_args()
     exercise(args.ship_script)
+    exercise(args.ship_script, git_status=" M site/ru/mechanics/beam-weapons.md\n", git_cached="")
+    exercise(args.ship_script, git_status=" M site/release.json\n", git_cached="site/release.json\n")
     exercise(args.ship_script, failure=True)
     exercise(args.ship_script, readiness_failure=True)
     exercise(args.ship_script, mirror_only=True)

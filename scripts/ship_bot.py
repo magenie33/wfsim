@@ -553,6 +553,10 @@ print(json.dumps({"synced": [u.removesuffix(".service") for u in to_restart],
 '''
 
 
+# Exceeds `wfsim-board-read.service` graceful stop budget (330s) plus reload and settle.
+NATIVE_PIN_SYNC_TIMEOUT = 420
+
+
 def sync_board_native_pins(t: dict, out: pathlib.Path, engine: str) -> dict:
     """Keep requested intake and rank describe pins aligned with the shipped live binaries."""
     if not re.fullmatch(r"[0-9a-f]{12}", engine):
@@ -560,9 +564,14 @@ def sync_board_native_pins(t: dict, out: pathlib.Path, engine: str) -> dict:
     request = {"pin_sync": True, "root": t["root"], "engine": engine,
                "intake_sha256": file_sha256(out / "wfsim-intake"),
                "board_sha256": file_sha256(out / "wfsim-board")}
-    result = subprocess.run(["ssh", *ssh_opts(t), "-o", "ConnectTimeout=10", t["host"],
-                             "sudo -n python3 -B -c " + shlex.quote(LIVE_NATIVE_PIN_SYNC)],
-                            input=json.dumps(request), capture_output=True, text=True, timeout=60)
+    cmd = ["ssh", *ssh_opts(t), "-o", "ConnectTimeout=10",
+           "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=4", t["host"],
+           "sudo -n python3 -B -c " + shlex.quote(LIVE_NATIVE_PIN_SYNC)]
+    try:
+        result = subprocess.run(cmd, input=json.dumps(request), capture_output=True, text=True,
+                                timeout=NATIVE_PIN_SYNC_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        sys.exit(f"board native pin sync timed out after {NATIVE_PIN_SYNC_TIMEOUT}s")
     if result.returncode:
         sys.exit("board native pin sync failed: " + (result.stderr or result.stdout)[-600:])
     try:

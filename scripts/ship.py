@@ -280,8 +280,11 @@ def main() -> None:
     # end, arrived at from the other side.
     if not args.no_push:
         # `mcp/engine.js` names the wasm `site/pkg/` holds, so it moves with it.
-        if git("status", "--porcelain", "--", "site", "desktop/payload", "mcp/engine.js"):
-            run("git", "add", "site", "desktop/payload", "mcp/engine.js")
+        paths = ("site", "desktop/payload", "mcp/engine.js")
+        if git("status", "--porcelain", "--", *paths):
+            run("git", "add", *paths)
+        # Check staged paths after `git add` so CRLF-only normalization leaves nothing to commit.
+        if git("diff", "--cached", "--name-only", "--", *paths):
             # The one commit `.githooks/pre-commit` lets carry site/.
             os.environ["WFSIM_SHIP"] = "1"
             run("git", "commit", "-m", "site: regenerate, and the desktop channel with it")
