@@ -427,11 +427,11 @@ If idle > Grace Delay:
 | [아르탁스](https://wfsim.app/weapons/Artax) | Companion | 16.67 | 0.5 | 20% → 28.0% |
 | [타지코어](https://wfsim.app/weapons/Tazicor) | Companion | 12 | 0.5 | 20% → 31.1% |
 | [Lizzie](https://wfsim.app/weapons/Lizzie) | Exalted | 12 | 0.5 | 20% → 31.1% |
-| [게이즈](https://wfsim.app/weapons/gaze_primary) | Primary | 12 | 0.5 | 20% → 31.1% |
+| [게이즈](https://wfsim.app/weapons/gaze_primary) | Primary | 8 | 0.5 | 20% → 36.7% |
 | [글랙시온](https://wfsim.app/weapons/Glaxion) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [글랙시온 반달](https://wfsim.app/weapons/Glaxion_Vandal) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [바스무（次要射线）](https://wfsim.app/weapons/Basmu) | Primary | 12 | 1 | 20% → 33.3% |
-| [버미스플라이서](https://wfsim.app/weapons/vermisplicer_primary) | Primary | 12 | 0.5 | 20% → 31.1% |
+| [버미스플라이서](https://wfsim.app/weapons/vermisplicer_primary) | Primary | 8 | 0.5 | 20% → 36.7% |
 | [보어](https://wfsim.app/weapons/Boar) | Primary | 7.5 | 1 | 20% → 37.8% |
 | [보어 프라임](https://wfsim.app/weapons/Boar_Prime) | Primary | 8 | 1 | 20% → 36.7% |
 | [시냅스](https://wfsim.app/weapons/Synapse) | Primary | 12 | 0.5 | 20% → 31.1% |

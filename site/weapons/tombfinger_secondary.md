@@ -2,7 +2,7 @@
 
 Localized names: zh: 墓指 · tc: 墓指 · ko: 툼핑거 · ru: Томбфингер · cn: 墓指
 
-Pistol · Secondary · Mastery Rank 0. 43.9257 base damage (impact 18.67, puncture 11.67, radiation 13.5856), 24% crit chance, 2x crit multiplier, 24% status chance.
+Pistol · Secondary · Mastery Rank 0. 51 base damage (impact 18.6667, puncture 11.6667, radiation 20.6667), 24% crit chance, 2x crit multiplier, 24% status chance.
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=tombfinger_secondary
 

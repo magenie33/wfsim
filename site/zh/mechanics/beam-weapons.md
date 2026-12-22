@@ -424,7 +424,7 @@ idle = 本次命中时刻 - 上次命中时刻 - (1 ÷ 射速)
 | [信条·量子切割器](https://wfsim.app/weapons/Tenet_Quanta) | 主武器 | 10 | 0.5 | 50% → 55.0% |
 | [冷冻光束步枪](https://wfsim.app/weapons/Glaxion) | 主武器 | 12 | 0.5 | 20% → 31.1% |
 | [冷冻光束步枪·破坏者](https://wfsim.app/weapons/Glaxion_Vandal) | 主武器 | 12 | 0.5 | 20% → 31.1% |
-| [凝目](https://wfsim.app/weapons/gaze_primary) | 主武器 | 12 | 0.5 | 20% → 31.1% |
+| [凝目](https://wfsim.app/weapons/gaze_primary) | 主武器 | 8 | 0.5 | 20% → 36.7% |
 | [噬菌者](https://wfsim.app/weapons/Phage) | 主武器 | 12 | 0.5 | 70% → 74.2% |
 | [安培克斯](https://wfsim.app/weapons/Amprex) | 主武器 | 12 | 0.5 | 20% → 31.1% |
 | [导热聚焦枪](https://wfsim.app/weapons/Convectrix) | 主武器 | 12 | 0.5 | 60% → 65.6% |
@@ -438,7 +438,7 @@ idle = 本次命中时刻 - 上次命中时刻 - (1 ÷ 射速)
 | [突触生化枪](https://wfsim.app/weapons/Synapse) | 主武器 | 12 | 0.5 | 20% → 31.1% |
 | [终幕·突触生化枪](https://wfsim.app/weapons/Coda_Synapse) | 主武器 | 12 | 0.5 | 20% → 31.1% |
 | [绘墨](https://wfsim.app/weapons/Enkaus) | 主武器 | 12 | 0.5 | 40% → 48.3% |
-| [虫置](https://wfsim.app/weapons/vermisplicer_primary) | 主武器 | 12 | 0.5 | 20% → 31.1% |
+| [虫置](https://wfsim.app/weapons/vermisplicer_primary) | 主武器 | 8 | 0.5 | 20% → 36.7% |
 | [通量步枪](https://wfsim.app/weapons/Flux_Rifle) | 主武器 | 12 | 0.5 | 20% → 31.1% |
 | [野猪 (灵化形态)](https://wfsim.app/weapons/Boar) | 主武器 | 7.5 | 1 | 20% → 37.8% |
 | [野猪 Prime (灵化形态)](https://wfsim.app/weapons/Boar_Prime) | 主武器 | 8 | 1 | 20% → 36.7% |

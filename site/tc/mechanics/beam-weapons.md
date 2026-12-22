@@ -431,7 +431,7 @@ idle = 本次命中時間 - 上次命中時間 - (1 ÷ 射速)
 | [伊格尼斯 亡魂](https://wfsim.app/weapons/Ignis_Wraith) | Primary | 8 | 0.5 | 20% → 36.7% |
 | [冷凍光束步槍](https://wfsim.app/weapons/Glaxion) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [冷凍光束步槍 破壞者](https://wfsim.app/weapons/Glaxion_Vandal) | Primary | 12 | 0.5 | 20% → 31.1% |
-| [凝目](https://wfsim.app/weapons/gaze_primary) | Primary | 12 | 0.5 | 20% → 31.1% |
+| [凝目](https://wfsim.app/weapons/gaze_primary) | Primary | 8 | 0.5 | 20% → 36.7% |
 | [勾瘩 突觸生化槍](https://wfsim.app/weapons/Coda_Synapse) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [噬菌者](https://wfsim.app/weapons/Phage) | Primary | 12 | 0.5 | 70% → 74.2% |
 | [墨銃](https://wfsim.app/weapons/Enkaus) | Primary | 12 | 0.5 | 40% → 48.3% |
@@ -441,7 +441,7 @@ idle = 本次命中時間 - 上次命中時間 - (1 ÷ 射速)
 | [幻離子](https://wfsim.app/weapons/Phantasma) | Primary | 12 | 0.5 | 2% → 15.6% |
 | [幻離子 Prime](https://wfsim.app/weapons/Phantasma_Prime) | Primary | 12 | 0.5 | 2% → 15.6% |
 | [托里德](https://wfsim.app/weapons/Torid) | Primary | 8 | 1 | 20% → 36.7% |
-| [接蟲](https://wfsim.app/weapons/vermisplicer_primary) | Primary | 12 | 0.5 | 20% → 31.1% |
+| [接蟲](https://wfsim.app/weapons/vermisplicer_primary) | Primary | 8 | 0.5 | 20% → 36.7% |
 | [教條 冷凍光束步槍](https://wfsim.app/weapons/Tenet_Glaxion) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [教條 量子切割器](https://wfsim.app/weapons/Tenet_Quanta) | Primary | 10 | 0.5 | 50% → 55.0% |
 | [獵豹 Prime（次要）](https://wfsim.app/weapons/Panthera_Prime) | Primary | 2 | 1 | 10% → 66.2% |

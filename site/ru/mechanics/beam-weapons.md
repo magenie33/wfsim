@@ -432,8 +432,8 @@ idle = Время текущего попадания - Время послед�
 | [Басму（次要射线）](https://wfsim.app/weapons/Basmu) | Primary | 12 | 1 | 20% → 33.3% |
 | [Вепрь](https://wfsim.app/weapons/Boar) | Primary | 7.5 | 1 | 20% → 37.8% |
 | [Вепрь Прайм](https://wfsim.app/weapons/Boar_Prime) | Primary | 8 | 1 | 20% → 36.7% |
-| [Вермисплицер](https://wfsim.app/weapons/vermisplicer_primary) | Primary | 12 | 0.5 | 20% → 31.1% |
-| [Гейз](https://wfsim.app/weapons/gaze_primary) | Primary | 12 | 0.5 | 20% → 31.1% |
+| [Вермисплицер](https://wfsim.app/weapons/vermisplicer_primary) | Primary | 8 | 0.5 | 20% → 36.7% |
+| [Гейз](https://wfsim.app/weapons/gaze_primary) | Primary | 8 | 0.5 | 20% → 36.7% |
 | [Глаксион](https://wfsim.app/weapons/Glaxion) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [Глаксион Вандал](https://wfsim.app/weapons/Glaxion_Vandal) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [Глаксион Догмат](https://wfsim.app/weapons/Tenet_Glaxion) | Primary | 12 | 0.5 | 20% → 31.1% |

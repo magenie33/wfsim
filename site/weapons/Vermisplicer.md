@@ -2,7 +2,7 @@
 
 Localized names: zh: 虫置 · tc: 接蟲 · ko: 버미스플라이서 · ru: Вермисплицер · cn: 虫置
 
-Rifle · Primary · Mastery Rank 0. 33 base damage (impact 5, puncture 6, slash 10, toxin 12), 25% crit chance, 2x crit multiplier, 25% status chance.
+Rifle · Primary · Mastery Rank 0. 35 base damage (impact 5.5, puncture 6.5, slash 10.5, toxin 12.5), 25% crit chance, 2x crit multiplier, 25% status chance.
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=vermisplicer_primary
 

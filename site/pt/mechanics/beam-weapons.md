@@ -434,7 +434,7 @@ O painel mostra `102` (`51 + 51`); crítico limpo (`3.1×`) = `316`. Com 1 acúm
 | [Convectrix](https://wfsim.app/weapons/Convectrix) | Primary | 12 | 0.5 | 60% → 65.6% |
 | [Convectrix（次要）](https://wfsim.app/weapons/Convectrix) | Primary | 16 | 0.5 | 80% → 82.1% |
 | [Enkaus](https://wfsim.app/weapons/Enkaus) | Primary | 12 | 0.5 | 40% → 48.3% |
-| [Gaze](https://wfsim.app/weapons/gaze_primary) | Primary | 12 | 0.5 | 20% → 31.1% |
+| [Gaze](https://wfsim.app/weapons/gaze_primary) | Primary | 8 | 0.5 | 20% → 36.7% |
 | [Glaxion](https://wfsim.app/weapons/Glaxion) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [Glaxion Tenet](https://wfsim.app/weapons/Tenet_Glaxion) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [Glaxion Vandalizada](https://wfsim.app/weapons/Glaxion_Vandal) | Primary | 12 | 0.5 | 20% → 31.1% |
@@ -452,7 +452,7 @@ O painel mostra `102` (`51 + 51`); crítico limpo (`3.1×`) = `316`. Com 1 acúm
 | [Synapse](https://wfsim.app/weapons/Synapse) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [Synapse Coda](https://wfsim.app/weapons/Coda_Synapse) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [Torid](https://wfsim.app/weapons/Torid) | Primary | 8 | 1 | 20% → 36.7% |
-| [Vermisplicer](https://wfsim.app/weapons/vermisplicer_primary) | Primary | 12 | 0.5 | 20% → 31.1% |
+| [Vermisplicer](https://wfsim.app/weapons/vermisplicer_primary) | Primary | 8 | 0.5 | 20% → 36.7% |
 | [Athodai Prime（次要）](https://wfsim.app/weapons/Athodai_Prime) | Secondary | 12 | 1 | 20% → 31.1% |
 | [Athodai（次要）](https://wfsim.app/weapons/Athodai) | Secondary | 12 | 1 | 20% → 31.1% |
 | [Atomos](https://wfsim.app/weapons/Atomos) | Secondary | 8 | 1 | 20% → 36.7% |

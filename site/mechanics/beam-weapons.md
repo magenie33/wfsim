@@ -436,7 +436,7 @@ Panel reads `102` (`51 + 51`); naked crit (`3.1×`) = `316`. With 1 stack (`+40%
 | [Convectrix (Alt-Fire)](https://wfsim.app/weapons/Convectrix) | Primary | 16 | 0.5 | 80% → 82.1% |
 | [Enkaus](https://wfsim.app/weapons/Enkaus) | Primary | 12 | 0.5 | 40% → 48.3% |
 | [Flux Rifle](https://wfsim.app/weapons/Flux_Rifle) | Primary | 12 | 0.5 | 20% → 31.1% |
-| [Gaze](https://wfsim.app/weapons/gaze_primary) | Primary | 12 | 0.5 | 20% → 31.1% |
+| [Gaze](https://wfsim.app/weapons/gaze_primary) | Primary | 8 | 0.5 | 20% → 36.7% |
 | [Glaxion](https://wfsim.app/weapons/Glaxion) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [Glaxion Vandal](https://wfsim.app/weapons/Glaxion_Vandal) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [Ignis](https://wfsim.app/weapons/Ignis) | Primary | 8 | 1 | 20% → 36.7% |
@@ -452,7 +452,7 @@ Panel reads `102` (`51 + 51`); naked crit (`3.1×`) = `316`. With 1 stack (`+40%
 | [Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [Tenet Quanta](https://wfsim.app/weapons/Tenet_Quanta) | Primary | 10 | 0.5 | 50% → 55.0% |
 | [Torid (Incarnon Form)](https://wfsim.app/weapons/Torid) | Primary | 8 | 1 | 20% → 36.7% |
-| [Vermisplicer](https://wfsim.app/weapons/vermisplicer_primary) | Primary | 12 | 0.5 | 20% → 31.1% |
+| [Vermisplicer](https://wfsim.app/weapons/vermisplicer_primary) | Primary | 8 | 0.5 | 20% → 36.7% |
 | [Athodai (Alt-Fire)](https://wfsim.app/weapons/Athodai) | Secondary | 12 | 1 | 20% → 31.1% |
 | [Athodai Prime (Alt-Fire)](https://wfsim.app/weapons/Athodai_Prime) | Secondary | 12 | 1 | 20% → 31.1% |
 | [Atomos](https://wfsim.app/weapons/Atomos) | Secondary | 8 | 1 | 20% → 36.7% |

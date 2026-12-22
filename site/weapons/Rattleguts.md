@@ -2,7 +2,7 @@
 
 Localized names: zh: 响胆 · tc: 響膽 · ko: 래틀것 · ru: Раттлгатс · cn: 响腹
 
-Rifle · Primary · Mastery Rank 0. 37 base damage (impact 6.5, puncture 9.5, radiation 13.5, slash 7.5), 19% crit chance, 2x crit multiplier, 19% status chance.
+Rifle · Primary · Mastery Rank 0. 18 base damage (impact 1.75, puncture 4.75, radiation 8.75, slash 2.75), 19% crit chance, 2x crit multiplier, 19% status chance.
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=rattleguts_primary
 
