@@ -10,7 +10,7 @@
 - **Ancla de cabeza `L`**: La última acumulación de Electricidad / Gas fija **`L = 1 + DañoCabeza%`** y el crédito de baja por disparo a la cabeza para **toda la bolsa**
 
 
-> [!TLDR] Resumen rápido — 5 reglas que cambian cómo armas Magnético y Electricidad
+> [!TLDR] Resumen rápido — 5 reglas básicas de los estados Magnético y Electricidad
 > * **Romper Escudos/Sobreguardia con Magnético genera Electricidad**: Al romper con `N` acumulaciones de Magnético se dispara un paquete único de daño de Electricidad *además* de forzar 1 efecto ordinario de Electricidad dentro de la bolsa compartida del objetivo — usando **solo los mods del arma que rompe** (`+Electricidad%`, Daño de estado, Facción, Duración de estado; `+Magnético%` no hace nada).
 > * **Un bono innato de punto débil `W` menor inflige MÁS daño de ruptura Magnética**: Como `W` está en el denominador (`2 ÷ (1 + W)` en humanoides), las armas con `W = 0` (**todas las cuerpo a cuerpo**, **[Nukor Kuva](https://wfsim.app/weapons/Kuva_Nukor)**, **[Amprex](https://wfsim.app/weapons/Amprex)**) infligen **exactamente 2×** el daño de ruptura Magnética de las armas con `W = 1.0` (**[Lanka](https://wfsim.app/weapons/Lanka)**, **[Rubico Prime](https://wfsim.app/weapons/Rubico_Prime)**, **[Nataruk](https://wfsim.app/weapons/Nataruk)**). Los mods de disparo a la cabeza nunca cambian `W`.
 > * **`+Daño de estado` se aplica dos veces (`S²`) en los DoT de ruptura Magnética**: La Fase 1 multiplica por `S`, y el efecto forzado de Electricidad de la Fase 2 vuelve a multiplicar por `S` una segunda vez — **`+90%` Daño de estado (`S = 1.9`) multiplica los pulsos DoT de ruptura por `3.61×`**.
@@ -93,9 +93,6 @@ Los pulsos de Toxina, Calor, Cortante y Explosión no aterrizan en ninguna parte
   1. **Las semillas antiguas nunca se reducen**: las semillas previas de disparo a la cabeza o crítico a la cabeza conservan su captura completa.
   2. **La acumulación aplicada más recientemente fija `L` y el crédito de baja a la cabeza para toda la bolsa**: 10 efectos a la cabeza seguidos de 1 efecto al cuerpo desploman al instante toda la bolsa a `L = 1.0` (sin crédito de baja a la cabeza); 10 efectos al cuerpo seguidos de 1 efecto a la cabeza elevan las 11 acumulaciones a `L = 1 + DañoCabeza%` (y cuentan los pulsos letales como bajas por disparo a la cabeza).
 * **Arcos a vecinos de 3 m**: Los vecinos reciben la semilla consolidada completa del huésped (incluido daño sembrado en cabeza) sin obtener icono de estado. Que un vecino también reciba `L` depende de la geometría 3D entre la parte del último efecto del huésped y la parte más cercana del vecino (~**5%** en poses de grupos anclados a la cabeza; **0%** / `L = 1.0` en arcos anclados al cuerpo o de ruptura Magnética en terreno plano). Los arcos de Electricidad se detienen de inmediato al morir el huésped.
-
-> [!BUILD]
-> En armas de Electricidad o Gas centradas en disparos a la cabeza (como **[Laetum](https://wfsim.app/weapons/Laetum)** con **Precisión Secundaria**), asegúrate de que tu último efecto dé en la cabeza: exactamente el mismo conteo de impactos (`2` a la cabeza + `1` al cuerpo) varía en un **`1.8×`** completo dependiendo únicamente de si el último efecto cayó en la cabeza o en el cuerpo.
 
 #### Ejemplo resuelto: El orden cabeza/cuerpo cambia los pulsos de Electricidad en 1.8×
 
@@ -182,9 +179,6 @@ Magnetic Break Humanoid Multiplier  2 / (1 + W)   (lower W = higher break damage
 Como el efecto forzado de Electricidad de la Etapa 2 entra en la bolsa compartida como **impacto al cuerpo**:
 1. Romper baja temporalmente a `L = 1.0` cualquier bolsa de Electricidad previamente anclada a la cabeza (las semillas anteriores a la cabeza permanecen intactas).
 2. Acierta **1 efecto ordinario de Electricidad a la cabeza tras la ruptura** para devolver toda la bolsa a `L = 1 + DañoCabeza%` — **amplificando incluso la enorme semilla de ruptura Magnética derivada de Escudos/Sobreguardia con tu bonificación de disparo a la cabeza**.
-
-> [!BUILD]
-> Para maximizar el daño de ruptura Magnética contra Sobreguardia Eximus en Camino de Acero: rompe con un arma de **`W = 0.0` o `W = 0.2`** equipada con **`+Daño de estado` (`S²`)** y **`+Electricidad%`** (nunca apiles `+Magnético%` esperando rupturas mayores), y luego conecta un efecto de Electricidad a la cabeza si llevas **Cortacabezas Primaria** o **Precisión Secundaria**.
 
 ---
 

@@ -10,7 +10,7 @@
 - **ヘッドショット**: メインビーム直撃と貫通ヒットのみ有効（球体・連鎖・触手は胴体固定）
 
 
-> [!TLDR] 要点まとめ — ビーム武器のビルドを変える 5 つのルール
+> [!TLDR] 要点まとめ — ビーム武器の 5 つの基本ルール
 > * **マルチショットで DoT が二乗（`M²`）に伸びる**：追加のマルチショット分は 1 ティックに統合され、状態異常の発生回数（`× M`）と 1 スタックあたりの基礎ダメージ（`× M`）の両方を掛け合わせます。火炎・毒・電気・ガス・切断では **3 倍マルチショットで DoT DPS が 9 倍**（通常ライフルの 3 倍）になります。
 > * **1 ティック目は固定 20% ではない**：1 ティック目の着弾前にランプタイマーが `1 ÷ 発射速度` 秒ぶん事前進行するため、発射速度が高いほど 1 ティック目の着弾が早まり単ティック倍率は低くなります。さらにランプ上昇中に付与した DoT スタックはその低い倍率を永久にスナップショットします。
 > * **短いリロードではランプが減衰しない**：射撃停止後も敵ごとに **0.8 秒**間は 100% ランプが維持されます。**[Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)**（リロード 0.5 秒）は 100% を保ったまま撃ち続けられますが、**[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion)**（リロード 2.0 秒）は完全に初期状態へリセットされます。
@@ -75,9 +75,6 @@ Hold Trigger (1 tick every 1/FR s)
    実ビーム本数 = (基礎ビーム数 - 1) × (1 + マルチショット増加率) + 1
    ```
 2. **終端球体の範囲ヒットはマルチショット無効**：メインビーム直撃、貫通ヒット、直撃起点の連鎖、**[Boar](https://wfsim.app/weapons/Boar) インカーノン**の自動ロックビームおよび連鎖、**[Ocucor](https://wfsim.app/weapons/Ocucor)** の触手はすべてマルチショットが乗ります。一方、終端**ダメージ球体（`radius > 0`）**に巻き込まれた非直撃ターゲット — およびそこから発生した連鎖 — にはマルチショットが乗らず **`1×` 固定**です。
-
-> [!BUILD]
-> DoT を主力とするビーム武器では、マルチショットが状態異常 DPS を二乗（`M²`）に押し上げるため最優先ステータスになります。**[Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)** でも `+120%` マルチショットで `6` 本から `12` 本（`2×`）になり、最大ランプ時の火炎 DPS はしっかり **4 倍（`4×`）** に跳ね上がります。
 
 #### 計算証明：M² 火炎スケーリング、Hunter Munitions、中心ビーム計算
 
@@ -226,9 +223,6 @@ If idle > Grace Delay:
 | **60% / 80%** | **[Convectrix](https://wfsim.app/weapons/Convectrix)**（プライマリ `60%`／セカンダリ射撃 `80%`） | 標準 `0.6 s` カーブ |
 | **70%** | **[Phage](https://wfsim.app/weapons/Phage)** | ランプ有りビーム中で最も高い下限 |
 
-> [!BUILD]
-> 1〜2 ティックで倒れる雑魚集団では、下限の低いビームはほとんどの時間を 100% 未満で戦うことになります。そのため、**[Furis](https://wfsim.app/weapons/Furis)（インカーノン）**（下限 `100%`）や高速リロードの **[Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)**（`0.5 s ≤ 0.8 s` 猶予内）は、カタログ DPS 以上の実戦火力を発揮します。
-
 ---
 
 ## 3. 射程・貫通距離・連鎖ターゲティング
@@ -254,9 +248,6 @@ If idle > Grace Delay:
 2. **未ヒット優先 → 最短距離優先**：同ティックに複数起点が連鎖する際、そのティックでまだどの連鎖にも当たっていない敵を優先（近い順）し、範囲内に残っていない場合のみ既ヒットの敵へ再命中できます。
 3. **1 本の連鎖は折り返さない**：同一ターゲットへの重複ヒットは必ず**別々の起点**から発生します。
 4. **静止配置なら完全に決定的**に経路が決まります。
-
-> [!BUILD]
-> **[Torid](https://wfsim.app/weapons/Torid)（インカーノン）**、**[Boar](https://wfsim.app/weapons/Boar)（インカーノン）**、**[Ignis Wraith](https://wfsim.app/weapons/Ignis_Wraith)** に貫通距離 MOD を積んでも連鎖起点は増えません。反対に **[Amprex](https://wfsim.app/weapons/Amprex)**、**[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion)**、**[Tenet Cycron](https://wfsim.app/weapons/Tenet_Cycron)**、**[Kuva Nukor](https://wfsim.app/weapons/Kuva_Nukor)** へ **`+2.2 m` 貫通距離**を積むと、並んだ敵を貫いて 3 つの独立した直撃連鎖起点を作れるため、集団戦の総火力が最大 3 倍に伸びます。
 
 ---
 

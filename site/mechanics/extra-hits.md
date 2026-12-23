@@ -10,7 +10,7 @@
 - **Kill-Credit Trap**: Script Extra Hits carry **no weakpoint hit proxy** — finishing kills skip **Deadhead**, **Galv. Scope** & **Evade**
 
 
-> [!TLDR] At a Glance — 5 Rules That Change How You Build Extra Hits
+> [!TLDR] At a Glance — 5 Core Rules of Extra Hits
 > * **Faction damage triple-dips (`F³`)**: Because the Extra Hit multiplies a finished `F¹` hit by `F` again (`F²`) and replaces `Modded Base` for its forced DoT (`F³`), **Roar + Primed Bane (`F = 2.55`) scales Extra Hit DoTs by `16.58×`** — and every elemental mod on your gun (even Cold or Radiation) now feeds that DoT base.
 > * **Toxic Lash reads hidden physical panels on projectile guns**: Across **271 weapon modes**, the weapon-level behavior panel disagrees with the projectile card. On **[Akarius Prime](https://wfsim.app/weapons/Akarius_Prime)** (card `100% Impact`, hidden `10/80/10`), slotting **`+120% Puncture`** adds `0%` to the rocket yet boosts Toxic Lash by **`+34.3%`**.
 > * **Xata's Whisper is the only Extra Hit that double-dips headshots AND triggers off Blast**: It reads projectile direct panels (avoiding Toxic Lash's hidden IPS), triggers off every 5 m **Blast** detonation at **`F³`** with restored weapon elements, and caps at 1 Void proc per hit.
@@ -80,9 +80,6 @@ Finishing kills belong to the triggering weapon, **but weakpoint-kill conditions
 | **Standard Weapon Kill** | **Primary Merciless**, **Galvanized Chamber** | **Yes** | **Yes** |
 | **Weakpoint Hit-Proxy Kill** | **Primary / Secondary Deadhead**, **Galvanized Scope / Crosshairs**, **Cyte-09 Evade** | **No** (no weakpoint hit proxy) | **No** (forced torso) |
 | **Plain Head-Part Kill** | **Pax Bolt**, **[Perigale](https://wfsim.app/weapons/Perigale)**, **Tenacious Bond**, Zariman evolutions | **Yes** (copies head part) | **No** (forced torso) |
-
-> [!BUILD]
-> If your build depends on **Deadhead**, **Galvanized Scope**, or **Cyte-09 Evade** duration extensions, watch out for **Xata's Whisper** or **Resupply** stealing weakpoint-kill credit whenever the Extra Hit delivers the last sliver of damage.
 
 ### All 11 Extra Hit Members at a Glance
 
@@ -290,9 +287,6 @@ At Rank 5 (`100%` chance), replays the swing on **exact Tier-1 yellow critical h
    Spread Direct = (B₁ × F₂) × element share         (F₁·F₂ = F² same faction; 0 if share is 0%)
    Spread DoT    = snapshots full (B₁ × F₂), ticks × F₂  (ignores share; F₁·F₂² = F³ same faction)
    ```
-
-> [!BUILD]
-> Pair **Melee Duplicate** with Pressure Point / base-damage builds tuned near `100%` crit chance (avoiding orange crit overshoot and Vigilante sets); pair **Melee Influence** with **Condition Overload** + **Faction** (`F³`) + forced elemental stances, because even `0%`-share forced procs spread full-strength DoTs across `20 m`.
 
 ---
 

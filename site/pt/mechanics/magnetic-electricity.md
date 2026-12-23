@@ -10,7 +10,7 @@
 - **Âncora de Cabeça `L`**: O acúmulo mais recente de Elétrico / Gasoso define **`L = 1 + AcertoNaCabeça%`** e o crédito de abate na cabeça para **toda a piscina**
 
 
-> [!TLDR] Resumo Rápido — 5 Regras que Mudam Como Você Monta Magnético e Elétrico
+> [!TLDR] Resumo Rápido — 5 Regras Fundamentais dos Efeitos de Status Magnético e Elétrico
 > * **Quebrar Escudos/Guarda Reforçada sob Magnético gera Elétrico**: Quebrar com `N` acúmulos Magnéticos dispara um pacote único de dano Elétrico de quebra *mais* força 1 proc Elétrico comum na piscina Elétrica compartilhada do alvo — usando **apenas os mods da arma que quebrou** (`+Elétrico%`, Dano de Status, Facção, Duração de Status; `+Magnético%` não faz nada).
 > * **Menor bônus inato de ponto fraco `W` causa MAIS dano de quebra Magnética**: Como `W` fica no denominador (`2 ÷ (1 + W)` em humanoides), armas com `W = 0` (**todas as armas Corpo a Corpo**, **[Nukor Kuva](https://wfsim.app/weapons/Kuva_Nukor)**, **[Amprex](https://wfsim.app/weapons/Amprex)**) causam **exatamente 2×** o dano de quebra Magnética de armas com `W = 1.0` (**[Lanka](https://wfsim.app/weapons/Lanka)**, **[Rubico Prime](https://wfsim.app/weapons/Rubico_Prime)**, **[Nataruk](https://wfsim.app/weapons/Nataruk)**). Mods de Acerto na Cabeça nunca alteram `W`.
 > * **`+Dano de Status` aplica duas vezes (`S²`) nos DoTs de quebra Magnética**: O Estágio 1 multiplica por `S`, e o proc Elétrico forçado do Estágio 2 multiplica por `S` uma segunda vez — **`+90%` de Dano de Status (`S = 1.9`) amplia os tiques do DoT de quebra em `3.61×`**.
@@ -93,9 +93,6 @@ Tiques de Tóxico, Ígneo, Cortante e Explosivo não atingem uma parte do corpo 
   1. **Sementes antigas nunca encolhem**: sementes anteriores de cabeça ou crítico na cabeça mantêm integralmente seu valor fixado.
   2. **O acúmulo aplicado mais recentemente define `L` e o crédito de abate na cabeça para toda a piscina**: 10 procs na cabeça seguidos por 1 proc no corpo derrubam instantaneamente toda a piscina para `L = 1.0` (sem crédito de abate na cabeça); 10 procs no corpo seguidos por 1 proc na cabeça elevam todos os 11 acúmulos para `L = 1 + AcertoNaCabeça%` (e contam tiques letais como abates na cabeça).
 * **Arcos nos vizinhos em 3 m**: Vizinhos recebem a semente consolidada completa do hospedeiro (incluindo dano semeado na cabeça) sem ganhar um ícone de status. Se um vizinho também recebe `L` depende da geometria 3D entre a parte do último proc do hospedeiro e a parte atingível mais próxima do vizinho (~**5%** em poses de multidão ancoradas na cabeça; **0%** / `L = 1.0` em arcos ancorados no corpo ou de quebra Magnética em terreno plano). Arcos Elétricos param imediatamente quando o hospedeiro morre.
-
-> [!BUILD]
-> Em armas Elétricas ou Gasosas focadas em Acerto na Cabeça (como a **[Laetum](https://wfsim.app/weapons/Laetum)** com **Precisão Letal (Armas Secundárias)**), mantenha seu último proc na cabeça: contagens idênticas de acertos (`2` cabeça + `1` corpo) diferem em **`1.8×`** inteiros dependendo apenas de o último proc ter acertado a cabeça ou o corpo.
 
 #### Exemplo Resolvido: Ordem Mista Cabeça/Corpo Altera Tiques Elétricos em 1.8×
 
@@ -182,9 +179,6 @@ Magnetic Break Humanoid Multiplier  2 / (1 + W)   (lower W = higher break damage
 Como o proc Elétrico forçado do Estágio 2 entra na piscina compartilhada como **acerto no corpo**:
 1. Quebrar puxa temporariamente uma piscina Elétrica já ancorada na cabeça para `L = 1.0` (sementes anteriores na cabeça permanecem intactas).
 2. Acertar **1 proc Elétrico comum na cabeça após a quebra** vira toda a piscina de volta para `L = 1 + AcertoNaCabeça%` — **amplificando até mesmo a enorme semente de quebra Magnética derivada de Escudo/Guarda Reforçada pelo seu bônus de Acerto na Cabeça**.
-
-> [!BUILD]
-> Para maximizar o dano de quebra Magnética contra Guarda Reforçada de Eximus no Percurso de Aço: quebre com uma arma de **`W = 0.0` ou `W = 0.2`** equipada com **`+Dano de Status` (`S²`)** e **`+Elétrico%`** (nunca empilhe `+Magnético%` esperando quebras maiores), e então acerte um proc Elétrico na cabeça se estiver usando **Precisão Letal**.
 
 ---
 

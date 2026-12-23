@@ -10,7 +10,7 @@
 - **Trampa de crédito de baja**: Los Impactos adicionales por script **no llevan proxy de punto débil** — las bajas finales omiten **Cortacabezas Primaria / Precisión Secundaria**, **Mira Galvanizada** y **Evasión**
 
 
-> [!TLDR] Resumen rápido — 5 reglas que cambian cómo armas tus Impactos adicionales
+> [!TLDR] Resumen rápido — 5 reglas básicas de los impactos adicionales
 > * **El daño de Facción se aplica tres veces (`F³`)**: Como el Impacto adicional vuelve a multiplicar por `F` un impacto ya terminado en `F¹` (`F²`) y sustituye la `Base modificada` para su DoT forzado (`F³`), **Rugido + Perdición Prime (`F = 2.55`) multiplica los DoT de Impacto adicional por `16.58×`** — y cada mod elemental de tu arma (incluso Frío o Radiación) pasa a alimentar la base de ese DoT.
 > * **Azote tóxico lee paneles físicos ocultos en armas de proyectil**: En **271 modos de arma**, el panel de comportamiento a nivel de arma discrepa de la tarjeta del proyectil. En **[Akarius Prime](https://wfsim.app/weapons/Akarius_Prime)** (tarjeta `100% Impacto`, oculto `10/80/10`), equipar **`+120% Perforación`** aporta `0%` al cohete pero aumenta Azote tóxico en **`+34.3%`**.
 > * **Susurro de Xata es el único Impacto adicional que duplica disparos a la cabeza Y se activa con Explosión**: Lee el panel de impacto directo del proyectil (evitando el IPS oculto de Azote tóxico), se activa en cada detonación de **Explosión** de 5 m con **`F³`** restaurando los elementos del arma y tiene tope de 1 efecto de Vacío por impacto.
@@ -80,9 +80,6 @@ Las bajas de remate pertenecen al arma disparadora, **pero las condiciones de ba
 | **Baja estándar de arma** | **Crueldad Primaria**, **Cámara Galvanizada** | **Sí** | **Sí** |
 | **Baja con proxy de impacto en punto débil** | **Cortacabezas Primaria / Precisión Secundaria**, **Mira / Punto de mira Galvanizado**, **Evasión** de Cyte-09 | **No** (sin proxy de punto débil) | **No** (torso forzado) |
 | **Baja simple en parte cabeza** | **Pax Bolt**, **[Perigale](https://wfsim.app/weapons/Perigale)**, **Vínculo tenaz**, evoluciones Zariman | **Sí** (copia la parte cabeza) | **No** (torso forzado) |
-
-> [!BUILD]
-> Si tu configuración depende de **Cortacabezas Primaria / Precisión Secundaria**, **Mira Galvanizada** o de extender la duración de **Evasión** de Cyte-09, vigila que **Susurro de Xata** o **Suministro** no roben el crédito de baja en punto débil cuando el Impacto adicional remata el último resto de vida.
 
 ### Los 11 miembros de Impacto adicional de un vistazo
 
@@ -290,9 +287,6 @@ En Rango 5 (`100%` probabilidad), repite el golpe en **críticos amarillos exact
    Directo propagado = (B₁ × F₂) × proporción del elemento      (F₁·F₂ = F² misma facción; 0 si proporción es 0%)
    DoT propagado     = captura completa (B₁ × F₂), pulsa × F₂   (ignora proporción; F₁·F₂² = F³ misma facción)
    ```
-
-> [!BUILD]
-> Combina **Duplicado cuerpo a cuerpo** con configuraciones de **Punto de presión** / daño base ajustadas cerca del `100%` de probabilidad crítica (evitando pasarse a críticos naranjas y sin mods Vigilante); combina **Influencia cuerpo a cuerpo** con **Sobrecarga de condición** + **Facción** (`F³`) + guardias con estados elementales forzados, ya que incluso los estados forzados de `0%` propagan DoT a potencia completa en `20 m`.
 
 ---
 

@@ -87,6 +87,18 @@
         "Warframe Extra Hit faction triple dip and hidden IPS split",
         "do Silken Stride or Resupply work on Incarnon forms"
       ]
+    },
+    {
+      "identifier": "urn:air:wfsim.app:doc:mechanics-special-multishot",
+      "displayName": "Special Multishot & Asymmetric Projectiles",
+      "type": "text/markdown",
+      "url": "https://wfsim.app/mechanics/special-multishot.md",
+      "representativeQueries": [
+        "why does Latron Prime Incarnon multishot deal less damage than Latron Wraith",
+        "Tenet Detron multishot crit chance bug primary vs mag burst",
+        "Warframe weapons where multishot does not scale AoE explosion",
+        "how does Arbucep multishot damage scaling work in Warframe"
+      ]
     }
   ]
 }

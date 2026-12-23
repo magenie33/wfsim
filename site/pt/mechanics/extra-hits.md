@@ -10,7 +10,7 @@
 - **Armadilha de Crédito de Abate**: Golpes Extras de script não carregam **proxy de acerto em ponto fraco** — golpes finais pulam **Precisão Letal**, **Galv. Scope** e **Recuo Estratégico**
 
 
-> [!TLDR] Resumo Rápido — 5 Regras que Mudam Como Você Monta Golpes Extras
+> [!TLDR] Resumo Rápido — 5 Regras Fundamentais dos Golpes Extras
 > * **Dano de Facção aplica três vezes (`F³`)**: Como o Golpe Extra multiplica um acerto finalizado `F¹` por `F` novamente (`F²`) e substitui a `Base Modificada` para seu DoT forçado (`F³`), **Rugido Fortificante + Primed Bane (`F = 2.55`) escala DoTs de Golpes Extras em `16.58×`** — e todo mod elemental na sua arma (até Glacial ou Radioativo) passa a alimentar essa base de DoT.
 > * **[Lacera](https://wfsim.app/weapons/Lacera)ção Tóxica lê painéis físicos ocultos em armas de projétil**: Em **271 modos de arma**, o painel de comportamento no nível da arma discorda do cartão do projétil. Na **[Akarius Prime](https://wfsim.app/weapons/Akarius_Prime)** (cartão `100% Colisivo`, oculto `10/80/10`), equipar **`+120% Perfurante`** adiciona `0%` ao foguete, mas aumenta a **[Lacera](https://wfsim.app/weapons/Lacera)ção Tóxica** em **`+34.3%`**.
 > * **Sussurro de Xata é o único Golpe Extra que duplica Acertos na Cabeça E dispara via Explosivo**: Ele lê painéis de impacto direto do projétil (evitando o IPS oculto da **[Lacera](https://wfsim.app/weapons/Lacera)ção Tóxica**), dispara em toda detonação **Explosiva** de 5 m em **`F³`** com os elementos restaurados da arma e limita-se a 1 proc Void por acerto.
@@ -80,9 +80,6 @@ Abates finais pertencem à arma gatilho, **mas condições de abate em ponto fra
 | **Abate Padrão de Arma** | **Impiedade (Armas Primárias)**, **Galvanized Chamber** | **Sim** | **Sim** |
 | **Abate com Proxy de Acerto em Ponto Fraco** | **Precisão Letal (Armas Primárias / Secundárias)**, **Galvanized Scope / Crosshairs**, **Recuo Estratégico** do Cyte-09 | **Não** (sem proxy de ponto fraco) | **Não** (torso forçado) |
 | **Abate Simples em Parte da Cabeça** | **Pax Bolt**, **[Perigale](https://wfsim.app/weapons/Perigale)**, **Tenacious Bond**, evoluções da Zariman | **Sim** (copia a parte da cabeça) | **Não** (torso forçado) |
-
-> [!BUILD]
-> Se sua build depende de **Precisão Letal**, **Galvanized Scope** ou extensões de duração de **Recuo Estratégico** do Cyte-09, cuidado com **Sussurro de Xata** ou **Municiamento** roubando o crédito de abate em ponto fraco sempre que o Golpe Extra der o último fiapo de dano.
 
 ### Todos os 11 Membros de Golpe Extra em Resumo
 
@@ -290,9 +287,6 @@ No Nível 5 (`100%` de chance), repete o golpe em **acertos críticos amarelos e
    Direto Propagado = (B₁ × F₂) × fatia elemental         (F₁·F₂ = F² mesma facção; 0 se fatia for 0%)
    DoT Propagado    = fixa (B₁ × F₂) inteiro, tique × F₂  (ignora fatia; F₁·F₂² = F³ mesma facção)
    ```
-
-> [!BUILD]
-> Combine **Duplicação (Armas Brancas)** com builds de **Pressure Point** / dano base ajustadas perto de `100%` de Chance Crítica (evitando ultrapassar para críticos laranja e conjuntos Vigilante); combine **Influência (Armas Brancas)** com **Condition Overload** + **Facção** (`F³`) + posturas com procs elementais forçados, pois mesmo procs forçados de fatia `0%` propagam DoTs com força total em `20 m`.
 
 ---
 

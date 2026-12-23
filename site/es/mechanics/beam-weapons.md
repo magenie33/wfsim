@@ -10,7 +10,7 @@
 - **Disparos a la cabeza**: Solo impactos directos del rayo principal y de Atravesar (esferas, cadenas y zarcillos se fijan al cuerpo)
 
 
-> [!TLDR] Resumen rápido — 5 reglas que cambian cómo armas tus armas de rayo
+> [!TLDR] Resumen rápido — 5 reglas básicas de las armas de rayo
 > * **El multidisparo eleva tus DoT al cuadrado (`M²`)**: Los impactos adicionales de multidisparo se fusionan en un solo pulso, multiplicando tanto la tasa de efectos de estado (`× M`) como el daño base por efecto (`× M`). Para Calor, Toxina, Electricidad, Gas y Cortante, **3× de multidisparo produce 9× de DPS de DoT** (el triple que en un rifle convencional).
 > * **El pulso 1 NO es un 20% fijo**: El reloj de rampa avanza `1 ÷ Cadencia de fuego` *antes* de que se resuelva el pulso 1, por lo que una mayor cadencia de fuego abre con un porcentaje menor en el primer pulso simplemente porque el pulso 1 impacta antes — y cada acumulación de DoT aplicada durante la rampa conserva de forma permanente ese daño reducido.
 > * **Las recargas cortas nunca pierden rampa**: Dejar de disparar preserva el 100% de la rampa durante **0.8 s** por objetivo. **[Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)** (0.5 s de recarga) se mantiene al 100%; **[Glaxion Tenet](https://wfsim.app/weapons/Tenet_Glaxion)** (2.0 s de recarga) se reinicia completamente en frío.
@@ -75,9 +75,6 @@ En un rifle estándar, `3.0` de multidisparo dispara 3 balas separadas que tiran
    Rayos reales = (Rayos base - 1) × (1 + Bonificación de multidisparo) + 1
    ```
 2. **Los impactos de borde de esfera ignoran el multidisparo**: Los impactos directos del rayo principal, impactos con Atravesar, cadenas nacidas de impactos directos, rayos auto-fijados y cadenas de **[Boar](https://wfsim.app/weapons/Boar) Incarnon**, y los zarcillos de **[Ocucor](https://wfsim.app/weapons/Ocucor)** sí escalan con multidisparo. Los objetivos no directos atrapados en una **esfera de daño terminal (`radio > 0`)** — y cualquier cadena generada desde ellos — **no** escalan con multidisparo (solo `1×`).
-
-> [!BUILD]
-> El multidisparo es la estadística más valiosa en cualquier arma de rayo enfocada a DoT porque eleva el DPS de estado al cuadrado (`M²`). Incluso en **[Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)**, `+120%` de multidisparo pasa de `6` a `12` rayos (`2×`), lo cual sigue **cuadruplicando (`4×`)** el DPS de Calor a rampa completa.
 
 #### Demostraciones resueltas: Escalado M² de Calor, Municiones del cazador y rayo central
 
@@ -226,9 +223,6 @@ Tras exactamente la misma pausa de `1.5 s`, los enemigos B y C (a rampa completa
 | **60% / 80%** | **[Convectrix](https://wfsim.app/weapons/Convectrix)** (Principal `60%` / Secundario `80%`) | Curva estándar de `0.6 s` |
 | **70%** | **[Phage](https://wfsim.app/weapons/Phage)** | Mínimo más alto entre los rayos que aún tienen rampa |
 
-> [!BUILD]
-> Frente a enjambres que mueren en 1–2 pulsos, los rayos con mínimo bajo pasan la mayor parte del tiempo por debajo del 100%, lo que hace que **[Furis](https://wfsim.app/weapons/Furis) (Incarnon)** (mínimo del `100%`) y la rápida recarga de **[Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)** (`0.5 s ≤ 0.8 s` de retención) rindan muy por encima de su DPS en papel.
-
 ---
 
 ## 3. Alcance, Atravesar y selección de cadenas
@@ -254,9 +248,6 @@ Tras exactamente la misma pausa de `1.5 s`, los enemigos B y C (a rampa completa
 2. **Primero objetivos intactos, luego los más cercanos**: cuando varios orígenes encadenan en el mismo pulso, cada cadena prefiere enemigos aún no golpeados por ninguna cadena en ese pulso (empezando por el más cercano); solo si no quedan en alcance puede volver a golpear a uno ya alcanzado.
 3. **Una misma cadena nunca retrocede sobre sí misma**: los impactos repetidos en un mismo objetivo solo pueden provenir de **orígenes distintos**.
 4. **Con posiciones estáticas, el trazado es determinista**.
-
-> [!BUILD]
-> Nunca instales Atravesar en **[Torid](https://wfsim.app/weapons/Torid) (Incarnon)**, **[Boar](https://wfsim.app/weapons/Boar) (Incarnon)** o **[Ignis Fantasma](https://wfsim.app/weapons/Ignis_Wraith)**: no añade ningún origen de cadena. Por el contrario, **+2.2 m de Atravesar** en **[Amprex](https://wfsim.app/weapons/Amprex)**, **[Glaxion Tenet](https://wfsim.app/weapons/Tenet_Glaxion)**, **[Cycron Tenet](https://wfsim.app/weapons/Tenet_Cycron)** o **[Nukor Kuva](https://wfsim.app/weapons/Kuva_Nukor)** puede triplicar el daño total en grupos al crear 3 orígenes directos independientes a través de enemigos alineados.
 
 ---
 

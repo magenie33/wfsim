@@ -78,8 +78,6 @@
 .mech-callout .mc-body>:last-child{margin-bottom:0}
 .mech-tldr{border-left:3px solid var(--gold)}
 .mech-tldr .mc-title{color:var(--gold);background:color-mix(in srgb,var(--gold) 8%,transparent)}
-.mech-build{border-left:3px solid var(--good)}
-.mech-build .mc-title{color:var(--good-text);background:color-mix(in srgb,var(--good) 9%,transparent)}
 .mech-myth{margin:10px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel3)}
 .mm-row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:9px 13px;font-size:13.5px;line-height:1.6;align-items:baseline}
 @media(max-width:520px){.mm-row{grid-template-columns:1fr;gap:4px}}
@@ -251,7 +249,7 @@
   </div>
 </header>
 <main class="mech-wrap">
-<div class="mech-head"><p class="mech-eyebrow">每一擊都算數 · 實測校準機制百科</p><h1>Warframe 機制百科</h1><p>經遊戲內實測校準的 Warframe 傷害、異常與武器結算機制百科，附互動試算器、 完整算例、全武器直連與 Markdown 孿生頁面。</p></div><div class="mech-cards"><a class="mech-card" href="/tc/mechanics/beam-weapons"><span class="mech-card-cat">武器機制</span><h2>光束武器</h2><p>解析持續型（Held）光束武器的跳動頻率、逐敵 5 階段預熱狀態機、多重合併平方級 M² 持續異常、末端球體穿透門控與連鎖擴散規則。</p><div class="mech-card-meta"><span class="mech-card-tag">◈ 互動試算器</span><span>2026-12-08</span></div></a><a class="mech-card" href="/tc/mechanics/magnetic-electricity"><span class="mech-card-cat">異常狀態</span><h2>磁力與電擊異常</h2><p>兩階段磁力破防精確公式（0.5%/層、武器原生弱點 W 反向歸一化、異常狀態傷害 S² 雙吃）， 以及電擊與毒氣共用的最新一層爆頭落點倍率 L。</p><div class="mech-card-meta"><span class="mech-card-tag">◈ 互動試算器</span><span>2026-12-08</span></div></a><a class="mech-card" href="/tc/mechanics/extra-hits"><span class="mech-card-cat">傷害結算</span><h2>額外打擊段與隱藏物理面板</h2><p>全面解析劇毒鞭笞（271 個隱藏物理形態）、真理腐咒（爆炸 F³）、全部 6 種元素彈藥增益與槽位優先級、 酸性彈藥連鎖、主要衰化、近戰連打與近戰濡染的精確結算規則。</p><div class="mech-card-meta"><span class="mech-card-tag">◈ 互動試算器</span><span>2026-12-08</span></div></a></div>
+<div class="mech-head"><p class="mech-eyebrow">每一擊都算數 · 實測校準機制百科</p><h1>Warframe 機制百科</h1><p>經遊戲內實測校準的 Warframe 傷害、異常與武器結算機制百科，附互動試算器、 完整算例、全武器直連與 Markdown 孿生頁面。</p></div><div class="mech-cards"><a class="mech-card" href="/tc/mechanics/beam-weapons"><span class="mech-card-cat">武器機制</span><h2>光束武器</h2><p>解析持續型（Held）光束武器的跳動頻率、逐敵 5 階段預熱狀態機、多重合併平方級 M² 持續異常、末端球體穿透門控與連鎖擴散規則。</p><div class="mech-card-meta"><span class="mech-card-tag">◈ 互動試算器</span><span>2026-12-08</span></div></a><a class="mech-card" href="/tc/mechanics/magnetic-electricity"><span class="mech-card-cat">異常狀態</span><h2>磁力與電擊異常</h2><p>兩階段磁力破防精確公式（0.5%/層、武器原生弱點 W 反向歸一化、異常狀態傷害 S² 雙吃）， 以及電擊與毒氣共用的最新一層爆頭落點倍率 L。</p><div class="mech-card-meta"><span class="mech-card-tag">◈ 互動試算器</span><span>2026-12-08</span></div></a><a class="mech-card" href="/tc/mechanics/extra-hits"><span class="mech-card-cat">傷害結算</span><h2>額外打擊段與隱藏物理面板</h2><p>全面解析劇毒鞭笞（271 個隱藏物理形態）、真理腐咒（爆炸 F³）、全部 6 種元素彈藥增益與槽位優先級、 酸性彈藥連鎖、主要衰化、近戰連打與近戰濡染的精確結算規則。</p><div class="mech-card-meta"><span class="mech-card-tag">◈ 互動試算器</span><span>2026-12-08</span></div></a><a class="mech-card" href="/tc/mechanics/special-multishot"><span class="mech-card-cat">武器機制</span><h2>特殊多重射擊與異構彈頭</h2><p>解析拉特昂 Prime 應感、教條 德特昂與葛拉特勒的多重彈頭差異、栮蓬與萬達的傷害換算、17 個固定爆炸次數的即中形態、中心光束與魔典連鎖。</p><div class="mech-card-meta"><span class="mech-card-tag">◈ 互動試算器</span><span>2026-12-23</span></div></a></div>
 </main>
 <footer class="footer">
   <div class="footer-inner">
@@ -325,6 +323,6 @@
     targets.forEach(function(t){io.observe(t);});
   }
 })();</script>
-<script defer src="/article-usage.js" data-lang="tc" data-route="mechanics" data-view="mechanics" data-release="567ad2a90066"></script>
+<script defer src="/article-usage.js" data-lang="tc" data-route="mechanics" data-view="mechanics" data-release="c177f0ec80f2"></script>
 </body>
 </html>
