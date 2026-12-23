@@ -61,6 +61,7 @@ impl DebuffState {
     }
 }
 
+#[wfsim_gas_macro::metered]
 pub(super) fn next_status_at(bodies: &[Body], until: f64) -> f64 {
     let crowd = bodies.len() > 1;
     let mut at = until;

@@ -2,6 +2,7 @@
 //! Weapon events shared by both forms of the acting seat. See docs/INCARNON.md.
 use super::*;
 use crate::data::casting::FrameRuntime;
+use crate::rules::math::Portable;
 
 #[derive(Default)]
 pub(super) struct EvolutionState {
@@ -129,7 +130,7 @@ impl ArcRuntime {
     pub(super) fn incoming_damage(&mut self, p: &FightParams, at: f64, damage: f64) -> f64 {
         let spec = p.bespoke.as_ref();
         let scale = spec.and_then(|b| b.finisher_resilience).filter(|_| at < self.evolution.resilience_until)
-            .map_or(1., |(dr, _)| (1. - dr).powi(self.evolution.resilience as i32));
+            .map_or(1., |(dr, _)| (1. - dr).powi_portable(self.evolution.resilience as i32));
         let (loss, shield, guard) = self.wielder_at(&p.tenno, at).incoming_damage(damage * scale);
         if let Some(b) = spec {
             if shield {

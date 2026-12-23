@@ -21,6 +21,7 @@ pub(super) enum Attack {
     },
 }
 
+#[wfsim_gas_macro::metered]
 fn field(owner: Seat, center: Vec3, at: f64, part: ResolvedLingering, attack: Attack) -> FieldState {
     FieldState {
         attack,
@@ -42,6 +43,7 @@ fn field(owner: Seat, center: Vec3, at: f64, part: ResolvedLingering, attack: At
     }
 }
 
+#[wfsim_gas_macro::metered]
 fn position(params: &FightParams, index: usize, at: crate::rules::space::Vec2) -> Vec3 {
     params
         .scene_3d
@@ -49,6 +51,7 @@ fn position(params: &FightParams, index: usize, at: crate::rules::space::Vec2) -
         .map_or(Vec3([at.x, 0., at.y]), |s| s.root(index))
 }
 
+#[wfsim_gas_macro::metered]
 impl ArcRuntime {
     /// RadialDamageSelfProcCondition accepts the thirteen conventional melee procs.
     /// https://wiki.warframe.com/w/Exodia_Force
@@ -194,6 +197,7 @@ impl ArcRuntime {
 
 /// The two active slots are shared by the primary and secondary weapon.
 /// https://wiki.warframe.com/w/Residual_Shock
+#[wfsim_gas_macro::metered]
 pub(super) fn admit(slots: &mut [f64; 2], f: &FieldState, rng: &mut Rng) -> bool {
     if f.attack != Attack::Residual {
         return true;
@@ -208,12 +212,14 @@ pub(super) fn admit(slots: &mut [f64; 2], f: &FieldState, rng: &mut Rng) -> bool
     true
 }
 
+#[wfsim_gas_macro::metered]
 pub(super) fn seeker_damage(rule: crate::model::SeekerBase, bonus: f64, ms: f64, rng: &mut Rng) -> f64 {
     let count = ms.floor() + f64::from(rng.chance(ms.fract()));
     (rule.scaled * (1. + bonus) * count + rule.grip).max(0.)
 }
 
 /// SeekDistance on HeadshotKillClusterProj. Reacquire after each lethal hit.
+#[wfsim_gas_macro::metered]
 pub(super) fn seek(
     params: &FightParams,
     bodies: &[Body],
@@ -239,6 +245,7 @@ pub(super) fn seek(
         .map(|(i, _)| i)
 }
 
+#[wfsim_gas_macro::metered]
 impl ArcRuntime {
     /// One release per completed melee input. See docs/ZAW.md and docs/MELEE.md.
     pub(super) fn melee_specials(
