@@ -69,22 +69,22 @@ addEventListener("message", (e) => {
 // and anything volatile in it rewrites every one of them on every build: a
 // clock did it once per run, a commit sha does it once per commit, and both
 // bury the diffs that matter under 386 identical one-line changes.
-const BUILD_ID = "79e7a2f1";
+const BUILD_ID = "d2868856";
 // …AND WHICH COMMIT, for a human reading the footer. It is NOT part of the
 // guard and never goes into the HTML: it changes on every commit, including the
 // ones that touch nothing this page serves. Drawn at boot instead.
-const BUILD_SHA = "32c0c30e+";
+const BUILD_SHA = "f548eeaa+";
 /// …AND WHICH RELEASE — the one identifier that is comparable ACROSS SHELLS.
 ///
 /// `BUILD_ID` covers this file and the markup; a release covers the engine
 /// module too, which is where two clients disagreeing about a NUMBER actually
 /// differ. When a reader says "the desktop gives me something else", this is
 /// the string that answers it, so every shell prints it — docs/DISTRIBUTION.md.
-const RELEASE_ID = "32a6facefedf";
+const RELEASE_ID = "b51aec29e998";
 /// …AND WHICH ENGINE: a digest of the code and data a number is computed from
 /// (`engine_id` in the site build), which two results must share to be compared
 /// run by run. Translations are not in it. The dev server's is `dev`.
-const ENGINE_ID = "13442cb717d0";
+const ENGINE_ID = "5b589956f085";
 
 /// WHAT THIS REPOSITORY HOLDS, COUNTED BY THE BUILD.
 ///
@@ -239,6 +239,17 @@ function renderExtTopbar(topItems) {
     mobile.innerHTML = links;
   }
   return links;
+}
+
+/// Outbound clicks from extension markup declare their subject via `data-ext-out`.
+if (typeof document.addEventListener === "function") {
+  const trackExtOut = (e) => {
+    const a = e.target && e.target.closest && e.target.closest("[data-ext-out]");
+    const out = a && a.dataset && a.dataset.extOut;
+    if (out && /^[a-z0-9_]{1,48}$/.test(out)) track("door.out", out);
+  };
+  document.addEventListener("click", trackExtOut);
+  document.addEventListener("auxclick", (e) => { if (e.button === 1) trackExtOut(e); });
 }
 
 /// Once settled, a route starts synchronously as it always has.
@@ -1327,13 +1338,13 @@ const ENGINE_WASM = "/pkg/wfsim_wasm_bg.03de353e4a0e.wasm";
 /// …AND ITS DATA: the module is code, and these packs are installed into every
 /// instance before its first call (docs/WASM.md §"Code and data"), so a data
 /// edit is a new pack and the module stays cached.
-const ENGINE_PACKS = ["/pkg/pack.data.4272aa85a3b5.json"];
+const ENGINE_PACKS = ["/pkg/pack.data.7c7cbc86955f.json"];
 /// The module's and the packs' bytes together, for the boot screen.
-const ENGINE_WASM_BYTES = 16779006;
+const ENGINE_WASM_BYTES = 16790427;
 /// THE ANSWERS THE BUILD ALREADY KNOWS, path to file (scripts/engine_views.mjs):
 /// a page reads its catalog from these and draws before the engine has
 /// downloaded, which then only has to be there by the first computation.
-const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.84de3ec9da15.json", "/api/i18n/names": "/pkg/i18n.names.2d4e0f6b4aad.json", "/api/i18n/cn": "/pkg/i18n.cn.3a1ecae26b45.json", "/api/i18n/cn/cards": "/pkg/i18n.cn.cards.ab6be63f0fd2.json", "/api/i18n/es": "/pkg/i18n.es.309117be8481.json", "/api/i18n/es/cards": "/pkg/i18n.es.cards.24c9d9c48d11.json", "/api/i18n/ja": "/pkg/i18n.ja.211ac7f51dab.json", "/api/i18n/ja/cards": "/pkg/i18n.ja.cards.28063378907c.json", "/api/i18n/ko": "/pkg/i18n.ko.029f800acde0.json", "/api/i18n/ko/cards": "/pkg/i18n.ko.cards.9d6f58bae382.json", "/api/i18n/pt": "/pkg/i18n.pt.c2f59027bd4b.json", "/api/i18n/pt/cards": "/pkg/i18n.pt.cards.bcbe29688edb.json", "/api/i18n/ru": "/pkg/i18n.ru.591428c35af2.json", "/api/i18n/ru/cards": "/pkg/i18n.ru.cards.4e6e4de32eb7.json", "/api/i18n/tc": "/pkg/i18n.tc.df647b72e655.json", "/api/i18n/tc/cards": "/pkg/i18n.tc.cards.532e291496ca.json", "/api/i18n/zh": "/pkg/i18n.zh.91f96738f79b.json", "/api/i18n/zh/cards": "/pkg/i18n.zh.cards.ab6be63f0fd2.json", "/api/warframe/catalog": "/pkg/warframes.553474a7f0c7.json", "/api/catalogue": "/pkg/catalogue.ad702e06d824.json"};
+const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.0a9b2afa18ff.json", "/api/i18n/names": "/pkg/i18n.names.9894d8cc9ab2.json", "/api/i18n/cn": "/pkg/i18n.cn.14d23cedec13.json", "/api/i18n/cn/cards": "/pkg/i18n.cn.cards.ab6be63f0fd2.json", "/api/i18n/es": "/pkg/i18n.es.65c75c315a0d.json", "/api/i18n/es/cards": "/pkg/i18n.es.cards.24c9d9c48d11.json", "/api/i18n/ja": "/pkg/i18n.ja.8c6c4e5da6fe.json", "/api/i18n/ja/cards": "/pkg/i18n.ja.cards.28063378907c.json", "/api/i18n/ko": "/pkg/i18n.ko.39b1cc1821c9.json", "/api/i18n/ko/cards": "/pkg/i18n.ko.cards.9d6f58bae382.json", "/api/i18n/pt": "/pkg/i18n.pt.fda8106b2dbe.json", "/api/i18n/pt/cards": "/pkg/i18n.pt.cards.bcbe29688edb.json", "/api/i18n/ru": "/pkg/i18n.ru.d16b9b9340ca.json", "/api/i18n/ru/cards": "/pkg/i18n.ru.cards.4e6e4de32eb7.json", "/api/i18n/tc": "/pkg/i18n.tc.6f71fd377dae.json", "/api/i18n/tc/cards": "/pkg/i18n.tc.cards.532e291496ca.json", "/api/i18n/zh": "/pkg/i18n.zh.fe46c3b1a7fd.json", "/api/i18n/zh/cards": "/pkg/i18n.zh.cards.ab6be63f0fd2.json", "/api/warframe/catalog": "/pkg/warframes.7b2c2784a242.json", "/api/catalogue": "/pkg/catalogue.ad702e06d824.json"};
 /// A DOWNLOAD THAT RECEIVES NOTHING FOR THIS LONG IS CUT, so a stalled line ends
 /// in a failure the lanes can report rather than in lanes that wait for ever.
 const ENGINE_STALL_MS = 60_000;
