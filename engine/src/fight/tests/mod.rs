@@ -403,6 +403,7 @@ impl Default for FightParams {
             tendrils_held: false,
             magazine_refill_on_kill: 0.0,
             proc_conversion: None,
+            independent_status_proc: None,
             // Secondary Enervate at max rank — the historical calibration
             // profile's arcane (the ramp/reset mechanic is the perk).
             arcane: ArcaneFx {
@@ -1133,3 +1134,4 @@ fn packet_losses_match(p: &FightParams, multiplier: f64) -> bool {
     }
     sum > 0. && sum == run.effective_damage()
 }
+mod weapon_mods;

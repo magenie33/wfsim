@@ -130,6 +130,7 @@ fn fixed_tail_effect(e: &ModEffect) -> bool {
             crit_chance.is_finite() && status_chance.is_finite()
         }
         ModEffect::CritChancePerHit(c) => c.per_stack.is_finite() && c.max_bonus.is_finite(),
+        ModEffect::IndependentStatusProc(_, chance) => chance.is_finite(),
         ModEffect::ProcConversion { chance, low_rate_threshold, low_rate_multiplier, .. } => {
             chance.is_finite() && low_rate_threshold.is_finite() && low_rate_multiplier.is_finite()
         }

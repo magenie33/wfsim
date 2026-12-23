@@ -137,6 +137,8 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
             _ => return None,
         }),
         "overguard_damage_bonus" => ModEffect::OverguardDamage(max("rankMax")),
+        "independent_status_proc" => ModEffect::IndependentStatusProc(
+            element(v.get("element")?.as_str()?)?, max("rankMax")),
         "additional_forced_procs" => ModEffect::AdditionalForcedProcs(
             element(v.get("element")?.as_str()?)?, max("rankMax").max(0.0) as u32),
         "knockdown_on_contact" => ModEffect::KnockdownOnContact,

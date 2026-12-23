@@ -26,7 +26,7 @@ impl ModEffect {
                 Some(why) => format!("+{} {} — {why}", pct(per * f64::from(max)), stat.label()),
             },
             StripOnKillInRange(f, r) => format!(
-                "each kill takes {} off the armour of every enemy within {r:.0} m of you, and                  keeps taking it — the shares compose, so two kills leave                  (1−x)² of it",
+                "each kill reduces remaining armour and maximum shields by {} within {r:.0} m of you",
                 pct(f)
             ),
             TennoScaled { stat, above, unit, per_unit, cap, grant } => format!(
@@ -383,6 +383,10 @@ impl ModEffect {
             OnReloadFireRate { bonus, duration } => {
                 format!("On Reload: {} Fire Rate, {duration}s", pct(bonus))
             }
+            IndependentStatusProc(ty, chance) => format!(
+                "{} base chance for an extra {} status, scaled by status chance bonuses", pct(chance), ty.name()),
+            ProcConversion { from, to, chance, low_rate_threshold: 0.0, .. } =>
+                format!("{from:?} status: {} chance to also apply {to:?}", pct(chance)),
             ProcConversion { from, to, chance, low_rate_threshold, low_rate_multiplier } => {
                 format!(
                     "{from:?} status: {} chance to also apply {to:?} (×{low_rate_multiplier} below {low_rate_threshold} fire rate)",

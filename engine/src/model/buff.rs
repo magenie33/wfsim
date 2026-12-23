@@ -107,6 +107,7 @@ pub enum BuffTrigger {
     PlainHit,
     /// Lethal Rearmament, Headcracker: any weak-point hit.
     Headshot,
+    PrimaryWeakpoint,
     /// Nagantaka passive: a weak-point kill.
     HeadshotKill,
     /// Precision's Payoff: both rounds of a 2-round duplex pair hit a weak point.
@@ -312,6 +313,7 @@ pub enum BuffGrant {
     /// Primary Deadhead and Lingering Judgement land in, since the wiki lists
     /// every innate headshot source there but Cernos Prime's.
     HeadshotDamage,
+    WeakpointDamage,
     /// Galvanized Reflex: *"On Melee Kill: +20 Initial Combo for 20s. Stacks
     /// up to 4x"* — COMBO POINTS, not a percentage of anything.
     ///
@@ -360,6 +362,7 @@ impl BuffGrant {
             BuffGrant::AmmoEfficiency => "ammo_efficiency",
             BuffGrant::InfiniteAmmo => "infinite_ammo",
             BuffGrant::HeadshotDamage => "headshot_damage",
+            BuffGrant::WeakpointDamage => "weakpoint_damage",
             BuffGrant::InitialCombo => "initial_combo",
             BuffGrant::MeleeRange => "melee_range",
             BuffGrant::StatusDamage => "status_damage",
@@ -375,7 +378,7 @@ impl BuffGrant {
         [
             G::BaseDamage, G::MeleeDamage, G::FlatBaseDamage, G::BaseMultishot, G::Multishot, G::FlatMultishot, G::ReloadSpeed,
             G::FireRate, G::BaseCritDamage, G::CritDamage, G::CritChance, G::FlatCritChance,
-            G::StatusChance, G::FlatStatusChance, G::AmmoEfficiency, G::InfiniteAmmo, G::HeadshotDamage,
+            G::StatusChance, G::FlatStatusChance, G::AmmoEfficiency, G::InfiniteAmmo, G::HeadshotDamage, G::WeakpointDamage,
             G::InitialCombo, G::MeleeRange, G::StatusDamage, G::PunchThrough, G::Accuracy, G::Recoil,
         ]
         .into_iter()
@@ -406,6 +409,7 @@ impl BuffGrant {
             BuffGrant::StatusChance | BuffGrant::FlatStatusChance => "status_chance",
             BuffGrant::AmmoEfficiency | BuffGrant::InfiniteAmmo => "ammo_efficiency",
             BuffGrant::HeadshotDamage => "headshot_damage",
+            BuffGrant::WeakpointDamage => "weakpoint_damage",
             BuffGrant::InitialCombo => "initial_combo",
             BuffGrant::MeleeRange => "melee_range",
             BuffGrant::StatusDamage => "status_damage",
@@ -438,6 +442,7 @@ impl BuffGrant {
             BuffGrant::AmmoEfficiency => "Ammo Efficiency",
             BuffGrant::InfiniteAmmo => "Infinite Ammo",
             BuffGrant::HeadshotDamage => "Headshot Damage",
+            BuffGrant::WeakpointDamage => "Weak Point Damage",
             BuffGrant::InitialCombo => "Initial Combo",
             BuffGrant::MeleeRange => "Range",
             BuffGrant::StatusDamage => "Status Damage",
@@ -456,6 +461,7 @@ impl BuffTrigger {
         match self {
             BuffTrigger::PlainHit => "on a hit that neither crits nor procs",
             BuffTrigger::Headshot => "on a weak-point hit",
+            BuffTrigger::PrimaryWeakpoint => "on a primary fire weak-point hit",
             BuffTrigger::HeadshotKill => "on a weak-point kill",
             BuffTrigger::ReelTarget => "on harpoon pull",
             BuffTrigger::FiveHeadPellets => "on five pellet headshots",
@@ -700,6 +706,7 @@ impl BuffTrigger {
             BuffTrigger::Crit => "crit",
             BuffTrigger::PlainHit => "plain_hit",
             BuffTrigger::Headshot => "headshot",
+            BuffTrigger::PrimaryWeakpoint => "primary_weakpoint",
             BuffTrigger::HeadshotKill => "headshot_kill",
             BuffTrigger::ConsecutiveHeadshot => "consecutive_headshot",
             BuffTrigger::BurstHeadshot => "burst_headshot",
@@ -738,7 +745,7 @@ impl BuffTrigger {
     pub fn from_id(id: &str) -> Option<Self> {
         use BuffTrigger as T;
         [
-            T::Kill, T::Hit, T::DirectHit, T::Crit, T::PlainHit, T::Headshot, T::HeadshotKill, T::ConsecutiveHeadshot, T::BurstHeadshot, T::PunchThrough, T::PierceThreeTargets, T::ReelTarget, T::FiveHeadPellets,
+            T::Kill, T::Hit, T::DirectHit, T::Crit, T::PlainHit, T::Headshot, T::PrimaryWeakpoint, T::HeadshotKill, T::ConsecutiveHeadshot, T::BurstHeadshot, T::PunchThrough, T::PierceThreeTargets, T::ReelTarget, T::FiveHeadPellets,
             T::PunctureStatus, T::FinalNeutralHit, T::AirborneKill, T::ColdKill,
             T::StatusApplied, T::Equip, T::ReloadComplete, T::ReloadFromEmpty, T::FullBurst, T::AbilityCast, T::Firing,
         ]

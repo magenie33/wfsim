@@ -97,7 +97,7 @@ pub(super) struct Combatant<'a> {
     pub(super) field_duration_boost: bool,
     pub(super) field_ctx: FieldCtx,
     pub(super) meter: Meter,
-    pub(super) strip_kills_seen: u32,
+    pub(super) strip_kills_seen: StripKills,
     /// KILLS THE SPECTRAL DAGGERS HAVE ALREADY BEEN MADE FOR — or were made BY
     /// one, which make none — read as a delta off the run's own counter.
     pub(super) dagger_kill_mark: u32,
@@ -660,7 +660,7 @@ pub(super) fn open<'a>(
     // KILLS JAHU CANTICLE HAS ALREADY STRIPPED FOR, read as a delta off the
     // run's own counter for the same reason the meter's pickups are: there are
     // nine places a body can die and a tenth would silently stop paying.
-    let strip_kills_seen = 0u32;
+    let strip_kills_seen = StripKills::default();
     let dagger_kill_mark = 0u32;
 
     // Initial locks: one natural-duration grant at t = 0 (at the set

@@ -11,13 +11,14 @@ description: "Enemies killed explode, dealing X Damage shortly after death."
 # `CompatibilityTags: { BEAM }`, evaluated on the base weapon.
 requires_weapon: beam
 
-# NOT MODELED: a corpse explosion only pays against a SECOND target, and the
-# arena has one. Flat damage, not a percentage - stored as the raw number.
 effects:
-  # see notes: 2d_groundwork_real_stat
-  - kind: explosion_on_kill
+  - kind: acid_shells_flat_damage
+    element: blast
     rank0: 100.0
     rankMax: 600.0
+  - kind: acid_shells_radius_m
+    rank0: 18
+    rankMax: 18
 
 source:
   url: https://wiki.warframe.com/w/Combustion_Beam

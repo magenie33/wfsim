@@ -74,7 +74,7 @@ fn card_trigger(
     // Galvanized family earns the same payload on a kill, so the mod answers
     // and no table here does.
     let declared = |e: &ModEffect| match e {
-        ModEffect::GrantsStackingBuff(b) if b.id == id => Some(Some(b.trigger.id())),
+        ModEffect::GrantsStackingBuff(b) if b.id == id => Some(Some(wfsim_engine::data::buff_events::switch_of_trigger(b.trigger))),
         ModEffect::ConditionOverload { earned_on, .. } if id == "condition_overload" => {
             Some(*earned_on)
         }
@@ -1546,7 +1546,7 @@ const EVENT_KINDS: &[(&str, &str, wfsim_engine::data::buff_events::BuffLifetime)
     ("conceal_on_three_hits", "hit", wfsim_engine::data::buff_events::BuffLifetime::Timed),
     ("instant_reload_on_kill", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
     ("instant_reload_on_headshot", "headshot", wfsim_engine::data::buff_events::BuffLifetime::Instant),
-    ("explosion_on_kill", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
+    ("acid_shells_flat_damage", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
     ("blast_and_stagger_on_kill", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
     ("ground_finisher_explosion_radius", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
     ("strip_on_kill_in_range", "kill", wfsim_engine::data::buff_events::BuffLifetime::Instant),
@@ -1580,7 +1580,11 @@ fn declared_triggers() -> Vec<(&'static str, String, &'static str, wfsim_engine:
                 match v {
                     Y::Mapping(m) => {
                         let field = |k: &str| m.get(k).and_then(Y::as_str);
-                        let named = field("trigger").and_then(word).or_else(|| field("condition").and_then(word));
+                        let named = field("trigger").and_then(|t| {
+                            word(t).or_else(|| wfsim_engine::model::BuffTrigger::from_id(t)
+                                .map(wfsim_engine::data::buff_events::switch_of_trigger)
+                                .and_then(word))
+                        }).or_else(|| field("condition").and_then(word));
                         let kind_entry = field("kind").and_then(|k| {
                             EVENT_KINDS.iter().find(|(x, _, _)| *x == k).map(|(_, t, life)| (*t, *life))
                         });

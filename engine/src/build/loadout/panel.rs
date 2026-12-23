@@ -1151,6 +1151,8 @@ pub struct ResolvedPanel {
     /// Hemorrhage's status-conversion roll (an event mechanic — active under
     /// every policy; contributes no static panel stat).
     pub proc_conversion: Option<ProcConv>,
+    /// Element, base chance and modded chance for a separate roll per damage instance.
+    pub independent_status_proc: Option<(crate::rules::damage::DamageType, f64, f64)>,
     /// Stats an equipped mod has LOCKED at the weapon's default (`disables`):
     /// `multishot` for the Acuity pair, `fire_rate` for the Cannonades.
     ///

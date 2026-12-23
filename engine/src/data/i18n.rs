@@ -826,11 +826,11 @@ mod tests {
     #[test]
     fn every_indirect_stat_label_is_translated() {
         use crate::model::IndirectStat as I;
-        const ALL: [I; 20] = [
+        const ALL: [I; 19] = [
             I::Recoil, I::Noise, I::AmmoMax, I::ProjectileSpeed, I::HolsteredReload,
             I::DodgeSpeed, I::AcrobaticSpeed, I::Accuracy, I::PunchThrough, I::Zoom,
             I::Range, I::BeamRange, I::MovementSpeed, I::SprintSpeed, I::AmmoConversion,
-            I::StaggerResist, I::SelfStagger, I::DoubleJump, I::KillExplosion,
+            I::StaggerResist, I::SelfStagger, I::DoubleJump,
             I::StatusSpread,
         ];
         let mut missing: Vec<String> = Vec::new();

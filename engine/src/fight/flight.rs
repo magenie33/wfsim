@@ -291,6 +291,7 @@ pub(super) fn land_the_shot(
     if first { me.arc.next_instance(); }
     // Spatial contacts share the pull's landing even when arrival times differ.
     me.arc.packet_fire_rate = Some(l.live_rate);
+    me.arc.packet_status_bonus = l.sc_arc_shot;
     me.arc.shot_key = l.t.to_bits().wrapping_add(1);
     // Secondary Encumber: at most ONE extra proc per instant — pellets of one
     // pull land simultaneously, so one roll per pull.

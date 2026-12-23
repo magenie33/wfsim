@@ -752,13 +752,9 @@ roster was a launcher. It fails in both directions the moment a second type
 arrives: an assault-rifle mod would be offered to a launcher, and a shotgun
 would draw nothing.
 
-All 10 `PRIMARY` mods are recorded.
-**Hunter Munitions is modeled** — see MECHANICS §"Slash on critical". Four
-still carry `kind: unmodelled`, and none of them is costly the way that one
-would have been: corpse explosions (Combustion Beam) and status spread
-(Shivering Contagion) only pay against a second target, aim-glide zoom (Aero
-Periphery) has no damage term, and beam range (Sinister Reach) has no mod kind
-yet and nothing in the roster can equip it anyway.
+**Hunter Munitions** uses the critical-hit status roll in MECHANICS §"Slash on
+critical". **Combustion Beam** uses the corpse explosion shared with Acid
+Shells, with a flat Blast payload and no health contribution.
 
 ### A compat tag is not the whole restriction
 

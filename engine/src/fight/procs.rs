@@ -2372,8 +2372,15 @@ pub(super) fn forced_procs(
 #[wfsim_gas_macro::metered]
 pub(super) fn packet_extras(
     active: &FightParams, tier: u32, immune: &[DamageType], d: &mut crate::rules::rng::Draws,
-    procs: &mut crate::rules::status::HitProcs,
+    procs: &mut crate::rules::status::HitProcs, live_status_bonus: f64,
 ) {
+    // Prototype Shock Coils rolls independently of the damage vector, even
+    // when all Electricity has combined or the ordinary roll already supplied it.
+    if let Some((ty, base, modded)) = active.independent_status_proc {
+        if !immune.contains(&ty) && d.extra.chance(modded + base * live_status_bonus) {
+            procs.push(ty);
+        }
+    }
     if tier > 0 && active.slash_on_crit > 0. && !immune.contains(&DamageType::Slash)
         && d.extra.chance(active.slash_on_crit) {
         procs.push(DamageType::Slash);

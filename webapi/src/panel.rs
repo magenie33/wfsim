@@ -1006,7 +1006,7 @@ fn mod_sources(
                 AdaptiveElement(_) => conditionals.push(json!({
                     "mod": name, "desc": e.describe(), "active": true,
                     "why": "the struck target selects the element; Slam damage is excluded"})),
-                ProcConversion { .. } => conditionals.push(json!({
+                IndependentStatusProc(..) | ProcConversion { .. } => conditionals.push(json!({
                     "mod": name, "desc": e.describe(), "active": true,
                     "why": "rolled per damage instance in the sim"})),
                 PunctureMaxStacks(_) | MercyWeakpointDamage(_) | WeakpointVoidProcSeconds(_) => {

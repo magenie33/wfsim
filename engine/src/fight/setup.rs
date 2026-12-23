@@ -2239,6 +2239,7 @@ impl FightParams {
             tendrils_held: false,
             magazine_refill_on_kill: panel.magazine_refill_on_kill,
             proc_conversion: panel.proc_conversion,
+            independent_status_proc: panel.independent_status_proc,
             enervate_stacks: 0,
             influence_open: None,
             rage_open: None,

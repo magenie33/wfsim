@@ -349,6 +349,7 @@ fn dual_toxocyst_baseline() -> FightParams {
         crit_damage_on_kill: None,
         fire_rate_on_reload: None,
         proc_conversion: None,
+        independent_status_proc: None,
         arcane: ArcaneFx {
             id: "secondary_enervate".to_string(),
             enervate_rank: Some(5),

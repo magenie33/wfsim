@@ -818,6 +818,11 @@ one additional type to Condition Overload starting on the following hit.
 Ordinary Overguard permits the status. Full status immunity and explicit
 Overguard Microwave immunity block it.
 
+[Prototype Shock Coils](https://wiki.warframe.com/w/Prototype_Shock_Coils)
+uses a separate Electricity roll per damage instance. Its 20% base chance
+at every rank receives status chance bonuses. Combining Electricity with
+another element changes the ordinary draw and leaves this roll available.
+
 ### Secondary hit and status callbacks
 
 - Cascadia Flare counts each Heat application, up to 40 stacks on one

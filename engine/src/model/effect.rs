@@ -412,7 +412,7 @@ pub enum ModEffect {
     /// Relative fire rate (negative for Creeping Bullseye's downside).
     FireRate(f64),
     /// JAHU CANTICLE: `(fraction, radius_m)` — what one KILL takes off the
-    /// armour of every enemy inside Affinity Range.
+    /// armour and maximum shields of every enemy inside Affinity Range.
     ///
     /// AFFINITY RANGE IS CENTRED ON THE PLAYER rather than on the corpse:
     /// *"Affinity will be shared among the squad if they are within a 50-meter
@@ -852,6 +852,8 @@ pub enum ModEffect {
     /// every sniper and 18 on the Lanka, whose 6 is its own
     /// ([`crate::model::SniperCombo::seconds`]).
     ComboDuration(f64),
+    /// An independent status roll with its own base chance (Prototype Shock Coils).
+    IndependentStatusProc(DamageType, f64),
     /// Hemorrhage: each `from` status APPLIED rolls `chance` to also apply
     /// one `to` status (at most one roll per damage instance, and never
     /// alongside another `to` proc in the same instance). The chance is
@@ -1003,9 +1005,6 @@ pub enum IndirectStat {
     /// Extra double jumps refreshed on kill while airborne (Aerial Ace) — a
     /// COUNT, not a fraction.
     DoubleJump,
-    /// Flat damage a killed enemy explodes for (Combustion Beam). Real damage,
-    /// but it needs a second enemy to land on.
-    KillExplosion,
     /// Chance for a status to spread to enemies within 6 m (Shivering
     /// Contagion). Also multi-target only.
     StatusSpread,
@@ -1123,7 +1122,6 @@ impl IndirectStat {
         (IndirectStat::StaggerResist, "stagger_resist_bonus"),
         (IndirectStat::SelfStagger, "self_stagger_reduction"),
         (IndirectStat::DoubleJump, "double_jump_refresh"),
-        (IndirectStat::KillExplosion, "explosion_on_kill"),
         (IndirectStat::StatusSpread, "status_spread_chance"),
     ];
 
@@ -1164,7 +1162,6 @@ impl IndirectStat {
             IndirectStat::SelfStagger => "Self-Stagger Reduction",
             IndirectStat::SyndicateRadial => "Syndicate Radial",
             IndirectStat::DoubleJump => "Double Jumps",
-            IndirectStat::KillExplosion => "Explosion on Kill",
             IndirectStat::StatusSpread => "Status Spread Chance",
         }
     }
@@ -1179,7 +1176,6 @@ impl IndirectStat {
             // why they are two variants: one label, two units.
             IndirectStat::BeamRangePercent => "%",
             IndirectStat::DoubleJump => "x",
-            IndirectStat::KillExplosion => "",
             _ => "%",
         }
     }

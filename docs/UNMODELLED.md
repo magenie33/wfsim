@@ -764,19 +764,9 @@ through was read.
 
 ### LOADED AND NEVER READ — the gaps
 
-**1. `explosion_on_kill` — Combustion Beam.** *"Enemies killed explode, dealing
-600 Damage shortly after death."* Worth exactly nothing against one target,
-which is why it was filed as indirect; against a formation it is a chain
-reaction and the mod's whole identity.
-
-**2. `status_spread_chance` — Shivering Contagion.** *"On Cold Status Effect:
+**`status_spread_chance` — Shivering Contagion.** *"On Cold Status Effect:
 100% chance to spread that status to other enemies within 6m."* A pure formation
 mechanic — there was no second body for a status to spread to.
-
-**3. `range_bonus` — Ballista Measure** (+20% Range, Arch-Gun). What DE means by
-"Range" on an Arch-Gun is not settled by the card, which is its own reason to
-leave it: a number applied to the wrong quantity is worse than one applied to
-nothing.
 
 ### Fixed while auditing
 

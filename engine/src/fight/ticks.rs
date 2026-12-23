@@ -1550,6 +1550,39 @@ pub(super) fn process_due_ticks(
     debuffs.dots_due = Some(debuffs.sweep_expired_dots());
 }
 
+#[derive(Default)]
+pub(super) struct StripKills {
+    total: u32,
+    generations: Vec<u32>,
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn strip_in_range(
+    params: &FightParams, bodies: &mut [Body], seen: &mut StripKills, kills: u32, share: f64, radius: f64,
+) {
+    let fresh = kills.saturating_sub(seen.total);
+    if fresh == 0 { return; }
+    seen.total = kills;
+    let keep = (1.0 - share).powi_portable(fresh as i32);
+    seen.generations.resize(bodies.len(), 0);
+    for (b, foe) in bodies.iter_mut().enumerate() {
+        // A replacement shield pool excludes deaths in its own slot.
+        let own = foe.state.generation.wrapping_sub(seen.generations[b]);
+        seen.generations[b] = foe.state.generation;
+        let Some(spec) = params.body(b) else { continue };
+        if !crate::rules::space::within(params.player_distance_m(b, spec.at), radius) {
+            continue;
+        }
+        if own < fresh && foe.state.max_shield > 0.0 {
+            let shield_keep = if own == 0 { keep } else { (1.0 - share).powi_portable((fresh - own) as i32) };
+            foe.state.max_shield *= shield_keep;
+            foe.state.shield = foe.state.shield.min(foe.state.max_shield);
+        }
+        let fd = &mut foe.debuffs;
+        fd.canticle_armor_strip = 1.0 - (1.0 - fd.canticle_armor_strip) * keep;
+    }
+}
+
 /// WHAT IS STILL IN THE AIR, settled up to this shot — every entity already
 /// out there, the armour the kills since the last shot stripped,
 /// and the packs they dropped.
@@ -1570,37 +1603,16 @@ pub(super) fn settle_what_is_in_the_air(
     ammo: &mut Ammo,
     bodies: &mut [Body],
     r: &mut RunResult,
-    strip_kills_seen: &mut u32,) {
+    strip_kills_seen: &mut StripKills,) {
         let (params, active, owner) = (turn.params, turn.active, turn.seat);
         // A MAGAZINE THROWN BY THE RELOAD BEFORE THIS SHOT, settled at the
         // instant it left — what is due before it acts first, the rest after.
         enqueue_reload_effects(ammo, owner, entities);
         process_entities(entities, *t, turn, r, rec, bodies);
-        // JAHU CANTICLE. Every kill takes a share off the armour of every enemy
-        // inside Affinity Range — which is measured from the PLAYER, not from
-        // the corpse (wiki `Affinity`: the squad shares within a 50 m radius),
-        // so which body died does not matter and a count is enough.
-        //
-        // THE SHARES COMPOSE rather than adding: each kill removes a share of
-        // what is LEFT, which is the rule every other strip in this engine
-        // follows and the only one under which repeated kills cannot take
-        // armour past zero. Two kills at 5% leave 0.9025 of it, not 0.90.
-        //
-        // NO CLOCK. The card states no duration, so what it takes it keeps.
+        // EnemyRangePermanentUpgradeAura measures Affinity range from the player.
+        // Each kill multiplies remaining armour and shield capacity by the same share.
         if let Some((share, radius)) = active.strip_on_kill_in_range {
-            let fresh = r.kills.saturating_sub(*strip_kills_seen);
-            *strip_kills_seen = r.kills;
-            if fresh > 0 && share > 0.0 {
-                let keep = (1.0 - share).powi_portable(fresh as i32);
-                for (b, foe) in bodies.iter_mut().enumerate() {
-                    let Some(spec) = params.body(b) else { continue };
-                    if !crate::rules::space::within(params.player_distance_m(b, spec.at), radius) {
-                        continue;
-                    }
-                    let fd = &mut foe.debuffs;
-                    fd.canticle_armor_strip = 1.0 - (1.0 - fd.canticle_armor_strip) * keep;
-                }
-            }
+            strip_in_range(params, bodies, strip_kills_seen, r.kills, share, radius);
         }
         // WHAT THE BODIES DROPPED since this was last looked at — ONE roll per
         // kill IN REACH, read by everything that cares (docs/MECHANICS.md

@@ -939,7 +939,8 @@ pub(super) fn settle_pellet(
     let wp_mult = if no_headshot_bonus {
         1.0
     } else {
-        active.part_value_at(part, params, t, 0.)
+        active.part_value_at(part, params, t,
+            buff_total(active, crate::model::BuffGrant::WeakpointDamage, buff_stacks, t))
     };
     let part_factor = if no_headshot_bonus {
         1.0
@@ -3557,7 +3558,7 @@ pub(super) fn settle_pellet(
                     status::procs_for_hit(forced, received_sc, qvec, handlers, &mut d.status)
                 };
                 if want_prolif {
-                    packet_extras(active, tier, &params.foe.status_immunities, d, &mut killing_procs);
+                    packet_extras(active, tier, &params.foe.status_immunities, d, &mut killing_procs, sc_arc);
                     roll_proc_conversion(active, d, live_rate, &params.foe.status_immunities, &mut killing_procs);
                 }
                 if want_irradiate {
@@ -3747,7 +3748,7 @@ pub(super) fn settle_pellet(
                     gal, arc, r, rec, d, t);
             }
         }
-        packet_extras(active, tier, &params.foe.status_immunities, d, &mut procs);
+        packet_extras(active, tier, &params.foe.status_immunities, d, &mut procs, sc_arc);
         if random_heavy_status {
             let pool = &status::ORDINARY_DAMAGE_TYPES;
             procs.push(pool[d.extra.index(pool.len())]);

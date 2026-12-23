@@ -9,10 +9,12 @@ description: "+X% Chance to Explode (Use with Caution)\n+X Entropy"
 exclusive_to: [bolto]
 
 effects:
-  - kind: unmodelled
-    clause: "+20% Chance to Explode (Use with Caution)"
+  - kind: impact_explosion
     rank0: 0.05
     rankMax: 0.20
+    damage: 250.0
+    radius_m: 10.0
+    falloff_reduction: 0.0
   - kind: syndicate_radial
     syndicate: entropy
     rank0: 0.25

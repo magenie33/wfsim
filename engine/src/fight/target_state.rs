@@ -133,6 +133,7 @@ pub(super) struct TargetState {
     recharge: super::shield_recharge::ShieldClock,
     pub(super) max_overguard: f64,
     pub(super) max_shield: f64,
+    spawn_shield: f64,
     pub(super) max_health: f64,
     pub(super) scaled_armor: f64,
     removed_base_armor: f64,
@@ -205,6 +206,7 @@ impl TargetState {
             phase: Phase::Physical,
             max_overguard,
             max_shield,
+            spawn_shield: max_shield,
             max_health,
             scaled_armor,
             removed_base_armor: 0.0,
@@ -1022,6 +1024,7 @@ impl TargetState {
             self.generation = self.generation.wrapping_add(1);
             self.phase = Phase::Physical;
             self.overguard = self.max_overguard;
+            self.max_shield = self.spawn_shield;
             self.shield = self.max_shield;
             self.recharge = super::shield_recharge::ShieldClock::spawn(now);
             self.health = self.max_health;

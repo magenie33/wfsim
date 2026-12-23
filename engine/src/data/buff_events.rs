@@ -164,7 +164,7 @@ pub fn lifetime_of_builtin(id: &str) -> Option<BuffLifetime> {
 pub fn switch_of_trigger(t: crate::model::BuffTrigger) -> &'static str {
     match t {
         crate::model::BuffTrigger::DirectHit => "hit",
-        crate::model::BuffTrigger::BurstHeadshot => "headshot",
+        crate::model::BuffTrigger::BurstHeadshot | crate::model::BuffTrigger::PrimaryWeakpoint => "headshot",
         other => other.id(),
     }
 }
@@ -304,8 +304,7 @@ pub fn mod_effect_clause(e: &crate::model::ModEffect) -> Option<TriggerClause> {
             None,
         ),
         Indirect(
-            crate::model::IndirectStat::KillExplosion
-            | crate::model::IndirectStat::StripOnKill
+            crate::model::IndirectStat::StripOnKill
             | crate::model::IndirectStat::OrbDrop,
             _,
         ) => c("kill", BuffLifetime::Instant, None, None),
@@ -393,6 +392,7 @@ pub fn mod_effect_clause(e: &crate::model::ModEffect) -> Option<TriggerClause> {
         | GrantsLingering(_)
         | LingeringAreaFraction(_)
         | ComboDuration(_)
+        | IndependentStatusProc(..)
         | ProcConversion { .. }
         | SpontaneousSingularityDamage(_)
         | SpontaneousSingularityVortexChance(_)

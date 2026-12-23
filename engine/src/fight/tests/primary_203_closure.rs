@@ -99,7 +99,7 @@ fn discharge_only_damage_and_per_packet_status() {
         let active = build_weapon_fight(id, &["higasa_serration"], &[], 1.);
         for _ in 0..512 {
             let mut packet = HitProcs::default();
-            packet_extras(&active, 0, &[], &mut d, &mut packet);
+            packet_extras(&active, 0, &[], &mut d, &mut packet, 0.);
             assert_eq!(packet.len(), usize::from(factor > 1.));
             for ty in packet { seen.insert(ty.name()); }
         }

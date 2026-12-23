@@ -5,11 +5,16 @@ polarity: madurai
 base_drain: 2
 max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Nightwave/NightwaveTnJetTurbinePistolAugmentMod
-description: "On Weak Point hits with Primary Fire:\n+60% Weak Point Damage for 5s. Stacks up to 10x."
+description: "On Weak Point hits with Primary Fire:\n+X% Weak Point Damage for 5s. Stacks up to 10x."
 exclusive_to: [athodai, athodai_alt, athodai_prime, athodai_prime_alt]
-lower_ranks_unmodelled: true
 effects:
-  - kind: unmodelled
-    clause: "+60% Weak Point Damage for 5s, stacking 10x"
+  - kind: stacking_buff
+    trigger: primary_weakpoint
+    grants: weakpoint_damage
+    rank0: 0.10
+    rankMax: 0.60
+    duration: 5
+    max_stacks: 10
+    decay: all_at_once
 source:
   url: https://wiki.warframe.com/w/Pain_Points

@@ -533,7 +533,7 @@ pub(super) fn field_tick_seeded(
         foe.proc_handlers(),
         &mut d.status,
     );
-    packet_extras(active, tier, &foe.status_immunities, d, &mut procs);
+    packet_extras(active, tier, &foe.status_immunities, d, &mut procs, arc.packet_status_bonus);
     roll_proc_conversion(active, d, arc.packet_fire_rate.unwrap_or(active.fire_rate), &foe.status_immunities, &mut procs);
     let scale = InstanceScale { extra_proc_seconds: 0.0, native_source: None, native_part: None,
             mb_live,

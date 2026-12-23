@@ -454,6 +454,7 @@ pub fn resolve_for(
     // A mod overwrites it — a build cannot hold two of these and a rule for a
     // case that cannot arise is a rule nobody can check, which is the same
     // argument `StripOnKillInRange` makes one screen down.
+    let mut independent_status_proc = None;
     let mut proc_conv: Option<ProcConv> = base.evo_proc_conversion.map(|(from, to, chance)| {
         ProcConv { from, to, chance, low_rate_threshold: 0.0, low_rate_multiplier: 1.0 }
     });
@@ -562,7 +563,15 @@ pub fn resolve_for(
                         added_spread += degrees;
                     }
                 }
-                ModEffect::GrantsStackingBuff(b) => mod_buffs.push(b),
+                ModEffect::GrantsStackingBuff(mut b) => {
+                    if b.trigger == crate::model::BuffTrigger::PrimaryWeakpoint {
+                        if base.form != crate::model::FormKind::Base {
+                            continue;
+                        }
+                        b.trigger = crate::model::BuffTrigger::Headshot;
+                    }
+                    mod_buffs.push(b);
+                }
                 ModEffect::LastRoundDamage(v) => last_round_damage += v,
                 ModEffect::CritPerKill(v, cap) => grenade_crit_per_kill = Some((v, cap)),
                 ModEffect::CritLossPerLonelyThrow(v) => grenade_crit_loss += v,
@@ -1112,6 +1121,7 @@ pub fn resolve_for(
                 },
                 // Event mechanic — carried to the sim under every policy;
                 // contributes no static panel stat.
+                ModEffect::IndependentStatusProc(ty, chance) => independent_status_proc = Some((ty, chance)),
                 ModEffect::ProcConversion { from, to, chance, low_rate_threshold, low_rate_multiplier } => {
                     proc_conv = Some(ProcConv { from, to, chance, low_rate_threshold, low_rate_multiplier });
                 }
@@ -2461,11 +2471,16 @@ pub fn resolve_for(
         .filter(|(s, _)| *s == IndirectStat::BeamRange)
         .map(|(_, v)| *v)
         .sum();
-    let beam_range_pct: f64 = indirect
+    // Ballista Measure extends direct falloff and beam reach. Radial
+    // falloff and projectile velocity have separate upgrades.
+    let range_bonus: f64 = indirect.iter()
+        .filter(|(s, _)| *s == IndirectStat::Range)
+        .map(|(_, v)| *v).sum();
+    let beam_range_pct: f64 = range_bonus + indirect
         .iter()
         .filter(|(s, _)| *s == IndirectStat::BeamRangePercent)
         .map(|(_, v)| *v)
-        .sum();
+        .sum::<f64>();
     let beam_range_m = {
         // …AND MELEE REACH, which is the same quantity by another name: a
         // hammer's 2.5 m is the distance a body has to stand within to be hit,
@@ -2526,7 +2541,7 @@ pub fn resolve_for(
     let falloff = base.falloff.as_ref().map(|f| {
         // DE's `Reduction` is the share REMOVED at the far end, so the share
         // kept is its complement: Hek's 0.8 is the page's "100% to 20%".
-        Falloff::from_spec(f, ps)
+        Falloff::from_spec(f, ps * (1.0 + range_bonus))
     });
     let projectile_speed_mps = base.projectile_speed_mps
         .map(|v| crate::rules::sim::projectile_initial_speed(v, v * ps));
@@ -3357,6 +3372,11 @@ pub fn resolve_for(
         crit_damage_below_status_count: base.crit_damage_below_status_count,
         base_damage_on_reload,
         base_damage_on_eximus_weakpoint,
+        independent_status_proc: independent_status_proc.map(|(ty, chance)| {
+            let modded = relative_for(UpgradeType::WEAPON_PROC_CHANCE, chance, sc,
+                base.post_mod_status_chance + post_mod_status_chance);
+            (ty, chance, modded)
+        }),
         proc_conversion: proc_conv,
         locked: disabled.to_vec(),
     }

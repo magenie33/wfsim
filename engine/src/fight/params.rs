@@ -845,6 +845,8 @@ pub struct FightParams {
     pub kill_streak_opens_at: u32,
     /// Hemorrhage's status-conversion roll (per damage instance, max one).
     pub proc_conversion: Option<crate::build::loadout::ProcConv>,
+    /// Element, base chance and modded chance for a separate roll per damage instance.
+    pub independent_status_proc: Option<(crate::rules::damage::DamageType, f64, f64)>,
     /// The equipped secondary arcane, resolved at its rank from
     /// data/arcanes/secondary (fixed equipment per scenario; the optimizer
     /// compares scenarios per arcane). `ArcaneFx::none()` = empty slot.
