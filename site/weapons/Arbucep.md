@@ -22,7 +22,7 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 ## Not modelled here
 
 - Missile homing is not modelled; projectiles fly straight along their spread rays.
-- The explosion's falloff is not published, so no radial falloff is applied.
+- The native explosion falloff is unknown. The simulation uses full damage across the radius.
 
 ## In WFSim
 

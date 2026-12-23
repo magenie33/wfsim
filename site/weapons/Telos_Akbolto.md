@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.3726 | Primed Convulsion, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Galvanized Shot, Lethal Torrent, Pistol Elementalist, Magnetic Might, Cascadia Flare | 2026-10-24 05:45 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 1.3479 | Primed Convulsion, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Galvanized Shot, Lethal Torrent, Pistol Elementalist, Magnetic Might, Cascadia Flare | 2026-10-24 05:45 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- The Truth syndicate effect detonates a radial blast that strips some armour (wiki). It runs on a syndicate meter the sim does not track; the blast is not counted.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Telos_Akbolto

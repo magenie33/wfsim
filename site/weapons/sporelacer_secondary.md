@@ -21,7 +21,7 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 ## Not modelled here
 
-- The projectile falls off from 13 m to 26 m to an unpublished amount, so no falloff is applied.
+- The barrel specifies a 13–26 m falloff and a minimum damage of 119. How that floor maps to each grip’s direct damage is unknown.
 
 ## In WFSim
 

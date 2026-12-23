@@ -6,10 +6,6 @@ Pistol · Exalted · Mastery Rank 0. 550 base damage (impact 400, puncture 75, s
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=corecracker
 
-## Not modelled here
-
-- Kill shots spawn an oversphere that fires three Tau beams dealing 7,500 Tau damage with guaranteed Tau status within 30 m (scaled by Ability Strength, Range, and Corecracker Multishot); oversphere beams are not simulated.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Corecracker
