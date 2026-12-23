@@ -49,7 +49,7 @@ attack:
       hip_max_deg: 10.0
   # THE MODULE SAYS `Auto-Spool` and there is no `sustained_fire_rate:`
   # here: the page publishes no starting fraction, and a spool is
-  # transcribed from its own page or not at all. See `unmodeled:`.
+  # transcribed from its own page or not at all.
   trigger: auto
   shot_type: projectile
   projectile_speed_mps: 100
@@ -63,10 +63,8 @@ attack:
   # see notes: no_range_row_attack_3
   damage: { impact: 5.6, puncture: 22.4 }   # total 28
 
-unmodeled:
-- The Sequence syndicate effect turns damage dealt into shields for the wielder and nearby allies (wiki). There are no shields and no allies here; the number is unaffected.
-
 bespoke:
+  innate_syndicate: sequence
   spindown_seconds: 0.5
 
 source:

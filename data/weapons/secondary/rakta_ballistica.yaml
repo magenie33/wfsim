@@ -68,6 +68,9 @@ attack:
 
 # incarnon_evolutions: definitions live in data/evolutions/rakta_ballistica_*.yaml.
 
+bespoke:
+  innate_syndicate: blight
+
 source:
   url: https://wiki.warframe.com/w/Rakta_Ballistica
 

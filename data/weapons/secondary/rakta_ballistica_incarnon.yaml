@@ -67,6 +67,9 @@ attack:
 
 # incarnon_evolutions: see data/weapons/secondary/rakta_ballistica.yaml (shared group)
 
+bespoke:
+  innate_syndicate: blight
+
 source:
   url: https://wiki.warframe.com/w/Ballistica_Incarnon_Genesis
   # wiki module Attacks[].AttackName: "Incarnon Form"

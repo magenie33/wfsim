@@ -29,6 +29,7 @@ gauge_form:
   transmute_out_seconds: 0.6
 
 bespoke:
+  innate_syndicate: entropy
   reload_on_exit: true
 
 pseudo_reload:

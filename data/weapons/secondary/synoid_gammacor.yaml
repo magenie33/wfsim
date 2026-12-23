@@ -61,6 +61,9 @@ attack:
 
 # incarnon_evolutions: definitions live in data/evolutions/synoid_gammacor_*.yaml.
 
+bespoke:
+  innate_syndicate: entropy
+
 source:
   url: https://wiki.warframe.com/w/Synoid_Gammacor
 

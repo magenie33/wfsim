@@ -134,3 +134,22 @@ fn a_lethal_weapon_status_releases_an_oversphere_between_shots() {
     assert_eq!(r.kills, 1);
     assert_eq!(r.field_ticks, 3);
 }
+
+#[test]
+fn syndicate_secondaries_and_forms_carry_their_innate_radial() {
+    for (id, expected) in [
+        ("rakta_cernos_uncharged", "blight"),
+        ("rakta_ballistica", "blight"),
+        ("rakta_ballistica_burst", "blight"),
+        ("rakta_ballistica_incarnon", "blight"),
+        ("sancti_castanas", "purity"),
+        ("secura_dual_cestra", "sequence"),
+        ("synoid_gammacor", "entropy"),
+        ("synoid_gammacor_incarnon", "entropy"),
+        ("telos_akbolto", "truth"),
+        ("vaykor_marelok", "justice"),
+    ] {
+        let p = build_weapon_fight(id, &[], &[], 1.);
+        assert_eq!(p.syndicate_radial.map(|s| s.id), Some(expected), "{id}");
+    }
+}

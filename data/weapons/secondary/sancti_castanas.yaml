@@ -77,7 +77,9 @@ attack:
 
 unmodeled:
 - Mines stick to surfaces, enemies and allies, and multishot throws them in a very wide horizontal spread (wiki), so on this weapon multishot covers ground rather than adding damage to one target.
-- The Purity syndicate effect heals and cleanses the wielder and nearby allies (wiki). There is no health and no ally here; the number is unaffected.
+
+bespoke:
+  innate_syndicate: purity
 
 source:
   url: https://wiki.warframe.com/w/Sancti_Castanas
