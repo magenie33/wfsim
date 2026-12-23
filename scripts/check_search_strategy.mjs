@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
-import { headlessRivenGainRequest } from "../mcp/headless.js";
+import { headlessRivenGainRequest, headlessBoardLeader, headlessWarmStarts, headlessResolveWarmPlan } from "../mcp/headless.js";
 import { questionId } from "../worker/task_contract.js";
 
 const source = name => readFileSync(`web/src/static/app/${name}.js`, "utf8");
@@ -159,12 +159,15 @@ runInContext(`
   renderOptStrategy();
 `, scope);
 assert.equal(read(`optimizeBody().strategy`), "quick");
-assert.equal(read(`optimizeBody().search_strategy`), "regular");
-assert.equal(read(`snapshotOpt().search_strategy`), "regular");
+assert.equal(read(`optimizeBody().search_strategy`), "four_elements");
+assert.equal(read(`snapshotOpt().search_strategy`), "smart_warm");
 assert.deepEqual(read(`snapshotOpt().starts`), read(`legacy.starts`));
 assert.deepEqual(read(`snapshotOpt().final`), read(`legacy.final`));
 assert.deepEqual(read(`optimizeBody().limits`), read(`legacy.limits`));
-assert.match(read(`select.innerHTML`), /value="regular" selected>Regular strategy/);
+assert.match(read(`select.innerHTML`), /value="smart_warm" selected>Smart warm-start strategy/);
+runInContext(`select.value = "regular"; select.onchange();`, scope);
+assert.equal(read(`optimizeBody().search_strategy`), "regular");
+assert.equal(read(`snapshotOpt().search_strategy`), "regular");
 runInContext(`select.value = "four_elements"; select.onchange();`, scope);
 assert.equal(read(`optimizeBody().search_strategy`), "four_elements");
 assert.equal(read(`snapshotOpt().search_strategy`), "four_elements");
@@ -173,10 +176,125 @@ assert.deepEqual(read(`snapshotOpt().final`), read(`legacy.final`));
 assert.deepEqual(read(`optimizeBody().limits`), read(`legacy.limits`));
 runInContext(`applyOptState(blankOpt()); renderOptStrategy();`, scope);
 assert.equal(read(`optimizeBody().starts.length`), 1);
-assert.equal(read(`optimizeBody().search_strategy`), "regular");
-assert.match(read(`select.innerHTML`), /value="regular" selected>Regular strategy/);
+assert.equal(read(`optimizeBody().search_strategy`), "four_elements");
+assert.equal(read(`snapshotOpt().search_strategy`), "smart_warm");
+assert.match(read(`select.innerHTML`), /value="smart_warm" selected>Smart warm-start strategy/);
 assert.equal(read(`select.innerHTML.includes("Saved starts only")`), false);
-console.log("  ok  regular is the default and switching strategies preserves saved starts, pins and constraints");
+console.log("  ok  smart_warm is the default (falling back to four_elements without a board leader) and switching strategies preserves saved starts, pins and constraints");
+
+// Smart warm-start: leader selection, data-driven archetype branches, pins/limits, and riven safety net.
+{
+  const warmMeta = {
+    weapons: [
+      {
+        id: "warm_rifle", slot: "primary", modes: ["base", "cycle"], mod_pools: ["rifle"],
+        arcane_pools: ["primary"], valence: { elements: ["heat", "cold", "toxin"], min: 25, max: 60 },
+        evolutions: [
+          { tier: 1, options: [{ id: "evo_crit", desc: ["+20% Critical Chance"] }, { id: "evo_flat", desc: ["+10 Base Damage"] }] },
+          { tier: 2, options: [{ id: "evo_attrition", desc: ["50% chance to deal +2000% damage on non-critical hits"] }, { id: "evo_other", desc: ["+30% Reload"] }] },
+        ],
+      },
+      {
+        id: "warm_melee", slot: "melee", modes: ["base", "heavy"], mod_pools: ["melee"], arcane_pools: ["melee"],
+      },
+    ],
+    mod_pools: {
+      rifle: [
+        { id: "galvanized_chamber", drain: 16, max_rank: 10, family: "multishot", effects: ["+80% multishot"] },
+        { id: "primary_acuity", drain: 11, max_rank: 10, effects: ["+350% weak point damage"], desc_ranks: ["Multishot cannot be modified"] },
+        { id: "semi_rifle_cannonade", drain: 11, max_rank: 5, effects: ["+240% base damage"], desc_ranks: ["Fire rate cannot be modified"] },
+        { id: "vile_acceleration", drain: 9, max_rank: 5, effects: ["+90% fire rate", "\u221215% base damage"] },
+        { id: "speed_trigger", drain: 9, max_rank: 5, effects: ["+60% fire rate"] },
+        { id: "serration", drain: 14, max_rank: 10, effects: ["+165% base damage"] },
+        { id: "vital_sense", drain: 9, max_rank: 5, effects: ["+120% crit damage"] },
+        { id: "point_strike", drain: 9, max_rank: 5, effects: ["+150% crit chance"] },
+        { id: "rime_rounds", drain: 7, max_rank: 3, element: "cold", effects: ["+60% cold"] },
+        { id: "thermite_rounds", drain: 7, max_rank: 3, element: "heat", effects: ["+60% heat"] },
+      ],
+      melee: [
+        { id: "blood_rush", drain: 14, max_rank: 10, effects: ["+40% crit chance per melee combo"], desc_ranks: ["Stacks with Combo Multiplier"] },
+        { id: "killing_blow", drain: 11, max_rank: 5, effects: ["+120% heavy attack damage"], desc_ranks: ["+120% Heavy Attack Damage"] },
+        { id: "shocking_touch", drain: 11, max_rank: 5, element: "electricity", effects: ["+90% electricity"] },
+        { id: "pressure_point", drain: 9, max_rank: 5, effects: ["+120% base damage"] },
+      ],
+    },
+    arcanes: [
+      { id: "primary_crux", slot: "primary", max_rank: 5 },
+      { id: "primary_deadhead", slot: "primary", max_rank: 5 },
+      { id: "melee_influence", slot: "melee", max_rank: 5 },
+      { id: "melee_exposure", slot: "melee", max_rank: 5 },
+    ],
+    search_presets: {
+      element_starts: [["thermite_rounds"], ["rime_rounds"]],
+      presets: [{ id: "riven_appraisal", riven: true, finalists: 1, candidate_runs: 10, search_strategy: "four_elements" }],
+    },
+    benchmarks: [
+      { id: "standard_single_target", primary: true, scenario: { duration: 180, runs: 1000 } },
+      { id: "standard_multi_target", scenario: { duration: 180, runs: 1000 } },
+    ],
+    defaults: { runs: 1000 }, riven_rules: { max_rank: 8 },
+  };
+  const rifleRows = [
+    { benchmark: "standard_single_target", riven: { bonuses: ["multishot"] }, score: 999, mode: "cycle", mods: ["serration"] },
+    { benchmark: "standard_single_target", riven: null, score: 120, mode: "cycle", valence: "heat", arcanes: ["primary_crux"],
+      evolutions: ["evo_crit", "evo_other"], mods: ["galvanized_chamber", "semi_rifle_cannonade", "vital_sense", "point_strike"] },
+    { benchmark: "standard_multi_target", riven: null, score: 80, mode: "base", mods: ["serration"] },
+  ];
+  assert.equal(headlessBoardLeader(warmMeta, "warm_rifle", rifleRows, "standard_single_target").score, 120);
+  assert.equal(headlessBoardLeader(warmMeta, "warm_rifle", rifleRows, "demolisher").score, 120, "falls back to primary benchmark when target ruler has no rows");
+  assert.equal(headlessBoardLeader(warmMeta, "warm_rifle", [rifleRows[0]], "standard_single_target"), null, "ignores riven rows");
+
+  const leader = headlessBoardLeader(warmMeta, "warm_rifle", rifleRows, "standard_single_target");
+  const warmRifle = headlessWarmStarts(warmMeta, "warm_rifle", leader, {});
+  assert.ok(warmRifle.length >= 4, "emits leader + mode + acuity + cannonade->fr+dmg + attrition branches");
+  assert.ok(warmRifle.some(s => s.build.mode === "base"), "mode branch flips cycle -> base");
+  assert.ok(warmRifle.some(s => s.build.slots.some(x => x.mod === "primary_acuity") && !s.build.slots.some(x => x.mod === "galvanized_chamber")),
+    "multishot -> acuity branch strips multishot");
+  assert.ok(warmRifle.some(s => !s.build.slots.some(x => x.mod === "semi_rifle_cannonade")
+    && s.build.slots.some(x => x.mod === "speed_trigger") && s.build.slots.some(x => x.mod === "serration")),
+    "cannonade -> fire_rate + base_damage joint hop avoids malus fire rate mod");
+  const attrition = warmRifle.find(s => Object.values(s.build.evoSel).includes("evo_attrition"));
+  assert.ok(attrition, "non-crit evolution branch emitted");
+  assert.ok(!attrition.build.slots.some(x => x.mod === "vital_sense" || x.mod === "point_strike"), "non-crit branch clears crit mods");
+  assert.deepEqual(attrition.build.arcane, ["none"], "non-crit branch clears unpinned arcanes");
+  assert.ok(!Object.values(attrition.build.evoSel).includes("evo_crit"), "non-crit branch switches away from crit-chance tier evo");
+
+  const warmRivenReq = headlessRivenGainRequest(warmMeta, {
+    weapon: "warm_rifle", ruler: "standard_single_target",
+    card: { bonuses: [{ id: "multishot", roll: 1.0 }, { id: "critical_damage", roll: 1.0 }], malus: { id: "critical_chance", roll: 1.0 } },
+    rivenId: "R", leader,
+  }).request;
+  assert.equal(warmRivenReq.search_strategy, "regular");
+  assert.ok(warmRivenReq.starts.length >= 5, "non-melee riven warm search includes archetype branches + blank safety net");
+  assert.ok(warmRivenReq.starts.every(s => s.slots[0] === "riven:R" && s.fixed.some(f => f.kind === "mods" && f.idx === 0)),
+    "every warm riven start pins the riven in slot 0");
+  assert.ok(warmRivenReq.starts.some(s => s.slots.filter(Boolean).length === 1 && s.slots[0] === "riven:R"),
+    "non-melee riven warm search retains one blank riven-pinned safety net");
+
+  const meleeLeader = { benchmark: "standard_single_target", riven: null, score: 50, mode: "base", arcanes: ["melee_exposure"],
+    mods: ["blood_rush", "pressure_point"] };
+  const warmMeleeRiven = headlessRivenGainRequest(warmMeta, {
+    weapon: "warm_melee", ruler: "standard_single_target",
+    card: { bonuses: [{ id: "critical_damage", roll: 1.0 }, { id: "attack_speed", roll: 1.0 }], malus: null },
+    rivenId: "MR", leader: meleeLeader,
+  }).request;
+  assert.equal(warmMeleeRiven.search_strategy, "regular");
+  assert.ok(warmMeleeRiven.starts.some(s => s.mode === "heavy" && !s.slots.includes("blood_rush")), "melee light -> heavy strips combo mods");
+  assert.ok(warmMeleeRiven.starts.some(s => s.arcane[0] === "melee_influence" && s.slots.includes("shocking_touch")), "melee influence branch seeds electricity");
+  assert.ok(!warmMeleeRiven.starts.some(s => s.slots.filter(Boolean).length === 1), "melee skips blank safety net");
+
+  const restricted = headlessResolveWarmPlan(warmMeta, {
+    weapon: "warm_rifle", leader,
+    starts: [{ build: { weapon: "warm_rifle", slots: Array.from({ length: 10 }, () => ({ mod: null, rank: null })) }, fixed: [] }],
+    limits: { require: { mods: [] }, exclude: { mods: ["primary_acuity", "vital_sense"], arcanes: ["primary_crux"], evolutions: ["evo_attrition"], modes: ["base"], valence: [] }, mods: 6, exilus: false, arcane_seats: [true] },
+  });
+  assert.equal(restricted.warm, true);
+  assert.equal(restricted.search_strategy, "regular");
+  assert.ok(restricted.starts.every(s => !s.slots.includes("primary_acuity") && !s.slots.includes("vital_sense")
+    && s.arcane[0] !== "primary_crux" && !s.evolutions.includes("evo_attrition") && s.mode !== "base"
+    && s.slots.slice(0, 8).filter(Boolean).length <= 6), "warm plan strictly obeys all exclusions and slot limits");
+  console.log("  ok  smart warm-start planner handles leader selection, archetype branches, melee, riven safety net, and limits");
+}
 
 runInContext(`renderOptProgress({ phase: "running", rounds: 0, starts: [
   { start: 0, branch: "original", branch_index: 0, settled: true },

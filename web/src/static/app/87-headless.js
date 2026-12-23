@@ -813,7 +813,7 @@ function headlessDefaultRuns(meta) {
 /// turns its result into a build (68-board-submit.js `boardBuildContext`).
 /// `runs` is the final round's, a clean page's own. Null for an unknown weapon
 /// or ruler, or a weapon that takes no riven.
-function headlessRivenGainRequest(meta, { weapon, ruler, card, rivenId = "appraisal", runs = headlessDefaultRuns(meta) }) {
+function headlessRivenGainRequest(meta, { weapon, ruler, card, rivenId = "appraisal", runs = headlessDefaultRuns(meta), leader = null }) {
   const w = headlessWeaponOf(meta, weapon);
   const bench = (meta.benchmarks || []).find((b) => b.id === ruler);
   const preset = ((meta.search_presets || {}).presets || []).find((p) => p.riven);
@@ -836,6 +836,9 @@ function headlessRivenGainRequest(meta, { weapon, ruler, card, rivenId = "apprai
     assembly: { ...(host?.default_assembly || {}) }, gilded: true,
     gild_polarity: host?.body?.gild_polarity || undefined, mods: [] }
     : (w.wielders || []).length ? { frame: w.wielders[0] } : undefined;
+  const plan = leader && typeof headlessBuiltinRivenPlan === "function"
+    ? headlessBuiltinRivenPlan(meta, weapon, mod, spec, leader)
+    : { search_strategy: preset.search_strategy || "four_elements", starts: headlessBuiltinStarts(meta, weapon, mod) };
   const request = {
     ...searchBuildTerms(headlessSeat(meta, { weapon, mode, valence, assembly }, wielder)),
     rivens: [{ id: rivenId, name: "riven 1", spec }],
@@ -843,8 +846,8 @@ function headlessRivenGainRequest(meta, { weapon, ruler, card, rivenId = "apprai
     ...sim, runs, custom_enemies: [], buffs: sim.buffs || {}, also_acting: [],
     finalists: preset.finalists,
     strategy: "quick",
-    search_strategy: preset.search_strategy || "four_elements",
-    starts: headlessBuiltinStarts(meta, weapon, mod).map((s) => headlessStartPayload(meta, s)),
+    search_strategy: plan.search_strategy,
+    starts: plan.starts.map((s) => headlessStartPayload(meta, s)),
     candidate_runs: preset.candidate_runs,
     limits: headlessBlankLimits(meta, weapon),
   };

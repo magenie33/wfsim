@@ -76,10 +76,14 @@ await app.load("/appraise/TEST7", 9000);
 check("the link lands on its weapon's optimizer", (await evaluate("location.pathname")).toLowerCase() === "/weapons/torid/optimizer",
   await evaluate("location.pathname"));
 check("…under the appraisal's ruler", await evaluate(`(scenarioNamed(activeScenario) || {}).builtin === "standard_single_target"`));
-const starts = JSON.parse(await evaluate(`JSON.stringify(opt.starts.map((s) => ({ slots: startPayload(s).slots.filter(Boolean), fixed: s.fixed })))`));
-check("…with one riven-pinned start and the Four elements strategy", starts.length === 1
-  && starts[0].slots.length === 1 && String(starts[0].slots[0]).startsWith("riven:") && starts[0].fixed.includes("mods:0")
-  && await evaluate(`optimizeBody().search_strategy === "four_elements"`), JSON.stringify(starts));
+const starts = JSON.parse(await evaluate(`JSON.stringify(opt.starts.map((s) => ({ slots: startPayload(s).slots.filter(Boolean), slot0: startPayload(s).slots[0], fixed: s.fixed })))`));
+const warm = await evaluate(`!!appraisal?.leader`);
+check("…with riven-pinned starts and smart warm-start (or Four elements fallback when no board leader exists)",
+  starts.length >= 1
+  && starts.every((s) => String(s.slot0).startsWith("riven:") && s.fixed.includes("mods:0"))
+  && (warm ? await evaluate(`optimizeBody().search_strategy === "regular"`)
+    : starts.length === 1 && starts[0].slots.length === 1 && await evaluate(`optimizeBody().search_strategy === "four_elements"`)),
+  JSON.stringify({ warm, starts }));
 check("…answering with one build, ten fights a candidate", await evaluate("optRun.finalists === 1 && optRun.candidate_runs === 10"));
 check("…opened as a read-only built-in, its starts locked", await evaluate(`activeOptPreset === "search:riven_appraisal" && !$("opt-builtin").hidden`));
 const start = { slots: starts[0].slots };

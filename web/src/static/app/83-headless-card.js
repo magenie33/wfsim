@@ -875,7 +875,7 @@ async function headlessAppraisalReplay(say, w, job, rows, host) {
     of: rivens.length, rank: rivens.filter((x) => x.row.score > score).length + 1, runs,
     // THE STARTS THE SEARCH WAS GIVEN, counted by the function that gave them
     // (`headlessRivenGainRequest`).
-    starts: headlessBuiltinStarts(meta, w.id, mod).length, candidate_runs: preset.candidate_runs || null,
+    starts: headlessBuiltinRivenPlan(meta, w.id, mod, riven, free ? free.row : null).starts.length, candidate_runs: preset.candidate_runs || null,
     board_at: boardMeasuredAt(mine) || null, at: (host.now ? host.now() : new Date()).toISOString(),
     ...headlessRivenGrade(score, free ? free.row.score : 0, rivens.length ? rivens[0].row.score : 0) };
 }

@@ -57,26 +57,32 @@ async function submitSavedAppraisals(ids, ruler, destination = "local", capture 
   const saved = taskClone((capture?.cards || loadPresetList(RIVENS, weapon)).filter((card) => ids.includes(card.id)));
   if (!saved.length) throw new Error("Select at least one saved riven.");
   const batch = randomId(), queue = await initUserTasks();
+  const boardRows = typeof pageBoardReader === "function" ? await appraisalBoardNow(weapon, ruler) : null;
+  let leader = boardRows && typeof headlessBoardLeader === "function" ? headlessBoardLeader(META, weapon, boardRows, ruler) : null;
+  if (!leader && typeof pageBoardReader === "function" && typeof headlessFetchBoardLeader === "function") {
+    const primary = (META.benchmarks || []).find((b) => b.primary)?.id || "standard_single_target";
+    if (primary && primary !== ruler) leader = await headlessFetchBoardLeader(META, weapon, primary, appraisalBoardNow);
+  }
   const entries = [];
   for (const card of saved) {
     const resolved = await api("/api/riven", { weapon, ...card.state });
     if (resolved.illegal?.length || !card.state.bonuses?.every((stat) => stat.id) || card.state.bonuses.length < 2)
       throw new Error(`${card.name}: ${resolved.illegal?.join(", ") || tr("Finish this riven before appraising it.")}`);
-    const asked = headlessRivenGainRequest(META, { weapon, ruler, card: card.state, rivenId: card.id });
+    const asked = headlessRivenGainRequest(META, { weapon, ruler, card: card.state, rivenId: card.id, leader });
     if (!asked) throw new Error("Choose a ruler.");
     entries.push({ kind: "appraisal", request: asked.request, destination, origin: { weapon, ruler, board_upload: boardUpload,
       riven_id: card.id, riven_name: card.name, board: asked.context,
       preset_name: META.search_presets.presets.find(preset => preset.riven)?.name, scenario: ruler, batch, batch_name: "Riven analysis", appraisal: null,
       author_profile: accountState.account?.profile_id || null } });
   }
-  await replayAppraisalReferences(queue, weaponInfo(weapon), ruler, capture?.progress);
+  await replayAppraisalReferences(queue, weaponInfo(weapon), ruler, capture?.progress, boardRows);
   return queue.createMany(entries);
 }
 async function appraisalBoardNow(weapon, ruler) {
   return (await pageBoardReader().weapon(META, weapon, ruler)) || [];
 }
-async function replayAppraisalReferences(queue, weapon, ruler, progress = () => {}) {
-  const rows = (await appraisalBoardNow(weapon.id, ruler)).filter(row => row.benchmark === ruler);
+async function replayAppraisalReferences(queue, weapon, ruler, progress = () => {}, prefetched = null) {
+  const rows = (prefetched || (await appraisalBoardNow(weapon.id, ruler))).filter(row => row.benchmark === ruler);
   const free = pooledRanking(rankBoard(rows.filter(row => !row.riven), [ruler], weapon.modes)).slice(0, 10);
   const { rivens } = pooledRivens(META, weapon, rows, ruler);
   const references = free.concat(rivens.slice(0, 10));

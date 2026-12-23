@@ -677,6 +677,7 @@ function boardRowsLanded(id) {
     if (!startEdit && resolveBoardActive(activePreset) !== activePreset) initPresets();
     if (location.pathname + location.search + location.hash !== address) history.replaceState(history.state, "", address);
     renderPresetBar(); renderBuildLibrary();
+    if (modSuffix() === "optimizer" && typeof updateOptEstimate === "function") updateOptEstimate();
   }
   catch (_) { /* nothing is showing it yet */ }
 }

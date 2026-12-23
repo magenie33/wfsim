@@ -25,15 +25,20 @@ const storeOptPresets = (ps) => storePresetList(OPT_DOMAIN, ps);
 /// cards it equips under the builder's evolutions.
 const builtinSearchStarts = (wId, rivenMod) => headlessBuiltinStarts(META, wId, rivenMod, evoSel);
 /// A built-in search as a whole search state, on the open weapon.
-const builtinSearchState = (p, rivenMod) => ({ starts: builtinSearchStarts($("weapon").value, rivenMod),
-  search_strategy: p.search_strategy || "four_elements",
-  limits: normalizeLimits(null), candidate_runs: p.candidate_runs, finalists: p.finalists });
+function builtinSearchState(p, rivenMod, card = null, leader = null) {
+  const wId = $("weapon").value;
+  const plan = p.riven && rivenMod
+    ? headlessBuiltinRivenPlan(META, wId, rivenMod, card, leader, evoSel)
+    : { starts: builtinSearchStarts(wId, rivenMod), search_strategy: p.search_strategy || "four_elements" };
+  return { starts: plan.starts, search_strategy: plan.search_strategy,
+    limits: normalizeLimits(null), candidate_runs: p.candidate_runs, finalists: p.finalists };
+}
 /// The search bar's built-in entries: the listed ones, and the riven appraisal's
 /// own while an appraisal is open on this page (81-appraisal.js).
 const builtinSearches = () => ((META.search_presets || {}).presets || [])
   .filter((p) => p.listed || (p.riven && appraisalActive() && appraisal.rivenMod))
   .map((p) => ({ name: tr(p.name), builtin: "search:" + p.id, savedAt: 0,
-    state: builtinSearchState(p, p.riven ? appraisal.rivenMod : null) }));
+    state: builtinSearchState(p, p.riven ? appraisal.rivenMod : null, p.riven ? appraisal.card : null, p.riven ? appraisal.leader : null) }));
 const builtinSearchActive = () => String(activeOptPreset || "").startsWith("search:");
 
 /// A BUILT-IN SEARCH, ON SCREEN: the starts, the limits and the run terms are
@@ -190,7 +195,7 @@ const OPTIMIZER_PLAN_ACTION = {
   needs_weapon: true,
   args: {
     search_strategy: { kind: "string", what: "a built-in strategy, selected without editing it",
-      enum: () => (META?.search_presets?.strategies || []).map(s => s.id) },
+      enum: () => optStrategies().map(s => s.id) },
     finalists: { kind: "number", min: 1, max: 100, what: "how many builds the search answers with" },
     candidate_runs: { kind: "number", min: 1, max: 10, what: "1 or 10 fights a candidate" },
   },
@@ -201,10 +206,36 @@ const OPTIMIZER_PLAN_ACTION = {
   },
 };
 
+function pageWarmLeader(weapon, ruler) {
+  const rows = typeof BOARD !== "undefined" ? BOARD[weapon] : null;
+  return headlessBoardLeader(META, weapon, rows, ruler);
+}
+
+async function ensureWarmBoardLoaded(weapon, ruler) {
+  if (!weapon || typeof loadBoardRulers !== "function") return;
+  const primary = (META.benchmarks || []).find((b) => b.primary)?.id || "standard_single_target";
+  const want = [...new Set([ruler, primary].filter(Boolean))];
+  if (!want.length || want.some((r) => typeof boardHasCell === "function" && boardHasCell(weapon, r) && pageWarmLeader(weapon, ruler))) return;
+  try {
+    await Promise.race([
+      loadBoardRulers(weapon, want),
+      new Promise((resolve) => setTimeout(resolve, 3000)),
+    ]);
+  } catch (_) { /* falls back to four_elements when offline */ }
+}
+
 /// WHAT A RUN WILL DO. How many fights a descent takes is not known until it
 /// settles, so this states the inputs that decide it rather than a number.
 function updateOptEstimate() {
-  const n = Math.max(1, opt.starts.length);
+  let n = Math.max(1, opt.starts.length);
+  if (opt.search_strategy === HEADLESS_SMART_WARM_STRATEGY.id && typeof $("weapon")?.value === "string") {
+    const ruler = scenarioNamed(activeScenario)?.builtin || null;
+    const leader = pageWarmLeader($("weapon").value, ruler);
+    if (leader) {
+      const plan = headlessResolveWarmPlan(META, { weapon: $("weapon").value, leader, starts: opt.starts, limits: opt.limits, rivens: rivenPayload() });
+      if (plan.warm) n = Math.max(1, plan.starts.length);
+    }
+  }
   // The run bar shows what will run: a weapon change resets `optRun` and
   // redraws nothing else.
   if ($("opt-finalists")) $("opt-finalists").value = String(optRun.finalists);
@@ -242,15 +273,26 @@ function optimizationFinalRuns() {
 }
 function optimizeBody() {
   // NO SCOPE: the server searches every candidate the quick calc offers.
-  const starts = startsPayload();
+  const simReq = currentSimulationRequest({ runs: optimizationFinalRuns() });
+  let searchStrategy = opt.search_strategy;
+  let starts = startsPayload();
+  if (searchStrategy === HEADLESS_SMART_WARM_STRATEGY.id) {
+    const ruler = scenarioNamed(activeScenario)?.builtin || null;
+    const leader = pageWarmLeader($("weapon").value, ruler);
+    const plan = headlessResolveWarmPlan(META, {
+      weapon: $("weapon").value, leader, starts: opt.starts, limits: opt.limits, rivens: simReq.rivens || [],
+    });
+    searchStrategy = plan.search_strategy;
+    starts = plan.starts;
+  }
   return {
-    ...searchBuildTerms(currentSimulationRequest({ runs: optimizationFinalRuns() })),
+    ...searchBuildTerms(simReq),
     every_rank: everyRank(),
     // The best N of every whole build the starts' sweeps scored, each
     // re-measured at the final runs.
     finalists: optRun.finalists,
     strategy: "quick",
-    ...(opt.search_strategy ? { search_strategy: opt.search_strategy } : {}),
+    ...(searchStrategy ? { search_strategy: searchStrategy } : {}),
     starts, candidate_runs: optRun.candidate_runs,
     ...(opt.final && opt.final.fixed.length ? { final: startPayload(opt.final) } : {}),
     // What the player ruled out; the rest of the builder's lists is the scope.
@@ -271,7 +313,12 @@ function setOptimizationRunButton(task, blocked) {
 function runOptimize() {
   const weapon = presetWeapon();
   if (pendingOptimizerRuns.has(weapon)) return pendingOptimizerRuns.get(weapon);
-  const pending = runSearch(optimizeBody).catch(e => {
+  const pending = (async () => {
+    if (opt.search_strategy === HEADLESS_SMART_WARM_STRATEGY.id) {
+      await ensureWarmBoardLoaded(weapon, scenarioNamed(activeScenario)?.builtin || null);
+    }
+    return runSearch(optimizeBody);
+  })().catch(e => {
     const error = e?.message || String(e);
     presetToast(error);
     return { ok: false, error };

@@ -483,10 +483,13 @@ comparison. Executor disclosure and queue ownership are in `docs/TASKS.md`.
    selected grip and loader/link remain separate build parts.
 2. `/appraise/<code>` opens that weapon's optimizer under the official ruler
    with the appraisal's own BUILT-IN search and searches at once
-   (`81-appraisal.js`): `riven_appraisal` in `data/search/presets.yaml` — one
-   start holding the pinned riven, the Four elements strategy,
-   one build answered, ten fights a candidate, read-only like every
-   built-in. The search is told nothing else, and the
+   (`81-appraisal.js`): `riven_appraisal` in `data/search/presets.yaml` —
+   when a published riven-free board leader exists for the weapon, it uses
+   warm-start archetype branches under `regular` with the asker's riven pinned
+   in slot 1 (plus one blank pinned safety net for non-melee weapons); when no
+   board leader exists, it falls back to one start holding the pinned riven
+   under the Four elements strategy — one build answered, ten fights a
+   candidate, read-only like every built-in. The search is told nothing else, and the
    tab's storage lives in memory, so the reader's own builds, rivens and
    optimizer are untouched. Every finalist goes to the board unasked; the winner
    goes back to the appraisal as a BUILD with its captured account reference,

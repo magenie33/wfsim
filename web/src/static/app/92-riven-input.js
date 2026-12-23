@@ -219,3 +219,489 @@ function rivenQuery(pool, locales, text) {
 /// Whether a riven `{ bonuses, malus }` of ids answers a query's ask.
 const rivenMatches = (r, ask) => (ask.bonuses || []).every((id) => r.bonuses.includes(id))
   && (!ask.malus || (ask.malus === "any" ? !!r.malus : ask.malus === "none" ? !r.malus : r.malus === ask.malus));
+
+/// Data-driven warm-start strategy, expanded into explicit starts over the
+/// existing multi-start quick descent when a riven-free board leader exists.
+const HEADLESS_SMART_WARM_STRATEGY = {
+  id: "smart_warm",
+  name: "Smart warm-start strategy",
+  description: "Start from the board's riven-free leader and explore archetype branches (modes, acuity/multishot, fire-rate lock, non-crit evolutions, and melee arcanes). Falls back to Four elements when no board leader is available. Keeps your pins and limits.",
+};
+
+/// Best riven-free published board row for `weapon`, preferring `ruler`, then
+/// the primary benchmark, then any benchmark. Null when no leader exists.
+function headlessBoardLeader(meta, weapon, rows, ruler) {
+  const w = headlessWeaponOf(meta, weapon);
+  if (!w || !Array.isArray(rows) || !rows.length) return null;
+  const modes = new Set(w.modes || []);
+  const valid = rows.filter((r) => r && !r.riven && Number(r.score) > 0 && (!modes.size || !r.mode || modes.has(r.mode)));
+  if (!valid.length) return null;
+  const primary = (meta.benchmarks || []).find((b) => b.primary)?.id || "standard_single_target";
+  const pick = (list) => list.slice().sort((a, b) => (Number(b.score) - Number(a.score))
+    || JSON.stringify(a.mods || []).localeCompare(JSON.stringify(b.mods || [])))[0] || null;
+  if (ruler) {
+    const exact = pick(valid.filter((r) => r.benchmark === ruler));
+    if (exact) return exact;
+  }
+  if (primary && primary !== ruler) {
+    const fallback = pick(valid.filter((r) => r.benchmark === primary));
+    if (fallback) return fallback;
+  }
+  return pick(valid);
+}
+
+/// Fetch the best riven-free leader for `(weapon, ruler)` with fallback to the
+/// primary benchmark, returning null when the board is absent or unreachable.
+async function headlessFetchBoardLeader(meta, weapon, ruler, readBoard) {
+  if (!readBoard || !weapon) return null;
+  const load = async (r) => {
+    try { return await readBoard(weapon, r); } catch (_) { return null; }
+  };
+  const rows = await load(ruler);
+  const direct = headlessBoardLeader(meta, weapon, rows, ruler);
+  if (direct) return direct;
+  const primary = (meta.benchmarks || []).find((b) => b.primary)?.id || "standard_single_target";
+  if (primary && primary !== ruler) {
+    const primaryRows = await load(primary);
+    return headlessBoardLeader(meta, weapon, primaryRows, primary);
+  }
+  return null;
+}
+
+/// Build data-driven warm-start candidates `{ build, fixed }` from a riven-free
+/// board leader, preserving user pins, rivens, and search limits.
+function headlessWarmStarts(meta, weaponId, leader, opts = {}) {
+  const w = headlessWeaponOf(meta, weaponId);
+  if (!w || !leader) return [];
+  const { userStart = null, rivenMod = null, rivenCard = null, limits = null, includeColdNet, includeAsIs = true } = opts;
+  const cardOf = headlessModOf(meta);
+  const exMods = new Set(limits?.exclude?.mods || []);
+  const exArc = new Set(limits?.exclude?.arcanes || []);
+  const exEvo = new Set(limits?.exclude?.evolutions || []);
+  const exModes = new Set(limits?.exclude?.modes || []);
+  const exVal = new Set(limits?.exclude?.valence || []);
+  const maxMods = Math.max(0, Math.min(8, limits?.mods != null ? limits.mods : 8));
+  const allowExilus = limits?.exilus !== false;
+  const reqMods = (limits?.require?.mods || []).filter(Boolean);
+  const allowedIds = Array.isArray(w.mods) && w.mods.length ? new Set(w.mods) : null;
+  const legalMods = [];
+  const legalSet = new Set();
+  for (const p of w.mod_pools || []) {
+    for (const m of (meta.mod_pools || {})[p] || []) {
+      if (m.not_modeled || m.out_of_scope) continue;
+      if (allowedIds && !allowedIds.has(m.id)) continue;
+      if (exMods.has(m.id) || legalSet.has(m.id)) continue;
+      legalSet.add(m.id);
+      legalMods.push(m);
+    }
+  }
+  const isLegalId = (id) => {
+    if (!id || id === BOARD_RIVEN_SLOT) return false;
+    if (String(id).startsWith("riven:")) return !exMods.has(id);
+    const [base] = headlessSplitRank(id);
+    return legalSet.has(base) && !exMods.has(id) && !exMods.has(base);
+  };
+  const modDesc = (m) => String((m?.desc_ranks || []).at(-1) || "").toLowerCase();
+  const modEff = (m) => (m?.effects || []).join(" ").toLowerCase();
+  const modFam = (id) => {
+    const [base] = headlessSplitRank(id);
+    return (cardOf(base) || {}).family || base;
+  };
+  const modElem = (m) => (Array.isArray(m?.element) ? m.element[0] : m?.element) || null;
+  const isMelee = w.slot === "melee" || w.weapon_class === "melee";
+  const allowedModes = (w.modes || []).filter((m) => !exModes.has(m));
+  const arcanePools = w.arcane_pools || [];
+  const arcaneCount = arcanePools.length;
+  const arcaneById = new Map((meta.arcanes || []).map((a) => [a.id, a]));
+  const arcaneAllowed = (seatIdx, id) => {
+    if (!id || id === "none" || seatIdx >= arcaneCount) return false;
+    if (limits?.arcane_seats?.[seatIdx] === false || exArc.has(id)) return false;
+    const a = arcaneById.get(id);
+    if (!a) return false;
+    if (Array.isArray(w.arcanes) && w.arcanes.length && !w.arcanes.includes(id)) return false;
+    return headlessArcaneSeats(a).includes(arcanePools[seatIdx]);
+  };
+  const allowedValences = (w.valence?.elements || []).filter((e) => !exVal.has(e));
+  const evoTiers = w.evolutions || [];
+  const evoAllowed = (id) => !exEvo.has(id) && evoTiers.some((t) => (t.options || []).some((o) => o.id === id));
+
+  // Parse pins and explicit choices from `userStart` when present.
+  const userFixed = (userStart?.fixed || []).slice();
+  const userSlots = userStart?.build?.slots || [];
+  const pinnedMain = new Map();
+  let pinnedExilus = undefined, pinnedStance = undefined;
+  let pinMode = false, pinEvo = false, pinValence = false, pinAssembly = false;
+  const pinnedArcanes = new Set();
+  for (const k of userFixed) {
+    const [kind, rawIdx] = String(k).split(":");
+    const idx = Number(rawIdx);
+    if ((kind === "mods" || kind === "slots") && idx >= 0 && idx < 8) {
+      const s = userSlots[idx];
+      pinnedMain.set(idx, s && s.mod ? headlessRankedId(meta, s.mod, s.rank) : null);
+    } else if ((kind === "mods" || kind === "slots") && idx === HEADLESS_EXILUS) {
+      const s = userSlots[HEADLESS_EXILUS];
+      pinnedExilus = s && s.mod ? headlessRankedId(meta, s.mod, s.rank) : null;
+    } else if ((kind === "mods" || kind === "slots") && idx === HEADLESS_STANCE) {
+      const s = userSlots[HEADLESS_STANCE];
+      pinnedStance = s && s.mod ? headlessRankedId(meta, s.mod, s.rank) : null;
+    } else if (kind === "arcane") {
+      pinnedArcanes.add(idx);
+    } else if (kind === "evo") {
+      pinEvo = true;
+    } else if (kind === "mode") {
+      pinMode = true;
+    } else if (kind === "valence") {
+      pinValence = true;
+    } else if (kind === "assembly") {
+      pinAssembly = true;
+    }
+  }
+  const effectiveRivenMod = rivenMod || [...pinnedMain.values()].find((id) => String(id || "").startsWith("riven:")) || null;
+  const fixedList = rivenMod && !userFixed.length ? ["mods:0"] : userFixed.slice();
+  if (rivenMod && !pinnedMain.size) pinnedMain.set(0, rivenMod);
+  const pinnedModIds = new Set([...pinnedMain.values()].filter(Boolean));
+  const pinnedFams = new Set([...pinnedModIds].map(modFam));
+  const requiredFams = new Set(reqMods.map(modFam));
+  const isPinnedModId = (id) => pinnedModIds.has(id);
+
+  // Extract clean leader components.
+  const rawLeaderMods = (leader.mods || []).slice();
+  let leaderStance = leader.stance || null;
+  const leaderMain = [];
+  for (const id of rawLeaderMods) {
+    const [base] = headlessSplitRank(id);
+    const m = cardOf(base);
+    if (m?.stance) {
+      if (!leaderStance) leaderStance = id;
+    } else if (id !== BOARD_RIVEN_SLOT && id !== leader.exilus && isLegalId(id)) {
+      leaderMain.push(id);
+    }
+  }
+  const baseEx = pinnedExilus !== undefined ? pinnedExilus
+    : (allowExilus && leader.exilus && leader.exilus !== "none" && isLegalId(leader.exilus) ? leader.exilus : null);
+  const baseStance = pinnedStance !== undefined ? pinnedStance
+    : (w.fixed_stance || (isMelee && leaderStance && isLegalId(leaderStance) ? leaderStance : null));
+  const baseArc = Array.from({ length: arcaneCount }, (_, i) => {
+    if (pinnedArcanes.has(i)) return userStart?.build?.arcane?.[i] || "none";
+    const cand = (leader.arcanes || [])[i];
+    return arcaneAllowed(i, cand) ? cand : "none";
+  });
+  const baseArcRank = Array.from({ length: arcaneCount }, (_, i) =>
+    (pinnedArcanes.has(i) ? (userStart?.build?.arcaneRank?.[i] ?? null) : null));
+  const baseEvos = pinEvo
+    ? Object.values(userStart?.build?.evoSel || {}).filter(Boolean)
+    : evoTiers.map((t) => {
+      const fromLeader = (leader.evolutions || []).find((id) => !exEvo.has(id) && (t.options || []).some((o) => o.id === id));
+      if (fromLeader) return fromLeader;
+      return ((t.options || []).find((o) => !exEvo.has(o.id)) || t.options?.[0])?.id || null;
+    }).filter(Boolean);
+  const baseMode = pinMode
+    ? (userStart?.build?.mode || null)
+    : (allowedModes.includes(leader.mode) ? leader.mode : (allowedModes[0] || headlessDefaultMode(meta, weaponId, null)));
+  const baseVal = pinValence
+    ? (userStart?.build?.valence?.element || null)
+    : (leader.valence && allowedValences.includes(leader.valence) ? leader.valence : null);
+  const leaderAssembly = leader.grip ? { grip: leader.grip, ...(leader.link ? { link: leader.link } : { loader: leader.loader }) } : null;
+  const baseAssembly = pinAssembly
+    ? (userStart?.build?.assembly || null)
+    : (w.assembly ? headlessDefaultAssembly(meta, weaponId, leaderAssembly) : null);
+
+  // Clean unpinned leader mods, respecting pins, families, riven overlap, and slot cap.
+  const openSlotCount = Math.max(0, maxMods - pinnedMain.size);
+  const rivenNeedles = ((rivenCard?.bonuses || rivenCard?.positives || []).filter((b) => b?.id).map((b) => {
+    const s = String(b.id).replace(/_/g, " ");
+    return s.replace("critical ", "crit ");
+  }));
+  const cleanUnpinned = (list, evos = baseEvos) => {
+    const forbidden = new Set(evos.flatMap((e) => (w.evo_forbids || {})[e] || []));
+    const seenFam = new Set(pinnedFams);
+    const out = [];
+    for (const id of list) {
+      if (!id || !isLegalId(id) || isPinnedModId(id)) continue;
+      const [base] = headlessSplitRank(id);
+      if (forbidden.has(base)) continue;
+      const fam = modFam(id);
+      if (seenFam.has(fam)) continue;
+      if (requiredFams.has(fam) && !reqMods.includes(id)) continue;
+      seenFam.add(fam);
+      out.push(id);
+    }
+    return out;
+  };
+  let baseUnpinned = cleanUnpinned(leaderMain);
+  if (effectiveRivenMod && baseUnpinned.length > openSlotCount) {
+    while (baseUnpinned.length > openSlotCount) {
+      let dropIdx = baseUnpinned.length - 1;
+      for (const needle of rivenNeedles) {
+        const idx = baseUnpinned.findIndex((id) => modEff(cardOf(headlessSplitRank(id)[0])).includes(needle));
+        if (idx >= 0) { dropIdx = idx; break; }
+      }
+      baseUnpinned.splice(dropIdx, 1);
+    }
+  } else if (baseUnpinned.length > openSlotCount) {
+    baseUnpinned = baseUnpinned.slice(0, openSlotCount);
+  }
+
+  // Seat pinned slots at their exact indices and fill unpinned mods into remaining slots.
+  const makeStart = ({ unpinned = baseUnpinned, exilus = baseEx, stance = baseStance, arcanes = baseArc,
+    arcaneRank = baseArcRank, evolutions = baseEvos, mode = baseMode, valence = baseVal, assembly = baseAssembly, fixed = fixedList }) => {
+    const clean = cleanUnpinned(unpinned, evolutions).slice(0, openSlotCount);
+    const slotIds = Array(8).fill(null);
+    for (const [idx, id] of pinnedMain.entries()) slotIds[idx] = id;
+    let cursor = 0;
+    for (let i = 0; i < 8 && cursor < clean.length; i++) {
+      if (!pinnedMain.has(i)) slotIds[i] = clean[cursor++];
+    }
+    const mods = slotIds.filter(Boolean);
+    const exInMain = exilus && slotIds.includes(exilus);
+    if (exilus && allowExilus && !exInMain) mods.push(exilus);
+    if (stance) mods.push(stance);
+    const hasSparsePins = slotIds.some((id, i) => !id && slotIds.slice(i + 1).some(Boolean));
+    const axes = headlessStateAxes(meta, {
+      mods,
+      ...(hasSparsePins ? { mod_slots: slotIds } : {}),
+      evolutions,
+      arcane: arcanes,
+      arcane_rank: arcaneRank,
+      mode,
+      valence_element: valence,
+      valence_bonus: w.valence?.max || 0,
+      assembly,
+    }, weaponId, exInMain ? "none" : (exilus || "none"));
+    if (!valence && w.valence) axes.valence = null;
+    if (userStart?.build?.emissive_element) axes.emissive_element = userStart.build.emissive_element;
+    return { build: { weapon: weaponId, ...axes }, fixed: fixed.slice() };
+  };
+
+  const out = [];
+  const seen = new Set();
+  const push = (start) => {
+    const p = headlessStartPayload(meta, start);
+    const key = JSON.stringify({
+      slots: p.slots, arcane: p.arcane, evolutions: p.evolutions.slice().sort(),
+      mode: p.mode, valence: p.valence_element, assembly: p.assembly, fixed: p.fixed,
+    });
+    if (!seen.has(key)) { seen.add(key); out.push(start); }
+  };
+
+  // Preserve an explicit multi-mod custom user start alongside the warm leader.
+  const userNonRivenCount = (userStart?.build?.slots || []).slice(0, 8).filter((s) => s?.mod && !String(s.mod).startsWith("riven:")).length;
+  if (userStart && userNonRivenCount >= 4) push(JSON.parse(JSON.stringify(userStart)));
+
+  // 0. Cleaned board leader as-is.
+  if (includeAsIs) push(makeStart({}));
+
+  // 1. Mode branches (guns: alternative modes; melee: light <-> heavy + influence <-> exposure).
+  if (!isMelee) {
+    if (!pinMode) {
+      for (const m of allowedModes) {
+        if (m !== baseMode) push(makeStart({ mode: m }));
+      }
+    }
+  } else {
+    if (!pinMode && allowedModes.length > 1) {
+      const isHeavy = baseMode === "heavy" || baseMode === "heavy_slam";
+      const heavyMods = new Set(legalMods.filter((m) => !m.stance && !m.exilus
+        && (modDesc(m).includes("heavy attack") || modDesc(m).includes("initial combo"))).map((m) => m.id));
+      const comboMods = new Set(legalMods.filter((m) => !m.stance && !m.exilus
+        && (modDesc(m).includes("stacks with combo") || modEff(m).includes("per melee combo"))).map((m) => m.id));
+      if (isHeavy) {
+        const target = allowedModes.includes("base") ? "base" : allowedModes.find((m) => !m.includes("heavy"));
+        if (target) push(makeStart({ mode: target, unpinned: baseUnpinned.filter((id) => !heavyMods.has(headlessSplitRank(id)[0])) }));
+      } else {
+        const target = allowedModes.includes("heavy") ? "heavy" : allowedModes.find((m) => m.includes("heavy"));
+        if (target) push(makeStart({ mode: target, unpinned: baseUnpinned.filter((id) => !comboMods.has(headlessSplitRank(id)[0])) }));
+      }
+    }
+    if (arcaneCount > 0 && !pinnedArcanes.has(0) && arcaneAllowed(0, "melee_influence")) {
+      const isElec = (m) => m && modElem(m) === "electricity";
+      const elecMod = legalMods.filter((m) => !m.stance && !m.exilus && isElec(m) && !pinnedFams.has(m.family || m.id))
+        .sort((a, b) => (b.drain || 0) - (a.drain || 0))[0];
+      if (baseArc[0] === "melee_influence") {
+        const altArc = arcaneAllowed(0, "melee_exposure") ? "melee_exposure" : "none";
+        push(makeStart({ arcanes: [altArc, ...baseArc.slice(1)] }));
+      } else if (elecMod && openSlotCount > 0) {
+        const hasElec = [...pinnedModIds, ...baseUnpinned].some((id) => isElec(cardOf(headlessSplitRank(id)[0])));
+        const next = baseUnpinned.slice();
+        if (!hasElec) {
+          if (next.length >= openSlotCount) next.pop();
+          next.push(elecMod.id);
+        }
+        push(makeStart({ unpinned: next, arcanes: ["melee_influence", ...baseArc.slice(1)] }));
+      }
+    }
+  }
+
+  // 2. Multishot-lock (Acuity) <-> Multishot branch.
+  const msLockMod = legalMods.find((m) => !m.exilus && modDesc(m).includes("multishot cannot be modified"));
+  if (msLockMod && openSlotCount > 0) {
+    const msMods = legalMods.filter((m) => !m.exilus && modEff(m).includes("multishot") && !modDesc(m).includes("cannot be modified"));
+    const msSet = new Set(msMods.map((m) => m.id));
+    const topMs = msMods.filter((m) => !pinnedFams.has(m.family || m.id)).sort((a, b) => (b.drain || 0) - (a.drain || 0))[0];
+    const hasLock = [...pinnedModIds, ...baseUnpinned].some((id) => headlessSplitRank(id)[0] === msLockMod.id);
+    const lockPinned = [...pinnedModIds].some((id) => headlessSplitRank(id)[0] === msLockMod.id);
+    const msPinned = [...pinnedModIds].some((id) => msSet.has(headlessSplitRank(id)[0]));
+    if (hasLock && !lockPinned && topMs) {
+      push(makeStart({ unpinned: baseUnpinned.map((id) => (headlessSplitRank(id)[0] === msLockMod.id ? topMs.id : id)) }));
+    } else if (!hasLock && !msPinned && !pinnedFams.has(msLockMod.family || msLockMod.id)) {
+      const cleaned = baseUnpinned.filter((id) => !msSet.has(headlessSplitRank(id)[0]));
+      if (cleaned.length >= openSlotCount) cleaned.pop();
+      cleaned.push(msLockMod.id);
+      push(makeStart({ unpinned: cleaned }));
+    }
+  }
+
+  // 3. Fire-rate-lock (Cannonade) <-> Fire-rate + Base-damage joint branch.
+  const frLockMod = legalMods.find((m) => !m.exilus && modDesc(m).includes("fire rate cannot be modified"));
+  if (frLockMod && openSlotCount > 0) {
+    const frAll = legalMods.filter((m) => !m.exilus && modEff(m).includes("fire rate") && !modDesc(m).includes("cannot be modified"));
+    const frClean = frAll.filter((m) => !modEff(m).includes("\u2212") && !pinnedFams.has(m.family || m.id));
+    const frSet = new Set(frAll.map((m) => m.id));
+    const topFr = (frClean.length ? frClean : frAll.filter((m) => !pinnedFams.has(m.family || m.id)))
+      .sort((a, b) => (b.drain || 0) - (a.drain || 0))[0];
+    const topDmg = legalMods.filter((m) => !m.exilus && modEff(m).includes("base damage")
+      && !modDesc(m).includes("cannot be modified") && !modEff(m).includes("\u2212") && !pinnedFams.has(m.family || m.id))
+      .sort((a, b) => (b.drain || 0) - (a.drain || 0))[0];
+    const hasLock = [...pinnedModIds, ...baseUnpinned].some((id) => headlessSplitRank(id)[0] === frLockMod.id);
+    const lockPinned = [...pinnedModIds].some((id) => headlessSplitRank(id)[0] === frLockMod.id);
+    const frPinned = [...pinnedModIds].some((id) => frSet.has(headlessSplitRank(id)[0]));
+    if (hasLock && !lockPinned) {
+      const cleaned = baseUnpinned.filter((id) => headlessSplitRank(id)[0] !== frLockMod.id);
+      if (topFr && !cleaned.includes(topFr.id)) {
+        if (cleaned.length >= openSlotCount) cleaned.pop();
+        cleaned.push(topFr.id);
+      }
+      if (topDmg && !cleaned.includes(topDmg.id)) {
+        if (cleaned.length >= openSlotCount) cleaned.pop();
+        cleaned.push(topDmg.id);
+      }
+      push(makeStart({ unpinned: cleaned }));
+    } else if (!hasLock && !frPinned && !pinnedFams.has(frLockMod.family || frLockMod.id)) {
+      const cleaned = baseUnpinned.filter((id) => !frSet.has(headlessSplitRank(id)[0]));
+      if (cleaned.length >= openSlotCount) cleaned.pop();
+      cleaned.push(frLockMod.id);
+      push(makeStart({ unpinned: cleaned }));
+    }
+  }
+
+  // 4. Non-crit evolution <-> Crit branch (clearing unpinned crit mods and arcanes).
+  if (!pinEvo) {
+    const nonCritTier = evoTiers.find((t) => (t.options || []).some((o) =>
+      (o.desc || []).join(" ").toLowerCase().includes("non-critical")));
+    if (nonCritTier) {
+      const nonCritOpt = nonCritTier.options.find((o) => (o.desc || []).join(" ").toLowerCase().includes("non-critical"));
+      const altOpt = nonCritTier.options.find((o) => o.id !== nonCritOpt.id && evoAllowed(o.id));
+      const tierIds = new Set(nonCritTier.options.map((o) => o.id));
+      const critSet = new Set(legalMods.filter((m) => !m.exilus
+        && (modEff(m).includes("crit chance") || modEff(m).includes("crit damage") || modEff(m).includes("critical"))).map((m) => m.id));
+      const clearedArcanes = baseArc.map((a, i) => (pinnedArcanes.has(i) ? a : "none"));
+      if (baseEvos.includes(nonCritOpt.id) && altOpt) {
+        const evos = baseEvos.filter((e) => !tierIds.has(e)).concat(altOpt.id);
+        push(makeStart({ evolutions: evos, arcanes: clearedArcanes }));
+      } else if (!baseEvos.includes(nonCritOpt.id) && evoAllowed(nonCritOpt.id)) {
+        const evoDescById = new Map(evoTiers.flatMap((t) => (t.options || []).map((o) => [o.id, (o.desc || []).join(" ").toLowerCase()])));
+        const evos = evoTiers.map((t) => {
+          if (t === nonCritTier) return nonCritOpt.id;
+          const cur = baseEvos.find((id) => (t.options || []).some((o) => o.id === id));
+          if (cur && !(evoDescById.get(cur) || "").includes("critical chance")) return cur;
+          const nonCritOther = (t.options || []).find((o) => evoAllowed(o.id) && !(evoDescById.get(o.id) || "").includes("critical chance"));
+          return nonCritOther?.id || cur || (t.options || []).find((o) => evoAllowed(o.id))?.id || null;
+        }).filter(Boolean);
+        const cleaned = baseUnpinned.filter((id) => !critSet.has(headlessSplitRank(id)[0]));
+        push(makeStart({ unpinned: cleaned, evolutions: evos, arcanes: clearedArcanes }));
+      }
+    }
+  }
+
+  // 5. Sparse-archetype elemental/valence coverage (single-mode guns without lock/attrition flips).
+  if (!isMelee && out.length <= 2 && openSlotCount > 0) {
+    const presentElems = new Set([...pinnedModIds, ...baseUnpinned]
+      .map((id) => modElem(cardOf(headlessSplitRank(id)[0]))).filter(Boolean));
+    const rows = meta.search_presets?.element_starts || [];
+    const ordered = [rows[1], rows[0], rows[3], rows[2]].filter(Boolean);
+    let added = 0;
+    for (const row of ordered) {
+      if (added >= 2) break;
+      const card = row.find((id) => isLegalId(id) && !pinnedFams.has(modFam(id)));
+      if (!card) continue;
+      const el = modElem(cardOf(card));
+      if (el && presentElems.has(el)) continue;
+      const next = baseUnpinned.slice();
+      if (next.length >= openSlotCount) next.pop();
+      next.push(card);
+      push(makeStart({ unpinned: next, valence: pinValence ? baseVal : null }));
+      added++;
+    }
+  }
+
+  // 6. Blank pinned safety net (default on for non-melee riven searches so inverse rivens never miss).
+  const wantNet = includeColdNet !== undefined ? includeColdNet : Boolean(effectiveRivenMod && !isMelee);
+  if (wantNet) {
+    const blankArcanes = Array.from({ length: arcaneCount }, (_, i) => (pinnedArcanes.has(i) ? baseArc[i] : "none"));
+    const blankEvos = pinEvo ? baseEvos : evoTiers.map((t) => ((t.options || []).find((o) => !exEvo.has(o.id)) || t.options?.[0])?.id).filter(Boolean);
+    push(makeStart({
+      unpinned: [],
+      exilus: pinnedExilus !== undefined ? pinnedExilus : null,
+      stance: pinnedStance !== undefined ? pinnedStance : (w.fixed_stance || null),
+      arcanes: blankArcanes,
+      evolutions: blankEvos,
+      mode: pinMode ? baseMode : (allowedModes[0] || headlessDefaultMode(meta, weaponId, null)),
+      valence: pinValence ? baseVal : null,
+      assembly: pinAssembly ? baseAssembly : (w.assembly ? headlessDefaultAssembly(meta, weaponId, null) : null),
+    }));
+  }
+
+  return out;
+}
+
+/// Resolve the client-side `smart_warm` strategy into a wire-compatible plan
+/// (`regular` with warm starts, or `four_elements` fallback when no leader exists).
+function headlessResolveWarmPlan(meta, { weapon, leader, starts = [], limits = null, rivens = [] }) {
+  const fallback = () => ({
+    warm: false,
+    search_strategy: "four_elements",
+    starts: (starts || []).map((s) => headlessStartPayload(meta, s)),
+  });
+  if (!leader) return fallback();
+  const rivenMap = new Map((rivens || []).map((r) => ["riven:" + r.id, r.spec]));
+  const expanded = [];
+  const seen = new Set();
+  for (const s of starts || []) {
+    const pinnedRiven = (s.fixed || []).map((k) => {
+      const [kind, idx] = String(k).split(":");
+      if ((kind !== "mods" && kind !== "slots") || Number(idx) >= 8) return null;
+      const mod = s.build?.slots?.[Number(idx)]?.mod;
+      return mod && String(mod).startsWith("riven:") ? mod : null;
+    }).find(Boolean) || null;
+    const warm = headlessWarmStarts(meta, weapon, leader, {
+      userStart: s,
+      rivenCard: pinnedRiven ? rivenMap.get(pinnedRiven) : null,
+      limits,
+    });
+    for (const item of warm) {
+      const payload = headlessStartPayload(meta, item);
+      const key = JSON.stringify({
+        slots: payload.slots, arcane: payload.arcane, evolutions: payload.evolutions.slice().sort(),
+        mode: payload.mode, valence: payload.valence_element, assembly: payload.assembly, fixed: payload.fixed,
+      });
+      if (!seen.has(key)) { seen.add(key); expanded.push(payload); }
+    }
+  }
+  if (!expanded.length) return fallback();
+  return { warm: true, search_strategy: "regular", starts: expanded };
+}
+
+/// A built-in riven appraisal plan: warm starts from `leader` under `regular`
+/// when available, otherwise one riven-pinned start under `four_elements`.
+function headlessBuiltinRivenPlan(meta, weapon, rivenMod, card, leader, evoSel) {
+  const preset = ((meta.search_presets || {}).presets || []).find((p) => p.riven);
+  if (leader && rivenMod) {
+    const warm = headlessWarmStarts(meta, weapon, leader, { rivenMod, rivenCard: card });
+    if (warm.length) return { warm: true, search_strategy: "regular", starts: warm };
+  }
+  return {
+    warm: false,
+    search_strategy: preset?.search_strategy || "four_elements",
+    starts: headlessBuiltinStarts(meta, weapon, rivenMod, evoSel),
+  };
+}

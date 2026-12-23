@@ -127,7 +127,8 @@ async function freezeAppraisal(code) {
     const call = (path, init) => fetch(`${SITE}${path}`, { ...init, signal: AbortSignal.timeout(FETCH_MS) })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${path}: ${r.status}`))));
     const [job, release] = await Promise.all([call(`/api/appraise/${code}`), call("/release.json")]);
-    const asked = engine.headless.headlessRivenGainRequest(engine.meta, { weapon: job.weapon, ruler: job.ruler, card: job.riven || {} });
+    const leader = await engine.headless.headlessFetchBoardLeader(engine.meta, job.weapon, job.ruler, engine.host.board);
+    const asked = engine.headless.headlessRivenGainRequest(engine.meta, { weapon: job.weapon, ruler: job.ruler, card: job.riven || {}, leader });
     if (!asked) {
       console.error(`freeze ${code}: no search for ${job.weapon} under ${job.ruler}`);
       return;

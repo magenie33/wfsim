@@ -23,7 +23,13 @@ const relayTokenPath = [new URL("../private/secrets/hosts/hk/relay.token", impor
 const token = dry ? "" : (process.env.BOT_RELAY_TOKEN
   || readFileSync(relayTokenPath, "utf8")).trim();
 const { engine } = JSON.parse(readFileSync(new URL("../site/release.json", import.meta.url), "utf8"));
-const { meta, headless, api } = await loadEngine();
+const { host, meta, headless, api } = await loadEngine();
+const leaderMemo = new Map();
+const warmLeaderOf = (weapon, ruler) => {
+  const key = `${weapon}#${ruler}`;
+  if (!leaderMemo.has(key)) leaderMemo.set(key, headless.headlessFetchBoardLeader(meta, weapon, ruler, host.board));
+  return leaderMemo.get(key);
+};
 
 let ok = 0, bad = 0;
 const t0 = Date.now();
@@ -42,7 +48,8 @@ await pool(codes, calls, async (code) => {
     const r = await fetch(`${SITE}/api/appraise/${code}`);
     const job = r.ok && await r.json();
     if (!job || !job.ok) throw new Error(`read ${r.status}`);
-    const asked = headless.headlessRivenGainRequest(meta, { weapon: job.weapon, ruler: job.ruler, card: job.riven || {} });
+    const leader = await warmLeaderOf(job.weapon, job.ruler);
+    const asked = headless.headlessRivenGainRequest(meta, { weapon: job.weapon, ruler: job.ruler, card: job.riven || {}, leader });
     if (!asked) throw new Error(`no search for ${job.weapon} under ${job.ruler}`);
     const normalized = api("/api/computation/input", { kind: "optimization", request: asked.request, context: asked.context });
     if (!normalized.ok) throw new Error(normalized.error || "invalid appraisal input");

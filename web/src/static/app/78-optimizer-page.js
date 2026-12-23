@@ -25,8 +25,8 @@ function renderOpt() {
   renderOptimizationBuildConsent();
 }
 
-const optStrategies = () => META.search_presets?.strategies || [{ id: "regular", name: "Regular strategy" }];
-const defaultOptStrategy = () => META.search_presets?.default_strategy || "regular";
+const optStrategies = () => [HEADLESS_SMART_WARM_STRATEGY, ...(META.search_presets?.strategies || [{ id: "regular", name: "Regular strategy" }])];
+const defaultOptStrategy = () => HEADLESS_SMART_WARM_STRATEGY.id;
 
 function renderOptStrategy() {
   const select = $("opt-search-strategy");

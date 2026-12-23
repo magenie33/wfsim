@@ -590,14 +590,23 @@ above runs only when a tool asks for it by name.
 
 ### Starts
 
-The immutable strategies are declared in `data/search/presets.yaml` and exposed
-through `/api/meta.search_presets.strategies`. A quick request selects one with
-`search_strategy`; `strategy: "quick"` still names the descent algorithm.
-The selector displays the selected strategy's `description` beside it. Starts
-remain a separate input and always contain at least one build, including blank.
-The default `regular` descends from each supplied start. Saved searches without
-a strategy use `regular`. The `four_elements` strategy adds elemental branches
-and is selected by the riven appraisal preset.
+The wire strategies are declared in `data/search/presets.yaml` and exposed
+through `/api/meta.search_presets.strategies` (`regular` and `four_elements`).
+A quick request selects one with `search_strategy`; `strategy: "quick"` still
+names the descent algorithm. The page defaults to `smart_warm`
+(`HEADLESS_SMART_WARM_STRATEGY` in `87-headless.js`), which resolves in the
+request layer without changing the engine: when a published riven-free board
+leader exists for the weapon (matching the active ruler first, then the primary
+benchmark), it expands into explicit `regular` starts covering the cleaned
+leader plus data-driven archetype branches (modes, multishot-lock/multishot,
+fire-rate-lock/fire-rate+base-damage, non-crit evolutions with crit mods and
+arcanes cleared, melee light/heavy and Influence/Exposure, and sparse-archetype
+elemental/valence seeds) while preserving user pins and limits; non-melee riven
+searches also append one blank pinned safety net. When no board leader is
+available, `smart_warm` falls back to `four_elements`. `regular` and
+`four_elements` remain selectable in the strategy bar. The selector displays
+the selected strategy's `description` beside it. Starts remain a separate input
+and always contain at least one build, including blank.
 
 Four elements retains each user build and makes internal branches with the
 weapon's Heat, Cold, Electricity and Toxin 60/60 cards. Each branch preserves

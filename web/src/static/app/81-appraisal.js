@@ -57,7 +57,7 @@ async function openAppraisal(code, freeze = false) {
   try {
     await setUpAppraisal(w, job);
     const asked = headlessRivenGainRequest(META, { weapon: w.id, ruler: job.ruler, card: job.riven || {},
-      rivenId: appraisal.rivenMod.slice(RIVEN_PREFIX.length) });
+      rivenId: appraisal.rivenMod.slice(RIVEN_PREFIX.length), leader: appraisal.leader || null });
     if (!asked) throw new Error(`unknown ruler ${job.ruler}`);
     if (freeze) {
       const normalized = await api("/api/computation/input", { kind: "optimization", request: asked.request, context: asked.context });
@@ -92,6 +92,8 @@ async function setUpAppraisal(w, job) {
   // THE APPRAISAL'S OWN BUILT-IN SEARCH, opened like any other: read-only, so
   // the starts the asker's riven rides in cannot be taken out from under it.
   appraisal.rivenMod = RIVEN_PREFIX + id;
+  appraisal.card = rv;
+  appraisal.leader = await headlessFetchBoardLeader(META, w.id, job.ruler, (wid, ruler) => pageBoardReader().weapon(META, wid, ruler));
   const own = ((META.search_presets || {}).presets || []).find((p) => p.riven);
   if (own) pickPreset(optBarCfg(), "search:" + own.id);
 }
