@@ -61,6 +61,15 @@ pub fn spec_assembled<'a>(
     }
 
     let mut out = s.clone();
+    let chamber = a.chamber_record()?;
+    if let Some(rule) = chamber.seeker {
+        let preview = chamber.damage.get("base")?.values().sum::<f64>();
+        let total = chamber.damage.get(&a.grip)?.values().sum::<f64>();
+        out.seeker = Some(crate::model::SeekerBase {
+            scaled: rule.multiplier * if rule.include_grip { total } else { preview },
+            grip: total - preview, head: rule.head,
+        });
+    }
     // THE FORM DECIDES WHICH EXPLOSION. A Tombfinger primary explodes
     // differently on a quick shot and on a full charge, and this entry is one
     // of the two; the chamber keys its blasts by the same form ids.
@@ -601,6 +610,7 @@ fn panel_for_spec(
     let ballistics = super::ballistics::profile(id)
         .filter(|b| s.attack.shot_type == Some(super::ShotType::Projectile) || b.infinite_puncture_depth);
     let mut base = WeaponBase {
+        seeker: s.seeker,
         weapon_id: metadata.id.as_str(),
         group_id: metadata.transform_group.as_deref().unwrap_or(metadata.id.as_str()),
         additional_projectile: None,

@@ -363,6 +363,16 @@ impl ArcaneDef {
                     fx.cold_burst_radius_m = radius0 + (radius1 - radius0) * f64::from(rank) / f64::from(self.max_rank.max(1));
                     fx.cold_bursts_on_puncture = scale.at(rank, self.max_rank).round() as u32;
                 }
+                ArcEffect::ExodiaForce(sc) => fx.force = sc.at(rank, self.max_rank),
+                ArcEffect::ExodiaBrave(sc) => fx.brave = sc.at(rank, self.max_rank),
+                ArcEffect::PaxSeeker(sc) => fx.seeker_count = sc.at(rank, self.max_rank) as u32,
+                ArcEffect::Residual { scale, element, damage, radius, interval, status } => {
+                    let ramp = |[a,b]: [f64; 2]| a + (b-a) * rank as f64 / self.max_rank as f64;
+                    fx.residual = Some(super::fx::Residual {
+                        duration: scale.at(rank, self.max_rank), element: *element,
+                        damage: ramp(*damage), radius: ramp(*radius), interval: *interval, status: *status,
+                    });
+                }
                 // Team-context / out-of-scope — no sim payload.
                 ArcEffect::PerAllyCritChance(_)
                 | ArcEffect::Unmodeled { .. }
@@ -786,6 +796,10 @@ impl ArcaneDef {
                     "on reload: increased damage per round loaded based on max magazine size for {:.0} s",
                     at(duration),
                 )),
+                ArcEffect::ExodiaForce(sc) => out.push(format!("50% per melee status for {} weapon damage within 6 m", pct(at(sc)))),
+                ArcEffect::ExodiaBrave(sc) => out.push(format!("{} energy/s for 4 s per heavy attack kill, up to 3 stacks", at(sc))),
+                ArcEffect::PaxSeeker(sc) => out.push(format!("{} homing bolts on headshot kill", at(sc))),
+                ArcEffect::Residual { scale, element, .. } => out.push(format!("20% on kill for a {:?} field lasting {} s", element, at(scale))),
                 ArcEffect::Unmodeled { .. } => out.push("not modeled".to_string()),
                 ArcEffect::OutOfScope { .. } => {
                     out.push("outside this simulator".to_string())

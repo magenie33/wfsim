@@ -1,0 +1,263 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+use super::phase2_guns_orbs::build_weapon_fight;
+use super::*;
+use crate::rules::space::Vec2;
+
+fn ranked(id: &str, rank: u32) -> ArcaneFx {
+    crate::data::arcanes::secondary(id).unwrap().fx(
+        rank,
+        crate::model::StackPolicy::Emergent,
+        &["modular", "zaw"],
+        crate::data::tenno::default_tenno(),
+    )
+}
+
+fn shot(id: &str, rank: u32, neighbours: &[f64]) -> FightParams {
+    FightParams {
+        arcane: ranked(id, rank),
+        body_parts: all_head(),
+        damage: DamageVector::new().with(DamageType::Impact, 100.),
+        foe: frail_target(TargetMode::InstantRespawn, 0., 0.),
+        fire_rate: 1.,
+        duration_seconds: 0.5,
+        others: neighbours
+            .iter()
+            .map(|&x| crate::formation::FoeSpec {
+                id: String::new(),
+                params: Foe::training_dummy(),
+                body_parts: BodyPart::humanoid(),
+                at: Vec2::new(x, 0.),
+            })
+            .collect(),
+        ..flat_base()
+    }
+}
+
+#[test]
+fn brave_groups_rate_and_caps_duration_on_direct_heavy_kills() {
+    for rank in 0..4 {
+        let mut p = shot("exodia_brave", rank, &[]);
+        p.tenno.energy = 100.;
+        p.tenno.state.energy_pct = 0.;
+        let mut live = ArcRuntime::init(&p);
+        live.body_kill(Seat(0), &p, &p, 0., 0, p.target_at);
+        assert_eq!(live.wielder_at(&p.tenno, 1.).energy_fraction(), 0.);
+        for t in [1., 2., 3., 4.] {
+            live.heavy_kill(&p, t);
+        }
+        let expected = 15. * 1.25 * (rank + 1) as f64 / 100.;
+        assert_eq!(live.wielder_at(&p.tenno, 9.).energy_fraction(), expected);
+        live.heavy_kill(&p, 10.);
+        assert!(live.wielder_at(&p.tenno, 12.).energy_fraction() > expected);
+    }
+}
+
+#[test]
+fn brave_pays_only_for_direct_heavy_kills_and_respects_capacity() {
+    let mut p = shot("exodia_brave", 3, &[]);
+    p.tenno.energy = 100.;
+    p.tenno.state.energy_pct = 0.;
+    let run = |p: &FightParams| run_once(p, &mut Rng::new(42)).incoming.brave_energy;
+    assert_eq!(run(&p), 0.);
+    p.spends_combo = true;
+    assert_eq!(run(&p), 2.5);
+    p.tenno.state.energy_pct = 0.99;
+    assert_eq!(run(&p), 1.);
+}
+
+#[test]
+fn force_rolls_per_status_and_falls_off_from_the_player() {
+    let mut p = shot("exodia_force", 0, &[]);
+    p.foe = Foe::training_dummy();
+    p.status_chance = 1.;
+    let single = |p: &FightParams, seed| run_once(p, &mut Rng::new(seed)).sources.radial;
+    let count = (1..=200).filter(|&seed| single(&p, seed) > 0.).count();
+    assert!((70..130).contains(&count), "{count}");
+    let seed = (1..=200).find(|&seed| single(&p, seed) > 0.).unwrap();
+    let base = single(&p, seed);
+    assert!((base - 50.).abs() < 0.01, "{base}");
+    p.arcane = ranked("exodia_force", 3);
+    assert_eq!(single(&p, seed), base * 4.);
+    p.others = shot("exodia_force", 3, &[3., 9.]).others;
+    let crowd = single(&p, seed);
+    assert!(crowd > base * 5.9 && crowd < base * 6.5, "{crowd}");
+    p.status_chance = 0.;
+    assert_eq!(single(&p, seed), 0.);
+}
+
+#[test]
+fn residual_ranked_damage_and_clocks_are_independent_of_the_gun() {
+    for (id, element, start, interval, status) in [
+        ("residual_boils", DamageType::Heat, 20., 3., 0.),
+        ("residual_malodor", DamageType::Cold, 40., 1., 0.2),
+        ("residual_shock", DamageType::Electricity, 50., 2., 0.),
+        ("residual_viremia", DamageType::Toxin, 10., 1., 0.),
+    ] {
+        for rank in 0..4 {
+            let mut p = shot(id, rank, &[1., 15.]);
+            let f = p.arcane.residual.unwrap();
+            let n = (rank + 1) as f64;
+            assert_eq!(f.element, element);
+            assert_eq!(
+                f.damage,
+                if element == DamageType::Cold {
+                    start
+                } else {
+                    n * start
+                }
+            );
+            assert_eq!((f.duration, f.interval, f.status), (3. * n, interval, status));
+            let hit = |p: &FightParams, seed| run_once(p, &mut Rng::new(seed));
+            let seed = (1..=100).find(|&seed| hit(&p, seed).sources.field > 0.).unwrap();
+            let first = hit(&p, seed);
+            assert_eq!(first.field_ticks, 1);
+            assert!(first.sources.field <= f.damage + 0.01);
+            p.arcane.added_elements.push((DamageType::Radiation, 2.));
+            assert_eq!(hit(&p, seed).sources.field, first.sources.field);
+            p.others.clear();
+            assert_eq!(hit(&p, seed).sources.field, 0.);
+        }
+    }
+}
+
+#[test]
+fn residual_cap_is_shared_until_expiry() {
+    let p = shot("residual_shock", 3, &[]);
+    let mut live = ArcRuntime::init(&p);
+    live.residual_kill(Seat(0), &p, 0., 0, p.target_at);
+    let mut field = live.pending_fields[0];
+    let mut slots = [0.; 2];
+    let mut rng = Rng::new(123);
+    for owner in 0..2 {
+        field.owner = Seat(owner);
+        assert!((0..100).any(|_| modular::admit(&mut slots, &field, &mut rng)));
+    }
+    field.next_tick = 11.99;
+    assert!(!(0..100).any(|_| modular::admit(&mut slots, &field, &mut rng)));
+    field.next_tick = 12.;
+    assert!((0..100).any(|_| modular::admit(&mut slots, &field, &mut rng)));
+}
+
+#[test]
+fn seeker_uses_chamber_before_grip_and_doubles_mod_crit() {
+    let p = build_weapon_fight(
+        "tombfinger_secondary",
+        &["pistol_gambit", "target_cracker", "heated_charge"],
+        &[],
+        1.,
+    );
+    let &(rule, part) = p.seeker.as_deref().unwrap();
+    assert_eq!(rule.scaled, 168.);
+    let mut rng = Rng::new(123);
+    let rolls: Vec<_> = (0..100)
+        .map(|_| modular::seeker_damage(rule, 1., 2.5, &mut rng) - rule.grip)
+        .collect();
+    assert!(rolls.contains(&672.) && rolls.contains(&1008.));
+    assert!(rolls.iter().all(|x| [672., 1008.].contains(x)));
+    assert_eq!(part.damage.get(DamageType::Slash), 0.5);
+    assert_eq!(part.damage.get(DamageType::Puncture), 0.5);
+    assert!((part.damage.get(DamageType::Heat) - 0.9).abs() < 1e-6);
+    let crit = part.critical_inputs.unwrap();
+    assert!((crit.chance(0., 0.) - p.unmodded_crit_chance * 3.4).abs() < 0.01);
+    assert!((crit.damage(1., 0., 0.) - p.unmodded_crit_damage * 2.2).abs() < 0.01);
+    let c = build_weapon_fight("catchmoon_primary", &[], &[], 1.);
+    assert!(!c.seeker.unwrap().0.head);
+    for id in ["rattleguts_secondary", "gaze_secondary"] {
+        let g = build_weapon_fight(id, &[], &[], 1.);
+        assert_eq!(g.seeker.unwrap().0.scaled, g.damage.total() * 2.);
+    }
+}
+
+#[test]
+fn seeker_requires_head_and_another_live_target_and_forces_impact_per_bolt() {
+    for rank in 0..4 {
+        let mut p = shot("pax_seeker", rank, &[]);
+        p.seeker = build_weapon_fight("gaze_secondary", &[], &[], 1.).seeker;
+        let run = |p: &FightParams| run_once(p, &mut Rng::new(42));
+        assert_eq!(run(&p).sources.field, 0.);
+        p.others = shot("pax_seeker", rank, &[21.]).others;
+        assert_eq!(run(&p).sources.field, 0.);
+        p.others = shot("pax_seeker", rank, &[2., 4.]).others;
+        let crowd = run(&p);
+        assert!(crowd.sources.field > 0.);
+        assert_eq!(crowd.procs, rank + 1);
+        p.body_parts = mono_body(1.);
+        assert_eq!(run(&p).sources.field, 0.);
+    }
+}
+
+#[test]
+fn only_head_landed_electricity_and_gas_ticks_release_bolts() {
+    for ty in [
+        DamageType::Gas,
+        DamageType::Electricity,
+        DamageType::Slash,
+        DamageType::Toxin,
+    ] {
+        for head in [false, true] {
+            let (mut p, mut body, mut gal, mut live, mut r, mut rec) =
+                super::m100_latest_proc_part::applications(ty, &[(head, false)], true, false);
+            p.arcane = ArcaneFx::merged(&[p.arcane, ranked("pax_seeker", 3)]);
+            p.seeker = build_weapon_fight("gaze_secondary", &[], &[], 1.).seeker;
+            process_ticks(
+                &mut windows_for(&p),
+                &mut body,
+                &mut gal,
+                &mut live,
+                1.01,
+                &p,
+                &p,
+                &mut r,
+                &mut rec,
+                &mut Rng::new(1),
+                &p.foe,
+                0,
+            );
+            assert_eq!(r.kills, 1);
+            let eligible = head && matches!(ty, DamageType::Gas | DamageType::Electricity);
+            assert_eq!(
+                live.pending_fields.len(),
+                if eligible { 4 } else { 0 },
+                "{ty:?}, head={head}"
+            );
+        }
+    }
+}
+
+#[test]
+fn seeker_reaches_a_neighbour_on_a_lethal_tick_between_shots() {
+    let mut p = shot("pax_seeker", 0, &[8.]);
+    p.seeker = build_weapon_fight("gaze_secondary", &[], &[], 1.).seeker;
+    p.foe.base_health = 175.;
+    p.damage = DamageVector::new().with(DamageType::Electricity, 100.);
+    p.dot_modified_base = Some(100.);
+    p.status_chance = 1.;
+    p.fire_rate = 0.25;
+    assert_eq!(run_once(&p, &mut Rng::new(42)).kills, 0);
+    p.duration_seconds = 1.5;
+    let r = run_once(&p, &mut Rng::new(42));
+    assert_eq!(r.kills, 1);
+    assert!(r.sources.field > 0.);
+}
+
+#[test]
+fn seeker_uses_posed_distance_and_reacquires_after_death() {
+    let mut p = shot("pax_seeker", 3, &[1., 3.]);
+    let mut bodies: Vec<_> = [0., 1., 3.]
+        .iter()
+        .map(|&x| Body {
+            state: TargetState::spawn(&p.foe, Vec2::new(x, 0.)),
+            debuffs: DebuffState::default(),
+            fallen: false,
+            irradiate: Default::default(),
+        })
+        .collect();
+    let center = crate::rules::geometry::Vec3([0.; 3]);
+    assert_eq!(modular::seek(&p, &bodies, 0, center, 0.), Some(1));
+    let scene = super::larkspur_and_tau4504::line_scene(&[(0., 5.), (0., 15.), (3., 5.)], None);
+    let center = scene.root(0);
+    p.scene_3d = Some(std::sync::Arc::new(scene));
+    assert_eq!(modular::seek(&p, &bodies, 0, center, 0.), Some(2));
+    bodies[2].state.last_death_at = Some(0.);
+    assert_eq!(modular::seek(&p, &bodies, 0, center, 0.), Some(1));
+}

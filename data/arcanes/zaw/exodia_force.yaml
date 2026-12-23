@@ -11,8 +11,6 @@ seats:
 source:
   url: https://wiki.warframe.com/w/Exodia_Force
 effects:
-- kind: unmodelled
+- kind: exodia_force
   rank0: 0.5
   rankMax: 2
-unmodeled:
-- Status effects do not create the separate radial damage burst.

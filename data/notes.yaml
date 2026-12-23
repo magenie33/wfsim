@@ -808,11 +808,6 @@ notes:
     three Latrons, so all three carry the same ladder of nine perks. Where a value
     DIFFERS between them the wiki's table prints a per-variant column, and the
     number below is this weapon's.
-  ground_field_family_here: |
-    A GROUND FIELD, and the one family here that is not a weapon stat at all: on
-    a kill, with a 20% chance, it leaves something on the floor that deals its
-    OWN damage for a while to whatever comes near. Every number is transcribed
-    below; what is missing is the machinery.
   guaranteed_impact_every_shot: |
     GUARANTEED IMPACT, every shot — the wiki module's `ForcedProcs` for this
     attack. No item export carries such a field, so the bulk intake had no
@@ -1207,12 +1202,6 @@ notes:
     It is transcribed PER ROW rather than generalised: the Bronco's Speeding
     Bullet prints the same 1.2 and its Notes cell carries no such line, so it
     keeps 1.2. Six of the roster's eight sprint gates move and two do not.
-  two_at_time_across: |
-    TWO AT A TIME, ACROSS BOTH WEAPONS: "Residual Arcanes can only have **two**
-    active puddles at a time. For example; creating two puddles with a primary
-    kitgun will prevent both your primary *and* secondary kitgun from creating
-    any until the first two expire." A cap that spans two equipped weapons is
-    outside anything this arena can express — it fires one weapon.
   two_attack_parts_incarnon: |
     TWO ATTACK PARTS. "Incarnon Form has a 3 meter area of effect that deals pure
     Heat damage, with much higher Critical Chance, Critical Multiplier, and Status

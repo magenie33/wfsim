@@ -85,9 +85,30 @@ seat of its own:
 | arcane | here |
 | --- | --- |
 | **Pax Charge** | modelled — the magazine becomes a battery at the chamber's own rate (`recharge_per_second`), the delay is the loader's reload |
-| **Pax Seeker** | admitted — its bolts are a second attack triggered by a KILL; the formula is transcribed on the arcane |
+| **Pax Seeker** | 1–4 independent bolts on a headshot kill, including headshot Electricity and Gas ticks |
 | **Pax Bolt**, **Pax Soar** | admitted — the Warframe layer and handling |
-| **Residual Boils / Malodor / Shock / Viremia** | admitted — lingering ground effects on a headshot kill |
+| **Residual Boils / Malodor / Shock / Viremia** | 20% on a Kitgun kill, up to two active fields across both slots |
+
+[Pax Seeker](https://wiki.warframe.com/w/Pax_Seeker) uses the chamber’s
+`seeker` rule and the grip row before splitting off any explosion. The
+published formula covers Catchmoon, Gaze, Rattleguts and Tombfinger.
+Sporelacer and Vermisplicer have no published coefficient or grip rule.
+The client lists a projectile creator script but omits its body, so neither
+chamber contributes bolt damage. The arena picks the nearest surviving body
+within HeadshotKillClusterProj’s 20 m seek distance for each bolt. Flight
+time, overhead obstructions and native target priority need measurement.
+
+ResidualTrigger.lua parameters and the ranked DamageTrigger children supply
+duration, damage, radius and interval. Malodor deals 40 Cold every second
+within 9 m with 20% status. Viremia deals 10–40 Toxin every second within
+9 m. Boils uses the 3 s cyst clock, 20–80 Heat and 2.5–10 m blast radius.
+Shock uses the 2 s strike clock, 50–200 Electricity and 10 m field radius.
+Only Malodor declares a nonzero AttackData proc chance. The wiki reports
+20% for scripted cysts and strikes, but their separate script rolls are
+unverified. The arena starts at placement and resolves each pulse at the
+kill position. The script's cyst placement, proximity timing, lightning
+target selection and 2.5 m secondary reach remain unresolved. All four
+fields deal their own element independently of weapon elements.
 
 ## Secondary grip and loader rules
 

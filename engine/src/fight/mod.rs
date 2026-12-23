@@ -32,6 +32,7 @@ mod wielder;
 mod displacement;
 mod nullifier;
 mod support_spear;
+mod modular;
 mod arcane;
 mod irradiate;
 mod params;

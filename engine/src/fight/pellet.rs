@@ -3216,7 +3216,7 @@ pub(super) fn settle_pellet(
                     part.modified_base *= shot.combo_multiplier;
                 }
                 let turret = active.bespoke.as_ref().and_then(|b| b.turret_disc);
-                let fresh = FieldState {
+                let fresh = FieldState { attack: modular::Attack::Ordinary,
                     disc: turret.map(|td| DiscClock {
                         start: t + part.first_tick_delay_seconds,
                         duration: f64::from(bespoke.turret_rounds) / ((6.0 + td.end_rate) * 0.5),
@@ -3500,6 +3500,12 @@ pub(super) fn settle_pellet(
             bump_buffs!(params, buff_stacks, rec_buff_index, rec,
                 crate::model::BuffTrigger::HitEnemyWithStatus(DamageType::Electricity), t, d.extra);
         }
+        let force = !replay && params.arcane.force > 0.;
+        if force {
+            for (_, landed) in &influence_seeds {
+                arc.force_procs(seat, active, t, swing_mult, &landed.procs, &mut d.extra);
+            }
+        }
         if killed {
             if params.tenno.state.airborne || params.tenno.state.aim_gliding {
                 bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::AirborneKill, t, d.extra);
@@ -3509,6 +3515,10 @@ pub(super) fn settle_pellet(
             }
             bodies[body_index].fallen = true;
             gal.bump_on_kill(params, t);
+            if !replay {
+                arc.kitgun_kill(seat, active, t, body_index, bodies[body_index].state.at,
+                    direct && part.is_head && !no_headshot_bonus);
+            }
             arc.body_kill(seat, params, active, t, body_index, bodies[body_index].state.at);
             if direct && (active.spends_combo || tennokai_heavy) {
                 arc.heavy_kill(active, t);
@@ -3549,7 +3559,7 @@ pub(super) fn settle_pellet(
                 && seat == Seat::WIELDER
                 && (qvec.get(DamageType::Magnetic) > 0.0 || forced.contains(&DamageType::Magnetic))
                 && !params.foe.status_immunities.contains(&DamageType::Magnetic);
-            if want_toxin_burst || want_prolif || want_tau_impact || want_melee_vortex || want_irradiate {
+            if force || want_toxin_burst || want_prolif || want_tau_impact || want_melee_vortex || want_irradiate {
                 let received_sc = bodies[body_index].debuffs.received_proc_chance(status_chance, t);
                 let handlers = bodies[body_index].state.proc_handlers;
                 let mut killing_procs = if is_plain_direct {
@@ -3560,6 +3570,10 @@ pub(super) fn settle_pellet(
                 if want_prolif {
                     packet_extras(active, tier, &params.foe.status_immunities, d, &mut killing_procs, sc_arc);
                     roll_proc_conversion(active, d, live_rate, &params.foe.status_immunities, &mut killing_procs);
+                }
+                if force {
+                    let applied: Vec<_> = status::applied_procs(&killing_procs, &params.foe.status_immunities).collect();
+                    arc.force_procs(seat, active, t, swing_mult, &applied, &mut d.extra);
                 }
                 if want_irradiate {
                     let source = if spatial.is_some() { active } else { params };
@@ -3948,7 +3962,7 @@ pub(super) fn settle_pellet(
         // `settle_procs` consumes the list. Cloned only when the arcane
         // is equipped: this is the hot loop and every other build pays
         // an empty `Vec`.
-        let aimed_procs = if !replay && params.arcane.influence_chance > 0.0 {
+        let aimed_procs = if !replay && (params.arcane.influence_chance > 0.0 || params.arcane.force > 0.) {
             status::applied_procs(&procs, &params.foe.status_immunities).collect()
         } else {
             Vec::new()
@@ -4081,6 +4095,9 @@ pub(super) fn settle_pellet(
         // wiki files under Bugs and which is the behaviour all the same.
         // Melee Duplicate Hit 2 is DoT-typed and carries a damage intermediate,
         // so it neither opens nor spreads Melee Influence.
+        if force {
+            arc.force_procs(seat, active, t, swing_mult, &aimed_procs, &mut d.extra);
+        }
         if !replay && params.arcane.influence_chance > 0.0 {
             influence_seeds.push((body_index, Landed { plain_blast: false, procs: aimed_procs, raw, shares, mb_live, killed: false }));
             // THE SPREAD READS THE WINDOW THIS SWING FOUND OPEN, and the

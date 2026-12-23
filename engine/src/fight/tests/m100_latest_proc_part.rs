@@ -1,6 +1,6 @@
 use super::*;
 
-fn applications(dtype: DamageType, hits: &[(bool, bool)], lethal: bool, dense: bool)
+pub(super) fn applications(dtype: DamageType, hits: &[(bool, bool)], lethal: bool, dense: bool)
     -> (FightParams, Body, GalStacks, ArcRuntime, RunResult, crate::record::Record)
 {
     let mut p = m100_fixture(dtype, false, 0);

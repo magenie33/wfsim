@@ -11,8 +11,6 @@ seats:
 source:
   url: https://wiki.warframe.com/w/Exodia_Brave
 effects:
-- kind: unmodelled
+- kind: exodia_brave
   rank0: 1.25
   rankMax: 5
-unmodeled:
-- Heavy-attack kills do not grant energy regeneration.

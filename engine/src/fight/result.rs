@@ -406,6 +406,8 @@ pub struct IncomingDamage {
     #[serde(default)]
     pub orb_health: f64,
     #[serde(default)]
+    pub brave_energy: f64,
+    #[serde(default)]
     pub weakpoint_energy: f64,
     #[serde(default)]
     pub health_damage: f64,
@@ -421,6 +423,7 @@ impl IncomingDamage {
         self.syndicate_shield += other.syndicate_shield;
         self.orb_energy += other.orb_energy;
         self.orb_health += other.orb_health;
+        self.brave_energy += other.brave_energy;
         self.weakpoint_energy += other.weakpoint_energy;
         self.syndicate_energy += other.syndicate_energy;
         self.health_damage += other.health_damage;
@@ -437,6 +440,7 @@ impl IncomingDamage {
         let n = f64::from(runs.max(1));
         Self { blocked: self.blocked / n, wielder: self.wielder / n, ally: self.ally / n,
             syndicate_health: self.syndicate_health / n, syndicate_shield: self.syndicate_shield / n,
+            brave_energy: self.brave_energy / n,
             orb_energy: self.orb_energy / n, orb_health:self.orb_health/n, weakpoint_energy:self.weakpoint_energy/n, syndicate_energy: self.syndicate_energy / n, health_damage: self.health_damage / n,
             weapon_health_restored: self.weapon_health_restored / n,
             ability_health_restored: self.ability_health_restored / n,

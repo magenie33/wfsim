@@ -679,7 +679,9 @@ pub fn run_once_traced(
             .flatten()
             .any(|p| p.bespoke.as_ref().is_some_and(|b| b.support_spear_radius > 0.))
     });
-    let has_evolution_fields = seats.iter().any(|s| s.params.evolution_field.is_some() || s.params.melee_perks.shard_echo.is_some() || s.params.shockwave.is_some_and(|wave| wave.shatters_glass));
+    let kitgun_kills = seats.iter().any(|s| s.params.arcane.residual.is_some() || s.params.arcane.seeker_count > 0);
+    let mut residual_slots = [0.; 2];
+    let has_pending_fields = kitgun_kills || seats.iter().any(|s| s.params.arcane.force > 0. || s.params.evolution_field.is_some() || s.params.melee_perks.shard_echo.is_some() || s.params.shockwave.is_some_and(|wave| wave.shatters_glass));
     let has_scheduled_entities = seats.iter().any(|s| {
         s.params.embed.is_some_and(|e| e.hover_seconds.is_some()) || s.params.melee_perks.rapiers.is_some() || s.params.heavy_shock_fraction > 0.0 || s.params.blob.is_some()
             || s.params.bespoke.as_ref().is_some_and(|b| b.attraction_field.is_some() || b.harpoon.is_some() || b.mite_launcher.is_some())
@@ -737,9 +739,10 @@ pub fn run_once_traced(
                 }
             }
         }
-        if has_evolution_fields {
+        if has_pending_fields {
             for s in &mut seats {
-                entities.extend(s.arc.pending_fields.drain(..).map(Entity::Cloud));
+                entities.extend(s.arc.pending_fields.drain(..)
+                    .filter(|f| modular::admit(&mut residual_slots, f, &mut s.d.extra)).map(Entity::Cloud));
                 entities.extend(s.arc.shard_hits.drain(..).map(Entity::ShardHit));
             }
         }
@@ -774,7 +777,7 @@ pub fn run_once_traced(
         };
         // Persistent melee fields act while their owner waits for deployment expiry.
         let mut entity_due: Option<(usize, f64)> = None;
-        if (seats.len() > 1 || has_hounds || has_scheduled_entities || has_evolution_fields || has_arc_traps || has_orbs) && !entities.is_empty() {
+        if (seats.len() > 1 || has_hounds || has_scheduled_entities || has_pending_fields || has_arc_traps || has_orbs) && !entities.is_empty() {
             for e in &entities {
                 let cand = match e {
                     Entity::Embed(orb) if orb.part.hover_seconds.is_some() => e.due().map(|at| (e.owner().0, at)),
@@ -1016,6 +1019,16 @@ pub fn run_once_traced(
         // A hit must see the generation left by earlier ticks on every
         // body, including targets reachable only by a chain or splash.
         let before = entity_due.map_or(next_action, |(_, at)| at);
+        // A lethal tick can schedule bolts or a field before the next shot,
+        // including during the last reload. Deliver that timestamp first.
+        if kitgun_kills {
+            let until = before.min(params.duration_seconds);
+            let at = timeline::next_status_at(&bodies, until);
+            if at < until {
+                timeline::advance_status(&mut seats, &mut bodies, &mut area_procs, at.next_up(), &mut r, rec);
+                continue;
+            }
+        }
         if before.is_finite() && (bodies.len() > 1 || seats.len() > 1 || has_hounds) {
             let until = if seats.len() > 1 { before.next_up() } else { before };
             timeline::advance_status(&mut seats, &mut bodies, &mut area_procs, until, &mut r, rec);
@@ -2011,6 +2024,7 @@ pub fn run_once_traced(
             || me.other.as_ref().is_some_and(|o| o.fixed.uses_field_ctx)
         {
             me.field_ctx = FieldCtx {
+                attack: modular::Attack::Ordinary,
                 direct_hit: false,
                 weakpoint_direct: false,
                 critical_head_direct: false,

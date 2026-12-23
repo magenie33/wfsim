@@ -2,6 +2,16 @@ use super::*;
 use crate::rules::math::Portable;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Residual {
+    pub element: crate::rules::damage::DamageType,
+    pub damage: f64,
+    pub radius: f64,
+    pub interval: f64,
+    pub status: f64,
+    pub duration: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WielderScaling {
     pub stat: crate::model::TennoStat,
     pub grant: ArcGrant,
@@ -171,6 +181,10 @@ pub struct ArcaneFx {
     pub influence_chance: f64,
     pub influence_radius_m: f64,
     pub influence_seconds: f64,
+    pub force: f64,
+    pub brave: f64,
+    pub seeker_count: u32,
+    pub residual: Option<Residual>,
     /// MELEE DUPLICATE — the chance a base-crit melee instance strikes again.
     /// Zero = not equipped. `fight::pellet`'s replay slot is the mechanism.
     pub duplicate_chance: f64,
@@ -243,6 +257,10 @@ impl Default for ArcaneFx {
             compression_effectiveness_per_m: 0.0,
             added_elements: Vec::new(),
             influence_chance: 0.0,
+            force: 0.,
+            brave: 0.,
+            seeker_count: 0,
+            residual: None,
             influence_radius_m: 0.0,
             influence_seconds: 0.0,
             duplicate_chance: 0.0,
@@ -352,6 +370,13 @@ impl ArcaneFx {
                         out.echo_radius_m = a.echo_radius_m;
                         out.echo_needs_radiation_stacks = a.echo_needs_radiation_stacks;
                     }
+                    out.force += a.force;
+                    out.brave += a.brave;
+                    out.seeker_count += a.seeker_count;
+                    out.residual = out.residual.or(a.residual);
+                    out.influence_chance += a.influence_chance;
+                    out.influence_radius_m += a.influence_radius_m;
+                    out.influence_seconds += a.influence_seconds;
                     out.combo_count_chance += a.combo_count_chance;
                     out.combo_count_chance_on_lifted += a.combo_count_chance_on_lifted;
                     out.buffs.extend(a.buffs.iter().cloned());

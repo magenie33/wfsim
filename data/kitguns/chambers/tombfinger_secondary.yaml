@@ -19,6 +19,8 @@
 id: tombfinger_secondary
 name: Tombfinger
 chamber: tombfinger
+# https://wiki.warframe.com/w/Pax_Seeker
+seeker: { multiplier: 2, include_grip: false, head: true }
 slot: secondary
 
 # see notes: stats_are_chambers_own

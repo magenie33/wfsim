@@ -42,6 +42,10 @@ pub struct WielderBuff {
 /// load as `Inert` so the arcane still resolves).
 #[derive(Debug, Clone, PartialEq)]
 pub enum ArcEffect {
+    ExodiaForce(Scale),
+    ExodiaBrave(Scale),
+    PaxSeeker(Scale),
+    Residual { scale: Scale, element: crate::rules::damage::DamageType, damage: [f64; 2], radius: [f64; 2], interval: f64, status: f64 },
     ComboCountChance(Scale),
     ComboCountChanceOnLifted(Scale),
     Buff {

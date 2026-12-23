@@ -9,6 +9,8 @@ use crate::data::{
 pub(super) struct Wielder {
     base_health: f64,
     base_shield: f64,
+    brave_energy: f64,
+    brave: Option<(u32, f64, f64)>,
     base_energy: f64,
     base_armor: f64,
     unmodded: [f64; 4],
@@ -72,6 +74,8 @@ impl ArcRuntime {
                 rank_zero_energy: roster.map_or(tenno.energy, |f| f.rank_zero_energy),
                 base_health: tenno.health,
                 base_shield: tenno.shield,
+                brave_energy: 0.,
+                brave: None,
                 base_energy: tenno.energy,
                 base_armor: tenno.armor,
                 health: tenno.health,
@@ -99,7 +103,20 @@ impl Wielder {
         current + base * self.bonus.filter(|(s, _, _)| *s == attr).map_or(0.0, |(_, v, _)| v)
     }
 
+    /// ChannelKillEnergyRate groups the stacks. The cap blocks refresh (wiki Exodia Brave).
+    pub(super) fn brave_kill(&mut self, rate: f64, at: f64) {
+        self.expire(at);
+        let stacks = self.brave.map_or(0, |(n, _, _)| n);
+        if stacks < 3 {
+            self.brave = Some((stacks + 1, rate, at + 4.));
+        }
+    }
+
     pub(super) fn expire(&mut self, at: f64) {
+        if let Some((n, rate, end)) = self.brave {
+            self.brave_energy += self.gain_energy((end.min(at) - self.updated_at).max(0.) * rate * n as f64);
+            if at >= end { self.brave = None; }
+        }
         if let Some(mut regen) = self.regen.take() {
             let last = (at / regen.frame_seconds + 1e-9).floor() as u64;
             let dt = regen.frame_seconds as f32;
@@ -198,6 +215,7 @@ impl Wielder {
     }
 
     pub(super) fn settle_regen(&mut self, totals: &mut IncomingDamage) {
+        totals.brave_energy += std::mem::take(&mut self.brave_energy);
         totals.ability_health_restored += std::mem::take(&mut self.ability_restored);
         totals.melee_health_restored += std::mem::take(&mut self.regen_restored);
         totals.overhealing += std::mem::take(&mut self.regen_overheal);

@@ -12,26 +12,17 @@ equip_traits: [modular]
 seats: [kitgun]
 
 effects:
-  # see notes: ground_field_family_here
-  #
-  # THE NUMBERS. 20% chance at every rank, 200 Electricity, 10 m range,
-  # 9 m buff radius, and a DURATION that is the only thing rank buys:
-  # 3 / 6 / 9 / 12 seconds. The damage does not scale with the build — it is the
-  # field's, not the weapon's — so its share of a fight falls as the build gets
-  # stronger, which is exactly the shape a player needs told rather than guessed.
-  #
-  # see notes: two_at_time_across
-  #
-  # AND THE FIELD'S DAMAGE DOES NOT COMBINE WITH THE WEAPON'S ELEMENTS. It stays
-  # Electricity, which is why a build's own elemental pairing cannot be read into
-  # it.
-  - kind: unmodelled
-    trigger: kill
+  # Client DamageTrigger AttackData and ResidualTrigger.lua script parameters.
+  - kind: residual
+    element: electricity
     rank0: 3
     rankMax: 12
-
-unmodeled:
-  - "The field is not placed: on a kill, a 20% chance to leave a field for 3-12 s dealing 200 Electricity to enemies within 10 m. Against a crowd this arcane reads low. Its damage is flat, so it matters less as the build gets stronger."
+    damage0: 50
+    damageMax: 200
+    radius0: 10
+    radiusMax: 10
+    interval: 2
+    status: 0
 
 source:
   url: https://wiki.warframe.com/w/Residual_Shock

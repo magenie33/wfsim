@@ -3,6 +3,7 @@
 
 use super::*;
 
+mod modular_arcanes;
 mod sentient_controller;
 mod secondary_154_data_closure;
 mod secondary_radials;
@@ -237,6 +238,7 @@ impl Default for FightParams {
             base_multishot: 1.0,
             has_central_beam: false,
             locked_stats: Vec::new(),
+            seeker: None,
             base_damage_bonus: 0.0,
             co_per_type: 0.0,
             co_behavior: crate::model::CoBehavior::AdditiveWithBaseDamage,

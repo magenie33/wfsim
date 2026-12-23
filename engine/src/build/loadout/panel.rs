@@ -970,6 +970,7 @@ pub struct ResolvedPanel {
     pub reload_from_empty_speed: f64,
     /// Σ base-damage bonuses (needed live when CO joins this bucket).
     pub base_damage_bonus: f64,
+    pub seeker: Option<Box<(crate::model::SeekerBase, crate::build::loadout::ResolvedLingering)>>,
     /// See [`WeaponBase::base_damage_below_half_health`] — carried through unchanged,
     /// already corrected for the granting perk's own flat base damage.
     pub base_damage_below_half_health: f64,

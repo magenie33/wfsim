@@ -11,6 +11,8 @@
 id: catchmoon_primary
 name: Catchmoon
 chamber: catchmoon
+# https://wiki.warframe.com/w/Pax_Seeker
+seeker: { multiplier: 1, include_grip: false, head: false }
 slot: primary
 
 # see notes: stats_are_chambers_own

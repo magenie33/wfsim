@@ -773,6 +773,9 @@ pub(super) fn spread_hit(
     if killed {
         foe.fallen = true;
         gal.bump_on_kill(params, t);
+        if by != SpreadBy::Echo {
+            arc.kitgun_kill(seat, active, t, inst.target, foe.state.at, inst.headshot && by != SpreadBy::Blast);
+        }
         arc.body_kill(seat, params, active, t, inst.target, foe.state.at);
         if by == SpreadBy::FollowThrough && (active.spends_combo || tennokai_heavy) { arc.heavy_kill(active, t); }
         // …AND THE BODY THAT STANDS BACK UP IS A NEW INDIVIDUAL, which the
@@ -795,7 +798,9 @@ pub(super) fn spread_hit(
             && seat == Seat::WIELDER
             && (vector.get(DamageType::Magnetic) > 0.0 || forced.contains(&DamageType::Magnetic))
             && !spec.params.status_immunities.contains(&DamageType::Magnetic);
-        if want_prolif || want_tau_impact || want_melee_vortex {
+        let force = params.arcane.force > 0. && matches!(by, SpreadBy::FollowThrough | SpreadBy::MeleeRadius | SpreadBy::Contact);
+        let mut procs = Vec::new();
+        if force || want_prolif || want_tau_impact || want_melee_vortex {
             let received_chance = foe.debuffs.received_proc_chance(status_chance, t);
             let handlers = foe.state.proc_handlers;
             let ordinary;
@@ -809,6 +814,9 @@ pub(super) fn spread_hit(
                     &ordinary
                 }
             };
+            if force {
+                procs.extend(status::applied_procs(killing_procs, &spec.params.status_immunities));
+            }
             if want_tau_impact {
                 for &kp in killing_procs {
                     if kp == DamageType::TauImpact {
@@ -838,7 +846,7 @@ pub(super) fn spread_hit(
         foe.debuffs.on_death(t, seat, None, spec.params);
         // A FRESH INDIVIDUAL TAKES NO STATUS FROM THE HIT THAT KILLED THE LAST
         // ONE — the aimed path returns here for the same reason.
-        return Landed { plain_blast: false, procs: Vec::new(), raw, shares, mb_live: 0.0, killed };
+        return Landed { plain_blast: false, procs, raw, shares, mb_live: 0.0, killed };
     }
 
     let xh_bracket = match echo.as_deref() {
@@ -940,7 +948,7 @@ pub(super) fn spread_hit(
     }
     // WHAT THIS INSTANCE LEFT, for Melee Influence — see [`Landed`]. Taken
     // before `settle_procs` consumes the list.
-    let applied = if params.arcane.influence_chance > 0.0 && matches!(by, SpreadBy::FollowThrough | SpreadBy::MeleeRadius | SpreadBy::Contact) {
+    let applied = if (params.arcane.influence_chance > 0.0 || params.arcane.force > 0.) && matches!(by, SpreadBy::FollowThrough | SpreadBy::MeleeRadius | SpreadBy::Contact) {
         status::applied_procs(procs, &spec.params.status_immunities).collect()
     } else { Vec::new() };
     let mb_here = modded_base * bucket.bucket * inst.share * dauntless_scale;
@@ -1303,7 +1311,7 @@ pub(super) fn spread_from_melee(
                     melee_shards::install(seat, active, foe, sidx, hit.proxy, scene, t, &mut d.extra);
                 }
             }
-            if params.arcane.influence_chance > 0.0 {
+            if params.arcane.influence_chance > 0.0 || params.arcane.force > 0. {
                 seeds.push((sidx, landed));
             }
         }
@@ -1343,7 +1351,7 @@ pub(super) fn spread_from_melee(
             co_base,
             None,
         );
-        if params.arcane.influence_chance > 0.0 { seeds.push((sidx, landed)); }
+        if params.arcane.influence_chance > 0.0 || params.arcane.force > 0. { seeds.push((sidx, landed)); }
         reached += 1;
     }
 }

@@ -39,6 +39,10 @@ impl ArcaneDef {
                 | ArcEffect::PerAllyCritChance(scale)
                 | ArcEffect::CondReloadSpeed(scale)
                 // Out of the sim's world, but it still owns its `X`.
+                | ArcEffect::ExodiaForce(scale)
+                | ArcEffect::ExodiaBrave(scale)
+                | ArcEffect::PaxSeeker(scale)
+                | ArcEffect::Residual { scale, .. }
                 | ArcEffect::Unmodeled { scale, .. }
                 | ArcEffect::OutOfScope { scale, .. }
                 // Multiplier kinds ("xX"): stored as the bonus — fill_x's

@@ -26,6 +26,13 @@
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct SeekerRule {
+    pub multiplier: f64,
+    pub include_grip: bool,
+    pub head: bool,
+}
+
 /// A chamber, in ONE of its two slots.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Chamber {
@@ -35,6 +42,7 @@ pub struct Chamber {
     pub name: String,
     /// The WEAPON's id: `catchmoon`. Both slots share it, which is what makes
     /// them one mastery entry, one riven family and one page.
+    pub seeker: Option<SeekerRule>,
     pub chamber: String,
     pub slot: String,
     pub crit_chance: f64,

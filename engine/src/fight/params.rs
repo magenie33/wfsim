@@ -401,6 +401,7 @@ pub struct FightParams {
     /// this bucket (the vector already includes it; only the CO ratio
     /// reads it).
     pub base_damage_bonus: f64,
+    pub seeker: Option<Box<(crate::model::SeekerBase, crate::build::loadout::ResolvedLingering)>>,
     /// Condition Overload payload (assumed-max Σ per_stack × stacks),
     /// applied per `co_behavior`, direct hits only.
     pub co_per_type: f64,
@@ -1057,7 +1058,8 @@ impl FightParams {
 
     #[inline(always)]
     fn panel_spawns_entities(&self) -> bool {
-        self.lingering.is_some()
+        self.arcane.force > 0. || self.arcane.residual.is_some() || self.arcane.seeker_count > 0
+            || self.lingering.is_some()
             || self.blob.is_some()
             || self.orb.is_some()
             || self.meter.is_some()

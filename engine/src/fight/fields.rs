@@ -5,6 +5,7 @@ use super::*;
 /// cloud. `FieldStacking::Reresh` keeps this list at length 1.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct FieldState {
+    pub(super) attack: modular::Attack,
     pub(super) disc: Option<DiscClock>,
     pub(super) carrier: Option<(usize, u32)>,
     pub(super) corpse_motion: Option<super::displacement::CorpseMotion>,
@@ -46,6 +47,7 @@ pub(super) struct FieldState {
 /// approximation.
 #[derive(Debug, Clone, Copy, Default)]
 pub(super) struct FieldCtx {
+    pub(super) attack: modular::Attack,
     pub(super) direct_hit: bool,
     /// Declared area direct hits may take weak-point crit chance and headcrits.
     pub(super) weakpoint_direct: bool,
@@ -289,12 +291,16 @@ pub(super) fn field_tick_seeded(
     let Body { state: target, debuffs, .. } = body;
     // MELEE CAREEN reaches a spectral dagger, and a melee weapon's only timed
     // parts are its daggers.
-    let careen = careen_factor(params, debuffs, at);
+    let residual = ctx.attack == modular::Attack::Residual;
+    let fixed = residual || ctx.attack == modular::Attack::Force;
+    let careen = if fixed { 1. } else { careen_factor(params, debuffs, at) };
     let status_damage = params.status_duration_multiplier;
     let mit = debuffs.mitigation(at, status_damage, params.armor_strip_per_puncture, params.squad.enemy_armor_multiplier);
     // The field is its own attack part, so the ability elements are sized off
     // ITS ModifiedBase — same rule as the explosion's.
-    let qvec = params.with_live_elements(f.damage.quantized_against(f.modified_base), f.modified_base, at, w);
+    let qvec = if residual { f.damage } else {
+        params.with_live_elements(f.damage.quantized_against(f.modified_base), f.modified_base, at, w)
+    };
     let status_vector = qvec;
     let qtotal = qvec.total();
     let shares = TypeShares::of(&qvec);
@@ -338,7 +344,9 @@ pub(super) fn field_tick_seeded(
         |inputs| inputs.chance(relative, flat),
     );
     let cc = if ctx.compounds_crit { 2.0 * cc } else { cc };
-    let tier = upgrade_crit_tier(roll_crit_tier(cc, &mut d.spine), active.crit_tier_upgrade_chance, &mut d.spine);
+    let tier = if fixed { 0 } else {
+        upgrade_crit_tier(roll_crit_tier(cc, &mut d.spine), active.crit_tier_upgrade_chance, &mut d.spine)
+    };
     let crit_damage_relative = arc.total(&params.arcane.buffs, ArcGrant::CritDamage, at)
         + arc.chipflip_cd(params, at)
         + arc.cd_bonus(active, at)
@@ -379,7 +387,9 @@ pub(super) fn field_tick_seeded(
             + if f.heavy_damage_mods_apply { heavy_attack_base_damage(active, false) } else { 0.0 }
             + arc.rage_bonus(at)
     };
-    let arc_ratio = (1.0 + base_damage + arcane_base_damage) / (1.0 + base_damage);
+    let arc_ratio = if f.excludes_live_base_damage { 1. } else {
+        (1.0 + base_damage + arcane_base_damage) / (1.0 + base_damage)
+    };
     // CO on an AoE part is the EXCEPTION, not the default. What the mods say is
     // direct hits only — which is why the radial path never takes it — and the
     // Torid's cloud is an anomaly the CO catalog gives its own row: in theory
@@ -428,12 +438,14 @@ pub(super) fn field_tick_seeded(
     // Depth 1: a direct hit carries the faction bonus once. Written through
     // `faction_at` like the other two rungs so the ladder is visible at every
     // level rather than only where it compounds.
+    let faction = if residual { 1. } else { faction_at(params.faction_at_time(at), DEPTH_HIT) };
+    let ability = if residual { 1. } else { params.ability_final_at(at) };
     let raw =
         crate::rules::critical::apply_factor(qtotal as f32, crit_multiplier as f32) as f64
-            * part_factor * bucket * faction_at(params.faction_at_time(at), DEPTH_HIT)
+            * part_factor * bucket * faction
             * compression
             * damage_multiplier
-            * params.ability_final_at(at)
+            * ability
             * careen;
     let col = target.incoming_column(foe);
     let mut breakdown = watching(rec);
@@ -481,9 +493,9 @@ pub(super) fn field_tick_seeded(
                 (crate::record::Factor::BodyPart, part_factor),
                 (crate::record::Factor::Critical, crit_multiplier),
                 (crate::record::Factor::ConditionOverload, bucket),
-            ].into_iter().chain(faction_layers(params, at, DEPTH_HIT)).chain([
+            ].into_iter().chain(faction_layers(params, at, DEPTH_HIT).into_iter().filter(|_| !residual)).chain([
                 (crate::record::Factor::FieldDamage, damage_multiplier),
-                (crate::record::Factor::WarframeAbility, params.ability_final_at(at)),
+                (crate::record::Factor::WarframeAbility, ability),
                 (crate::record::Factor::ArcaneFinal, careen * compression),
             ]).collect::<Vec<_>>()),
             ..Instance::default()
@@ -514,6 +526,9 @@ pub(super) fn field_tick_seeded(
     //
     // A tick is its OWN damage instance, at its own time — so a per-instance
     // arcane cap resets here rather than sharing the shot's allowance.
+    if ctx.attack == modular::Attack::Force || (residual && f.status_chance == 0.) {
+        return FieldOutcome { killed: false, crit_tier: tier };
+    }
     arc.next_instance();
     let mut forced_buf = [DamageType::Impact; DamageType::ALL.len()];
     let forced_n = f.forced_procs.fill(&mut forced_buf);
@@ -533,8 +548,10 @@ pub(super) fn field_tick_seeded(
         foe.proc_handlers(),
         &mut d.status,
     );
-    packet_extras(active, tier, &foe.status_immunities, d, &mut procs, arc.packet_status_bonus);
-    roll_proc_conversion(active, d, arc.packet_fire_rate.unwrap_or(active.fire_rate), &foe.status_immunities, &mut procs);
+    if !residual {
+        packet_extras(active, tier, &foe.status_immunities, d, &mut procs, arc.packet_status_bonus);
+        roll_proc_conversion(active, d, arc.packet_fire_rate.unwrap_or(active.fire_rate), &foe.status_immunities, &mut procs);
+    }
     let scale = InstanceScale { extra_proc_seconds: 0.0, native_source: None, native_part: None,
             mb_live,
             crit_multiplier,

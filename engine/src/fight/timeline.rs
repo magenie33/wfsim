@@ -61,6 +61,23 @@ impl DebuffState {
     }
 }
 
+pub(super) fn next_status_at(bodies: &[Body], until: f64) -> f64 {
+    let crowd = bodies.len() > 1;
+    let mut at = until;
+    for body in bodies.iter() {
+        let db = &body.debuffs;
+        if let Some((t, _)) = db.next_status(at) {
+            at = t;
+        }
+        if crowd {
+            if let Some((t, _)) = db.next_area(at) {
+                at = t;
+            }
+        }
+    }
+    at
+}
+
 /// All bodies share one clock. Finish a timestamp before advancing any
 /// recipient's mitigation or producing its next pulse. A kill can replace
 /// the recipient, so read the next event from the live body after delivery.
@@ -95,18 +112,7 @@ pub(super) fn advance_status(
         return;
     }
     loop {
-        let mut at = until;
-        for body in bodies.iter() {
-            let db = &body.debuffs;
-            if let Some((t, _)) = db.next_status(at) {
-                at = t;
-            }
-            if crowd {
-                if let Some((t, _)) = db.next_area(at) {
-                    at = t;
-                }
-            }
-        }
+        let at = next_status_at(bodies, until);
         if at >= until {
             break;
         }

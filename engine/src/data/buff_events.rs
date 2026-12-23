@@ -547,7 +547,14 @@ pub fn arc_effect_clause(
             duration_seconds: None,
             card_id: None,
         }),
-        Debilitate(_) => Some(TriggerClause {
+        ExodiaBrave(_) => Some(TriggerClause {
+            trigger: "melee_kill", lifetime: BuffLifetime::Timed, duration_seconds: Some(4.), card_id: None,
+        }),
+        PaxSeeker(_) | Residual { .. } => Some(TriggerClause {
+            trigger: if matches!(e, PaxSeeker(_)) { "headshot_kill" } else { "kill" },
+            lifetime: BuffLifetime::Instant, duration_seconds: None, card_id: None,
+        }),
+        ExodiaForce(_) | Debilitate(_) => Some(TriggerClause {
             trigger: "status_applied",
             lifetime: BuffLifetime::Instant,
             duration_seconds: None,

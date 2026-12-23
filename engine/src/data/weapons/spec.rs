@@ -303,6 +303,8 @@ pub struct WeaponSpec {
     /// `base_panel` has to learn what a Kitgun is.
     #[serde(default)]
     pub kitgun: Option<String>,
+    #[serde(skip)]
+    pub seeker: Option<crate::model::SeekerBase>,
     #[serde(default)]
     pub zaw: Option<Box<super::zaws::Reference>>,
     /// ROUNDS A SECOND under Pax Charge, filled in by [`spec_assembled`] from

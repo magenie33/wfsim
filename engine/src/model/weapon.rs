@@ -980,6 +980,7 @@ pub struct ZoomLevel {
 #[derive(Debug, Clone)]
 pub struct WeaponBase {
     pub weapon_id: &'static str,
+    pub seeker: Option<SeekerBase>,
     pub group_id: &'static str,
     pub additional_projectile: Option<Box<WeaponBase>>,
     pub weakness_bonus: Option<f64>,
@@ -1644,4 +1645,12 @@ impl LockOn {
         let spare = self.targets.saturating_sub(bodies.max(1)) as f64 / (self.targets.max(2) - 1) as f64;
         Some((self.far_miss_share * reach * spare, 1.0 - reach * (1.0 - self.far_head_share)))
     }
+}
+
+/// Pax Seeker uses the whole chamber row before the form carves out its blast.
+#[derive(Debug, Clone, Copy)]
+pub struct SeekerBase {
+    pub scaled: f64,
+    pub grip: f64,
+    pub head: bool,
 }

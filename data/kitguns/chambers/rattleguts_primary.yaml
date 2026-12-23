@@ -9,6 +9,8 @@
 id: rattleguts_primary
 name: Rattleguts
 chamber: rattleguts
+# https://wiki.warframe.com/w/Pax_Seeker
+seeker: { multiplier: 2, include_grip: true, head: true }
 slot: primary
 
 # see notes: stats_are_chambers_own

@@ -233,7 +233,7 @@ impl ArcRuntime {
             picked_health_orbs: Default::default(),
             support: Default::default(),
             wielder: None,
-            wielder_scaling: if params.syndicate_radial.is_some()
+            wielder_scaling: if params.arcane.brave > 0. || params.syndicate_radial.is_some()
                 || params
                     .bespoke
                     .as_ref()
@@ -433,6 +433,9 @@ impl ArcRuntime {
     }
 
     pub(super) fn heavy_kill(&mut self, active: &FightParams, now: f64) {
+        if active.arcane.brave > 0. {
+            self.wielder_at(&active.tenno, now).brave_kill(active.arcane.brave, now);
+        }
         if let Some((_, cap)) = active.melee_perks.heavy_kill_puncture { self.heavy_puncture_stacks = (self.heavy_puncture_stacks + 1).min(cap); }
         if let Some(s) = active.heavy_status {
             self.heavy_status_duration_until = now + s.duration_seconds;
@@ -569,7 +572,7 @@ impl ArcRuntime {
             } else {
                 part.damage = glass.outer;
             }
-            self.pending_fields.push(FieldState { disc: None, carrier: None, corpse_motion: None, attraction: None, attached_host: None,
+            self.pending_fields.push(FieldState { attack: modular::Attack::Ordinary, disc: None, carrier: None, corpse_motion: None, attraction: None, attached_host: None,
                 evolution: true, co_host: None, glass_recipient: Some((index, host)), owner, part, center: Some(center),
                 damage_multiplier: 1.0, expires_at: None, ticks_left: 1, next_tick: t,
             });
@@ -579,7 +582,7 @@ impl ArcRuntime {
     pub(super) fn queue_evolution_field(&mut self, owner: Seat, active: &FightParams, heavy_slam: bool,
         center: crate::rules::geometry::Vec3, at: f64) {
         if let Some(part) = active.evolution_field.filter(|_| active.melee_perks.field.is_some_and(|f| f.heavy_slam == heavy_slam)) {
-            self.pending_fields.push(FieldState { disc: None, carrier: None, corpse_motion: None, attraction: None, attached_host: None,
+            self.pending_fields.push(FieldState { attack: modular::Attack::Ordinary, disc: None, carrier: None, corpse_motion: None, attraction: None, attached_host: None,
                 evolution: true, co_host: None, glass_recipient: None, owner, part, center: Some(center),
                 damage_multiplier: if heavy_slam { 1.0 + active.slam_damage } else { 1.0 },
                 expires_at: None, ticks_left: (part.duration_seconds * part.tick_rate).round() as u32,

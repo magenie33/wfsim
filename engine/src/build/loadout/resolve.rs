@@ -3295,6 +3295,33 @@ pub fn resolve_for(
         by_round_reload: base.by_round_reload,
         reload_bonus: rl,
         reload_from_empty_speed: base.reload_from_empty_speed,
+        // https://wiki.warframe.com/w/Pax_Seeker — mod elements multiply the
+        // entire bolt, including the grip offset outside the multishot roll.
+        seeker: base.seeker.map(|rule| {
+            let mut input = ElementalInput::default();
+            let (mut chance, mut damage) = (cc, cd);
+            for m in mods {
+                for e in m.effects.iter().rev() {
+                    match *e {
+                        ModEffect::Element(t, v) => input.push(t, v),
+                        ModEffect::CombinedElement(t, v) => input.direct_secondary.push((t, v)),
+                        ModEffect::CritChance(v) => chance += v,
+                        ModEffect::CritDamage(v) => damage += v,
+                        _ => {}
+                    }
+                }
+            }
+            let ips = DamageVector::new().with(DamageType::Puncture, 0.5).with(DamageType::Slash, 0.5);
+            Box::new((rule, ResolvedLingering {
+                damage: elements::combine(&ips, &input),
+                critical_inputs: Some(CriticalInputs::selected(base.base_crit_chance, quantize_base_crit_damage(base.base_crit_damage),
+                    chance, damage, base.post_mod_crit_chance + post_mod_cc_extra, fb.final_crit_damage)),
+                forced_procs: crate::rules::damage::ForcedProcs::from_types([DamageType::Impact]),
+                takes_condition_overload: true, co_behavior: Some(crate::model::CoBehavior::Independent),
+                excludes_live_base_damage: true,
+                ..Default::default()
+            }))
+        }),
         base_damage_bonus: base_damage,
         // A LOCKED base damage takes this with it, the same rule the live
         // buffs follow: a lock is "set to its default ignoring other bonuses".

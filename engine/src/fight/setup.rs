@@ -604,6 +604,10 @@ impl FightParams {
         {
             self.rage_open = Some((-1.0, false));
         }
+        if hit(Some("status_applied"), BuffLifetime::Instant) { self.arcane.force = 0.; }
+        if hit(Some("melee_kill"), BuffLifetime::Timed) { self.arcane.brave = 0.; }
+        if hit(Some("headshot_kill"), BuffLifetime::Instant) { self.arcane.seeker_count = 0; }
+        if hit(Some("kill"), BuffLifetime::Instant) { self.arcane.residual = None; }
         // NON-CARD EVENT PAYLOADS, classified by the same four retention regimes.
         if hit(Some("kill"), BuffLifetime::Instant) {
             self.magazine_refill_on_kill = 0.0;
@@ -2004,6 +2008,7 @@ impl FightParams {
             multishot: panel.multishot + lone_bonus,
             base_multishot: panel.base_multishot,
             has_central_beam: panel.has_central_beam,
+            seeker: panel.seeker.clone(),
             base_damage_bonus: panel.base_damage_bonus,
             heavy_damage_mods_apply: panel.heavy_damage_mods_apply,
             combo_damage_applies: panel.combo_damage_applies,

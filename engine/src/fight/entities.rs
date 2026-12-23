@@ -528,6 +528,27 @@ fn cloud_tick(
         && f.co_host.is_none_or(|host| host == (body, generation));
     if let Some(center) = f.center.filter(|_| f.evolution || params.scene_3d.is_some()) {
         let center = f.corpse_motion.map_or(center, |motion| motion.center(center, at));
+        let mut ctx = *turn.ctx;
+        ctx.attack = f.attack;
+        let mut head_chance = None;
+        if let modular::Attack::Seeker { source, head } = f.attack {
+            let Some(target) = modular::seek(params, bodies, source, center, at) else { return Flow::Go };
+            let Some(&(rule, _)) = params.seeker.as_deref() else { return Flow::Go };
+            let ms = params.multishot / params.base_multishot.max(1.)
+                + params.multishot_stack.as_ref().map_or(0., |s| s.per_stack * turn.gal.multishot.current(at, s.duration) as f64)
+                + turn.arc.total(&params.arcane.buffs, ArcGrant::Multishot, at);
+            let bonus = params.base_damage_bonus + ctx.base_damage_add_mods
+                + turn.arc.total(&params.arcane.buffs, ArcGrant::BaseDamage, at);
+            part.modified_base = modular::seeker_damage(rule, bonus, ms, &mut turn.d.extra);
+            part.damage = part.damage.scale(part.modified_base);
+            part.status_chance = params.status_chance;
+            part.radius_m = 1.;
+            f.attached_host = Some((target, bodies[target].state.generation));
+            head_chance = head.then_some(1.);
+            ctx.direct_hit = true;
+            ctx.crit_chance_relative_mods *= 2.;
+            ctx.crit_damage_relative_mods *= 2.;
+        }
         let mut aimed_died = false;
         for (b, foe) in bodies.iter_mut().enumerate() {
             let Some(spec) = params.body(b) else { continue };
@@ -555,9 +576,10 @@ fn cloud_tick(
             }
             part.takes_condition_overload = receives_co(b, foe.state.generation);
             let killed = field_tick(
-                turn.w, owner, &part, damage_multiplier * share, at, turn.ctx, foe, b,
+                turn.w, owner, &part, damage_multiplier * share, at, &ctx, foe, b,
                 turn.gal, turn.arc, params, active, r, rec, turn.d, spec.params,
-                crate::record::Origin::Field, None, false,
+                if f.attack == modular::Attack::Ordinary { crate::record::Origin::Field } else { crate::record::Origin::Arcane },
+                head_chance, f.attack == modular::Attack::Force,
             );
             if killed {
                 foe.debuffs.on_death(at, owner, params.acid_shells, spec.params);
@@ -1025,6 +1047,7 @@ fn toxin_burst_strike(
         &mut turn.d.status, &params.foe, 0,
     );
     let zero_ctx = FieldCtx {
+                attack: modular::Attack::Ordinary,
         direct_hit: false,
         weakpoint_direct: false,
         critical_head_direct: false,
