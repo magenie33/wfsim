@@ -7,8 +7,8 @@
 #
 # Never edit by hand: run the generator, which only ever appends.
 #
-digest: bb49399fa85f9613
-count: 4036
+digest: 1ed07df880fd7858
+count: 4044
 ids:
   - acceltra
   - acceltra_prime
@@ -4046,3 +4046,11 @@ ids:
   - air_recon
   - spry_sights
   - strafing_slide
+  - rauta_prime
+  - vitrica_prime
+  - vitrica_prime_block
+  - vitrica_prime_block_forward
+  - vitrica_prime_forward
+  - vitrica_prime_heavy
+  - vitrica_prime_heavy_slam
+  - vitrica_prime_slide

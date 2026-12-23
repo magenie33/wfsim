@@ -392,6 +392,12 @@ frames:
     armor: 550
     energy: 225
     sprint: 1.1
+  - id: kullervo_prime
+    name: Kullervo Prime
+    rank_zero_energy: 200
+    armor: 625
+    energy: 250
+    sprint: 1.1
   - id: lavos
     name: Lavos
     rank_zero_energy: 0

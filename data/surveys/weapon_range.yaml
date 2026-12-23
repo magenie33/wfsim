@@ -349,6 +349,7 @@ checked:
   rakta_cernos:                { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 100 m/s — the bows state none' }
   rakta_cernos_uncharged:      { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 70 m/s — the bows state none' }
   rauta:                       { range: null, type: read, note: 'Hit-Scan and the page states NO Range row — unusual for a hit-scan shotgun, and read rather than assumed' }
+  rauta_prime:                 { range: null, type: read, note: 'Hit-Scan shotgun, client traceDistance 300m' }
   riot_848:                    { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 120 m/s. Its 1.5 m belongs to the RELOAD explosion, which is not an on-impact radial and is not carried here' }
   rubico:                      { range: 1000.0, type: hit-scan,   note: 'Range: 1000.0 m; falloff 400-600 m to 50%' }
   rubico_prime:                { range: 1000.0, type: read, note: 'wiki: "Range: 1000.0 m", Hit-Scan' }

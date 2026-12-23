@@ -623,6 +623,7 @@ weapons:
   rakta_cernos: RaktaCernos.png
   rakta_cernos_uncharged: RaktaCernos.png
   rauta: PaxDuviricusShotgun.png
+  rauta_prime: RautaPrime.png
   reconifex: TnBeltFedRifle.png
   riot_848: 1999EntHybridPistol.png
   sagek_prime: GrnOrokinPistol.png
@@ -2352,6 +2353,13 @@ weapons:
   vitrica_heavy: NWOrokinSword.png
   vitrica_heavy_slam: NWOrokinSword.png
   vitrica_slide: NWOrokinSword.png
+  vitrica_prime: VitricaPrime.png
+  vitrica_prime_block: VitricaPrime.png
+  vitrica_prime_block_forward: VitricaPrime.png
+  vitrica_prime_forward: VitricaPrime.png
+  vitrica_prime_heavy: VitricaPrime.png
+  vitrica_prime_heavy_slam: VitricaPrime.png
+  vitrica_prime_slide: VitricaPrime.png
   volnus: Volnus.png
   volnus_block: Volnus.png
   volnus_block_forward: Volnus.png
@@ -3204,6 +3212,7 @@ warframes:
   khora_prime: KhoraPrime.png
   koumei: Koumei.png
   kullervo: PaxDuviricus.png
+  kullervo_prime: KullervoPrime.png
   lavos: Lavos.png
   lavos_prime: LavosPrime.png
   limbo: Limbo.png

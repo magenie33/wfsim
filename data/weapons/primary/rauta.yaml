@@ -68,7 +68,7 @@ attack:
 reload_from_empty_speed: 0.6552
 bespoke:
   signature:
-    warframes: [kullervo]
+    warframes: [kullervo, kullervo_prime]
     combo_duration_seconds: 7.0
 
 source:

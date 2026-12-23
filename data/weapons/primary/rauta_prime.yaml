@@ -1,0 +1,68 @@
+id: rauta_prime
+name: Rauta Prime
+slot: primary
+weapon_type: primary
+class: shotgun
+form: base
+default_form: true
+mod_pools: [primary, shotgun]
+mastery_rank: 14
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 4.8
+disposition: 1.2
+polarities: [naramon, vazarin]
+exilus_polarity: naramon
+riven_family: Rauta
+traits: [tenno, prime]
+introduced: "45.0"
+internal_name: /Lotus/Weapons/Tenno/LongGuns/PrimeRauta/PrimeRauta
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 120
+ammo_pickup: 15
+magazine: 8
+reload_seconds: 1.2
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  spread:
+    min_deg: 12.0
+    max_deg: 30.0
+    sampling:
+      horizontal_ratio: 0.4
+      uniform: true
+      hip_min_deg: 18.0
+      hip_max_deg: 32.0
+  trigger: semi_auto
+  shot_type: hit_scan
+  fire_rate: 0.8
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 10.0
+  ammo_cost: 1
+  crit_chance: 0.1
+  crit_multiplier: 2.0
+  status_chance: 0.3
+  punch_through_m: 0.8
+  falloff:
+    start_m: 10.0
+    end_m: 20.0
+    reduction: 0.8
+  damage: { impact: 26, puncture: 26, slash: 78 }
+
+  range_m: 300
+
+reload_from_empty_speed: 0.6552
+bespoke:
+  signature:
+    warframes: [kullervo, kullervo_prime]
+    combo_duration_seconds: 7.0
+
+source:
+  url: https://wiki.warframe.com/w/Rauta_Prime
+
+# see notes: primary_calibration

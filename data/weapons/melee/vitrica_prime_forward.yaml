@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: vitrica_prime_forward
+name: Vitrica Prime
+# see notes: melee_from_the_modules
+inherits: vitrica_prime
+form: forward
+transform_group: vitrica_prime
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8333333333333334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.23
+  crit_multiplier: 3.0
+  status_chance: 0.43
+  punch_through_m: 0.0
+  range_m: 2.9
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.64999998
+  damage:
+    impact: 108.9
+    puncture: 108.9
+    slash: 145.2
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeCmbPrimeGalatine
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Vitrica_Prime
+
+# see notes: melee_calibration

@@ -1,0 +1,84 @@
+# see notes: combo_points_from_multiplier
+# see notes: melee_shared_package_actions
+id: vitrica_prime_heavy_slam
+name: Vitrica Prime
+# see notes: melee_from_the_modules
+inherits: vitrica_prime
+form: heavy_slam
+transform_group: vitrica_prime
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8333333333333334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.23
+  crit_multiplier: 3.0
+  status_chance: 0.43
+  punch_through_m: 0.0
+  range_m: 2.9
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.64999998
+  spends_combo: true
+  damage:
+    impact: 0.0
+  radial:
+    damage:
+      blast: 1089
+    radius_m: 9.0
+    blast_kind: slam
+    status_chance: 0.43
+    falloff_start_m: 0.0
+    falloff_reduction: 0.3
+    forced_procs: []
+    takes_multishot: false
+  shockwave:
+    lines: 1
+    explosions: 20
+    spacing_m: 4.0
+    width_m: 6.0
+    step_interval_seconds: 0.06
+    all_slams: true
+    shatters_glass: true
+  combo_script:
+  - multiplier: 1.0
+    delay_seconds: 2.0
+    forced_procs:
+    - lifted
+    combo_points: 0
+    combo_points_base: 0
+  profiles:
+    shockwave:
+      trigger: melee
+      shot_type: hit_scan
+      fire_rate: 0.8333333333333334
+      multishot: 1.0
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0.23
+      crit_multiplier: 3.0
+      status_chance: 0.43
+      damage:
+        impact: 0.0
+      radial:
+        damage:
+          impact: 10
+        radius_m: 3.0
+        blast_kind: slam
+        crit_chance: 0.23
+        crit_multiplier: 3.0
+        status_chance: 0.0
+        falloff_start_m: 0.0
+        falloff_reduction: 0.0
+        forced_procs:
+        - impact
+        takes_multishot: false
+      combo_script: []
+source:
+  url: https://wiki.warframe.com/w/Vitrica_Prime
+
+# see notes: melee_calibration

@@ -349,6 +349,7 @@ weapons:
   magnus_prime: 麦格努斯 Prime
   phage: 噬菌者
   rauta: 锐铁
+  rauta_prime: 锐铁 Prime
   reconifex: 侦察者
   sagek_prime: 杀格 Prime
   spectra_vandal: 光谱切割器·破坏者
@@ -2074,6 +2075,13 @@ weapons:
   vitrica_heavy: 金璃剑
   vitrica_heavy_slam: 金璃剑
   vitrica_slide: 金璃剑
+  vitrica_prime: 金璃剑 Prime
+  vitrica_prime_block: 金璃剑 Prime
+  vitrica_prime_block_forward: 金璃剑 Prime
+  vitrica_prime_forward: 金璃剑 Prime
+  vitrica_prime_heavy: 金璃剑 Prime
+  vitrica_prime_heavy_slam: 金璃剑 Prime
+  vitrica_prime_slide: 金璃剑 Prime
   volnus: 创伤
   volnus_block: 创伤
   volnus_block_forward: 创伤

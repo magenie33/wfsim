@@ -500,6 +500,7 @@ resolved:
   rattleguts_primary:            /Lotus/Weapons/SolarisUnited/Secondary/SUModularSecondarySet1/Barrel/SUModularSecondaryBarrelCPart
   rattleguts_secondary:          /Lotus/Weapons/SolarisUnited/Secondary/SUModularSecondarySet1/Barrel/SUModularSecondaryBarrelCPart
   rauta:                         /Lotus/Weapons/Tenno/LongGuns/PaxDuviricusShotgun/PaxDuviricusShotgun
+  rauta_prime:                   /Lotus/Weapons/Tenno/LongGuns/PrimeRauta/PrimeRauta
   reaper_prime:                  /Lotus/Weapons/Tenno/Melee/Scythe/ReaperWeapon
   reconifex:                     /Lotus/Weapons/Tenno/LongGuns/TnBeltFedRifle/TnBeltFedRifleWeapon
   redeemer:                      /Lotus/Weapons/Tenno/Melee/Gunblade/TnoGunblade
@@ -679,6 +680,7 @@ resolved:
   viper:                         /Lotus/Weapons/Grineer/GrineerPistol/GrineerLightPistol
   viper_wraith:                  /Lotus/Weapons/Grineer/Pistols/WraithSingleViper/WraithSingleViper
   vitrica:                       /Lotus/Weapons/Tenno/Melee/Swords/NWIIIOrokinSword/NWOrokinSword
+  vitrica_prime:                 /Lotus/Weapons/Tenno/Melee/Swords/PrimeVitrica/PrimeVitrica
   vizier_claws:                  /Lotus/Types/Friendly/Pets/BeastWeapons/VizierPredasitePetWeapon
   volnus:                        /Lotus/Weapons/Tenno/Melee/Hammer/GlassHammer/GlassHammer
   volnus_prime:                  /Lotus/Weapons/Tenno/Melee/PrimeVolnus/VolnusPrimeWeapon
