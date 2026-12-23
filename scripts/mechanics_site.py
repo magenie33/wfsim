@@ -630,6 +630,20 @@ def diagram_markdown_fallback(name: str) -> str:
             "            (0%-share forced elemental procs deal 0 direct, yet full-base DoT)\n"
             "```"
         )
+    if name == "multishot-split":
+        return (
+            "```text\n"
+            "Trigger Pull  (Base B, Modded M = B * (1 + MS))\n"
+            "  |-- 1. Asymmetric MultiShotProjectileType (4 weapons / 5 forms)\n"
+            "  |      * Pellets 1..B     -> projectileType          (Latron Prime 140 rad 44%/3.4x | Tenet Detron 26 18%/2.0x)\n"
+            "  |      * Pellets (B+1)..N -> MultiShotProjectileType (Latron Base  80 rad 32%/3.0x  | Base Detron  40 4%/1.5x)\n"
+            "  |-- 2. Multishot -> Damage (Arbucep, Vondar): fixed 6 projectiles, exact (1 + MS) dmg & DoT base, 1x SC\n"
+            "  |-- 3. No-Multishot AoE (17 hitscan AoE + 5 thrown/alt): direct M*x, explosion fixed 1x per pull\n"
+            "  |-- 4. Unscaled Center Beam (Phantasma, Phage): 1 + (B - 1) * (1 + MS)\n"
+            "  |-- 5. Single Orb / Cap (Grimoire: 1 orb -> floor(3 * M) chain bodies | Stug: overflow discarded)\n"
+            "  |-- 6. Merged Beam (Beam Weapons): same-target M^2 DoT, 31 terminal spheres locked at 1x\n"
+            "```"
+        )
     return ""
 
 
@@ -975,6 +989,65 @@ def render_diagram_svg(name: str, lang: str) -> str:
   <text x="422" y="137" fill="var(--gold)" font-size="12.5" font-weight="700">Melee Influence (20 m Spread on Elec Window)</text>
   <text x="422" y="156" fill="var(--text)" font-size="11">Carries V₁ CO &amp; Headshot · F₁·F₂ Direct / F₁·F₂² DoT (F³)</text>
   <text x="422" y="174" fill="var(--text-2)" font-size="10">0%-share forced elemental procs deal 0 direct, yet full-base DoT</text>
+</svg>""", cap, lang)
+
+    if name == "multishot-split":
+        cap = (
+            "异构多重弹头与特殊多重分流：前 B 颗走主弹头，第 B+1 颗起切换 MultiShotProjectileType；其余 5 类则改写直伤、爆炸或连锁缩放。"
+            if lang == "zh"
+            else "Special multishot dispatch: pellets 1..B fire projectileType while pellets B+1..N swap to MultiShotProjectileType; five other classes alter damage, AoE, or chain scaling."
+        )
+        return wrap_figure(name, """<svg viewBox="0 0 760 256" role="img" aria-label="Special multishot dispatch across asymmetric projectiles, damage conversion, and 1x hitscan AoEs">
+  <defs>
+    <marker id="sm-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="var(--muted)"/>
+    </marker>
+    <marker id="sm-arr-gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="var(--gold)"/>
+    </marker>
+    <marker id="sm-arr-crit" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="var(--critical)"/>
+    </marker>
+  </defs>
+  <!-- Left: Trigger Pull -->
+  <rect x="8" y="84" width="144" height="88" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.4"/>
+  <text x="80" y="106" text-anchor="middle" fill="var(--accent)" font-size="10" font-weight="700" letter-spacing="0.06em">TRIGGER PULL</text>
+  <text x="80" y="126" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">M = B × (1 + MS)</text>
+  <text x="80" y="144" text-anchor="middle" fill="var(--text-2)" font-size="10.5">Own: 1..B pellets</text>
+  <text x="80" y="160" text-anchor="middle" fill="var(--muted)" font-size="10">Extra: (B+1)..N pellets</text>
+
+  <!-- Branches -->
+  <path d="M 152 108 C 180 108 180 42 210 42" fill="none" stroke="var(--critical)" stroke-width="1.5" marker-end="url(#sm-arr-crit)"/>
+  <line x1="152" y1="128" x2="210" y2="128" stroke="var(--gold)" stroke-width="1.5" marker-end="url(#sm-arr-gold)"/>
+  <path d="M 152 148 C 180 148 180 212 210 212" fill="none" stroke="var(--muted)" stroke-width="1.4" marker-end="url(#sm-arr)"/>
+
+  <!-- Branch 1: Asymmetric MultiShotProjectileType -->
+  <rect x="212" y="10" width="540" height="72" rx="8" fill="var(--surface)" stroke="var(--critical)" stroke-width="1.3"/>
+  <text x="226" y="30" fill="var(--critical)" font-size="11.5" font-weight="700">1 · ASYMMETRIC MultiShotProjectileType (4 Weapons / 5 Forms · 23 VFX-Only Clones Identical)</text>
+  <text x="226" y="49" fill="var(--text)" font-size="11">Pellets 1..B: projectileType  →  Latron Prime (140 rad · 44%/3.4×) · Tenet Detron (26 · 18%/2.0×)</text>
+  <text x="226" y="67" fill="var(--text-2)" font-size="11">Pellets B+1..N: MS asset  →  Latron Base (80 rad · 32%/3.0×) · Detron (40 · 4%/1.5×) · Kuva Grattler AW (+48.8%)</text>
+
+  <!-- Branch 2: Damage Conversion & 1x AoE -->
+  <rect x="212" y="94" width="262" height="68" rx="8" fill="var(--panel2)" stroke="var(--gold)" stroke-width="1.3"/>
+  <text x="226" y="114" fill="var(--gold)" font-size="11.5" font-weight="700">2 · Multishot → Damage (2 Guns)</text>
+  <text x="226" y="133" fill="var(--text)" font-size="11">Arbucep · Vondar (fixed 6 shots)</text>
+  <text x="226" y="150" fill="var(--text-2)" font-size="10.5">Exact (1+MS) dmg &amp; DoT · 1× SC</text>
+
+  <rect x="486" y="94" width="266" height="68" rx="8" fill="var(--panel2)" stroke="var(--accent)" stroke-width="1.3"/>
+  <text x="500" y="114" fill="var(--accent)" font-size="11.5" font-weight="700">3 · No-Multishot AoE (17 + 5)</text>
+  <text x="500" y="133" fill="var(--text)" font-size="11">Braton/Burston/Zylok · Trumna · Opticor</text>
+  <text x="500" y="150" fill="var(--text-2)" font-size="10.5">Direct M× · Radial fixed 1× per pull</text>
+
+  <!-- Branch 3: Non-proportional + Beam -->
+  <rect x="212" y="176" width="262" height="68" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="226" y="196" fill="var(--good-text)" font-size="11.5" font-weight="700">4 · Center Beam &amp; Single Orb</text>
+  <text x="226" y="215" fill="var(--text)" font-size="11">Phantasma/Phage: 1 + (B-1)(1+MS)</text>
+  <text x="226" y="232" fill="var(--text-2)" font-size="10.5">Grimoire: 1 orb → floor(3×M) bodies</text>
+
+  <rect x="486" y="176" width="266" height="68" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="500" y="196" fill="var(--text)" font-size="11.5" font-weight="700">5 · Merged Beams &amp; Runtime Laws</text>
+  <text x="500" y="215" fill="var(--text)" font-size="11">Beams: M² DoT · 31 spheres locked 1×</text>
+  <text x="500" y="232" fill="var(--text-2)" font-size="10.5">Corpse swallows shot · PT re-rolls</text>
 </svg>""", cap, lang)
 
     return ""
@@ -1740,6 +1813,165 @@ def extra_hit_widget_html(lang: str) -> str:
     g("eh-fv3").textContent=f3.toFixed(2)+"×"; g("eh-fb3").style.height="100%";
   }}
   ["eh-w","eh-m","eh-phys","eh-str","eh-elem","eh-fac","eh-part"].forEach(function(id){{
+    var el=g(id); if(el){{el.addEventListener("input",run); el.addEventListener("change",run);}}
+  }});
+  run();
+}})();</script>"""
+
+
+def multishot_widget_html(lang: str) -> str:
+    zh = lang == "zh"
+    lbl_title = "特殊多重射击与异构弹头实时试算" if zh else "Interactive Special Multishot Simulator"
+    lbl_sim = "在 WFSim 模拟 →" if zh else "Simulate in WFSim →"
+    lbl_preset = "选择特殊多重武器 / 形态" if zh else "Special Multishot Weapon / Mode"
+    lbl_ms = "多重射击加成 % (MS)" if zh else "Multishot Bonus % (MS)"
+    lbl_cc = "暴击几率加成 %" if zh else "Crit Chance Bonus %"
+    lbl_cd = "暴击伤害加成 %" if zh else "Crit Damage Bonus %"
+    lbl_o1 = "主弹头 / 基准单发" if zh else "Primary / Base Unit"
+    lbl_o2 = "多重额外弹头 / 增量" if zh else "Extra MS Unit / Gain"
+    lbl_o3 = "单发真实倍率 vs 名义" if zh else "True Scaling vs. Nominal"
+    lbl_bars = "单发伤害倍率对比（基准 vs 真实输出 vs 名义线性）" if zh else "Per-Shot Output Comparison (Base vs. True vs. Nominal Linear)"
+    # value format: kind|baseN|d1|r1|cc1|cd1|d2|r2|cc2|cd2|href|noteEn|noteZh
+    # kind: asym (B own + (M-B) ms), hitscan_aoe (M*d1 + 1*r1), center_beam (1+(B-1)*(1+ms)), dmg_conv (linear dmg, 1x sc), orb (1 orb, floor(3*M) bodies)
+    presets = [
+        ("asym|1|50|140|0.44|3.4|50|80|0.32|3.0|/weapons/Latron_Prime|MS pellets drop to base Latron (80 rad, 32%/3.0×)|多重弹片退化为普通拉特昂（80 爆、32%/3.0×）",
+         "拉特昂 Prime（灵化）— 异构降档" if zh else "Latron Prime (Incarnon) — Downgraded MS", True),
+        ("asym|1|50|100|0.48|3.4|50|100|0.48|3.4|/weapons/Latron_Wraith|Zero downgrade — beats Prime above M = 1.37|零降档 — 多重超 1.37 即反超 Prime",
+         "拉特昂·亡魂（灵化）— 对照组无降档" if zh else "Latron Wraith (Incarnon) — Control (No Downgrade)", False),
+        ("asym|10|26|0|0.18|2.0|40|0|0.04|1.5|/weapons/Tenet_Detron|Pellets #11+ swap to 40 Rad, 4%/1.5×, 13–26 m falloff|第 11 颗起切 40 辐射、4%/1.5×、13–26 m 衰减",
+         "信条·德特昂（主射）— 裸暴赚 / 双暴亏" if zh else "Tenet Detron (Primary) — Raw Gain / Crit Loss", False),
+        ("asym|1|50|155|0.27|2.1|100|205|0.25|2.0|/weapons/Kuva_Grattler|Archwing MS shells jump +48.8% base (super-linear!)|空战多重弹头基伤反涨 +48.8%（超线性！）",
+         "赤毒·葛拉特勒（空战）— 超线性多重" if zh else "Kuva Grattler (Archwing) — Super-Linear MS", False),
+        ("asym|1|140|235|0.27|2.0|140|235|0.25|2.0|/weapons/Kuva_Grattler|Atmosphere MS shells dip 27% → 25% CC/SC|大气层多重暴/触从 27% 微降至 25%",
+         "赤毒·葛拉特勒（大气层）— 暴/触微降" if zh else "Kuva Grattler (Atmosphere) — Mild CC/SC Dip", False),
+        ("asym|1|225|310|0.25|2.0|100|205|0.25|2.0|/weapons/Grattler|Archwing MS shells drop 535 → 305 (-43.0%)|空战多重弹头从 535 缩水至 305（-43.0%）",
+         "葛拉特勒（空战）— 异构缩水" if zh else "Grattler (Archwing) — Downgraded MS", False),
+        ("hitscan_aoe|1|500|700|0.34|2.6|0|0|0|0|/weapons/Zylok_Prime|700 Heat blast fires 1× per pull regardless of MS|700 火焰爆炸固定每枪 1 次，不吃多重",
+         "席尔火枪 Prime（灵化）— 爆炸固定 1×" if zh else "Zylok Prime (Incarnon) — 1× Fixed Blast", False),
+        ("hitscan_aoe|1|70|70|0.30|3.0|0|0|0|0|/weapons/Braton_Prime|70 Heat blast fires 1× per pull (M41 calibrated)|70 火焰爆炸固定每枪 1 次（实测校准）",
+         "布莱顿 Prime（灵化）— 爆炸固定 1×" if zh else "Braton Prime (Incarnon) — 1× Fixed Blast", False),
+        ("hitscan_aoe|1|13|13|0.36|3.0|0|0|0|0|/weapons/Burston_Prime|13 Heat blast fires 1× per pull (takes_multishot: false)|13 火焰爆炸固定每枪 1 次（不吃多重）",
+         "伯斯顿 Prime（灵化）— 爆炸固定 1×" if zh else "Burston Prime (Incarnon) — 1× Fixed Blast", False),
+        ("hitscan_aoe|1|85|50|0.24|2.2|0|0|0|0|/weapons/Trumna_Prime|50 Heat blast fires 1× per pull; direct scales M×|50 火焰爆炸固定 1 次，仅直击吃多重",
+         "灭杀者 Prime（主射）— 爆炸固定 1×" if zh else "Trumna Prime (Primary) — 1× Fixed Blast", False),
+        ("center_beam|6|15|0|0.11|2.0|0|0|0|0|/weapons/Phantasma_Prime|1 center beam fixed; 5 outer beams scale (M² DoT)|中心 1 束锁死，5 外圈吃多重（合并 M² DoT）",
+         "幻离子 Prime — 中心射线锁死" if zh else "Phantasma Prime — Unscaled Center Beam", False),
+        ("dmg_conv|6|32|228|0.10|2.9|0|0|0|0|/weapons/Arbucep|Fixed 6 missiles × exact (1+MS) dmg & DoT · 1× SC|固定 6 枚导弹精确乘 (1+MS) 与 DoT · 触发 1×",
+         "蕈菇 — 多重转连续直伤" if zh else "Arbucep — Multishot to Continuous Damage", False),
+        ("orb|1|280|200|0.20|2.0|0|0|0|0|/weapons/Grimoire|Always 1 orb; crowd pulse strikes floor(3 × M) bodies|永远 1 颗电球，单跳群体命中 floor(3 × M) 人",
+         "魔典（次要电球）— 单球转连锁" if zh else "Grimoire (Alt Orb) — Multishot to Chain Targets", False),
+    ]
+    opts_html = "".join(
+        f'<option value="{html_mod.escape(val, quote=True)}"{" selected" if sel else ""}>{html_mod.escape(label)}</option>'
+        for val, label, sel in presets
+    )
+    b1_lbl = "基准 (0% MS)" if zh else "Base (0% MS)"
+    b2_lbl = "真实单发" if zh else "True Shot"
+    b3_lbl = "名义线性" if zh else "Nominal Linear"
+    return f"""<div class="mech-calc" id="multishot-calculator">
+<div class="mc-head"><h3>◈ {lbl_title}</h3><a class="mc-sim-link" id="ms-link" href="/weapons/Latron_Prime">{lbl_sim}</a></div>
+<div class="mc-grid">
+  <label style="grid-column:span 2">{lbl_preset}<select id="ms-p">{opts_html}</select></label>
+  <label>{lbl_ms}<input id="ms-ms" type="number" value="230" min="0" step="10"></label>
+</div>
+<div class="mc-grid">
+  <label>{lbl_cc}<input id="ms-cc" type="number" value="200" min="0" step="20"></label>
+  <label>{lbl_cd}<input id="ms-cd" type="number" value="120" min="0" step="15"></label>
+  <div style="display:flex;align-items:flex-end;font-size:12px;color:var(--text-2);padding-bottom:6px" id="ms-note"></div>
+</div>
+<div class="mc-out">
+  <div><span>{lbl_o1}</span><strong id="ms-o1">1,815</strong><small id="ms-s1"></small></div>
+  <div><span>{lbl_o2}</span><strong id="ms-o2">829</strong><small id="ms-s2"></small></div>
+  <div><span>{lbl_o3}</span><strong id="ms-o3">2.05×</strong><small id="ms-s3"></small></div>
+</div>
+<div class="mb-wrap">
+  <div class="mb-cap">{lbl_bars}</div>
+  <div class="mb-bars mb-bars-3">
+    <div class="mb-col"><div class="mb-val" id="ms-v1">1.00×</div><div class="mb-track"><div class="mb-fill" id="ms-b1"></div></div><div class="mb-lbl">{b1_lbl}</div></div>
+    <div class="mb-col"><div class="mb-val" id="ms-v2">2.05×</div><div class="mb-track"><div class="mb-fill full" id="ms-b2"></div></div><div class="mb-lbl">{b2_lbl}</div></div>
+    <div class="mb-col"><div class="mb-val" id="ms-v3">3.30×</div><div class="mb-track"><div class="mb-fill" id="ms-b3"></div></div><div class="mb-lbl">{b3_lbl}</div></div>
+  </div>
+</div>
+</div>
+<script>(function(){{
+  function g(id){{return document.getElementById(id);}}
+  var isZh={"true" if zh else "false"};
+  function avgCrit(cc,cd,ccm,cdm){{
+    var c=Math.max(0,cc*(1+ccm));
+    var d=Math.max(1,cd*(1+cdm));
+    return 1+c*(d-1);
+  }}
+  function run(){{
+    var p=g("ms-p").value.split("|");
+    var kind=p[0], B=Number(p[1]), d1=Number(p[2]), r1=Number(p[3]), cc1=Number(p[4]), cd1=Number(p[5]);
+    var d2=Number(p[6]), r2=Number(p[7]), cc2=Number(p[8]), cd2=Number(p[9]);
+    var href=p[10], note=isZh?p[12]:p[11];
+    var ms=Math.max(0,Number(g("ms-ms").value)||0)/100;
+    var ccm=Math.max(0,Number(g("ms-cc").value)||0)/100;
+    var cdm=Math.max(0,Number(g("ms-cd").value)||0)/100;
+    var nom=1+ms, M=B*nom;
+    var ownU=0, extraU=0, baseShot=0, trueShot=0, s1="", s2="", s3="";
+    if(kind==="asym"){{
+      var c1=avgCrit(cc1,cd1,ccm,cdm), c2=avgCrit(cc2,cd2,ccm,cdm);
+      ownU=(d1+r1)*c1;
+      extraU=(d2+r2)*c2;
+      baseShot=B*ownU;
+      trueShot=B*ownU+(M-B)*extraU;
+      var ratio=extraU/ownU;
+      s1=(isZh?"原弹 ":"Own ")+(r1>0?(isZh?"直+爆 ":"D+R "):"")+"× "+B;
+      s2=(isZh?"占原弹 ":"vs own ")+(ratio*100).toFixed(1)+"%"+" ("+(ratio>=1?"+":"")+((ratio-1)*100).toFixed(1)+"%)";
+    }}else if(kind==="hitscan_aoe"){{
+      var c=avgCrit(cc1,cd1,ccm,cdm);
+      var dir=d1*c, rad=r1*c;
+      ownU=dir+rad;
+      extraU=dir;
+      baseShot=ownU;
+      trueShot=M*dir+rad;
+      s1=(isZh?"直击 ":"Direct ")+dir.toFixed(0)+(isZh?" + 爆炸 ":" + AoE ")+rad.toFixed(0);
+      s2=(isZh?"每+1多重仅加直击 ":"Each +1 MS adds direct only ")+dir.toFixed(0);
+    }}else if(kind==="center_beam"){{
+      var c=avgCrit(cc1,cd1,ccm,cdm);
+      var effBeams=1+(B-1)*nom;
+      ownU=B*d1*c;
+      extraU=(effBeams-B)*d1*c;
+      baseShot=ownU;
+      trueShot=effBeams*d1*c;
+      s1=(isZh?"基础 ":"Base ")+B+(isZh?" 束 (5外+1中)":" beams (5+1)");
+      s2=(isZh?"实际 ":"Actual ")+effBeams.toFixed(1)+(isZh?" 束 (线性 ":" beams (linear ")+M.toFixed(1)+")";
+    }}else if(kind==="dmg_conv"){{
+      var c=avgCrit(cc1,cd1,ccm,cdm);
+      ownU=B*(d1+r1)*c;
+      extraU=ownU*ms;
+      baseShot=ownU;
+      trueShot=ownU*nom;
+      s1=(isZh?"固定 6 枚导弹基准":"Fixed 6 missiles base");
+      s2=(isZh?"精确连续倍率 ":"Exact continuous ")+nom.toFixed(2)+"× · "+(isZh?"触发频率 1×":"SC freq 1×");
+    }}else{{
+      var c=avgCrit(cc1,cd1,ccm,cdm);
+      var baseBodies=3, curBodies=Math.floor(3*nom);
+      ownU=baseBodies*d1*c;
+      extraU=(curBodies-baseBodies)*d1*c;
+      baseShot=ownU;
+      trueShot=curBodies*d1*c;
+      s1=(isZh?"1.0 多重单跳 ":"At 1.0 MS: ")+baseBodies+(isZh?" 目标":" bodies/pulse");
+      s2=(isZh?"当前单跳 ":"Now: ")+curBodies+(isZh?" 目标 (永远 1 球)":" bodies/pulse (always 1 orb)");
+    }}
+    var eff=trueShot/Math.max(baseShot,1e-9);
+    var loss=(eff/nom-1)*100;
+    g("ms-o1").textContent=ownU.toFixed(0);
+    g("ms-s1").textContent=s1;
+    g("ms-o2").textContent=extraU.toFixed(0);
+    g("ms-s2").textContent=s2;
+    g("ms-o3").textContent=eff.toFixed(2)+"×";
+    g("ms-s3").textContent=(isZh?"名义 ":"Nom. ")+nom.toFixed(2)+"× ("+(loss>=0?"+":"")+loss.toFixed(1)+"%)";
+    var nt=g("ms-note"); if(nt)nt.textContent=note;
+    var lnk=g("ms-link"); if(lnk)lnk.setAttribute("href",href);
+    var mx=Math.max(1,eff,nom);
+    g("ms-v1").textContent="1.00×"; g("ms-b1").style.height=Math.max(10,Math.round(100/mx))+"%";
+    g("ms-v2").textContent=eff.toFixed(2)+"×"; g("ms-b2").style.height=Math.max(10,Math.round(eff*100/mx))+"%";
+    g("ms-v3").textContent=nom.toFixed(2)+"×"; g("ms-b3").style.height=Math.max(10,Math.round(nom*100/mx))+"%";
+  }}
+  ["ms-p","ms-ms","ms-cc","ms-cd"].forEach(function(id){{
     var el=g(id); if(el){{el.addEventListener("input",run); el.addEventListener("change",run);}}
   }});
   run();
@@ -2530,6 +2762,261 @@ def build_extra_hit_catalog(
     return html, "\n".join(md_lines) + "\n"
 
 
+def build_multishot_catalog(
+    roster_specs: list[dict],
+    wiki_path_fn: Callable[[dict], str],
+    weapon_icons: dict[str, str],
+    loc_weapons: dict[str, str],
+    lang: str,
+    site_url: str,
+) -> tuple[str, str]:
+    """Generate a collapsible full-roster special multishot index directly from verified data."""
+    zh = lang == "zh"
+    roster_by_id: dict[str, dict] = {}
+    for s in roster_specs:
+        roster_by_id[s["id"]] = s
+        for alt_id in (s.get("inherits"), s.get("transform_group")):
+            if alt_id:
+                roster_by_id.setdefault(alt_id, s)
+
+    # (group_key, weapon_id, mode_en, mode_zh, rule_en, rule_zh)
+    records = [
+        # 1. Asymmetric MultiShotProjectileType (4 weapons / 5 forms)
+        ("asym", "latron_prime", "Incarnon Form", "灵化形态",
+         "Pellet #1: 50+140, 44%/3.4×/30% → #2+: 50+80 (-42.9% AoE), 32%/3.0×/24%",
+         "第 1 颗 50+140（44%/3.4×/30%）→ 第 #2+ 颗退化为 50+80（-42.9% 爆）、32%/3.0×/24%"),
+        ("asym", "tenet_detron", "Primary Fire", "主射（非齐射）",
+         "Pellets #1–#10: 26 Rad, 18%/2.0×, 26–52 m → #11+: 40 Rad (+53.8%), 4%/1.5×, 13–26 m (Mag Burst unaffected)",
+         "第 #1–#10 颗 26 辐射（18%/2.0×、26–52 m）→ 第 #11+ 颗 40 辐射（+53.8%）、4%/1.5×、13–26 m（次要齐射不受影响）"),
+        ("asym", "kuva_grattler", "Atmosphere", "大气层",
+         "Pellet #1: 27% CC / 27% SC → #2+: 25% CC / 25% SC (same 140+235 damage)",
+         "第 1 颗 27% 暴/触 → 第 #2+ 颗微降至 25% 暴/触（140+235 伤害相同）"),
+        ("asym", "kuva_grattler", "Archwing", "空战",
+         "Pellet #1: 50+155 (27%/2.1×) → #2+: 100+205 (+48.8% base!, 25%/2.0×)",
+         "第 1 颗 50+155（27%/2.1×）→ 第 #2+ 颗反涨至 100+205（基伤 +48.8%！25%/2.0×）"),
+        ("asym", "grattler", "Archwing", "空战",
+         "Pellet #1: 225+310 → #2+: 100+205 (-43.0% base; Atmosphere unaffected)",
+         "第 1 颗 225+310 → 第 #2+ 颗缩水至 100+205（-43.0%；大气层不受影响）"),
+        # 2. Multishot -> Damage conversion
+        ("dmg", "arbucep", "Atmosphere & Archwing", "大气层与空战",
+         "Fixed 6 missiles; exact (1+MS) multiplier on direct, explosion & DoT base; 1× status frequency",
+         "恒定 6 枚导弹；直击、爆炸与 DoT 基底精确乘 (1+多重%)；单弹触发频率不变"),
+        ("dmg", "vondar", "Primary & Alt-Fire", "主射与次要追踪弹",
+         "Fixed 6 projectiles; exact (1+MS) multiplier on direct & DoT base; 1× status frequency & gauge hits",
+         "恒定 6 发；直击与 DoT 基底精确乘 (1+多重%)；不增加异常触发与充能命中数"),
+        # 3. No-multishot hitscan AoEs & whole attacks
+        ("noms", "zylok_prime", "Incarnon Form", "灵化形态",
+         "500 direct (M×) + 700 Heat blast (fixed 1× / pull; -40.7% eff. at M=3.3)",
+         "500 直击吃多重 + 700 火焰爆炸固定每枪 1 次（3.3 多重效率 -40.7%）"),
+        ("noms", "zylok", "Incarnon Form", "灵化形态",
+         "400 direct (M×) + 600 Heat blast (fixed 1× / pull)",
+         "400 直击吃多重 + 600 火焰爆炸固定每枪 1 次"),
+        ("noms", "braton_prime", "Incarnon Form", "灵化形态",
+         "70 direct (M×) + 70 Heat blast (fixed 1× / pull, M41 calibrated)",
+         "70 直击吃多重 + 70 火焰爆炸固定每枪 1 次（实测校准）"),
+        ("noms", "braton_vandal", "Incarnon Form", "灵化形态",
+         "65 direct (M×) + 65 Heat blast (fixed 1× / pull)",
+         "65 直击吃多重 + 65 火焰爆炸固定每枪 1 次"),
+        ("noms", "braton", "Incarnon Form", "灵化形态",
+         "50 direct (M×) + 50 Heat blast (fixed 1× / pull)",
+         "50 直击吃多重 + 50 火焰爆炸固定每枪 1 次"),
+        ("noms", "mk1_braton", "Incarnon Form", "灵化形态",
+         "50 direct (M×) + 50 Heat blast (fixed 1× / pull)",
+         "50 直击吃多重 + 50 火焰爆炸固定每枪 1 次"),
+        ("noms", "burston_prime", "Incarnon Form", "灵化形态",
+         "13 direct (M×) + 13 Heat blast (fixed 1× / pull)",
+         "13 直击吃多重 + 13 火焰爆炸固定每枪 1 次"),
+        ("noms", "burston", "Incarnon Form", "灵化形态",
+         "3 direct (M×) + 3 Heat blast (fixed 1× / pull)",
+         "3 直击吃多重 + 3 火焰爆炸固定每枪 1 次"),
+        ("noms", "trumna_prime", "Primary Fire", "主射",
+         "85 direct (M×) + 50 Heat blast (fixed 1× / pull)",
+         "85 直击吃多重 + 50 火焰爆炸固定每枪 1 次"),
+        ("noms", "trumna", "Primary Fire", "主射",
+         "82 direct (M×) + 50 Heat blast (fixed 1× / pull)",
+         "82 直击吃多重 + 50 火焰爆炸固定每枪 1 次"),
+        ("noms", "opticor_vandal", "Charged & Quick", "蓄力与速射",
+         "400/160 direct (M×) + 200/80 Magnetic blast (fixed 1× / pull)",
+         "400/160 直击吃多重 + 200/80 磁力爆炸固定每枪 1 次"),
+        ("noms", "opticor", "Charged & Quick", "蓄力与速射",
+         "1000/400 direct (M×) + 400/160 Magnetic blast (fixed 1× / pull)",
+         "1000/400 直击吃多重 + 400/160 磁力爆炸固定每枪 1 次"),
+        ("noms", "ambassador", "Charged Shot", "蓄力模式",
+         "600 direct (M×) + 800 Electricity blast (fixed 1× / pull)",
+         "600 直击吃多重 + 800 电击爆炸固定每枪 1 次"),
+        ("noms", "battacor", "Charged Shot", "蓄力射线",
+         "624 direct (M×) + 624 Radiation blast (fixed 1× / pull)",
+         "624 直击吃多重 + 624 辐射爆炸固定每枪 1 次"),
+        ("noms", "ferrox", "Thrown Spear", "投掷矛枪",
+         "Whole thrown attack ignores multishot (takes_multishot: false)",
+         "整段投掷攻击完全不吃多重"),
+        ("noms", "tenet_ferrox", "Thrown Spear", "投掷矛枪",
+         "Whole thrown attack ignores multishot (takes_multishot: false)",
+         "整段投掷攻击完全不吃多重"),
+        ("noms", "scourge", "Thrown Spear", "投掷矛枪",
+         "Whole thrown attack ignores multishot (takes_multishot: false)",
+         "整段投掷攻击完全不吃多重"),
+        ("noms", "scourge_prime", "Thrown Spear", "投掷矛枪",
+         "Whole thrown attack ignores multishot (takes_multishot: false)",
+         "整段投掷攻击完全不吃多重"),
+        ("noms", "enkaus", "Alt-Fire", "次要模式",
+         "Whole alt-fire attack & radial ignore multishot",
+         "整段次要与爆炸完全不吃多重"),
+        # 4. Non-proportional: center beam, single orb, blob cap
+        ("nonprop", "phantasma_prime", "Primary Beam", "主射射线",
+         "Center 1 beam fixed; 5 outer beams scale: 1 + 5 × (1 + MS)",
+         "中心 1 束锁死，5 外圈吃多重：1 + 5 × (1 + 多重%)"),
+        ("nonprop", "phantasma", "Primary Beam", "主射射线",
+         "Center 1 beam fixed; 5 outer beams scale: 1 + 5 × (1 + MS)",
+         "中心 1 束锁死，5 外圈吃多重：1 + 5 × (1 + 多重%)"),
+        ("nonprop", "phage", "Primary Beam", "主射射线",
+         "Center 1 beam fixed; 6 outer beams scale: 1 + 6 × (1 + MS)",
+         "中心 1 束锁死，6 外圈吃多重：1 + 6 × (1 + 多重%)"),
+        ("nonprop", "grimoire", "Alt-Fire Orb", "次要电球",
+         "Always 1 orb & 1× final blast; pulse chains to floor(3 × M) bodies at 100% damage",
+         "永远 1 颗电球与 1× 终爆；单跳无衰减连锁 floor(3 × M) 名敌人"),
+        ("nonprop", "stug", "Base & Incarnon", "普通与灵化",
+         "Single-pull stacks past cap (10 base / 5 Incarnon) are discarded and wait 1.5 s fuse",
+         "单发溢出堆叠帽（普通 10 / 灵化 5）时丢弃余层且仍等待 1.5 秒引信"),
+    ]
+    vfx_only_ids = [
+        ("kuva_bramma", "Primary", "主射"),
+        ("drakgoon", "Primary & Charged", "主射与蓄力"),
+        ("mutalist_cernos", "Primary & Charged", "主射与蓄力"),
+        ("bubonico", "Primary", "主射"),
+        ("coda_bubonico", "Primary", "主射"),
+        ("paracyst", "Primary", "主射"),
+        ("basmu", "Primary", "主射"),
+        ("shedu", "Primary", "主射"),
+        ("nataruk", "Charged", "蓄力"),
+        ("alternox", "Primary", "主射"),
+        ("alternox_prime", "Primary", "主射"),
+        ("panthera_prime", "Primary", "主射"),
+        ("phantasma", "Alt-Fire", "次要"),
+        ("phantasma_prime", "Alt-Fire", "次要"),
+        ("latron", "Incarnon Form", "灵化形态"),
+        ("detron", "Primary", "主射"),
+        ("mara_detron", "Primary", "主射"),
+        ("kulstar", "Primary", "主射"),
+        ("hystrix", "All 4 Quills", "全 4 镖"),
+        ("hystrix_prime", "All 4 Quills", "全 4 镖"),
+        ("kompressa", "Primary", "主射"),
+        ("kompressa_prime", "Primary", "主射"),
+        ("laetum", "Incarnon Form", "灵化形态"),
+    ]
+    for wid, me, mz in vfx_only_ids:
+        records.append((
+            "vfx", wid, me, mz,
+            "VFX/audio-only MultiShotProjectileType clone — 100% identical combat stats",
+            "仅精简粒子与音效的 MultiShotProjectileType 克隆 — 战斗数值 100% 一致",
+        ))
+
+    cat_order = [
+        ("asym", "Asymmetric MultiShotProjectileType (4 Weapons / 5 Forms)", "异构多重弹头 MultiShotProjectileType（4 把武器 / 5 形态）"),
+        ("dmg", "Multishot-to-Damage Conversion (2 Weapons)", "多重转连续直伤（2 把武器）"),
+        ("noms", "No-Multishot Explosions & Attacks — takes_multishot: false", "不吃多重的爆炸与特殊攻击（takes_multishot: false）"),
+        ("nonprop", "Unscaled Center Beam, Single Orb & Blob Caps", "中心主射线锁死、单电球与黏液帽"),
+        ("vfx", "Verified VFX-Only MultiShotProjectileType Clones (23 Weapons — Identical Stats)", "已核验纯减特效克隆（23 把武器 — 数值完全一致）"),
+    ]
+
+    grouped: dict[str, list[dict]] = {k: [] for k, _, _ in cat_order}
+    distinct_weapons: set[str] = set()
+    for gk, wid, me, mz, re_en, re_zh in records:
+        target = roster_by_id.get(wid)
+        if not target:
+            continue
+        distinct_weapons.add(wid)
+        href = wiki_path_fn(target)
+        icon = asset_icon_url(weapon_icons.get(wid)) or resolve_icon(target, weapon_icons)
+        en_name = target["name"]
+        loc_name = loc_weapons.get(wid) or resolve_zh_name(target, loc_weapons) or en_name
+        aliases_txt = search_aliases_for(target)
+        grouped[gk].append({
+            "display": loc_name if lang != "en" else en_name,
+            "mode": mz if zh else me,
+            "rule": re_zh if zh else re_en,
+            "href": href,
+            "icon": icon,
+            "search": f"{en_name} {loc_name} {aliases_txt} {me} {mz} {re_en} {re_zh} {gk}".lower(),
+        })
+
+    e = html_mod.escape
+    total_rows = sum(len(v) for v in grouped.values())
+    hdr = ("武器", "形态 / 部署", "特殊多重规则") if zh else ("Weapon", "Mode / Deployment", "Special Multishot Behavior")
+    sections_html: list[str] = []
+    md_lines = [
+        "",
+        "## " + ("附录：全武器特殊多重与减特效克隆完整索引" if zh else "Appendix: Complete Special Multishot & VFX-Clone Weapon Index"),
+        "",
+    ]
+
+    for gk, en_lbl, zh_lbl in cat_order:
+        rows = grouped.get(gk, [])
+        if not rows:
+            continue
+        heading = f"{zh_lbl if zh else en_lbl}（{len(rows)}）" if zh else f"{en_lbl} ({len(rows)})"
+        tr_html = []
+        md_lines.append(f"### {heading}")
+        md_lines.append("")
+        md_lines.append(f"| {hdr[0]} | {hdr[1]} | {hdr[2]} |")
+        md_lines.append("| --- | :---: | --- |")
+        for r in rows:
+            img = f'<img class="wicon" src="{r["icon"]}" alt="" width="22" height="15" loading="lazy" decoding="async">' if r["icon"] else ""
+            tr_html.append(
+                f'<tr data-k="{e(r["search"])}">'
+                f'<td><a class="wlink" href="{r["href"]}">{img}<span>{e(r["display"])}</span></a></td>'
+                f'<td style="text-align:center">{e(r["mode"])}</td>'
+                f'<td>{e(r["rule"])}</td></tr>'
+            )
+            md_lines.append(f"| [{r['display']}]({site_url}{r['href']}) | {r['mode']} | {r['rule']} |")
+        md_lines.append("")
+        table = (
+            f'<div class="mech-table-wrap"><table class="mech-table"><thead><tr>'
+            f'<th>{hdr[0]}</th><th style="text-align:center">{hdr[1]}</th><th>{hdr[2]}</th>'
+            f'</tr></thead><tbody>{"".join(tr_html)}</tbody></table></div>'
+        )
+        if gk == "vfx":
+            sub_lbl = f"展开全部 {len(rows)} 把已核验“仅减特效、数值完全一致”武器" if zh else f"Show all {len(rows)} verified VFX-only clones (zero stat change)"
+            sections_html.append(
+                f'<div class="mech-tier" data-ms-group><details class="mech-subcat" data-ms-vfx><summary>{sub_lbl}</summary>{table}</details></div>'
+            )
+        else:
+            sections_html.append(f'<div class="mech-tier" data-ms-group><h4>{e(heading)}</h4>{table}</div>')
+
+    title = (
+        f"展开查看全部 {total_rows} 条特殊多重与减特效克隆核验索引（覆盖 {len(distinct_weapons)} 把武器）"
+        if zh
+        else f"Complete Special Multishot & VFX-Clone Index ({total_rows} entries across {len(distinct_weapons)} weapons)"
+    )
+    ph = "搜索中英文武器名、形态或机制关键词…" if zh else "Filter by weapon name, mode, or mechanic…"
+    html = f"""<details class="mech-catalog" id="full-multishot-index">
+<summary>{title}</summary>
+<div class="mech-cat-body">
+<input class="mech-filter" type="search" placeholder="{ph}" aria-label="{ph}" data-cat-filter="multishot">
+{"".join(sections_html)}
+</div>
+</details>
+<script>(function(){{
+  var inp=document.querySelector('[data-cat-filter="multishot"]');
+  if(!inp)return;
+  inp.addEventListener("input",function(){{
+    var q=inp.value.trim().toLowerCase();
+    document.querySelectorAll('[data-ms-group]').forEach(function(grp){{
+      var any=false;
+      grp.querySelectorAll('tbody tr').forEach(function(tr){{
+        var ok=!q||tr.getAttribute("data-k").indexOf(q)!==-1;
+        tr.style.display=ok?"":"none";
+        if(ok)any=true;
+      }});
+      grp.style.display=any?"":"none";
+      var sub=grp.querySelector('[data-ms-vfx]');
+      if(sub&&q){{sub.open=any;}}
+    }});
+  }});
+}})();</script>"""
+    return html, "\n".join(md_lines) + "\n"
+
+
 def article_usage_tag(lang: str, section: str, release: str, slug: str = "") -> str:
     subject = re.sub(r"[^a-z0-9_]", "_", f"{section}_{slug}")[:64] if slug else section
     return (f'<script defer src="/article-usage.js" data-lang="{html_mod.escape(lang, quote=True)}" '
@@ -2653,11 +3140,16 @@ def ship_mechanics(
                 cat_html, cat_md = build_extra_hit_catalog(
                     root, roster_specs, wiki_path_fn, weapon_icons, w_names, lang, site_url
                 )
+            elif art.get("catalog") == "multishot-roster":
+                cat_html, cat_md = build_multishot_catalog(
+                    roster_specs, wiki_path_fn, weapon_icons, w_names, lang, site_url
+                )
             alt_art_url = f"{site_url}{mechanics_path('zh')}/{slug}" if lang == "en" else en_art_url
             calc_anchors = {
                 "beam-ramp": "#beam-calculator",
                 "magnetic-break": "#magnetic-calculator",
                 "extra-hit": "#extra-hit-calculator",
+                "multishot-asymmetry": "#multishot-calculator",
             }
             calc_anchor = calc_anchors.get(art.get("widget"), "")
             calc_md_part = f" | Simulator: {art_url}{calc_anchor}" if calc_anchor else ""
@@ -2677,6 +3169,8 @@ def ship_mechanics(
                 widget, w_anchor = magnetic_widget_html(lang), "magnetic"
             elif w_kind == "extra-hit":
                 widget, w_anchor = extra_hit_widget_html(lang), "hidden-ips"
+            elif w_kind == "multishot-asymmetry":
+                widget, w_anchor = multishot_widget_html(lang), "asymmetric-projectiles"
             else:
                 widget, w_anchor = "", ""
             body_html, toc, seen_weapons = render_markdown_html(
@@ -2729,6 +3223,7 @@ def ship_mechanics(
                     "beam-roster": "full-beam-index",
                     "weakness-tiers": "full-weakness-index",
                     "extra-hit-reads": "full-extra-hit-index",
+                    "multishot-roster": "full-multishot-index",
                 }
                 cat_id = cat_ids.get(art.get("catalog"), "full-weapon-index")
                 toc.append((2, cat_id, t("full_index")))

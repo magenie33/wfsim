@@ -147,3 +147,56 @@ extra-hits:
         y las comprobaciones simples de parte cabeza (Pax Bolt, Perigale) funcionan,
         pero las bajas en punto débil con proxy (Cortacabezas Primaria, Precisión
         Secundaria, Mira Galvanizada y Evasión de Cyte-09) no reciben crédito.
+
+special-multishot:
+  title: Multidisparo especial y proyectiles asimétricos
+  seo_title: "Multidisparo en Warframe: Latron Prime y explosiones de impacto instantáneo | WFSim"
+  short_title: Multidisparo especial
+  subtitle: >-
+    Por qué los proyectiles extra de Latron Prime Incarnon, Detron Tenet y Grattler
+    cambian de estadísticas, qué armas convierten el multidisparo en daño y cómo
+    funcionan las explosiones de impacto instantáneo a 1×, los rayos centrales
+    fijos y las cadenas de Grimorio.
+  card_stats: >-
+    4 armas asimétricas · 23 copias que solo cambian efectos · 17 explosiones instantáneas a 1× · Arbucep, Vondar y Grimorio
+  description: >-
+    Guía de multidisparo especial en Warframe verificada con datos del cliente.
+    Cambios de proyectil por MultiShotProjectileType en Latron Prime Incarnon,
+    Detron Tenet, Grattler Kuva y Grattler, 23 copias con cambios solo de efectos,
+    conversión en daño de Arbucep y Vondar, 17 explosiones de impacto instantáneo
+    sin multidisparo y errores comunes en combate.
+  faq:
+    - q: ¿Por qué los proyectiles extra de Latron Prime Incarnon infligen menos daño que el primero?
+      a: >-
+        MultiShotProjectileType apunta a la onda de Latron básico (80 de daño radial,
+        32% de probabilidad crítica, 3.0× de daño crítico y 24% de estado) en lugar
+        de la onda Prime (140, 44%, 3.4× y 30%). Con mods de crítico, los proyectiles
+        #2+ solo infligen el 38.1% del daño radial del #1. Latron Fantasma Incarnon
+        conserva sus valores y supera a Prime por encima de 1.6 de multidisparo.
+    - q: ¿El fallo del multidisparo de Detron Tenet aumenta o reduce el daño?
+      a: >-
+        Depende de los mods. En el disparo principal, los perdigones #11+ usan
+        los valores de Detron básico (40 de Radiación frente a 26, +53.8% de base,
+        pero 4% de probabilidad crítica, 1.5× de daño crítico y caída a 13–26 m).
+        A menos de 13 m, las configuraciones de daño bruto o estado ganan +23%.
+        Las de crítico pierden un 20.6% con +290% de multidisparo. La ráfaga
+        alternativa conserva el 18% y 2.0× en cada perdigón.
+    - q: ¿En qué armas de Warframe cambian las estadísticas de los proyectiles de multidisparo?
+      a: >-
+        De las 27 armas del cliente que usan MultiShotProjectileType, 23 solo
+        cambian efectos y conservan los valores de combate (Bramma Kuva, Laetum,
+        Bubonico, Kompressa Prime, Nataruk, etc.). Solo cambian 4 armas en 5 formas.
+        Son Latron Prime Incarnon, el disparo principal de Detron Tenet, Grattler Kuva
+        en atmósfera y Archwing (+48.8% de daño base en Archwing) y Grattler en Archwing (-43%).
+    - q: ¿El multidisparo multiplica las explosiones de Braton, Burston o Zylok Incarnon?
+      a: >-
+        No. Aunque el Arsenal multiplica el daño indicado, las 17 formas de impacto
+        instantáneo con daño de área (incluidas Braton, Burston y Zylok Incarnon,
+        Trumna y Opticor) generan exactamente 1 explosión por disparo. Solo se
+        multiplica el impacto directo.
+    - q: ¿Cómo funciona el multidisparo en Arbucep, Vondar y el disparo alternativo de Grimorio?
+      a: >-
+        Arbucep y Vondar siempre disparan 6 proyectiles. El multidisparo aplica
+        el multiplicador continuo exacto (1 + MS%) al impacto directo, la explosión
+        y la base modificada del DoT sin tiradas de estado extra. El disparo alternativo
+        de Grimorio siempre lanza 1 orbe que encadena floor(3 * M) objetivos por pulso.

@@ -43,7 +43,7 @@ const validPaths = new Set(JSON.parse(execFileSync(
   { cwd: ROOT, encoding: "utf8" },
 )));
 
-const slugs = ["beam-weapons", "magnetic-electricity", "extra-hits"];
+const slugs = ["beam-weapons", "magnetic-electricity", "extra-hits", "special-multishot"];
 const langs = [
   { code: "en", hreflang: "en", arsenal: ">Arsenal</a>" },
   { code: "zh", hreflang: "zh-Hans", arsenal: ">军械库</a>" },
@@ -160,6 +160,8 @@ const magEn = readFileSync(resolve(OUT, "mechanics/magnetic-electricity/index.ht
 const magZh = readFileSync(resolve(OUT, "zh/mechanics/magnetic-electricity/index.html"), "utf8");
 const ehEn = readFileSync(resolve(OUT, "mechanics/extra-hits/index.html"), "utf8");
 const ehZh = readFileSync(resolve(OUT, "zh/mechanics/extra-hits/index.html"), "utf8");
+const msEn = readFileSync(resolve(OUT, "mechanics/special-multishot/index.html"), "utf8");
+const msZh = readFileSync(resolve(OUT, "zh/mechanics/special-multishot/index.html"), "utf8");
 
 for (const [label, doc, expected] of [
   ["EN beam weapons", beamEn, ["/weapons/Torid", "/weapons/Phantasma_Prime", "/weapons/Kuva_Nukor", "/weapons/gaze_primary", "/weapons/gaze_secondary", "/weapons/vermisplicer_primary", "/weapons/vermisplicer_secondary"]],
@@ -168,30 +170,33 @@ for (const [label, doc, expected] of [
   ["ZH magnetic/electricity", magZh, ["/weapons/Laetum", "/weapons/Kuva_Nukor", "/weapons/Lanka", "/weapons/Glaive_Prime", "/weapons/Torid", "/weapons/Vectis_Prime", "/weapons/Nataruk"]],
   ["EN extra hits", ehEn, ["/weapons/Akarius_Prime", "/weapons/Laetum", "/weapons/Felarx", "/weapons/Phenmor", "/weapons/Komorex", "/weapons/Glaive_Prime", "/weapons/Hystrix_Prime", "/weapons/Nataruk"]],
   ["ZH extra hits", ehZh, ["/weapons/Akarius_Prime", "/weapons/Laetum", "/weapons/Felarx", "/weapons/Phenmor", "/weapons/Komorex", "/weapons/Glaive_Prime", "/weapons/Hystrix_Prime", "/weapons/Nataruk"]],
+  ["EN special multishot", msEn, ["/weapons/Latron_Prime", "/weapons/Latron_Wraith", "/weapons/Tenet_Detron", "/weapons/Kuva_Grattler", "/weapons/Grattler", "/weapons/Arbucep", "/weapons/Vondar", "/weapons/Zylok_Prime", "/weapons/Braton_Prime", "/weapons/Grimoire"]],
+  ["ZH special multishot", msZh, ["/weapons/Latron_Prime", "/weapons/Latron_Wraith", "/weapons/Tenet_Detron", "/weapons/Kuva_Grattler", "/weapons/Grattler", "/weapons/Arbucep", "/weapons/Vondar", "/weapons/Zylok_Prime", "/weapons/Braton_Prime", "/weapons/Grimoire"]],
 ]) {
   const missing = expected.filter((href) => !doc.includes(`href="${href}"`));
   check(`${label}: key weapons linked`, missing.length === 0, missing.join(", "));
 }
 
-check("all 3 articles embed interactive calculators across all 8 languages",
+check("all 4 articles embed interactive calculators across all 8 languages",
   langs.every((l) => {
     const p = l.code === "en" ? "mechanics" : `${l.code}/mechanics`;
     return readFileSync(resolve(OUT, p, "beam-weapons/index.html"), "utf8").includes('id="beam-calculator"') &&
       readFileSync(resolve(OUT, p, "magnetic-electricity/index.html"), "utf8").includes('id="magnetic-calculator"') &&
-      readFileSync(resolve(OUT, p, "extra-hits/index.html"), "utf8").includes('id="extra-hit-calculator"');
+      readFileSync(resolve(OUT, p, "extra-hits/index.html"), "utf8").includes('id="extra-hit-calculator"') &&
+      readFileSync(resolve(OUT, p, "special-multishot/index.html"), "utf8").includes('id="multishot-calculator"');
   }));
-check("all 24 article pages expose one-click Copy for AI with attribution",
+check("all 32 article pages expose one-click Copy for AI with attribution",
   langs.every((l) => slugs.every((s) => {
     const p = l.code === "en" ? `mechanics/${s}/index.html` : `${l.code}/mechanics/${s}/index.html`;
     return readFileSync(resolve(OUT, p), "utf8").includes("data-copy-ai");
   })));
 check("all ZH article titles are pure Chinese without English parentheticals",
-  [beamZh, magZh, ehZh].every((doc) => {
+  [beamZh, magZh, ehZh, msZh].every((doc) => {
     const m = doc.match(/<h1>([^<]+)<\/h1>/);
     return !!m && !/[A-Za-z]/.test(m[1]);
   }));
 check("mobile layout disables sticky floating sidebar",
-  [beamEn, beamZh, magEn, magZh, ehEn, ehZh].every((doc) => doc.includes("@media(max-width:880px){.mech-layout{grid-template-columns:1fr}.mech-aside{position:static;top:auto;order:0}}")));
+  [beamEn, beamZh, magEn, magZh, ehEn, ehZh, msEn, msZh].every((doc) => doc.includes("@media(max-width:880px){.mech-layout{grid-template-columns:1fr}.mech-aside{position:static;top:auto;order:0}}")));
 check("beam-weapons uses identical permanent semantic anchors across all 8 languages",
   langs.every((l) => {
     const p = l.code === "en" ? "mechanics/beam-weapons/index.html" : `${l.code}/mechanics/beam-weapons/index.html`;
@@ -210,6 +215,12 @@ check("extra-hits uses identical permanent semantic anchors across all 8 languag
     const doc = readFileSync(resolve(OUT, p), "utf8");
     return ["key-formulas", "overview", "faction-ladder", "status-base", "members", "hidden-ips", "mode-flips", "xatas-whisper", "elemental-ammo", "primary-debilitate", "melee-arcanes", "summary"].every((id) => doc.includes(`id="${id}"`));
   }));
+check("special-multishot uses identical permanent semantic anchors across all 8 languages",
+  langs.every((l) => {
+    const p = l.code === "en" ? "mechanics/special-multishot/index.html" : `${l.code}/mechanics/special-multishot/index.html`;
+    const doc = readFileSync(resolve(OUT, p), "utf8");
+    return ["key-formulas", "overview", "asymmetric-projectiles", "latron-prime", "tenet-detron", "grattler-family", "vfx-clones", "multishot-to-damage", "no-multishot-aoe", "non-proportional", "runtime-rules", "misconceptions", "summary"].every((id) => doc.includes(`id="${id}"`));
+  }));
 check("markdown twins across all 8 languages open with source metadata and strip {#id} and ::: directives",
   langs.every((l) => slugs.every((s) => {
     const p = l.code === "en" ? `mechanics/${s}.md` : `${l.code}/mechanics/${s}.md`;
@@ -226,9 +237,12 @@ check("magnetic-electricity embeds collapsible full W-tier index (all 5 tiers + 
 check("extra-hits embeds collapsible full hidden IPS index",
   ehEn.includes('id="full-extra-hit-index"') && ehZh.includes('id="full-extra-hit-index"') &&
   ehEn.includes("data-eh-even") && ehZh.includes("data-eh-even"));
+check("special-multishot embeds collapsible full special multishot index",
+  msEn.includes('id="full-multishot-index"') && msZh.includes('id="full-multishot-index"') &&
+  msEn.includes("data-ms-vfx") && msZh.includes("data-ms-vfx"));
 
 // Verify all catalog weapon links inside <details> point to valid roster weapons.
-for (const [label, doc] of [["EN beam", beamEn], ["ZH beam", beamZh], ["EN mag", magEn], ["ZH mag", magZh], ["EN extra-hits", ehEn], ["ZH extra-hits", ehZh]]) {
+for (const [label, doc] of [["EN beam", beamEn], ["ZH beam", beamZh], ["EN mag", magEn], ["ZH mag", magZh], ["EN extra-hits", ehEn], ["ZH extra-hits", ehZh], ["EN special-multishot", msEn], ["ZH special-multishot", msZh]]) {
   const chips = [...doc.matchAll(/class="mech-chip"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
   const bad = chips.filter((h) => !validPaths.has(h));
   check(`${label}: catalog weapon links valid (${chips.length} chips)`, bad.length === 0, bad.slice(0, 5));

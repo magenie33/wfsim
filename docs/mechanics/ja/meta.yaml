@@ -107,3 +107,35 @@ extra-hits:
         メレー デュプリケートは厳密な Tier-1 黄クリで CO 適用前スナップショットを再実行するため Condition Overload 0%・F¹ 直撃となり、
         Toxic Lash や Xata やインフルエンスを誘発しません。対してメレー インフルエンスは CO 適用後の主ヒットを 20 m へ拡散し、
         属性割合 0% の強制スタンス異常でも同勢力 F³ のフル基礎 DoT を拡散します。
+
+special-multishot:
+  title: 特殊なマルチショットと追加弾の性能差
+  seo_title: Warframe 特殊なマルチショットの仕組みと Latron Prime の追加弾・ヒットスキャンの爆発 | WFSim
+  short_title: 特殊なマルチショット
+  subtitle: >-
+    Latron Prime インカーノン、Tenet Detron、Grattler の追加弾で性能が変わる理由と、ダメージ変換、爆発 1 回固定のヒットスキャン、中央ビーム、Grimoire の連鎖を解説します。
+  card_stats: >-
+    追加弾が異なる 4 武器 · 演出のみ変更の 23 武器 · 爆発 1 回固定の 17 形態 · Arbucep / Vondar と Grimoire
+  description: >-
+    Warframe のクライアントデータで検証したマルチショットの例外。MultiShotProjectileType で性能が変わる Latron Prime インカーノン、Tenet Detron、Kuva Grattler、Grattler と、演出だけが変わる 23 武器、Arbucep / Vondar のダメージ変換、爆発が増えないヒットスキャン 17 形態、命中時の処理を紹介します。
+  faq:
+    - q: Latron Prime インカーノンの追加弾が初弾より弱いのはなぜですか？
+      a: >-
+        MultiShotProjectileType が通常版 Latron の波動弾（範囲 80、クリティカル率 32%、倍率 3.0×、状態異常率 24%）を参照するためです。
+        Prime の初弾は範囲 140、クリティカル率 44%、倍率 3.4×、状態異常率 30% です。クリティカルビルドでは 2 発目以降の範囲期待値が初弾の 38.1% となり、
+        マルチショットが 1.6 を超えると性能低下のない Latron Wraith インカーノンが上回ります。
+    - q: Tenet Detron の追加弾の不具合でダメージは増えますか、減りますか？
+      a: >-
+        ビルドによります。プライマリの 11 発目以降は通常版 Detron になり、放射線が 26 から 40（+53.8%）に増えますが、クリティカル率 4%、倍率 1.5×、減衰 13–26 m です。
+        13 m 以内の基礎ダメージ・状態異常重視なら +23%、クリティカル重視でマルチショット +290% なら -20.6% です。一斉射撃は全弾がクリティカル率 18%、倍率 2.0× を維持します。
+    - q: マルチショットの追加弾で性能が変わる武器はどれですか？
+      a: >-
+        MultiShotProjectileType を指定する 27 武器のうち 23 種（Kuva Bramma、Laetum、Bubonico、Kompressa Prime、Nataruk など）は演出だけが変わり、戦闘性能は同じです。
+        性能が変わるのは Latron Prime インカーノン、Tenet Detron プライマリ、Kuva Grattler（大気圏内とアークウイング。後者は基礎 +48.8%）、Grattler アークウイング（-43%）の 4 武器 / 5 形態です。
+    - q: Braton、Burston、Zylok のインカーノンはマルチショットで爆発も増えますか？
+      a: >-
+        増えません。アーセナルでは爆発にも倍率が掛かりますが、Braton、Burston、Zylok のインカーノン、Trumna、Opticor を含むヒットスキャン範囲攻撃 17 形態はすべて射撃 1 回につき爆発 1 回です。マルチショットは直撃部分にだけ適用されます。
+    - q: Arbucep、Vondar、Grimoire のセカンダリではマルチショットがどう働きますか？
+      a: >-
+        Arbucep と Vondar は常に 6 発で、直撃・爆発・DoT の Modded Base に正確に (1 + MS%) が掛かります。状態異常の抽選回数は増えません。
+        Grimoire のセカンダリはオーブ 1 個固定で、パルスごとの連鎖対象が floor(3 × M) 体になります。

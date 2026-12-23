@@ -2010,6 +2010,15 @@ def prerender(flagged: str, catalog: Path, release: str) -> None:
             mech_links.append('<a href="/mechanics/magnetic-electricity">Magnetic &amp; Electricity mechanics</a>')
         if wid in eh_wids:
             mech_links.append('<a href="/mechanics/extra-hits">Extra Hits &amp; hidden IPS mechanics</a>')
+        if wid in (
+            "latron_prime", "latron_wraith", "tenet_detron", "kuva_grattler", "grattler",
+            "arbucep", "vondar", "zylok", "zylok_prime", "braton", "mk1_braton",
+            "braton_prime", "braton_vandal", "burston", "burston_prime", "trumna",
+            "trumna_prime", "opticor", "opticor_vandal", "ambassador", "battacor",
+            "ferrox", "tenet_ferrox", "scourge", "scourge_prime", "enkaus",
+            "phantasma", "phantasma_prime", "phage", "grimoire", "stug",
+        ):
+            mech_links.append('<a href="/mechanics/special-multishot">Special Multishot mechanics</a>')
         mech_html = (" · " + " · ".join(mech_links)) if mech_links else ""
         alt_html = (
             f" <span class=\"doc-alts\">({' · '.join(html_mod.escape(a) for a in alt_list)})</span>"

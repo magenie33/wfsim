@@ -129,3 +129,51 @@ extra-hits:
         de Tier 1 (0% Condition Overload, acerto F¹, sem acionar Laceração/Xata/Influência),
         enquanto Influência (Armas Brancas) propaga o snapshot Pós-CO em 20 m com acerto F² e
         DoT F³ de base completa até em procs forçados de postura com 0% de fatia.
+
+special-multishot:
+  title: Tiro Múltiplo Especial e Projéteis Assimétricos
+  seo_title: "Tiro Múltiplo Especial no Warframe — Projéteis Assimétricos, Latron Prime e Explosões de Acerto Instantâneo | WFSim"
+  short_title: Tiro Múltiplo Especial
+  subtitle: >-
+    Por que os projéteis extras da Latron Prime Encarnada, da Detron Tenet e da Grattler mudam de atributos,
+    como o Tiro Múltiplo se converte em dano e como funcionam as explosões instantâneas fixas em 1×,
+    os feixes centrais fixos e as cadeias do Grimório.
+  card_stats: >-
+    4 armas assimétricas · 23 cópias com efeitos simplificados · 17 explosões instantâneas a 1× · Arbucep/Vondar e Grimório
+  description: >-
+    Guia de Tiro Múltiplo especial no Warframe verificado nos dados do cliente. Entenda as trocas de
+    MultiShotProjectileType na Latron Prime Encarnada, Detron Tenet, Grattler Kuva e Grattler,
+    as 23 cópias que só alteram efeitos, a conversão em dano na Arbucep e na Vondar,
+    as 17 formas de acerto instantâneo com explosões sem Tiro Múltiplo e as armadilhas em combate.
+  faq:
+    - q: Por que os projéteis extras da Latron Prime Encarnada causam menos dano que o primeiro?
+      a: >-
+        MultiShotProjectileType usa a onda da Latron comum (80 de dano radial, 32% de chance crítica,
+        multiplicador de 3.0× e 24% de chance de status) em vez da onda Prime (140, 44%, 3.4× e 30%).
+        Em builds de crítico, do segundo projétil em diante o dano radial é só 38.1% do dano do primeiro.
+        A Latron Quimérica Encarnada não sofre essa redução e supera a Prime acima de 1.6 de Tiro Múltiplo.
+    - q: O bug de Tiro Múltiplo da Detron Tenet aumenta ou reduz o dano?
+      a: >-
+        Depende da build. A partir do 11º projétil, o disparo primário usa a Detron comum, com 40 de Radiação
+        em vez de 26 (+53.8%), mas só 4% de chance crítica, multiplicador de 1.5× e queda de dano entre 13–26 m.
+        Em até 13 m, builds de dano bruto ou status ganham +23%. Em builds de crítico a diferença é de -20.6%
+        com +290% de Tiro Múltiplo. A rajada alternativa do carregador mantém 18% de chance crítica e
+        multiplicador de 2.0× em todos os projéteis.
+    - q: Quais armas do Warframe têm atributos diferentes nos projéteis extras de Tiro Múltiplo?
+      a: >-
+        Das 27 armas de jogador com MultiShotProjectileType no cliente, 23 só mudam os efeitos e mantêm
+        os atributos de combate (Bramma Kuva, Laetum, Bubônico, Kompressa Prime, Nataruk e outras).
+        Só 4 armas em 5 formas mudam de atributos. São a Latron Prime Encarnada, o disparo primário da
+        Detron Tenet, a Grattler Kuva na atmosfera e na Archwing (+48.8% de dano base nos projéteis extras
+        da Archwing) e a Grattler na Archwing (-43%).
+    - q: O Tiro Múltiplo multiplica as explosões de Braton, Burston ou Zylok Encarnadas?
+      a: >-
+        Não. O Arsenal multiplica o dano da explosão na descrição, mas as 17 formas de acerto instantâneo
+        em área, incluindo Braton, Burston e Zylok Encarnadas, Trumna e Opticor, geram exatamente
+        1 explosão por disparo. Só o raio direto recebe o bônus de Tiro Múltiplo.
+    - q: Como funciona o Tiro Múltiplo na Arbucep, na Vondar e no disparo alternativo do Grimório?
+      a: >-
+        Arbucep e Vondar sempre disparam 6 projéteis e convertem o Tiro Múltiplo em um multiplicador
+        contínuo exato de (1 + MS%) aplicado à Base Modificada dos acertos diretos, explosões e DoTs,
+        sem rolagens extras de status. O disparo alternativo do Grimório sempre lança 1 orbe e atinge
+        floor(3 × M) alvos em cadeia por pulso.
