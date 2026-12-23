@@ -16,7 +16,7 @@ try {
     const weapons = META.weapons.slice(0, 2).map(w => ({ ...w, modes: ['base', 'cycle'] }));
     const ruler = all[0], scene = ruler.cell_dir;
     const savedIndex = scene ? SCENE_INDEX[scene] : BOARD_INDEX;
-    const saved = weapons.map(w => BOARD[w.id]), priorView = benchRivenView, priorMeasured = benchMeasuredOnly;
+    const saved = weapons.map(w => BOARD[w.id]), priorView = benchRivenView, priorMeasured = benchMeasuredOnly, priorFamily = benchByFamily;
     try {
       const row = (mode, score, riven = null) => ({ benchmark: ruler.id, mode, score, mods: [], riven });
       const rows = [row('base', 30), row('cycle', 25), row('cycle', 40, { bonuses: [], malus: null })];
@@ -24,7 +24,7 @@ try {
       if (scene) SCENE_INDEX[scene] = index;
       else BOARD_INDEX = index;
       BOARD[weapons[0].id] = rows; BOARD[weapons[1].id] = [];
-      benchRivenView = 'all'; benchMeasuredOnly = false;
+      benchRivenView = 'all'; benchMeasuredOnly = false; benchByFamily = false;
       const entries = benchEntries(ruler, weapons), best = entries.find(e => e.w.id === weapons[0].id);
       out.oneWeapon = entries.length === 2 && new Set(entries.map(e => e.w.id)).size === 2 && best.row.score === 40;
       const html = benchRowHtml(ruler, best, 0);
@@ -35,11 +35,29 @@ try {
       out.measuredWeapons = benchEntries(ruler, weapons).length === 1;
       out.modeRecords = BOARD[weapons[0].id] === rows && rows.length === 3
         && new Set(rankBoard(rows, [ruler.id], weapons[0].modes).map(e => e.mode)).size === 2;
+      // Family deduplication keeps only the highest-scoring weapon per (slot, riven_family).
+      const bratonSiblings = META.weapons.filter(w => w.slot === 'primary' && w.riven_family === 'Braton');
+      if (bratonSiblings.length >= 2) {
+        const famIndex = Object.fromEntries(bratonSiblings.map((w, i) => [w.id, [row('base', (i + 1) * 10)]]));
+        if (scene) SCENE_INDEX[scene] = famIndex; else BOARD_INDEX = famIndex;
+        benchPick = ruler.id; benchSlot = 'primary'; benchRivenView = 'all'; benchMeasuredOnly = false; benchQuery = '';
+        benchByFamily = false; renderBenchBoard();
+        const hasSibling = (a) => bratonSiblings.some(w => a.getAttribute('href').startsWith(weaponPath(w.id) + '/'));
+        const beforeRows = [...document.querySelectorAll('#bench-board .brow')].filter(hasSibling).length;
+        document.querySelector('[data-bfamily]').click();
+        const urlHasFamily = new URLSearchParams(location.search).get('family') === '1';
+        const famMeta = (document.querySelector('#bench-board .bench-meta') || {}).textContent || '';
+        const famRows = [...document.querySelectorAll('#bench-board .brow')].filter(hasSibling);
+        const topName = bratonSiblings[bratonSiblings.length - 1].name;
+        out.familyFilter = benchByFamily === true && urlHasFamily && beforeRows >= 2 && famRows.length === 1
+          && famRows[0].textContent.includes(topName) && /families/i.test(famMeta);
+        benchByFamily = false; benchSlot = 'all'; benchWriteUrl();
+      }
     } finally {
       if (scene) SCENE_INDEX[scene] = savedIndex;
       else BOARD_INDEX = savedIndex;
       weapons.forEach((w, i) => { BOARD[w.id] = saved[i]; });
-      benchRivenView = priorView; benchMeasuredOnly = priorMeasured;
+      benchRivenView = priorView; benchMeasuredOnly = priorMeasured; benchByFamily = priorFamily;
     }
     const failures = [];
     for (const b of all) {
@@ -105,6 +123,7 @@ try {
     app.check('winning-build links retain mode while the overview has no mode badge', result.winnerLink);
     app.check('build filters choose the highest matching score for each weapon', result.viewWinner);
     app.check('hiding unmeasured weapons retains one measured entry', result.measuredWeapons);
+    app.check('best per family keeps the highest-scoring weapon per riven family and updates the URL', result.familyFilter);
     app.check('the overview preserves the original per-mode build groups', result.modeRecords);
     app.check('primary and secondary Kitguns remain separate and visibly name their slots', result.kitgunSlots);
     app.check('all cells retain their identity, order, summary and URL', result.cells.length === 0, JSON.stringify(result.cells));

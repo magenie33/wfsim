@@ -149,6 +149,7 @@ const rowHasRiven = (r) => !!(r && r.riven);
 let benchSlot = "all";
 let benchSlotFilter = slotFilterNew();
 let benchMeasuredOnly = false;
+let benchByFamily = false;
 let benchQuery = "";
 const benchPool = () => (META.weapons || []).filter((w) => (benchSlot === "all" ? !w.exalted : w.slot === benchSlot));
 
@@ -162,6 +163,7 @@ function benchReadUrl() {
     tags: (p.get("tags") || "").split(",").filter(Boolean) };
   benchRivenView = ["plain", "riven"].includes(p.get("riven")) ? p.get("riven") : "all";
   benchMeasuredOnly = p.get("measured") === "1";
+  benchByFamily = p.get("family") === "1";
   benchQuery = p.get("q") || "";
 }
 function benchWriteUrl() {
@@ -174,6 +176,7 @@ function benchWriteUrl() {
   if (benchSlotFilter.tags.length) p.set("tags", benchSlotFilter.tags.join(","));
   if (benchRivenView !== "all") p.set("riven", benchRivenView);
   if (benchMeasuredOnly) p.set("measured", "1");
+  if (benchByFamily) p.set("family", "1");
   if (benchQuery) p.set("q", benchQuery);
   const q = p.toString();
   if (/^\/benchmark\/?$/.test(stripLocalePrefix(location.pathname)) && location.search !== (q ? "?" + q : "")) {
@@ -343,7 +346,7 @@ function renderBenchBoard() {
     const inSlot = (id) => (META.weapons || []).filter((w) => w.slot === id).length;
     const sfChips = benchSlot === "all" ? "" : slotFilterRows(benchPool(), benchSlotFilter);
     const active = (benchSlot !== "all") + !!benchSlotFilter.type + !!benchSlotFilter.cls
-      + benchSlotFilter.tags.length + benchMeasuredOnly;
+      + benchSlotFilter.tags.length + benchMeasuredOnly + benchByFamily;
     const q = $("bench-q");
     const caret = q && document.activeElement === q && [q.selectionStart, q.selectionEnd, q.selectionDirection];
     const open = filters.querySelector("details") ? filters.querySelector("details").open
@@ -357,7 +360,8 @@ function renderBenchBoard() {
         slots.map((sl) => filterChip(tr(sl.name), benchSlot === sl.id, `data-bslot="${escHtml(sl.id)}"`, inSlot(sl.id))).join("")}</div>
       ${sfChips}
       <div class="slotf-row"><span class="slotf-lab">${escHtml(tr("Builds"))}</span>${
-        filterChip(tr("Hide unmeasured"), benchMeasuredOnly, `data-bmeasured="1"`)}</div>
+        filterChip(tr("Hide unmeasured"), benchMeasuredOnly, `data-bmeasured="1"`)}${
+        filterChip(tr("Best per family"), benchByFamily, `data-bfamily="1"`)}</div>
       </details>`;
     const redraw = () => { benchWriteUrl(); renderBenchBoard(); };
     filters.querySelectorAll("[data-bslot]").forEach((el) => {
@@ -367,6 +371,7 @@ function renderBenchBoard() {
       el.onclick = () => { slotFilterClick(benchSlotFilter, el); redraw(); };
     });
     filters.querySelector("[data-bmeasured]").onclick = () => { benchMeasuredOnly = !benchMeasuredOnly; redraw(); };
+    filters.querySelector("[data-bfamily]").onclick = () => { benchByFamily = !benchByFamily; redraw(); };
     const input = $("bench-q");
     onTyped(input, () => { benchQuery = input.value; redraw(); });
     if (caret) {
@@ -411,12 +416,22 @@ function renderBenchBoard() {
   // weapons sort last whatever the metric: a zero is not a low score, it is no
   // score, and putting it among the low ones would read as one. A RANK IS
   // COUNTED INSIDE THE LIST SHOWN, so a filtered board reads from #1.
+  const familyKey = (w) => `${w.slot || ""}|${(w.riven_family || w.id || "").toLowerCase()}`;
+  const dedupFamily = (rows) => {
+    if (!benchByFamily) return rows;
+    const picked = new Map();
+    for (const entry of rows) {
+      const k = familyKey(entry.w);
+      if (!picked.has(k)) picked.set(k, entry);
+    }
+    return [...picked.values()];
+  };
   const metric = metricLabel(metricOf((cur.scenario || {}).metric));
-  const ranked = (weapons) => benchEntries(cur, weapons.filter((w) =>
+  const ranked = (weapons) => dedupFamily(benchEntries(cur, weapons.filter((w) =>
     slotFilterMatch(benchSlotFilter, w) && nameMatches(benchQuery, w.name, w.name_en)))
-    .sort((a, b) => (b.row ? b.row.score : -1) - (a.row ? a.row.score : -1));
+    .sort((a, b) => (b.row ? b.row.score : -1) - (a.row ? a.row.score : -1)));
   const head = (rows) => `<div class="bench-meta">${escHtml(
-      tr("{n} of {t} weapons measured · ranked by {m}")
+      tr(benchByFamily ? "{n} of {t} families measured · ranked by {m}" : "{n} of {t} weapons measured · ranked by {m}")
         .replace("{n}", rows.filter((r) => r.row).length).replace("{t}", rows.length).replace("{m}", metric))}${
       benchPendingNote(cur)}</div><p class="bench-note">${escHtml(measuredNote())}</p>`;
   const lists = [];
