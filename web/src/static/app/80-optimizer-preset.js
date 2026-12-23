@@ -27,7 +27,7 @@ const builtinSearchStarts = (wId, rivenMod) => headlessBuiltinStarts(META, wId, 
 /// A built-in search as a whole search state, on the open weapon.
 function builtinSearchState(p, rivenMod, card = null, leader = null) {
   const wId = $("weapon").value;
-  const plan = p.riven && rivenMod
+  const plan = p.riven && rivenMod && typeof headlessBuiltinRivenPlan === "function"
     ? headlessBuiltinRivenPlan(META, wId, rivenMod, card, leader, evoSel)
     : { starts: builtinSearchStarts(wId, rivenMod), search_strategy: p.search_strategy || "four_elements" };
   return { starts: plan.starts, search_strategy: plan.search_strategy,

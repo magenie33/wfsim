@@ -1044,7 +1044,7 @@ ui:
   "{d} of {n} branches settled": "{d}/{n} 個分支已收斂"
   "Search strategy": "搜尋策略"
   "Smart warm-start strategy": "智慧熱啟動策略"
-  "Start from the board's riven-free leader and explore archetype branches (modes, acuity/multishot, fire-rate lock, non-crit evolutions, and melee arcanes). Falls back to Four elements when no board leader is available. Keeps your pins and limits.": "以排行榜無紫卡榜首為熱啟動，自動展開跨流派分支（形態、敏銳/多重、射速鎖定、非暴擊進化與近戰賦能）；若暫無榜首則自動回退四元素策略。保留固定槽位與搜尋限制。"
+  "Start from the board's riven-free leader and explore archetype branches (modes, acuity/multishot, fire-rate lock, non-crit evolutions, and melee arcanes). Falls back to Four elements when no board leader is available. Keeps your pins and limits.": "以排行榜無裂罅榜首為熱啟動，自動展開跨流派分支（形態、敏銳/多重、射速鎖定、非暴擊進化與近戰賦能）；若暫無榜首則自動回退四元素策略。保留固定槽位與搜尋限制。"
   "Four elements strategy": "四元素策略"
   "Regular strategy": "常規策略"
   "The optimizer requested an empty batch.": "最佳化器請求了空批次，搜尋已停止。"
