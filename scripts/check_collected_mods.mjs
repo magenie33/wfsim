@@ -22,7 +22,7 @@ const r = await app.evaluate(`(async () => {
     adaptive: { full: adaptive.not_modeled, clauses: adaptive.unmodeled_effects,
       ranked: adaptive.lower_ranks_unmodelled === false },
     supportedRanks: card('no_return').lower_ranks_unmodelled === false,
-    maxOnly: card('range_advantage').lower_ranks_unmodelled === true,
+    maxOnly: card('energizing_shot').lower_ranks_unmodelled === true,
     primarySupport: ['amalgam_daikyu_target_acquired', 'adhesive_blast'].every(id =>
       !card(id).not_modeled && !card(id).lower_ranks_unmodelled && card(id).unmodeled_effects.length === 0),
     meleeSupport: ['amalgam_furax_body_count', 'burning_hate', 'blade_of_truth'].every(id =>

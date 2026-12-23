@@ -121,9 +121,9 @@ check("the row's x removes a card", ed.removedByX);
 const guarded = await evaluate(`(() => {
   const savedPrefs = gainPrefs, savedSlot = slots[0];
   try {
-    gainPrefs = { ...gainPrefs, on: false, everyRank: { mods: ['range_advantage', 'no_return'], arcanes: [] } };
+    gainPrefs = { ...gainPrefs, on: false, everyRank: { mods: ['energizing_shot', 'no_return'], arcanes: [] } };
     const cards = everyRankMods();
-    const maxOnly = cards.get('range_advantage'), ranked = cards.get('no_return');
+    const maxOnly = cards.get('energizing_shot'), ranked = cards.get('no_return');
     if (!maxOnly || !ranked) return { available: false };
     const inspect = (weapon, id, rank) => withPoolOf(META.weapons.find((w) => w.id === weapon), () => {
       slots[0] = { ...savedSlot, mod: id, rank };
@@ -146,10 +146,10 @@ const guarded = await evaluate(`(() => {
       rankedRanks: lowerRanks(ranked).map((m) => m.id),
       maxOnlyOffered: offers.includes(maxOnly.id),
       rankedOffered: offers.includes(ranked.id),
-      savedRemovable: !!panel.querySelector('.rk-x[data-id="range_advantage"]'),
-      savedSelection: everyRank().mods.includes('range_advantage'),
-      maxSlot: inspect('akjagara', maxOnly.id, maxOnly.max_rank),
-      savedSlot: inspect('akjagara', maxOnly.id, 1),
+      savedRemovable: !!panel.querySelector('.rk-x[data-id="energizing_shot"]'),
+      savedSelection: everyRank().mods.includes('energizing_shot'),
+      maxSlot: inspect('lex', maxOnly.id, maxOnly.max_rank),
+      savedSlot: inspect('lex', maxOnly.id, 1),
       rankedSlot: inspect('lex', ranked.id, 0),
     };
   } finally {
@@ -165,10 +165,10 @@ check("max-only cards have no lower-rank candidates or every-rank add choice",
 check("an existing max-only every-rank selection stays visible and removable",
   guarded.savedSelection && guarded.savedRemovable, JSON.stringify(guarded));
 check("a max-only card has a rank label without stepper buttons",
-  guarded.maxSlot.buttons === 0 && guarded.maxSlot.label === "R5", JSON.stringify(guarded.maxSlot));
+  guarded.maxSlot.buttons === 0 && guarded.maxSlot.label === "R10", JSON.stringify(guarded.maxSlot));
 check("a saved unsupported rank is retained in the slot and on the wire",
-  guarded.savedSlot.buttons === 0 && guarded.savedSlot.label === "R1/5"
-    && guarded.savedSlot.rank === 1 && guarded.savedSlot.wire === "range_advantage@1",
+  guarded.savedSlot.buttons === 0 && guarded.savedSlot.label === "R1/10"
+    && guarded.savedSlot.rank === 1 && guarded.savedSlot.wire === "energizing_shot@1",
   JSON.stringify(guarded.savedSlot));
 check("a supported ordinary card retains every lower rank and its add choice",
   JSON.stringify(guarded.rankedRanks) === JSON.stringify(["no_return@0", "no_return@1", "no_return@2", "no_return@3", "no_return@4"])

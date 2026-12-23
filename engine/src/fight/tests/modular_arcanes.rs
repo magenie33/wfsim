@@ -40,7 +40,8 @@ fn brave_groups_rate_and_caps_duration_on_direct_heavy_kills() {
         p.tenno.energy = 100.;
         p.tenno.state.energy_pct = 0.;
         let mut live = ArcRuntime::init(&p);
-        live.body_kill(Seat(0), &p, &p, 0., 0, p.target_at);
+        let debuffs = crate::fight::debuffs::DebuffState::default();
+        live.body_kill(Seat(0), &p, &p, 0., 0, p.target_at, &debuffs);
         assert_eq!(live.wielder_at(&p.tenno, 1.).energy_fraction(), 0.);
         for t in [1., 2., 3., 4.] {
             live.heavy_kill(&p, t);
