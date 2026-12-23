@@ -417,16 +417,17 @@ articles:
           a: >-
             Latron Prime Incarnon assigns MultiShotProjectileType to base non-Prime
             Latron's wave (80 radial, 32% CC, 3.0x CD, 24% SC) instead of the Prime
-            wave (140 radial, 44% CC, 3.4x CD, 30% SC). On crit builds, pellets #2+
-            deal only 38.1% of Pellet #1's radial output, letting Latron Wraith Incarnon
-            (which has no downgrade) overtake Prime above 1.6 multishot.
+            wave (140 radial, 44% CC, 3.4x CD, 30% SC). At +200% CC / +120% CD,
+            pellets #2+ deal only 38.1% of Pellet #1's radial output, letting Latron
+            Wraith Incarnon (which has no downgrade) overtake Prime above 1.6 multishot.
         - q: Does Tenet Detron's multishot projectile bug hurt or help its damage?
           a: >-
-            Both, depending on your build. On Primary fire, pellets #11+ swap to base
+            Both, depending on crit scaling. On Primary fire, pellets #11+ swap to base
             Detron (40 Radiation vs 26, +53.8% higher base, but 4% CC / 1.5x CD and
-            13-26 m falloff). Raw/status builds within 13 m gain +23% extra damage,
-            while crit builds lose -20.6% at +290% multishot. Mag Burst alt-fire has
-            no override and keeps 18% CC / 2.0x CD on every pellet.
+            13-26 m falloff). Without crit bonuses within 13 m, primary fire gains +23%
+            extra damage, whereas at +187% CC / +110% CD and +290% multishot it trails
+            by -20.6%. Mag Burst alt-fire has no override and keeps 18% CC / 2.0x CD on
+            every pellet.
         - q: Which Warframe weapons actually have different stats on multishot projectiles?
           a: >-
             A full client audit shows 27 player weapons declare MultiShotProjectileType:
@@ -464,11 +465,11 @@ articles:
           a: >-
             拉特昂 Prime 灵化把 MultiShotProjectileType 指向了普通非 Prime 拉特昂的波束弹头
             （爆炸 80、32% 暴率、3.0× 暴伤、24% 触发），而不是 Prime 本体的 140 爆炸与 44%/3.4×。
-            双暴配装下第 2 颗起爆炸期望仅剩首弹 38.1%，导致零降档的拉特昂·亡魂在多重超过 1.6 后全面反超。
+            在 +200% 暴率 / +120% 暴伤下，第 2 颗起爆炸期望仅剩首弹 38.1%，零降档的拉特昂·亡魂在多重超过 1.6 后反超。
         - q: 信条·德特昂的多重弹头错位到底会让伤害变高还是变低？
           a: >-
-            取决于配装路线。主射第 11 颗起切换为普通德特昂弹头（40 辐射比前 10 颗的 26 高 +53.8%，但暴击暴跌至 4%/1.5×，
-            衰减缩短到 13–26 m）：贴脸裸暴/异常流可白嫖 +23% 额外收益，双暴流在 +290% 多重下则大亏 -20.6%。
+            取决于暴击乘区放大程度。主射第 11 颗起切换为普通德特昂弹头（40 辐射比前 10 颗的 26 高 +53.8%，但暴击暴跌至 4%/1.5×，
+            衰减缩短到 13–26 m）：13 m 内无暴击加成时主射多出 +23%，在 +187% 暴率 / +110% 暴伤与 +290% 多重下则低 -20.6%。
             次要弹匣齐射没有多重替换，全额保留 18%/2.0×。
         - q: 全游戏究竟有哪些武器的多重弹片参数和主弹头不一样？
           a: >-

@@ -133,7 +133,7 @@ LOCALE_UI: dict[str, dict[str, str]] = {
         "cite_note": "Free to quote, reference, or embed these diagrams in videos, guides, and wiki edits with attribution to WFSim.",
         "reuse_lbl": "Reuse policy",
         "myth": "MYTH", "reality": "REALITY",
-        "tldr": "At a Glance — What Actually Matters", "build": "Build Impact", "note": "Note",
+        "tldr": "At a Glance — Core Mechanics", "note": "Note",
         "infobox": "Quick Facts · Synced with WFSim Engine", "full_index": "Full Weapon Index",
         "idx_eyebrow": "Every Hit Counts · Calibrated Reference",
         "art_eyebrow_prefix": "WFSim Mechanics",
@@ -156,7 +156,7 @@ LOCALE_UI: dict[str, dict[str, str]] = {
         "cite_note": "欢迎在视频、攻略与 Wiki 编辑中自由引用正文、数据或保存高清机制图，保留 WFSim 出处即可。",
         "reuse_lbl": "引用说明",
         "myth": "误区", "reality": "实际",
-        "tldr": "核心结论速览", "build": "配装启示", "note": "说明",
+        "tldr": "核心结论速览", "note": "说明",
         "infobox": "机制档案 · 与 WFSim 引擎同步", "full_index": "全武器索引表",
         "idx_eyebrow": "每一击都算数 · 实测校准机制百科",
         "art_eyebrow_prefix": "WFSim 机制百科",
@@ -179,7 +179,7 @@ LOCALE_UI: dict[str, dict[str, str]] = {
         "cite_note": "歡迎在影片、攻略與 Wiki 編輯中自由引用內文、數據或儲存高清機制圖，保留 WFSim 出處即可。",
         "reuse_lbl": "引用說明",
         "myth": "迷思", "reality": "實際",
-        "tldr": "核心結論速覽", "build": "配裝啟示", "note": "說明",
+        "tldr": "核心結論速覽", "note": "說明",
         "infobox": "機制檔案 · 與 WFSim 引擎同步", "full_index": "全武器索引表",
         "idx_eyebrow": "每一擊都算數 · 實測校準機制百科",
         "art_eyebrow_prefix": "WFSim 機制百科",
@@ -202,7 +202,7 @@ LOCALE_UI: dict[str, dict[str, str]] = {
         "cite_note": "WFSim への出典表記を添えれば、動画・解説記事・Wiki 編集への引用や図表の利用は自由です。",
         "reuse_lbl": "再利用ガイド",
         "myth": "誤解", "reality": "事実",
-        "tldr": "要点まとめ", "build": "ビルドへの影響", "note": "補足",
+        "tldr": "要点まとめ", "note": "補足",
         "infobox": "クイック仕様 · WFSim エンジン同期", "full_index": "全武器インデックス",
         "idx_eyebrow": "一撃一撃を、正確に · 実測準拠リファレンス",
         "art_eyebrow_prefix": "WFSim メカニクス",
@@ -225,7 +225,7 @@ LOCALE_UI: dict[str, dict[str, str]] = {
         "cite_note": "WFSim 출처를 표기하면 영상, 공략, 위키 편집에 본문과 도표를 자유롭게 인용할 수 있습니다.",
         "reuse_lbl": "재사용 안내",
         "myth": "오해", "reality": "사실",
-        "tldr": "핵심 요약", "build": "모딩 영향", "note": "참고",
+        "tldr": "핵심 요약", "note": "참고",
         "infobox": "핵심 사양 · WFSim 엔진 동기화", "full_index": "전체 무기 색인",
         "idx_eyebrow": "모든 타격이 의미를 가진다 · 실측 검증 백과",
         "art_eyebrow_prefix": "WFSim 메커니즘",
@@ -248,7 +248,7 @@ LOCALE_UI: dict[str, dict[str, str]] = {
         "cite_note": "Livre para citar, referenciar ou usar os diagramas em vídeos, guias e wikis com crédito ao WFSim.",
         "reuse_lbl": "Política de reuso",
         "myth": "MITO", "reality": "FATO",
-        "tldr": "Resumo — O que realmente importa", "build": "Impacto na Build", "note": "Nota",
+        "tldr": "Resumo — Mecânicas Essenciais", "note": "Nota",
         "infobox": "Ficha Técnica · Sincronizado com WFSim", "full_index": "Índice Completo de Armas",
         "idx_eyebrow": "Cada Acerto Conta · Referência Calibrada",
         "art_eyebrow_prefix": "WFSim Mecânicas",
@@ -271,7 +271,7 @@ LOCALE_UI: dict[str, dict[str, str]] = {
         "cite_note": "Libre para citar, enlazar o incluir estos diagramas en vídeos, guías y wikis atribuyendo a WFSim.",
         "reuse_lbl": "Política de uso",
         "myth": "MITO", "reality": "REALIDAD",
-        "tldr": "Resumen — Lo que importa", "build": "Impacto en la Build", "note": "Nota",
+        "tldr": "Resumen — Mecánicas Esenciales", "note": "Nota",
         "infobox": "Datos Clave · Sincronizado con WFSim", "full_index": "Índice Completo de Armas",
         "idx_eyebrow": "Cada Impacto Cuenta · Referencia Calibrada",
         "art_eyebrow_prefix": "WFSim Mecánicas",
@@ -294,7 +294,7 @@ LOCALE_UI: dict[str, dict[str, str]] = {
         "cite_note": "Материалы и схемы можно свободно цитировать в видео, гайдах и вики с указанием источника WFSim.",
         "reuse_lbl": "Условия цитирования",
         "myth": "МИФ", "reality": "ФАКТ",
-        "tldr": "Главное вкратце", "build": "Влияние на билд", "note": "Примечание",
+        "tldr": "Главное вкратце", "note": "Примечание",
         "infobox": "Краткая сводка · Синхронизировано с WFSim", "full_index": "Полный индекс оружия",
         "idx_eyebrow": "Каждый выстрел в счёт · Точный справочник",
         "art_eyebrow_prefix": "WFSim Механики",
@@ -1309,6 +1309,8 @@ def render_markdown_html(
             cm = re.match(r"^\[!(TLDR|BUILD|MYTH|NOTE)\]\s*(.*)$", bq[0].strip()) if bq else None
             if cm:
                 ckind = cm.group(1)
+                if ckind == "BUILD":
+                    raise ValueError("[!BUILD] callouts are not allowed in /mechanics/ guides")
                 ctitle = cm.group(2).strip()
                 cbody = [ln for ln in bq[1:] if ln.strip() != ""]
                 if ckind == "MYTH":
@@ -1334,7 +1336,6 @@ def render_markdown_html(
                         continue
                 defaults = {
                     "TLDR": ui_t(lang, "tldr"),
-                    "BUILD": ui_t(lang, "build"),
                     "NOTE": ui_t(lang, "note"),
                     "MYTH": ui_t(lang, "myth"),
                 }
@@ -2027,8 +2028,6 @@ MECH_CSS = """
 .mech-callout .mc-body>:last-child{margin-bottom:0}
 .mech-tldr{border-left:3px solid var(--gold)}
 .mech-tldr .mc-title{color:var(--gold);background:color-mix(in srgb,var(--gold) 8%,transparent)}
-.mech-build{border-left:3px solid var(--good)}
-.mech-build .mc-title{color:var(--good-text);background:color-mix(in srgb,var(--good) 9%,transparent)}
 .mech-myth{margin:10px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel3)}
 .mm-row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:9px 13px;font-size:13.5px;line-height:1.6;align-items:baseline}
 @media(max-width:520px){.mm-row{grid-template-columns:1fr;gap:4px}}

@@ -170,17 +170,19 @@ special-multishot:
       a: >-
         MultiShotProjectileType apunta a la onda de Latron básico (80 de daño radial,
         32% de probabilidad crítica, 3.0× de daño crítico y 24% de estado) en lugar
-        de la onda Prime (140, 44%, 3.4× y 30%). Con mods de crítico, los proyectiles
-        #2+ solo infligen el 38.1% del daño radial del #1. Latron Fantasma Incarnon
+        de la onda Prime (140, 44%, 3.4× y 30%). Con +200% de probabilidad crítica
+        y +120% de daño crítico, los proyectiles #2+ solo infligen el 38.1% del daño radial del #1. Latron Fantasma Incarnon
         conserva sus valores y supera a Prime por encima de 1.6 de multidisparo.
     - q: ¿El fallo del multidisparo de Detron Tenet aumenta o reduce el daño?
       a: >-
-        Depende de los mods. En el disparo principal, los perdigones #11+ usan
+        Depende de las bonificaciones de crítico. En el disparo principal, los perdigones #11+ usan
         los valores de Detron básico (40 de Radiación frente a 26, +53.8% de base,
         pero 4% de probabilidad crítica, 1.5× de daño crítico y caída a 13–26 m).
-        A menos de 13 m, las configuraciones de daño bruto o estado ganan +23%.
-        Las de crítico pierden un 20.6% con +290% de multidisparo. La ráfaga
-        alternativa conserva el 18% y 2.0× en cada perdigón.
+        A menos de 13 m y sin bonificaciones de crítico, el disparo principal
+        gana +23% de daño. Con +187% de probabilidad crítica, +110% de daño crítico
+        y +290% de multidisparo, la diferencia es de -20.6% frente a la ráfaga
+        alternativa, que conserva el 18% de probabilidad crítica y 2.0× de daño
+        crítico en cada perdigón.
     - q: ¿En qué armas de Warframe cambian las estadísticas de los proyectiles de multidisparo?
       a: >-
         De las 27 armas del cliente que usan MultiShotProjectileType, 23 solo

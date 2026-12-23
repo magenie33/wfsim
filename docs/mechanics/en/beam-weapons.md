@@ -9,7 +9,7 @@ Punch Through | Any terminal damage sphere (`radius > 0`) clamps Punch Through d
 Headshots | Main-beam direct & Punch-Through hits only (spheres, chains, tendrils lock to body)
 :::
 
-> [!TLDR] At a Glance — 5 Rules That Change How You Build Beams
+> [!TLDR] At a Glance — 5 Core Rules of Beam Weapons
 > * **Multishot squares your DoTs (`M²`)**: Extra multishot hits merge into one tick — multiplying both status proc rate (`× M`) and base damage per proc (`× M`). For Heat, Toxin, Electricity, Gas, and Slash, **3× multishot yields 9× DoT DPS** (three times what a rifle gets).
 > * **Tick 1 is NOT a fixed 20%**: The ramp clock advances by `1 ÷ Fire Rate` *before* Tick 1 fires, so faster fire rates open at a lower single-tick % simply because Tick 1 lands sooner — and every DoT stack applied during ramp-up permanently snapshots that lower damage.
 > * **Short reloads never lose ramp**: Stopping fire preserves 100% ramp for **0.8 s** per target. **Phantasma Prime** (0.5 s reload) stays at 100%; **Tenet Glaxion** (2.0 s reload) resets completely cold.
@@ -65,9 +65,6 @@ On a standard rifle, `3.0` multishot fires 3 separate bullets that roll crit and
    Actual Beams = (Base Beams - 1) × (1 + Multishot Bonus) + 1
    ```
 2. **Sphere-edge hits ignore multishot**: Main-beam direct hits, Punch-Through hits, chains from direct hits, **Boar Incarnon** auto-lock beams & chains, and **Ocucor** tendrils all scale with multishot. Non-direct targets caught inside a terminal **damage sphere (`radius > 0`)** — and any chains spawned from them — do **not** scale with multishot (`1×` only).
-
-> [!BUILD]
-> Multishot is the single highest-value stat on any DoT beam weapon because it squares status DPS (`M²`). Even on **Phantasma Prime**, `+120%` multishot jumps from `6` to `12` beams (`2×`) — which still **quadruples (`4×`)** full-ramp Heat DPS.
 
 :::example Worked Proofs: M² Heat Scaling, Hunter Munitions & Center-Beam Math
 **1. Rifle vs. Beam Heat DoT (`100` base, `+100% Heat`, `30%` status, `M = 3`)**
@@ -204,9 +201,6 @@ After the exact same `1.5 s` pause, fully ramped Enemies B & C recover at **78.3
 | **60% / 80%** | **Convectrix** (Primary `60%` / Alt-Fire `80%`) | Standard `0.6 s` curve |
 | **70%** | **Phage** | Highest floor among beams that still ramp |
 
-> [!BUILD]
-> Against swarms that die in 1–2 ticks, low-floor beams spend most of their time below 100% — which makes **Furis (Incarnon)** (`100%` floor) and fast-reloading **Phantasma Prime** (`0.5 s ≤ 0.8 s` grace hold) dramatically punch above paper DPS.
-
 ---
 
 ## 3. Range, Punch Through & Chain Targeting {#range-punch-through}
@@ -232,9 +226,6 @@ After the exact same `1.5 s` pause, fully ramped Enemies B & C recover at **78.3
 2. **Fresh targets first, then nearest**: when multiple origins chain on the same tick, each chain prefers enemies not yet struck by any chain that tick (closest first); only if none remain in range may it re-hit an already-struck enemy.
 3. **One chain never doubles back**: repeat hits on the same target can only come from **different origins**.
 4. **Static positions are deterministic**.
-
-> [!BUILD]
-> Never slot Punch Through on **Torid (Incarnon)**, **Boar (Incarnon)**, or **Ignis Wraith** — it adds zero chain origins. Conversely, **+2.2 m Punch Through** on **Amprex**, **Tenet Glaxion**, **Tenet Cycron**, or **Kuva Nukor** can triple total crowd output by creating 3 independent direct-hit chain origins through lined-up enemies.
 
 ---
 

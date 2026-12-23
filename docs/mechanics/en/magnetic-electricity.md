@@ -9,7 +9,7 @@ Status Damage Scaling | **Quadratic `S²`** on Magnetic break's forced Electrici
 Headshot Anchor `L` | Latest Electricity / Gas stack sets **`L = 1 + Headshot%`** and headshot-kill credit for the **entire pool**
 :::
 
-> [!TLDR] At a Glance — 5 Rules That Change How You Build Magnetic & Electricity
+> [!TLDR] At a Glance — 5 Core Rules of Magnetic & Electricity Status
 > * **Breaking Shields/Overguard under Magnetic spawns Electricity**: Breaking with `N` Magnetic stacks triggers a 1-shot Electric break packet *plus* forces 1 ordinary Electricity proc into the target's shared Electricity pool — using **only the breaking weapon's mods** (`+Electricity%`, Status Damage, Faction, Status Duration; `+Magnetic%` does nothing).
 > * **Lower innate weakpoint bonus `W` deals MORE Magnetic break damage**: Because `W` sits in the denominator (`2 ÷ (1 + W)` on humanoids), `W = 0` weapons (**all melee**, **Kuva Nukor**, **Amprex**) deal **exactly 2×** the Magnetic break damage of `W = 1.0` weapons (**Lanka**, **Rubico Prime**, **Nataruk**). Headshot mods never change `W`.
 > * **`+Status Damage` double-dips (`S²`) on Magnetic break DoTs**: Stage 1 multiplies by `S`, and the Stage 2 forced Electricity proc multiplies by `S` a second time — **`+90%` Status Damage (`S = 1.9`) boosts break DoT ticks by `3.61×`**.
@@ -81,9 +81,6 @@ Toxin, Heat, Slash, and Blast ticks do not land on a body part — headshot bonu
   1. **Old seeds never shrink**: earlier headshot or headshot-crit seeds keep their full snapshot.
   2. **The most recently applied stack sets `L` and headshot-kill credit for the entire pool**: 10 head procs followed by 1 body proc instantly drops the whole pool to `L = 1.0` (no headshot-kill credit); 10 body procs followed by 1 head proc lifts all 11 stacks onto `L = 1 + Headshot%` (and counts lethal ticks as headshot kills).
 * **3 m neighbor arcs**: Neighbors take the host's full consolidated seed (including head-seeded damage) without gaining a status icon. Whether a neighbor also receives `L` depends on 3D geometry from the host's latest proc part to the neighbor's closest hit part (~**5%** on head-anchored crowd poses; **0%** / `L = 1.0` on body-anchored or Magnetic-break arcs on level ground). Electricity arcs stop immediately on host death.
-
-> [!BUILD]
-> On headshot-focused Electricity or Gas weapons (like **Laetum** with Deadhead), keep your final proc on the head: identical hit counts (`2` head + `1` body) differ by a full **`1.8×`** depending solely on whether the last proc landed on head or body.
 
 :::example Worked Example: Mixed Head/Body Order Shifts Electricity Ticks by 1.8×
 **Setup**: **Laetum** base form (`160` modded base, `2.2×` base CD), `+80%` headshot (`P = 5.4`, `L = 1.8`), `+200%` Electricity (`×3`), unarmored target.
@@ -163,9 +160,6 @@ Step 4 · Stage 2 Elec Proc: Forced Seed = Break Base Seed × S (2nd → S²) ×
 Because the Stage 2 forced Electricity proc enters the shared pool as a **body hit**:
 1. Breaking temporarily pulls an existing head-anchored Electricity pool down to `L = 1.0` (earlier head seeds stay intact).
 2. Landing **1 ordinary headshot Electricity proc after the break** flips the entire pool back to `L = 1 + Headshot%` — **amplifying even the massive Shield/Overguard-derived Magnetic break seed by your headshot bonus**.
-
-> [!BUILD]
-> To maximize Magnetic break damage against Steel Path Eximus Overguard: break with a **`W = 0.0` or `W = 0.2`** weapon carrying **`+Status Damage` (`S²`)** and **`+Electricity%`** (never stack `+Magnetic%` expecting bigger breaks), then land one headshot Electricity proc if you run Deadhead.
 
 ---
 

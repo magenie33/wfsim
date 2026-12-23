@@ -9,7 +9,7 @@ Penetração | Qualquer esfera de dano terminal (`radius > 0`) trava a profundid
 Acertos na Cabeça | Apenas acertos diretos do feixe principal e de Penetração (esferas, cadeias e tentáculos travam no corpo)
 :::
 
-> [!TLDR] Resumo Rápido — 5 Regras que Mudam Como Você Monta Armas de Feixe
+> [!TLDR] Resumo Rápido — 5 Regras Fundamentais das Armas de Feixe
 > * **Tiro Múltiplo eleva seus DoTs ao quadrado (`M²`)**: Os acertos extras de Tiro Múltiplo se fundem em um único tique — multiplicando tanto a taxa de aplicação de status (`× M`) quanto o dano base por acúmulo (`× M`). Para Ígneo, Tóxico, Elétrico, Gasoso e Cortante, **3× de Tiro Múltiplo gera 9× de DPS de DoT** (três vezes o que um rifle obtém).
 > * **O Tique 1 NÃO é um valor fixo de 20%**: O relógio de aquecimento avança `1 ÷ Cadência de Tiro` *antes* do Tique 1 ser resolvido, portanto cadências mais altas abrem com um % menor no tique inicial simplesmente porque o Tique 1 acerta mais cedo — e todo acúmulo de DoT aplicado durante o aquecimento fixa permanentemente esse dano menor.
 > * **Recargas curtas nunca perdem o aquecimento**: Parar de atirar preserva 100% do aquecimento por **0.8 s** por alvo. A **Phantasma Prime** (recarga de 0.5 s) permanece em 100%; a **Glaxion Tenet** (recarga de 2.0 s) reseta totalmente do zero.
@@ -65,9 +65,6 @@ Em um rifle comum, `3.0` de Tiro Múltiplo dispara 3 projéteis separados que ro
    Feixes Reais = (Feixes Base - 1) × (1 + Bônus de Tiro Múltiplo) + 1
    ```
 2. **Acertos na borda da esfera ignoram Tiro Múltiplo**: Acertos diretos do feixe principal, acertos de Penetração, cadeias originadas de acertos diretos, feixes com trava automática e cadeias da **Boar Encarnado** e tentáculos da **Ocucor** escalam com Tiro Múltiplo. Alvos não diretos atingidos dentro de uma **esfera de dano terminal (`radius > 0`)** — e quaisquer cadeias geradas por eles — **não** escalam com Tiro Múltiplo (apenas `1×`).
-
-> [!BUILD]
-> Tiro Múltiplo é o atributo isolado de maior valor em qualquer arma de feixe focada em DoT, pois eleva o DPS de status ao quadrado (`M²`). Mesmo na **Phantasma Prime**, `+120%` de Tiro Múltiplo salta de `6` para `12` feixes (`2×`) — o que ainda **quadruplica (`4×`)** o DPS Ígneo com aquecimento máximo.
 
 :::example Provas Resolvidas: Escala M² de Ígneo, Hunter Munitions e Matemática do Feixe Central
 **1. DoT Ígneo de Rifle vs. Feixe (`100` base, `+100% Ígneo`, `30%` status, `M = 3`)**
@@ -204,9 +201,6 @@ Após exatamente a mesma pausa de `1.5 s`, os Inimigos B e C (já totalmente aqu
 | **60% / 80%** | **Convectrix** (Primário `60%` / Disparo Alt. `80%`) | Curva padrão de `0.6 s` |
 | **70%** | **Phage** | Maior piso entre feixes que ainda possuem aquecimento |
 
-> [!BUILD]
-> Contra hordas que morrem em 1–2 tiques, feixes de piso baixo passam a maior parte do tempo abaixo de 100% — o que faz a **Furis (Encarnado)** (piso de `100%`) e a **Phantasma Prime** de recarga rápida (`0.5 s ≤ 0.8 s` de retenção de graça) superarem dramaticamente o DPS de planilha.
-
 ---
 
 ## 3. Alcance, Penetração e Alvo de Cadeias {#range-punch-through}
@@ -232,9 +226,6 @@ Após exatamente a mesma pausa de `1.5 s`, os Inimigos B e C (já totalmente aqu
 2. **Alvos novos primeiro, depois os mais próximos**: quando várias origens encadeiam no mesmo tique, cada cadeia prefere inimigos ainda não atingidos por nenhuma cadeia naquele tique (mais próximo primeiro); somente se não restar nenhum no alcance ela pode atingir novamente um inimigo já acertado.
 3. **Uma cadeia nunca dobra de volta**: acertos repetidos no mesmo alvo só podem vir de **origens diferentes**.
 4. **Posições estáticas são determinísticas**.
-
-> [!BUILD]
-> Nunca equipe Penetração na **Torid (Encarnado)**, **Boar (Encarnado)** ou **Ignis Quimérica** — isso adiciona zero origens de cadeia. Por outro lado, **+2.2 m de Penetração** na **Amprex**, **Glaxion Tenet**, **Cycron Tenet** ou **Nukor Kuva** pode triplicar o dano total em multidões ao criar 3 origens independentes de cadeia em acerto direto atravessando inimigos enfileirados.
 
 ---
 

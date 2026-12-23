@@ -3,15 +3,15 @@
 :::infobox
 Regra básica | O Tiro Múltiplo comum adiciona acertos idênticos (`M×`). **6 classes especiais** alteram os atributos de cada projétil, convertem Tiro Múltiplo em dano ou ignoram o bônus
 Projéteis assimétricos | **`MultiShotProjectileType`** troca os projéteis `#2+` (ou `#11+` na **Detron Tenet**) por outro tipo em **4 armas / 5 formas**
-Principal armadilha | Na **Latron Prime** Encarnada, os projéteis `#2+` passam de `140` de dano radial (`44%/3.4×`) para os `80` (`32%/3.0×`) da **Latron** comum. A **Latron Quimérica** mantém os atributos
+Maior redução de dano | Na **Latron Prime** Encarnada, os projéteis `#2+` passam de `140` de dano radial (`44%/3.4×`) para os `80` (`32%/3.0×`) da **Latron** comum. A **Latron Quimérica** mantém os atributos
 Tiro Múltiplo → dano | **Arbucep** e **Vondar** mantêm o número de projéteis e multiplicam a base do dano direto, em área e de DoT por `M ÷ 6`, sem rolagens extras de status
 Área sem Tiro Múltiplo | **17 formas de acerto instantâneo com dano em área** (**Braton** / **Burston** / **Zylok** Encarnadas, **Trumna**, **Opticor**) geram **1 explosão por disparo**, qualquer que seja o Tiro Múltiplo
 Regras em combate | O Tiro Múltiplo acompanha cada bala. Se o primeiro projétil matar, o corpo absorve os demais. **Penetração** refaz a rolagem por corpo e o status Explosivo descarta acúmulos acima de 10
 :::
 
-> [!TLDR] Resumo rápido — 5 regras que mudam a escolha dos mods de Tiro Múltiplo
-> * **Os projéteis extras da Latron Prime Encarnada usam os atributos da Latron comum.** O projétil `#1` dispara a onda Prime (`140` de dano radial, `44%` de chance crítica, `3.4×` de multiplicador crítico, `30%` de chance de status). **Todos os projéteis extras (`#2+`) usam a onda comum** (`80` de dano radial, `32%` de chance crítica, `3.0×` de multiplicador crítico, `24%` de chance de status). Com mods de crítico, isso rende só **`38.1%`** do dano radial médio do projétil `#1`. A **Latron Quimérica** Encarnada não sofre essa redução e supera a **Latron Prime** em builds de crítico acima de `M = 1.37` no dano total e de `M = 1.58` no radial.
-> * **Na Detron Tenet, o efeito se inverte entre builds de crítico e de dano bruto.** Os 10 projéteis básicos causam `26` de Radiação (`18%` de chance crítica, `2.0×` de multiplicador, queda entre `26–52 m`). Os extras dos mods (`#11+`) usam os valores da **Detron** comum (`40` de Radiação, `4%` de chance crítica, `1.5×` de multiplicador, queda entre `13–26 m`). Sem mods de crítico, o disparo primário ganha **`+23%`** de dano bruto além do previsto pela proporção linear. Com crítico, a diferença é de **`-20.6%`** com `+290%` de Tiro Múltiplo. **A rajada do carregador no disparo alternativo** mantém `18% / 2.0×` em todos os projéteis.
+> [!TLDR] Resumo rápido — 5 regras que explicam o Tiro Múltiplo não uniforme
+> * **Os projéteis extras da Latron Prime Encarnada usam os atributos da Latron comum.** O projétil `#1` dispara a onda Prime (`140` de dano radial, `44%` de chance crítica, `3.4×` de multiplicador crítico, `30%` de chance de status). **Todos os projéteis extras (`#2+`) usam a onda comum** (`80` de dano radial, `32%` de chance crítica, `3.0×` de multiplicador crítico, `24%` de chance de status). Com `+200%` de chance crítica e `+120%` de dano crítico, isso rende só **`38.1%`** do dano radial médio do projétil `#1`. A **Latron Quimérica** Encarnada não sofre essa redução e supera a **Latron Prime** com esses bônus acima de `M = 1.37` no dano total e de `M = 1.58` no radial.
+> * **Na Detron Tenet, o efeito se inverte conforme os bônus de crítico.** Os 10 projéteis básicos causam `26` de Radiação (`18%` de chance crítica, `2.0×` de multiplicador, queda entre `26–52 m`). Os extras dos mods (`#11+`) usam os valores da **Detron** comum (`40` de Radiação, `4%` de chance crítica, `1.5×` de multiplicador, queda entre `13–26 m`). Sem bônus de crítico, o disparo primário ganha **`+23%`** de dano bruto além do previsto pela proporção linear. Com `+187%` de chance crítica, `+110%` de dano crítico e `+290%` de Tiro Múltiplo, a diferença é de **`-20.6%`**. **A rajada do carregador no disparo alternativo** mantém `18% / 2.0×` em todos os projéteis.
 > * **Na Archwing, a Grattler Kuva ganha mais que o aumento linear (`+48.8%` por projétil extra).** O projétil `#1` causa `50 + 155 = 205` (`27% / 2.1×`) e os projéteis `#2+` causam `100 + 205 = 305` (`25% / 2.0×`). Com **Primed Dual Rounds** (`+110%`), o dano chega a **`2.58×`** em vez de `2.10×`. A **Grattler** comum na Archwing sofre o efeito oposto (`535 → 305`, `-43.0%`).
 > * **Explosões de acerto instantâneo ignoram o Tiro Múltiplo, apesar do valor no Arsenal.** Nas **17 formas** com esse tipo de explosão, incluindo **Braton Prime**, **Burston Prime** e **Zylok Prime** Encarnadas, **Trumna Prime** e **Opticor Vandalizada**, o Arsenal multiplica o dano radial pelo Tiro Múltiplo, mas ocorre **exatamente 1 explosão por disparo**. Com `M = 3.3`, o dano total da **Zylok Prime** Encarnada chega só a **`1.96×`** (perda de `-40.7%`).
 > * **Arbucep e Vondar convertem Tiro Múltiplo em um multiplicador contínuo de dano, sem rolagens extras de status.** Nenhuma dispara um 7º projétil. A `Base Modificada` dos acertos diretos, explosões e DoTs recebe o fator exato `M ÷ 6`, sem variação aleatória da parte fracionária nem aumento da frequência de status.
@@ -66,7 +66,7 @@ A maior armadilha do Arsenal está na **Latron Prime** Encarnada.
 * A **Latron Prime** Encarnada usa `projectileType = PrimeLatronIncarnonAltFireWaveProj` e `MultiShotProjectileType = LatronIncAltFireWaveMSProj`, a onda da **Latron** comum.
 * A **Latron Quimérica** Encarnada usa `MultiShotProjectileType = ""`. **Todos os projéteis mantêm os atributos da versão Quimérica**. O bônus de dano base da Evolução II também é maior, `+12` contra `+6` da Prime.
 
-| Arma e projétil | Direto (Colisivo) | Radial (Perfurante + Ígneo) | Chance crítica | Mult. crítico | Chance de status | Média radial com mods de crítico (`+200%` de chance / `+120%` de dano) |
+| Arma e projétil | Direto (Colisivo) | Radial (Perfurante + Ígneo) | Chance crítica | Mult. crítico | Chance de status | Dano radial médio com críticos (`+200%` de chance / `+120%` de dano) |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Latron Prime** Encarnada — **Projétil `#1`** | `50` | **`140`** (`70 + 70`) | **`44%`** | **`3.4×`** | **`30%`** | **`1,337.5`** (`100%`) |
 | **Latron Prime** Encarnada — **Projéteis `#2+`** | `50` | **`80`** (`40 + 40`, **`-42.9%`**) | **`32%`** | **`3.0×`** | **`24%`** | **`510.1`** (**`38.1%`** de `#1`) |
@@ -84,15 +84,12 @@ Com **Critical Delay** (`+200%` de chance crítica) e **Vital Sense** (`+120%` d
 | **`1.9`** (**Split Chamber** `+90%`) | `1,796.6` | `1.34×` (`-29.3%` de perda) | **`1,962.9`** | **`+9.3%`** | **`+15.0%`** |
 | **`3.3`** (**Galvanized Chamber** no máximo) | `2,510.7` | **`1.88×`** (`-43.1%` de perda) | **`3,409.3`** | **`+35.8%`** | **`+37.4%`** |
 
-* **Ponto de virada por disparo** — a **Latron Quimérica** supera a **Latron Prime** em **`M = 1.37`** no total e **`M = 1.58`** no radial, antes mesmo de aproveitar todo o bônus de **Split Chamber**. A cadência (`3.67` contra `3.33`) e o dano da Evolução II (`+12` contra `+6`) ampliam a vantagem da Quimérica em DPS sustentado.
+* **Ponto de virada por disparo** — a **Latron Quimérica** supera a **Latron Prime** em **`M = 1.37`** no total e **`M = 1.58`** no radial, antes mesmo de aproveitar todo o bônus de **Split Chamber**. A cadência (`3.67` contra `3.33`) e o dano da Evolução II (`+12` contra `+6`) ampliam a diferença de DPS sustentado.
 :::
-
-> [!BUILD]
-> Na **Latron Prime** Encarnada, **Galvanized Chamber** (`+230%` de Tiro Múltiplo) rende só `~2.05×` de dano total em vez de `3.30×` (`~1.88×` no radial). Para **Tiro Múltiplo e dano radial dos ricochetes**, a **Latron Quimérica** Encarnada é superior acima de `M = 1.6`. Se preferir a **Latron Prime**, **Primary Acuity** fixa o Tiro Múltiplo em `1.0` e concentra `100%` do dano nos atributos completos de `44% / 3.4×` do projétil `#1`. Essa opção ou uma build focada em pontos fracos e remoção de armadura evita a perda radial de `62%` nos projéteis `#2+`.
 
 ### Detron Tenet — disparo primário e rajada do carregador {#tenet-detron}
 
-Na **Detron Tenet**, a mudança de build pode **inverter o efeito** do Tiro Múltiplo.
+Na **Detron Tenet**, os bônus de crítico podem **inverter o efeito** do Tiro Múltiplo.
 * O **disparo primário** (`fireIterations = 10`) usa `MultiShotProjectileType = .../CorpusHandShotgun/CannonProjectileMS` da **Detron** comum. Os projéteis **`#1–#10`** usam os atributos da **Detron Tenet** e os **`#11+`**, os da **Detron** comum. **A Radiação base é maior (`40` contra `26`, `+53.8%`), mas o crítico cai muito (`4% / 1.5×` contra `18% / 2.0×`) e as distâncias de queda de dano caem pela metade (`13–26 m` contra `26–52 m`).**
 * A **rajada do carregador no disparo alternativo** usa `MultiShotProjectileType = ""`. **Todos os projéteis mantêm `26` de Radiação, `18%` de chance crítica, `2.0×` de multiplicador crítico, `10%` de chance de status e queda de dano entre `26–52 m`**.
 * O bônus de Valência do progenitor e os mods afetam os dois tipos normalmente. Com `+50%` de dano Ígneo do progenitor, a base dos projéteis `#1–#10` passa a `39` e a dos `#11+` passa a `60`.
@@ -102,15 +99,12 @@ Na **Detron Tenet**, a mudança de build pode **inverter o efeito** do Tiro Múl
 | **Primário — Projéteis `#1–#10`** (e toda a **rajada do carregador**) | `26` | **`18%`** | **`2.0×`** | `10%` | `26–52 m` (`18`) | `30.68` | **`68.98`** |
 | **Primário — Projéteis `#11+`** (Tiro Múltiplo) | **`40`** (`+53.8%`) | **`4%`** (`-78%`) | **`1.5×`** | `9%` | **`13–26 m`** (`14`) | **`40.80`** (`+33.0%`) | **`49.87`** (`-27.7%`) |
 
-:::example Detron Tenet com e sem mods de crítico (+230% e +290% de Tiro Múltiplo)
-* **Build de dano bruto ou status** (sem mods de crítico)
+:::example Detron Tenet sem e com bônus de crítico (+230% e +290% de Tiro Múltiplo)
+* **Sem bônus de crítico** (`0%` de chance crítica adicional / `0%` de dano crítico adicional)
   * Com `+230%` de Tiro Múltiplo (`33` projéteis = `10` originais + `23` extras), a média do disparo primário é `10 × 30.68 + 23 × 40.80 =` **`1,245.2`** (`4.06×` do valor base, **`+23.0%` acima** dos `1,012.4` por bala da rajada do carregador).
-* **Build de crítico** (**Primed Pistol Gambit** `+187%` + **Primed Target Cracker** `+110%`)
+* **Com bônus de crítico** (**Primed Pistol Gambit** `+187%` + **Primed Target Cracker** `+110%`)
   * Com `+290%` de Tiro Múltiplo (**Galvanized Diffusion** `+230%` + **Lethal Torrent** `+60%` = `39` projéteis), **`29` dos `39` projéteis (`74.4%`) ficam com `4%` de chance crítica e `1.5×` de multiplicador**. A média do disparo primário é `10 × 68.98 + 29 × 49.87 =` **`2,136.1`** (`3.10×`), contra `2,690.3` (`3.90×`) da rajada do carregador, uma diferença de **`-20.6%` por bala**. Após `13 m` a perda aumenta, pois a queda de dano ocorre entre `13–26 m`.
 :::
-
-> [!BUILD]
-> No disparo primário da **Detron Tenet**, priorize **dano elemental bruto, status e Empoderamento da Cascada** a curta distância (`<13 m`) para aproveitar os `40` de Radiação base dos projéteis `#11+`. Reserve **builds de crítico** para a **rajada do carregador** (ou **Pistol Acuity** para pontos fracos), em que `100%` dos projéteis mantêm `18%` de chance crítica e `2.0×` de multiplicador.
 
 ### Grattler Kuva e Grattler na atmosfera e na Archwing {#grattler-family}
 
@@ -148,10 +142,7 @@ Chance de status por míssil = inalterada (1×, sem multiplicar por M)
 
 1. **Sem sorteio da parte fracionária** — com `+110%` de Tiro Múltiplo (`M = 12.6`), uma arma comum de 6 projéteis dispara `12` (`40%`) ou `13` (`60%`). A **Arbucep** dispara `6` mísseis com multiplicador exato de **`2.10×`** cada.
 2. **O fator entra na base do DoT (`Base Modificada`)** — em testes com a **Arbucep** (`+110%` de Tiro Múltiplo, vulnerabilidade a Gasoso `×1.5`), a explosão do míssil de gás passou de `228 × 1.5 = 342` para `228 × 2.1 × 1.5 =` **`718`**. Cada tique de DoT Gasoso chegou a `0.5 × (228 × 2.1 + 1) × 1.5 =` **`360`**, confirmando o fator integral de `2.1×` na base do DoT.
-3. **Sem rolagens extras de status nem ativações adicionais por acerto** — em armas de feixe, o tique fundido multiplica o dano base e a chance de status, gerando DoTs em `M²`. A chance de status por míssil fica fixa na **Arbucep** (`34.9%`) e na **Vondar** (`11%`). O Tiro Múltiplo aumenta o dano direto e o DoT **linearmente (`1 + MS%`)**, sem acelerar os acúmulos de status ou a carga por acerto.
-
-> [!BUILD]
-> Sempre equipe Tiro Múltiplo na **Arbucep** e na **Vondar**. Ele funciona como **multiplicador independente de dano**, inclusive para DoTs. A barra do disparo alternativo da **Vondar** continua exigindo 18 acertos no mesmo ritmo e os acúmulos de status por disparo não dobram.
+3. **Sem rolagens extras de status nem ativações adicionais por acerto** — em armas de feixe, o tique fundido multiplica o dano base e a chance de status, gerando DoTs em `M²`. A chance de status por míssil fica fixa na **Arbucep** (`34.9%`) e na **Vondar** (`11%`). O Tiro Múltiplo aumenta o dano direto e o DoT **linearmente (`1 + MS%`)**, sem acelerar os acúmulos de status ou a carga por acerto, como a do disparo alternativo da **Vondar**, que exige 18 acertos.
 
 ---
 
@@ -183,9 +174,6 @@ Eficiência do Tiro Múltiplo = (M × D_direct + D_radial) ÷ (M × (D_direct + 
 1. **5 ataques inteiros com `takes_multishot: false`** — os arremessos de **Ferrox**, **Ferrox Tenet**, **Scourge** e **Scourge Prime** e o disparo alternativo de **Enkaus** ignoram totalmente o Tiro Múltiplo. Os mods acrescentam `0%` de dano ao arremesso da lança ou ao ataque alternativo.
 2. **31 esferas terminais de feixe (`radius_takes_multishot: false`)** — em feixes contínuos com área terminal, como **Torid** Encarnada (esfera de `2.3 m`), **Ignis Quimérica**, **Boar Prime** Encarnada, **Glaxion Vandalizada**, **Gaze** (primária) e **Catabolista**, só o alvo direto recebe o Tiro Múltiplo fundido `M`. Os inimigos atingidos apenas pela borda da esfera e as cadeias que partem deles ficam em **`1×`**. Veja as regras completas em [Armas de Feixe](/pt/mechanics/beam-weapons).
 
-> [!BUILD]
-> Na **Zylok Prime** Encarnada, `58%` do dano base vem da explosão Ígnea fixa em `1×`. **Pistol Acuity** (`+350%` de dano e chance crítica em pontos fracos, Tiro Múltiplo fixo em `1.0`) compete bem mais de perto com **Galvanized Diffusion** do que sugere o Arsenal. O Tiro Múltiplo multiplica apenas os `500` de dano direto e deixa intactos os `700` da explosão.
-
 ---
 
 ## 5. Ganhos não proporcionais — feixe central, orbe único e limite de massas {#non-proportional}
@@ -203,7 +191,7 @@ Feixes efetivos = 1 + (B - 1) × (1 + MS%)
 | **Phantasma** / **Phantasma Prime** | `6` (`5 + 1`) | **`12.0`** (`2.00×`) | `13.2` (`-9.1%`) | **`17.5`** (`2.92×`) | `19.8` (`-11.6%`) |
 | **Phage** | `7` (`6 + 1`) | **`14.2`** (`2.03×`) | `15.4` (`-7.8%`) | **`20.8`** (`2.97×`) | `23.1` (`-10.0%`) |
 
-Como os feixes contínuos fundem todos os `12.0` ou `17.5` feixes em 1 tique (DoT em `M²`), o Tiro Múltiplo continua sendo o atributo individual mais forte nas duas armas. O resultado fica apenas `8–12%` abaixo da previsão simples `B × (1 + MS)`.
+O feixe central fixo reduz o número efetivo de feixes em `8–12%` em relação à previsão simples `B × (1 + MS)`. Os feixes contínuos ainda se fundem em 1 tique, sejam `12.0` ou `17.5` feixes, e o DoT continua proporcional a `M²`.
 
 ### Tiro Múltiplo convertido em saltos de um orbe (disparo alternativo do `Grimório`) {#grimoire-orb}
 
@@ -225,7 +213,7 @@ Na **Stug** (limite de `10` acúmulos) e na **Stug** Encarnada (limite de `5`), 
 
 ---
 
-## 6. Regras em combate e armadilhas na escolha de mods {#runtime-rules}
+## 6. Regras de resolução em combate {#runtime-rules}
 
 ### Tiro Múltiplo por bala — bloqueio por corpos e Penetração {#rides-the-round}
 
@@ -244,20 +232,20 @@ Quando um disparo com Tiro Múltiplo alto, como o da **Boar Prime** com `17+` pr
 
 Os bônus de Tiro Múltiplo das evoluções Encarnadas entram em etapas diferentes do cálculo.
 
-| Tipo | Fórmula | Evoluções de exemplo | Efeito na build |
+| Tipo | Fórmula | Evoluções de exemplo | Como o bônus escala |
 | --- | --- | --- | --- |
-| **Aumento fixo da base** | `(B + ΔB) × (1 + MS_mods)` | **Bronco / Bronco Prime** (*Rain of Lead*) | **Todos os mods de Tiro Múltiplo multiplicam o bônus**, com grande ganho |
-| **Soma com os mods** | `B × (1 + MS_mods + ΔMS)` | **Cestra** (*Fortress Salvo*), **Latron** (*Riddled Target*), **Strun** (*Blazing Barrel*) | Soma-se a **Galvanized Chamber** / **Galvanized Diffusion** |
-| **Soma fixa após os mods** | `B × (1 + MS_mods) + ΔFlat` | **Torid** (*Final Fusillade* `+3` na última bala), **Furis** (*Stormburst* `+0.4` por acúmulo) | O bônus não muda nem se dilui com mods de Tiro Múltiplo |
-| **Tiro Múltiplo com custo de munição** | O bônus de dano afeta **apenas os projéteis extras `M - B`** | **Torid** (*Plentiful Mayhem*), **Braton** (*Munitions Grit*) | Ganho de **`0%`** sem mods de Tiro Múltiplo. Projéteis extras consomem mais munição ou cargas. Em feixes, só a parcela `(M - 1)` recebe o bônus |
+| **Aumento fixo da base** | `(B + ΔB) × (1 + MS_mods)` | **Bronco / Bronco Prime** (*Rain of Lead*) | Todos os mods de Tiro Múltiplo multiplicam o bônus |
+| **Soma com os mods** | `B × (1 + MS_mods + ΔMS)` | **Cestra** (*Fortress Salvo*), **Latron** (*Riddled Target*), **Strun** (*Blazing Barrel*) | Soma-se diretamente aos bônus dos mods de Tiro Múltiplo |
+| **Soma fixa após os mods** | `B × (1 + MS_mods) + ΔFlat` | **Torid** (*Final Fusillade* `+3` na última bala), **Furis** (*Stormburst* `+0.4` por acúmulo) | Entra após os mods de Tiro Múltiplo, sem amplificação nem diluição pelos mods |
+| **Tiro Múltiplo com custo de munição** | O bônus de dano afeta **apenas os projéteis extras `M - B`** | **Torid** (*Plentiful Mayhem*), **Braton** (*Munitions Grit*) | Contribui com `0%` quando `M = B`. Projéteis extras consomem mais munição ou cargas. Em feixes, só a parcela `(M - 1)` recebe o bônus |
 
 ---
 
 ## 7. Mitos e realidade {#misconceptions}
 
 > [!MYTH]
-> **Myth**: A Latron Prime Encarnada é superior à Latron Quimérica Encarnada em qualquer build.
-> **Reality**: Na **Latron Prime** Encarnada, todos os projéteis extras (`#2+`) usam a **Latron** comum (`80` de dano radial, `32%` de chance crítica, `3.0×` de multiplicador, `24%` de chance de status). Com crítico, rendem só `38.1%` do dano radial do projétil `#1`. A **Latron Quimérica** mantém os atributos e ganha mais dano base na Evolução II (`+12` contra `+6`). Acima de `M = 1.6`, a **Latron Quimérica** supera claramente a **Latron Prime** (`+35.8%` de dano radial por disparo com `M = 3.3`).
+> **Myth**: A Latron Prime Encarnada sempre causa mais dano que a Latron Quimérica Encarnada, independentemente do Tiro Múltiplo.
+> **Reality**: Na **Latron Prime** Encarnada, todos os projéteis extras (`#2+`) usam a **Latron** comum (`80` de dano radial, `32%` de chance crítica, `3.0×` de multiplicador, `24%` de chance de status). Com `+200%` de chance crítica e `+120%` de dano crítico, rendem só `38.1%` do dano radial do projétil `#1`. A **Latron Quimérica** mantém os atributos e ganha mais dano base na Evolução II (`+12` contra `+6`). Acima de `M = 1.6`, a **Latron Quimérica** supera a **Latron Prime** (`+35.8%` de dano radial por disparo com `M = 3.3`).
 
 > [!MYTH]
 > **Myth**: Toda arma com `MultiShotProjectileType` tem projéteis extras enfraquecidos.
@@ -265,7 +253,7 @@ Os bônus de Tiro Múltiplo das evoluções Encarnadas entram em etapas diferent
 
 > [!MYTH]
 > **Myth**: O bug de Tiro Múltiplo da Detron Tenet sempre reduz o dano.
-> **Reality**: Os projéteis extras (`#11+`) têm **`40` de Radiação base** (`+53.8%` sobre os `26` originais), mas só `4%` de chance crítica, `1.5×` de multiplicador e queda de dano entre `13–26 m`. Em até `13 m`, builds de dano bruto ou status sem crítico ganham **`+23%`** além da previsão linear no disparo primário. A perda expressiva (`-20.6%`) ocorre com mods de crítico. A **rajada do carregador** evita o bug por completo.
+> **Reality**: Os projéteis extras (`#11+`) têm **`40` de Radiação base** (`+53.8%` sobre os `26` originais), mas só `4%` de chance crítica, `1.5×` de multiplicador e queda de dano entre `13–26 m`. Em até `13 m`, sem bônus de crítico, o disparo primário causa **`+23%`** de dano além da previsão linear. Com `+187%` de chance crítica e `+110%` de dano crítico, a diferença é de **`-20.6%`** em relação à **rajada do carregador**, que não troca os projéteis.
 
 > [!MYTH]
 > **Myth**: O Arsenal mostra o efeito correto do Tiro Múltiplo no dano das explosões de Braton / Burston / Zylok Encarnadas.
@@ -287,7 +275,7 @@ Os bônus de Tiro Múltiplo das evoluções Encarnadas entram em etapas diferent
 | --- | --- |
 | Quais armas mudam os atributos dos projéteis extras? | Apenas **4 armas / 5 formas**. **Latron Prime** Encarnada (mais fraca), **Detron Tenet** primária (base maior, crítico bem menor, queda mais cedo), **Grattler Kuva** na atmosfera (`-2%` de chance crítica e de status) e na Archwing (**`+48.8%` de dano base**), além da **Grattler** na Archwing (`-43%`). |
 | Por que a **Latron Quimérica** Encarnada supera a **Latron Prime** Encarnada com Galvanized Chamber? | Os projéteis `#2+` da Prime usam a **Latron** comum (`80` de dano radial, `32%/3.0×`). A Quimérica mantém `100` de dano radial e `48%/3.4×` em todos. |
-| Como evitar os projéteis extras com `4%` de chance crítica da **Detron Tenet**? | Use a **rajada do carregador** (`MultiShotProjectileType=""`) ou monte o disparo primário para dano bruto sem crítico, status e **Empoderamento da Cascada** em até `13 m`. |
+| Como a **rajada do carregador** da **Detron Tenet** difere do disparo primário? | Na **rajada do carregador**, `MultiShotProjectileType=""`, então `100%` dos projéteis mantêm `26` de Radiação, `18%` de chance crítica, multiplicador de `2.0×` e queda de dano entre `26–52 m`. No disparo primário, os projéteis `#11+` passam a ter `40` de Radiação, `4%` de chance crítica, multiplicador de `1.5×` e queda entre `13–26 m`. |
 | Tiro Múltiplo aumenta o DoT de **Arbucep** e **Vondar**? | **Sim.** O fator exato `(1 + MS%)` entra na `Base Modificada` dos acertos diretos, explosões e DoTs, sem variação aleatória ou rolagens extras de status. |
 | Por que **Braton / Burston / Zylok** Encarnadas perdem 35–41% de eficiência de Tiro Múltiplo? | A explosão de acerto instantâneo usa **`takes_multishot: false`** e ocorre só 1 vez por disparo, apesar da multiplicação exibida no Arsenal. |
 | Como o Tiro Múltiplo funciona em **Phantasma / Phage** e no disparo alternativo do **Grimório**? | **Phantasma** / **Phage** mantêm o feixe central fixo (`1 + (B - 1) × (1 + MS)`). O **Grimório** mantém 1 orbe e atinge **`floor(3 × M)`** alvos por pulso. |

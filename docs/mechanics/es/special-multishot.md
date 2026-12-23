@@ -3,15 +3,15 @@
 :::infobox
 Regla básica | El multidisparo normal añade instancias idénticas (`M×`). **6 clases especiales** cambian las estadísticas por perdigón, convierten el multidisparo en daño o lo ignoran
 Proyectiles asimétricos | **`MultiShotProjectileType`** cambia el tipo de proyectil a partir de `#2+` (o `#11+` en **Detron Tenet**) en **4 armas / 5 formas**
-Mayor trampa | En **Latron Prime** Incarnon, los proyectiles `#2+` pasan de `140` de daño radial (`44%/3.4×`) a los `80` del **Latron** básico (`32%/3.0×`). **Latron Fantasma** conserva sus valores
+Mayor reducción de daño | En **Latron Prime** Incarnon, los proyectiles `#2+` pasan de `140` de daño radial (`44%/3.4×`) a los `80` del **Latron** básico (`32%/3.0×`). **Latron Fantasma** conserva sus valores
 Multidisparo → daño | **Arbucep** y **Vondar** nunca añaden proyectiles. El multidisparo multiplica linealmente el daño directo, el de área y la base del DoT (`M ÷ 6`), sin tiradas de estado adicionales
 Área sin multidisparo | **17 formas de impacto instantáneo con daño de área** (**Braton** / **Burston** / **Zylok** Incarnon, **Trumna**, **Opticor**) producen **1 explosión por disparo** con cualquier multidisparo
 En combate | Los perdigones viajan juntos. Si el primero mata, el cuerpo absorbe el resto. Con **atravesamiento** se vuelve a tirar el multidisparo por cuerpo. Explosión descarta las acumulaciones que excedan de 10
 :::
 
-> [!TLDR] 5 reglas que cambian cómo equipas mods de multidisparo
-> * **Los proyectiles extra de Latron Prime Incarnon usan las estadísticas del Latron básico**. El proyectil `#1` lanza la onda Prime (`140` de daño radial, `44%` de probabilidad crítica, `3.4×` de daño crítico, `30%` de probabilidad de estado), pero **todos los adicionales (`#2+`) usan los valores básicos** (`80` radial, `32%` de probabilidad crítica, `3.0×` de daño crítico, `24%` de estado). Con mods de crítico solo infligen el **`38.1%`** del daño radial de `#1`. **Latron Fantasma** Incarnon conserva sus valores y supera a **Latron Prime** con mods de crítico por encima de `M = 1.37` en daño total (`M = 1.58` en daño radial).
-> * **En Detron Tenet, invertir en crítico convierte la ventaja en desventaja**. Sus 10 perdigones básicos infligen `26` de Radiación (`18%` de probabilidad crítica, `2.0×` de daño crítico, caída a `26–52 m`). Cada perdigón añadido por mods (`#11+`) usa los valores del **Detron** básico (`40` de Radiación, `4%` de probabilidad crítica, `1.5×` de daño crítico, caída a `13–26 m`). Sin mods de crítico, el disparo principal supera la progresión lineal en **`+23%` de daño bruto**. Con mods de crítico pierde **`-20.6%`** con `+290%` de multidisparo. **La ráfaga alternativa del cargador no cambia de proyectil** y conserva `18% / 2.0×` en cada perdigón.
+> [!TLDR] Resumen rápido — 5 reglas del multidisparo no uniforme
+> * **Los proyectiles extra de Latron Prime Incarnon usan las estadísticas del Latron básico**. El proyectil `#1` lanza la onda Prime (`140` de daño radial, `44%` de probabilidad crítica, `3.4×` de daño crítico, `30%` de probabilidad de estado), pero **todos los adicionales (`#2+`) usan los valores básicos** (`80` radial, `32%` de probabilidad crítica, `3.0×` de daño crítico, `24%` de estado). Solo infligen el **`38.1%`** del daño radial de `#1` con `+200%` de probabilidad crítica y `+120%` de daño crítico. **Latron Fantasma** Incarnon conserva sus valores y supera a **Latron Prime** con esas bonificaciones por encima de `M = 1.37` en daño total (`M = 1.58` en daño radial).
+> * **En Detron Tenet, el efecto del multidisparo depende de las bonificaciones de crítico**. Sus 10 perdigones básicos infligen `26` de Radiación (`18%` de probabilidad crítica, `2.0×` de daño crítico, caída a `26–52 m`). Cada perdigón añadido por mods (`#11+`) usa los valores del **Detron** básico (`40` de Radiación, `4%` de probabilidad crítica, `1.5×` de daño crítico, caída a `13–26 m`). Sin bonificaciones de crítico, el disparo principal supera la progresión lineal en **`+23%` de daño bruto**. La diferencia pasa a **`-20.6%`** con `+187%` de probabilidad crítica, `+110%` de daño crítico y `+290%` de multidisparo. **La ráfaga alternativa del cargador no cambia de proyectil** y conserva `18% / 2.0×` en cada perdigón.
 > * **En Archwing, el daño de Grattler Kuva crece más que linealmente (`+48.8%` por proyectil adicional)**. El proyectil `#1` inflige `50 + 155 = 205` (`27% / 2.1×`) y los `#2+` infligen `100 + 205 = 305` (`25% / 2.0×`). Así, **Munición doble Prime** (`+110%`) multiplica el daño por **`2.58×`** en vez de `2.10×`. Al **Grattler** básico en Archwing le ocurre lo contrario (`535 → 305`, `-43.0%`).
 > * **Las explosiones de impacto instantáneo ignoran el multidisparo pese a lo que indica el Arsenal**. En **17 formas**, entre ellas **Braton Prime**, **Burston Prime** y **Zylok Prime** Incarnon, **Trumna Prime** y **Opticor Vándalo**, el Arsenal multiplica el daño de la explosión por el multidisparo. En el juego hay **exactamente 1 explosión por disparo**. Con `M = 3.3`, el daño total de **Zylok Prime** Incarnon solo se multiplica por **`1.96×`** (pérdida de `-40.7%`).
 > * **Arbucep y Vondar convierten el multidisparo en un multiplicador continuo de daño sin tiradas de estado extra**. Nunca disparan un 7.º proyectil. El multidisparo multiplica la `Base modificada` del impacto directo, la explosión y el DoT por `M ÷ 6`, sin tiradas para la parte fraccionaria ni cambios en la frecuencia de los estados.
@@ -66,7 +66,7 @@ La mayor trampa del arsenal está en **Latron Prime** Incarnon.
 * **Latron Prime** Incarnon usa `projectileType = PrimeLatronIncarnonAltFireWaveProj` y `MultiShotProjectileType = LatronIncAltFireWaveMSProj` (¡la onda del **Latron básico**!).
 * **Latron Fantasma** Incarnon deja `MultiShotProjectileType = ""`. Así **todos los proyectiles conservan las estadísticas de la variante Fantasma**. La evolución II también aporta `+12` de daño base frente a `+6` de Prime.
 
-| Arma y proyectil | Directo (Impacto) | Radial (Perforación + Calor) | Prob. crítica | Mult. crítico | Prob. de estado | Daño radial medio con mods de crítico (`+200%` prob. / `+120%` daño) |
+| Arma y proyectil | Directo (Impacto) | Radial (Perforación + Calor) | Prob. crítica | Mult. crítico | Prob. de estado | Daño radial medio con críticos (`+200%` prob. / `+120%` daño) |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Latron Prime** Incarnon — **Proyectil `#1`** | `50` | **`140`** (`70 + 70`) | **`44%`** | **`3.4×`** | **`30%`** | **`1,337.5`** (`100%`) |
 | **Latron Prime** Incarnon — **Proyectiles `#2+`** | `50` | **`80`** (`40 + 40`, **`-42.9%`**) | **`32%`** | **`3.0×`** | **`24%`** | **`510.1`** (**`38.1%`** de `#1`!) |
@@ -84,11 +84,8 @@ Con **Retraso crítico** (`+200%` de probabilidad crítica) y **Sentido vital** 
 | **`1.9`** (**Cámara dividida** `+90%`) | `1,796.6` | `1.34×` (`-29.3%` de pérdida) | **`1,962.9`** | **`+9.3%`** | **`+15.0%`** |
 | **`3.3`** (**Cámara Galvanizada** al máximo) | `2,510.7` | **`1.88×`** (`-43.1%` de pérdida) | **`3,409.3`** | **`+35.8%`** | **`+37.4%`** |
 
-* **Punto de cruce por disparo**. **Latron Fantasma** supera a **Latron Prime** a partir de **`M = 1.37`** en daño total (**`M = 1.58`** en daño radial), incluso antes de alcanzar el bono completo de **Cámara dividida**. La cadencia de `3.67` frente a `3.33` y el daño de evolución II de `+12` frente a `+6` amplían aún más su ventaja en DPS sostenido.
+* **Punto de cruce por disparo**. **Latron Fantasma** supera a **Latron Prime** a partir de **`M = 1.37`** en daño total (**`M = 1.58`** en daño radial), incluso antes de alcanzar el bono completo de **Cámara dividida**. La cadencia de `3.67` frente a `3.33` y el daño de evolución II de `+12` frente a `+6` amplían aún más la diferencia en DPS sostenido.
 :::
-
-> [!BUILD]
-> En **Latron Prime** Incarnon, **Cámara Galvanizada** (`+230%` de multidisparo) solo da `~2.05×` de daño total en vez de `3.30×` (`~1.88×` radial). Para combinar **multidisparo y rebotes con daño radial**, **Latron Fantasma** Incarnon es superior por encima de `M = 1.6`. Si prefieres **Latron Prime**, usa **Agudeza primaria** (fija el multidisparo en `1.0` y concentra el `100%` del daño en el proyectil de `44% / 3.4×`, el `#1`) o una configuración precisa de puntos débiles y reducción de armadura para evitar la pérdida radial del `62%` en los proyectiles `#2+`.
 
 ### Detron Tenet — disparo principal y ráfaga del cargador {#tenet-detron}
 
@@ -102,15 +99,12 @@ En **Detron Tenet** se ve mejor que en ninguna otra arma de Warframe cómo el mu
 | **Principal — Perdigones `#1–#10`** (y toda la **ráfaga del cargador**) | `26` | **`18%`** | **`2.0×`** | `10%` | `26–52 m` (`18`) | `30.68` | **`68.98`** |
 | **Principal — Perdigones `#11+`** (multidisparo) | **`40`** (`+53.8%`) | **`4%`** (`-78%`) | **`1.5×`** | `9%` | **`13–26 m`** (`14`) | **`40.80`** (`+33.0%`) | **`49.87`** (`-27.7%`) |
 
-:::example Detron Tenet con y sin mods de crítico (+230% y +290% de multidisparo)
-* **Configuración de daño bruto o estado** (sin mods de crítico)
+:::example Detron Tenet sin y con bonificaciones de crítico (+230% y +290% de multidisparo)
+* **Sin bonificaciones de crítico** (`0%` de probabilidad crítica adicional y `0%` de daño crítico adicional)
   * Con `+230%` de multidisparo (`33` perdigones = `10` propios + `23` extra), el disparo principal promedia `10 × 30.68 + 23 × 40.80 =` **`1,245.2`** (`4.06×` del daño base, **`+23.0%` más** que los `1,012.4` por cartucho de la ráfaga).
-* **Configuración de crítico** (**Gambito de pistola Prime** `+187%` + **Rompeobjetivos Prime** `+110%`)
-  * Con `+290%` de multidisparo (**Difusión Galvanizada** `+230%` + **Torrente letal** `+60%` = `39` perdigones), **`29` de `39` perdigones (`74.4%`) solo tienen `4%` de probabilidad crítica y `1.5×` de daño crítico**. El disparo principal promedia `10 × 68.98 + 29 × 49.87 =` **`2,136.1`** (`3.10×`), frente a `2,690.3` (`3.90×`) de la ráfaga. La pérdida de **`-20.6%` por cartucho** aumenta más allá de `13 m` por la caída a `13–26 m`.
+* **Con bonificaciones de crítico** (**Gambito de pistola Prime** `+187%` + **Rompeobjetivos Prime** `+110%`)
+  * Con `+290%` de multidisparo (**Difusión Galvanizada** `+230%` + **Torrente letal** `+60%` = `39` perdigones), **`29` de `39` perdigones (`74.4%`) tienen `4%` de probabilidad crítica y `1.5×` de daño crítico**. El disparo principal promedia `10 × 68.98 + 29 × 49.87 =` **`2,136.1`** (`3.10×`), frente a `2,690.3` (`3.90×`) de la ráfaga. La pérdida de **`-20.6%` por cartucho** aumenta más allá de `13 m` por la caída a `13–26 m`.
 :::
-
-> [!BUILD]
-> Para el disparo principal de **Detron Tenet**, usa **daño elemental bruto, estado o Empoderamiento de Cascadia** a corta distancia (`<13 m`) para aprovechar los `40` de Radiación base de los perdigones `#11+`. Reserva los **mods de crítico** para la **ráfaga alternativa** (o **Agudeza de pistola** si apuntas a puntos débiles), donde el `100%` de los perdigones conserva `18%` de probabilidad crítica y `2.0×` de daño crítico.
 
 ### Grattler Kuva y Grattler en atmósfera y Archwing {#grattler-family}
 
@@ -148,10 +142,7 @@ Probabilidad de estado por misil = SIN CAMBIOS (1×, NO se multiplica por M)
 
 1. **Sin azar en la parte fraccionaria**. Con `+110%` de multidisparo (`M = 12.6`), un arma normal de 6 perdigones dispara `12` (`40%`) o `13` (`60%`). **Arbucep** dispara `6` misiles con un multiplicador exacto de **`2.10×`** cada uno.
 2. **Afecta a la base del DoT (`Base modificada`)**. Las pruebas en el juego con **Arbucep** (`+110%` de multidisparo, punto débil al Gas `×1.5`) confirman que la explosión del misil de Gas pasa de `228 × 1.5 = 342` a `228 × 2.1 × 1.5 =` **`718`** y cada pulso del DoT de Gas alcanza `0.5 × (228 × 2.1 + 1) × 1.5 =` **`360`**. El factor `2.1×` entra completo en la base del DoT.
-3. **Sin tiradas de estado ni activaciones por impacto extra**. En las armas de rayo, el pulso fusionado multiplica el daño base y la probabilidad de estado, lo que da DoT de `M²`. **Arbucep** y **Vondar** mantienen fija la probabilidad por misil (`34.9%` en **Arbucep**, `11%` en **Vondar**). El daño directo y el DoT crecen **linealmente (`1 + MS%`)** sin acelerar la acumulación de estados ni la carga de medidores por impacto.
-
-> [!BUILD]
-> En **Arbucep** y **Vondar**, el multidisparo sigue siendo un **multiplicador de daño independiente**, incluido el DoT. Equípalo siempre, pero recuerda que no acelera la carga de 18 impactos del disparo alternativo de **Vondar** ni duplica los estados por disparo.
+3. **Sin tiradas de estado ni activaciones por impacto extra**. En las armas de rayo, el pulso fusionado multiplica el daño base y la probabilidad de estado, lo que da DoT de `M²`. **Arbucep** y **Vondar** mantienen fija la probabilidad por misil (`34.9%` en **Arbucep**, `11%` en **Vondar**). El daño directo y el DoT crecen **linealmente (`1 + MS%`)** sin acelerar la acumulación de estados ni la carga de medidores por impacto, como el del disparo alternativo de **Vondar**, que requiere 18 impactos.
 
 ---
 
@@ -183,9 +174,6 @@ Eficiencia del multidisparo = (M × D_direct + D_radial) ÷ (M × (D_direct + D_
 1. **5 ataques completos con `takes_multishot: false`**. **Ferrox** (lanzamiento), **Ferrox Tenet** (lanzamiento), **Scourge** (lanzamiento), **Scourge Prime** (lanzamiento) y **Enkaus** (disparo alternativo) ignoran por completo el multidisparo. Sus mods añaden `0%` de daño al lanzamiento de lanza o al despliegue alternativo.
 2. **31 esferas terminales de rayo (`radius_takes_multishot: false`)**. En rayos continuos con área de efecto al final, como **Torid** Incarnon (esfera de `2.3 m`), **Ignis Fantasma**, **Boar Prime** Incarnon, **Glaxion Vándalo**, **Gaze** (principal) y **Catabolyst**, solo el objetivo directo recibe el multidisparo fusionado `M`. Los enemigos alcanzados solo por el borde de la esfera y las cadenas que parten de ellos se mantienen en **`1×`**. Consulta [Armas de rayo](/es/mechanics/beam-weapons) para ver todas las reglas.
 
-> [!BUILD]
-> En **Zylok Prime** Incarnon, el `58%` del daño base procede de la explosión de Calor a `1×`. Por eso **Agudeza de pistola** (`+350%` de daño y probabilidad crítica en puntos débiles, multidisparo fijo en `1.0`) compite mucho mejor con **Difusión Galvanizada** de lo que sugiere el Arsenal. El multidisparo solo multiplica los `500` de daño directo y deja intactos los `700` de la explosión.
-
 ---
 
 ## 5. Crecimiento no proporcional — rayo central, orbe único y límite de masas {#non-proportional}
@@ -203,7 +191,7 @@ Rayos efectivos = 1 + (B - 1) × (1 + MS%)
 | **Phantasma** / **Phantasma Prime** | `6` (`5 + 1`) | **`12.0`** (`2.00×`) | `13.2` (`-9.1%`) | **`17.5`** (`2.92×`) | `19.8` (`-11.6%`) |
 | **Phage** | `7` (`6 + 1`) | **`14.2`** (`2.03×`) | `15.4` (`-7.8%`) | **`20.8`** (`2.97×`) | `23.1` (`-10.0%`) |
 
-Los rayos continuos fusionan los `12.0` o `17.5` rayos en 1 pulso (DoT `M²`). El multidisparo sigue siendo la estadística más potente en ambas armas, solo un `8–12%` por debajo del cálculo simple `B × (1 + MS)`.
+Los rayos continuos fusionan los `12.0` o `17.5` rayos en 1 pulso (DoT `M²`). El rayo central fijo reduce el número efectivo de rayos un `8–12%` respecto a `B × (1 + MS)` sin alterar la fusión de los pulsos.
 
 ### De multidisparo a cadena con un solo orbe (disparo alternativo de `Grimorio`) {#grimoire-orb}
 
@@ -225,7 +213,7 @@ En **Stug** (máximo `10` acumulaciones) y **Stug** Incarnon (máximo `5`), los 
 
 ---
 
-## 6. Reglas en combate y errores al elegir mods {#runtime-rules}
+## 6. Reglas de cálculo en combate {#runtime-rules}
 
 ### Los perdigones viajan juntos — cadáveres y atravesamiento {#rides-the-round}
 
@@ -244,20 +232,20 @@ Si un disparo con mucho multidisparo (como **Boar Prime** con `17+` perdigones e
 
 Las ventajas de multidisparo Incarnon intervienen en distintas partes del cálculo.
 
-| Tipo | Fórmula | Ejemplos de evoluciones | Efecto en la configuración |
+| Tipo | Fórmula | Ejemplos de evoluciones | Cómo escala |
 | --- | --- | --- | --- |
-| **Suma fija a la base** | `(B + ΔB) × (1 + MS_mods)` | **Bronco / Bronco Prime** (*Rain of Lead*) | **Todos los mods de multidisparo multiplican la bonificación**, con gran aumento |
-| **Suma con los mods** | `B × (1 + MS_mods + ΔMS)` | **Cestra** (*Fortress Salvo*), **Latron** (*Riddled Target*), **Strun** (*Blazing Barrel*) | Se suma a **Cámara Galvanizada** o **Difusión Galvanizada** |
-| **Suma fija tras los mods** | `B × (1 + MS_mods) + ΔFlat` | **Torid** (*Final Fusillade* `+3` en el último cartucho), **Furis** (*Stormburst* `+0.4` por acumulación) | Los mods de multidisparo no alteran ni diluyen el bono |
-| **Multidisparo con coste de munición** | El daño adicional solo afecta a **los proyectiles extra `M - B`** | **Torid** (*Plentiful Mayhem*), **Braton** (*Munitions Grit*) | Aporta **`0%`** sin mods de multidisparo. Los proyectiles extra gastan munición o cargas adicionales (en rayos aumenta la parte extra `(M - 1)`) |
+| **Suma fija a la base** | `(B + ΔB) × (1 + MS_mods)` | **Bronco / Bronco Prime** (*Rain of Lead*) | Todos los mods de multidisparo multiplican la bonificación |
+| **Suma con los mods** | `B × (1 + MS_mods + ΔMS)` | **Cestra** (*Fortress Salvo*), **Latron** (*Riddled Target*), **Strun** (*Blazing Barrel*) | Se suma directamente a las bonificaciones de los mods de multidisparo |
+| **Suma fija tras los mods** | `B × (1 + MS_mods) + ΔFlat` | **Torid** (*Final Fusillade* `+3` en el último cartucho), **Furis** (*Stormburst* `+0.4` por acumulación) | Se añade después de aplicar los mods de multidisparo, que no la multiplican ni la diluyen |
+| **Multidisparo con coste de munición** | El daño adicional solo afecta a **los proyectiles extra `M - B`** | **Torid** (*Plentiful Mayhem*), **Braton** (*Munitions Grit*) | Aporta `0%` cuando `M = B`. Los proyectiles extra gastan munición o cargas adicionales (en los rayos aumenta la parte adicional `(M - 1)`) |
 
 ---
 
 ## 7. Mitos frecuentes y realidad {#misconceptions}
 
 > [!MYTH]
-> **Myth**: Latron Prime Incarnon supera a Latron Fantasma Incarnon en cualquier configuración.
-> **Reality**: En **Latron Prime** Incarnon, cada proyectil extra (`#2+`) usa los valores de **Latron** básico (`80` radial, `32%` de probabilidad crítica, `3.0×` de daño crítico y `24%` de estado, solo el `38.1%` del daño radial con críticos del proyectil `#1`). **Latron Fantasma** conserva sus valores y gana más daño base en la evolución II (`+12` frente a `+6`). Por encima de `M = 1.6`, **Latron Fantasma** supera claramente a **Latron Prime** (`+35.8%` radial por disparo con `M = 3.3`).
+> **Myth**: Latron Prime Incarnon siempre inflige más daño que Latron Fantasma Incarnon, sea cual sea el multidisparo.
+> **Reality**: En **Latron Prime** Incarnon, cada proyectil extra (`#2+`) usa los valores de **Latron** básico (`80` radial, `32%` de probabilidad crítica, `3.0×` de daño crítico y `24%` de estado, solo el `38.1%` del daño radial del proyectil `#1` con `+200%` de probabilidad crítica y `+120%` de daño crítico). **Latron Fantasma** conserva sus valores y gana más daño base en la evolución II (`+12` frente a `+6`). Por encima de `M = 1.6`, **Latron Fantasma** supera a **Latron Prime** (`+35.8%` radial por disparo con `M = 3.3`).
 
 > [!MYTH]
 > **Myth**: Todas las armas con un archivo `MultiShotProjectileType` tienen proyectiles extra debilitados.
@@ -265,7 +253,7 @@ Las ventajas de multidisparo Incarnon intervienen en distintas partes del cálcu
 
 > [!MYTH]
 > **Myth**: El fallo del multidisparo de Detron Tenet siempre reduce el daño.
-> **Reality**: Los perdigones extra (`#11+`) tienen **`40` de Radiación base** (`+53.8%` frente a los `26` de los originales), pero solo `4%` de probabilidad crítica, `1.5×` de daño crítico y caída a `13–26 m`. A menos de `13 m`, las configuraciones sin crítico de daño bruto o estado superan la progresión lineal en **`+23%`** con el disparo principal. La gran pérdida (`-20.6%`) llega al equipar mods de crítico. La **ráfaga alternativa** evita el fallo por completo.
+> **Reality**: Los perdigones extra (`#11+`) tienen **`40` de Radiación base** (`+53.8%` frente a los `26` de los originales), pero solo `4%` de probabilidad crítica, `1.5×` de daño crítico y caída a `13–26 m`. Sin bonificaciones de crítico y a menos de `13 m`, el disparo principal supera la progresión lineal en **`+23%`**. Con `+187%` de probabilidad crítica y `+110%` de daño crítico, la diferencia frente a la **ráfaga alternativa** es de **`-20.6%`**. La ráfaga conserva el mismo tipo de proyectil.
 
 > [!MYTH]
 > **Myth**: El Arsenal calcula correctamente el efecto del multidisparo en las explosiones de Braton / Burston / Zylok Incarnon.
@@ -287,7 +275,7 @@ Las ventajas de multidisparo Incarnon intervienen en distintas partes del cálcu
 | --- | --- |
 | ¿En qué armas cambian las estadísticas de los proyectiles extra? | Solo **4 armas / 5 formas**. **Latron Prime** Incarnon (más débiles), **Detron Tenet** principal (más base, mucho menos crítico y menor alcance), **Grattler Kuva** en atmósfera (`-2%` de probabilidad crítica y de estado) y Archwing (**`+48.8%` de daño base**), y **Grattler** en Archwing (`-43%`). |
 | ¿Por qué **Latron Fantasma** Incarnon supera a **Latron Prime** Incarnon con Cámara Galvanizada? | Los proyectiles `#2+` de Prime vuelven a los valores de **Latron** básico (`80` radial, `32%/3.0×`). Fantasma conserva `100` radial y `48%/3.4×` en cada proyectil. |
-| ¿Cómo evito los perdigones con `4%` de probabilidad crítica de **Detron Tenet**? | Usa la **ráfaga alternativa** (`MultiShotProjectileType=""`) o configura el disparo principal para daño bruto sin crítico, estado o **Empoderamiento de Cascadia** a menos de `13 m`. |
+| ¿En qué se diferencia la **ráfaga alternativa** de **Detron Tenet** del disparo principal? | En la **ráfaga del cargador**, `MultiShotProjectileType=""`, por lo que el `100%` de los perdigones conserva `26` de Radiación, `18%` de probabilidad crítica, `2.0×` de daño crítico y caída a `26–52 m`. En el disparo principal, los perdigones `#11+` pasan a `40` de Radiación, `4%` de probabilidad crítica, `1.5×` de daño crítico y caída a `13–26 m`. |
 | ¿El multidisparo aumenta el DoT de **Arbucep** y **Vondar**? | **Sí**. El multiplicador exacto `(1 + MS%)` entra en la `Base modificada` del impacto directo, la explosión y el DoT, sin azar ni tiradas extra de estado. |
 | ¿Por qué **Braton / Burston / Zylok** Incarnon pierden un 35–41% de eficiencia de multidisparo? | La explosión radial de impacto instantáneo usa **`takes_multishot: false`** (siempre 1 explosión por disparo), aunque el Arsenal multiplique el valor. |
 | ¿Cómo funciona el multidisparo en **Phantasma / Phage** y en el disparo alternativo de **Grimorio**? | **Phantasma** y **Phage** mantienen fijo el rayo central (`1 + (B - 1) × (1 + MS)`). **Grimorio** conserva 1 orbe y alcanza **`floor(3 × M)`** objetivos por pulso. |

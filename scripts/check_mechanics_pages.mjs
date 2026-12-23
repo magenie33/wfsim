@@ -142,9 +142,14 @@ for (const { route, lang, slug } of routes) {
   }
 
   if (slug) {
-    const badTokens = [":::", "{#", "$$", "\\text{", "\\sum", "\\underbrace", "&lt;br", "配卡"].filter((tok) => html.includes(tok));
-    check(`${route}: zero leaked directives, raw LaTeX, {#id}, or deprecated wording`,
+    const badTokens = [":::", "{#", "$$", "\\text{", "\\sum", "\\underbrace", "&lt;br", "配卡", "mech-build", "[!BUILD]"].filter((tok) => html.includes(tok));
+    check(`${route}: zero leaked directives, raw LaTeX, {#id}, build callouts, or deprecated wording`,
       badTokens.length === 0 && !/\$[A-Za-z\\]/.test(html), badTokens.join(", "));
+    const srcPath = resolve(ROOT, "docs/mechanics", lang.code, `${slug}.md`);
+    if (existsSync(srcPath)) {
+      const src = readFileSync(srcPath, "utf8");
+      check(`${route}: source markdown omits [!BUILD] advice callouts`, !src.includes("[!BUILD]"));
+    }
     check(`${route}: has Save PNG diagram button, Cite & Reuse box, Related Mechanics, and #key-formulas table`,
       html.includes("data-save-svg=") &&
       html.includes('class="mech-cite"') &&

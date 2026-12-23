@@ -9,7 +9,7 @@ DoT 基礎の仕様 | ダメージあり追加ヒットは `Modded Base` を置�
 キル帰属の罠 | スクリプト追加ヒットは**弱点ヒットプロキシを持たない** — 止めを刺すと **デッドヘッド**、**Galvanized Scope**、**Evade** が不発
 :::
 
-> [!TLDR] 要点まとめ — 追加ヒットのビルドを変える 5 つのルール
+> [!TLDR] 要点まとめ — 追加ヒットの 5 つの基本ルール
 > * **勢力ダメージが三重適用（`F³`）される**：追加ヒットは計算済み `F¹` ヒットへもう一度 `F` を掛け（`F²`）、さらに強制 DoT の `Modded Base` を自身で置き換えるため（`F³`）、**Roar＋Primed Bane（`F = 2.55`）で追加ヒット DoT は `16.58×`** になります。しかも銃に積んだ全属性 MOD（冷気や放射線でも）が DoT 基礎に組み込まれます。
 > * **Toxic Lash は投射物武器で隠れ物理パネルを参照する**：**271 の武器形態**で武器本体の挙動パネルと投射物カードが食い違います。**Akarius Prime**（カードは `100% 衝撃`、隠れ比率は `10/80/10`）に **`+120% 貫通`** を積むとロケット本体は `0%` 増なのに Toxic Lash だけ **`+34.3%`** 伸びます。
 > * **Xata's Whisper はヘッドショット二重適用かつ爆発で発動する唯一の追加ヒット**：投射物の直撃パネルを読む（Toxic Lash の隠れ IPS 問題を回避）うえ、半径 5 m の**爆発**起爆すべてに **`F³`**＋武器属性復元付きで発動します。ただし 1 ヒット最大 1 スタックの Void 異常上限あり。
@@ -71,9 +71,6 @@ Extra Hit DoT Tick = 0.5 × Extra Hit Damage × (1 + MatchElem%) × S × F  (rea
 | **通常武器キル** | **プライマリ マーシレス**、**Galvanized Chamber** | **可** | **可** |
 | **弱点ヒットプロキシ・キル** | **プライマリ／セカンダリ デッドヘッド**、**Galvanized Scope / Crosshairs**、**Cyte-09 Evade** | **不可**（弱点ヒットプロキシ無し） | **不可**（胴体固定） |
 | **単純頭部部位キル** | **Pax Bolt**、**Perigale**、**Tenacious Bond**、Zariman 進化 | **可**（頭部位をコピー） | **不可**（胴体固定） |
-
-> [!BUILD]
-> **デッドヘッド**、**Galvanized Scope**、**Cyte-09 Evade** の持続延長に依存するビルドでは、追加ヒットが最後の残りヘルスを削り切った瞬間に **Xata's Whisper** や **Resupply** が弱点キル判定を奪ってしまう点に注意してください。
 
 ### 全 11 種の追加ヒット一覧 {#members}
 
@@ -270,9 +267,6 @@ Xata's Whisper on that neighbor (F³ + 2.80× bracket) = 1,910.0 × 0.26 × 2.80
    Spread Direct = (B₁ × F₂) × element share         (F₁·F₂ = F² same faction; 0 if share is 0%)
    Spread DoT    = snapshots full (B₁ × F₂), ticks × F₂  (ignores share; F₁·F₂² = F³ same faction)
    ```
-
-> [!BUILD]
-> **メレー デュプリケート**は Pressure Point 系基礎ダメージ構成＋クリ率 `100%` 付近調整（オレンジクリ超過と Vigilante セット回避）で組み、**メレー インフルエンス**は **Condition Overload**＋**勢力**（`F³`）＋強制属性スタンスと組み合わせましょう。割合 `0%` の強制異常でも `20 m` 全域へフル威力の DoT を拡散できます。
 
 ---
 

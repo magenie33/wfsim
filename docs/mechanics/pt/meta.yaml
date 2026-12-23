@@ -150,14 +150,15 @@ special-multishot:
       a: >-
         MultiShotProjectileType usa a onda da Latron comum (80 de dano radial, 32% de chance crítica,
         multiplicador de 3.0× e 24% de chance de status) em vez da onda Prime (140, 44%, 3.4× e 30%).
-        Em builds de crítico, do segundo projétil em diante o dano radial é só 38.1% do dano do primeiro.
+        Com +200% de chance crítica e +120% de dano crítico, do segundo projétil em diante o dano radial é só 38.1% do dano do primeiro.
         A Latron Quimérica Encarnada não sofre essa redução e supera a Prime acima de 1.6 de Tiro Múltiplo.
     - q: O bug de Tiro Múltiplo da Detron Tenet aumenta ou reduz o dano?
       a: >-
-        Depende da build. A partir do 11º projétil, o disparo primário usa a Detron comum, com 40 de Radiação
+        Depende dos bônus de crítico. A partir do 11º projétil, o disparo primário usa a Detron comum, com 40 de Radiação
         em vez de 26 (+53.8%), mas só 4% de chance crítica, multiplicador de 1.5× e queda de dano entre 13–26 m.
-        Em até 13 m, builds de dano bruto ou status ganham +23%. Em builds de crítico a diferença é de -20.6%
-        com +290% de Tiro Múltiplo. A rajada alternativa do carregador mantém 18% de chance crítica e
+        Em até 13 m, sem bônus de crítico, o disparo primário ganha +23% de dano. Com +187% de chance crítica,
+        +110% de dano crítico e +290% de Tiro Múltiplo, a diferença é de -20.6%.
+        A rajada alternativa do carregador não troca os projéteis e mantém 18% de chance crítica e
         multiplicador de 2.0× em todos os projéteis.
     - q: Quais armas do Warframe têm atributos diferentes nos projéteis extras de Tiro Múltiplo?
       a: >-

@@ -3,15 +3,15 @@
 :::infobox
 Core Rule | Ordinary multishot adds identical instances (`M×`); **6 special classes** alter per-pellet stats, convert multishot into damage, or ignore it
 Asymmetric Projectiles | **`MultiShotProjectileType`** swaps pellets `#2+` (or `#11+` on **Tenet Detron**) to a different projectile asset on **4 weapons / 5 forms**
-Biggest Trap | **Latron Prime** Incarnon pellets `#2+` drop from `140` radial (`44%/3.4×`) to base **Latron** `80` (`32%/3.0×`) — **Latron Wraith** never drops
+Sharpest Downgrade | **Latron Prime** Incarnon pellets `#2+` drop from `140` radial (`44%/3.4×`) to base **Latron** `80` (`32%/3.0×`) — **Latron Wraith** never drops
 Multishot → Damage | **Arbucep** & **Vondar** never spawn extra projectiles; multishot multiplies damage (`M ÷ 6`) linearly into direct, AoE & DoT base (no extra status rolls)
 No-Multishot AoE | **17 hitscan AoE forms** (**Braton** / **Burston** / **Zylok** Incarnon, **Trumna**, **Opticor**) fire **1 explosion per pull** regardless of multishot
 Runtime Law | Multishot rides each round: a lethal first pellet swallows the rest; **Punch Through** re-rolls multishot per body; Blast drops overflow past 10 stacks
 :::
 
-> [!TLDR] At a Glance — 5 Rules That Change How You Mod Multishot
-> * **Latron Prime Incarnon's multishot projectiles downgrade to base non-Prime Latron**: Pellet `#1` fires the Prime wave (`140` radial, `44%` CC, `3.4×` CD, `30%` SC), while **every additional multishot projectile (`#2+`) swaps to base Latron stats** (`80` radial, `32%` CC, `3.0×` CD, `24%` SC — only **`38.1%`** of Pellet `#1`'s modded crit radial output). **Latron Wraith** Incarnon has no multishot downgrade and overtakes **Latron Prime** above `M = 1.37` total (`M = 1.58` radial) on crit builds.
-> * **Tenet Detron flips sign depending on crit vs. raw builds**: Its 10 base pellets deal `26` Radiation (`18%` CC, `2.0×` CD, `26–52 m` falloff), while every mod-added pellet (`#11+`) switches to base **Detron** (`40` Radiation, `4%` CC, `1.5×` CD, `13–26 m` falloff). Primary fire gains **super-linear `+23%` raw damage** without crit mods, yet loses **`-20.6%`** on crit builds at `+290%` multishot — whereas **Mag Burst alt-fire has no override** and keeps `18% / 2.0×` on every pellet.
+> [!TLDR] At a Glance — 5 Rules Behind Non-Uniform Multishot
+> * **Latron Prime Incarnon's multishot projectiles downgrade to base non-Prime Latron**: Pellet `#1` fires the Prime wave (`140` radial, `44%` CC, `3.4×` CD, `30%` SC), while **every additional multishot projectile (`#2+`) swaps to base Latron stats** (`80` radial, `32%` CC, `3.0×` CD, `24%` SC — only **`38.1%`** of Pellet `#1`'s radial output at `+200%` CC / `+120%` CD). **Latron Wraith** Incarnon has no multishot downgrade and overtakes **Latron Prime** above `M = 1.37` total (`M = 1.58` radial) under those crit bonuses.
+> * **Tenet Detron flips sign between unmodded and crit-scaled shots**: Its 10 base pellets deal `26` Radiation (`18%` CC, `2.0×` CD, `26–52 m` falloff), while every mod-added pellet (`#11+`) switches to base **Detron** (`40` Radiation, `4%` CC, `1.5×` CD, `13–26 m` falloff). Primary fire gains **super-linear `+23%` raw damage** without crit bonuses, yet loses **`-20.6%`** at `+187%` CC / `+110%` CD and `+290%` multishot — whereas **Mag Burst alt-fire has no override** and keeps `18% / 2.0×` on every pellet.
 > * **Kuva Grattler in Archwing gets super-linear multishot (`+48.8%` per extra shell)**: Pellet `#1` fires `50 + 155 = 205` (`27% / 2.1×`), while pellets `#2+` fire `100 + 205 = 305` (`25% / 2.0×`) — so **Primed Dual Rounds** (`+110%`) delivers **`2.58×`** damage instead of `2.10×`. Base **Grattler** in Archwing suffers the exact opposite (`535 → 305`, `-43.0%`).
 > * **Hitscan AoE explosions ignore multishot (Arsenal UI lies)**: Across **17 hitscan AoE forms** — including **Braton Prime**, **Burston Prime**, and **Zylok Prime** Incarnon, **Trumna Prime**, and **Opticor Vandal** — the Arsenal multiplies explosion damage by multishot, yet in-game each trigger pull fires **exactly 1 explosion**. At `M = 3.3`, **Zylok Prime** Incarnon gains only **`1.96×`** total damage (`-40.7%` loss).
 > * **Arbucep & Vondar turn multishot into a continuous damage multiplier (zero extra status rolls)**: Neither adds a 7th projectile; multishot multiplies direct, explosion, and DoT `Modded Base` by `M ÷ 6` deterministically (no fractional roll variance), without multiplying status proc frequency.
@@ -66,7 +66,7 @@ The sharpest trap in the entire arsenal sits on **Latron Prime** Incarnon:
 * **Latron Prime** Incarnon sets `projectileType = PrimeLatronIncarnonAltFireWaveProj` and `MultiShotProjectileType = LatronIncAltFireWaveMSProj` (the **base non-Prime Latron** wave!).
 * **Latron Wraith** Incarnon leaves `MultiShotProjectileType = ""`, so **every single multishot projectile keeps full Wraith stats** — and its Evolution II base damage perk is also `+12` vs. Prime's `+6`.
 
-| Weapon & Projectile | Direct (Impact) | Radial (Punc + Heat) | Crit Chance | Crit Mult | Status Chance | Avg Modded Crit Radial (`+200%` CC / `+120%` CD) |
+| Weapon & Projectile | Direct (Impact) | Radial (Punc + Heat) | Crit Chance | Crit Mult | Status Chance | Avg Crit Radial (`+200%` CC / `+120%` CD) |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Latron Prime** Incarnon — **Pellet `#1`** | `50` | **`140`** (`70 + 70`) | **`44%`** | **`3.4×`** | **`30%`** | **`1,337.5`** (`100%`) |
 | **Latron Prime** Incarnon — **Pellets `#2+`** | `50` | **`80`** (`40 + 40`, **`-42.9%`**) | **`32%`** | **`3.0×`** | **`24%`** | **`510.1`** (**`38.1%`** of `#1`!) |
@@ -84,11 +84,8 @@ Using **Critical Delay** (`+200%` CC) and **Vital Sense** (`+120%` CD), before b
 | **`1.9`** (**Split Chamber** `+90%`) | `1,796.6` | `1.34×` (`-29.3%` loss) | **`1,962.9`** | **`+9.3%`** | **`+15.0%`** |
 | **`3.3`** (**Galvanized Chamber** max) | `2,510.7` | **`1.88×`** (`-43.1%` loss) | **`3,409.3`** | **`+35.8%`** | **`+37.4%`** |
 
-* **Per-shot crossover**: **Latron Wraith** overtakes **Latron Prime** at **`M = 1.37`** total (**`M = 1.58`** radial) — before even **Split Chamber** finishes its bonus. Counting Wraith's `3.67` vs. `3.33` fire rate and `+12` vs. `+6` Evolution II damage widens the sustained DPS lead even further.
+* **Per-shot crossover**: **Latron Wraith** overtakes **Latron Prime** at **`M = 1.37`** total (**`M = 1.58`** radial) — before even **Split Chamber** finishes its bonus. Counting Wraith's `3.67` vs. `3.33` fire rate and `+12` vs. `+6` Evolution II damage widens the sustained DPS gap even further.
 :::
-
-> [!BUILD]
-> On **Latron Prime** Incarnon, **Galvanized Chamber** (`+230%` multishot) gives only `~2.05×` total damage instead of `3.30×` (`~1.88×` radial). If you want a **multishot + radial bounce** build, **Latron Wraith** Incarnon is strictly stronger past `M = 1.6`. If you stick with **Latron Prime**, **Primary Acuity** (which locks multishot at `1.0`, keeping `100%` of your damage on the full `44% / 3.4×` Pellet `#1`!) or tight weakpoint/armor-strip setups avoid paying the `62%` radial downgrade on pellets `#2+`.
 
 ### Tenet Detron: Primary Fire vs. Mag Burst {#tenet-detron}
 
@@ -102,15 +99,12 @@ Using **Critical Delay** (`+200%` CC) and **Vital Sense** (`+120%` CD), before b
 | **Primary — Pellets `#1–#10`** (and all **Mag Burst**) | `26` | **`18%`** | **`2.0×`** | `10%` | `26–52 m` (`18`) | `30.68` | **`68.98`** |
 | **Primary — Pellets `#11+`** (multishot) | **`40`** (`+53.8%`) | **`4%`** (`-78%`) | **`1.5×`** | `9%` | **`13–26 m`** (`14`) | **`40.80`** (`+33.0%`) | **`49.87`** (`-27.7%`) |
 
-:::example Worked Comparison: Tenet Detron Non-Crit vs. Crit Builds (+230% and +290% Multishot)
-* **Non-crit / Raw / Status build** (no crit mods):
+:::example Worked Comparison: Tenet Detron Without vs. With Crit Bonuses (+230% and +290% Multishot)
+* **Without crit bonuses** (`0%` CC / `0%` CD):
   * At `+230%` multishot (`33` pellets = `10` own + `23` MS): Primary fire averages `10 × 30.68 + 23 × 40.80 =` **`1,245.2`** (`4.06×` of base — **`+23.0%` higher** than Mag Burst's `1,012.4` per round!).
-* **Crit build** (**Primed Pistol Gambit** `+187%` + **Primed Target Cracker** `+110%`):
-  * At `+290%` multishot (**Galvanized Diffusion** `+230%` + **Lethal Torrent** `+60%` = `39` pellets): **`29` of `39` pellets (`74.4%`) are trapped at `4%` CC / `1.5×` CD**! Primary fire averages `10 × 68.98 + 29 × 49.87 =` **`2,136.1`** (`3.10×`), trailing Mag Burst's `2,690.3` (`3.90×`) by **`-20.6%` per round** — and losing even more past `13 m` due to the shorter `13–26 m` falloff.
+* **With crit bonuses** (**Primed Pistol Gambit** `+187%` + **Primed Target Cracker** `+110%`):
+  * At `+290%` multishot (**Galvanized Diffusion** `+230%` + **Lethal Torrent** `+60%` = `39` pellets): **`29` of `39` pellets (`74.4%`) roll at `4%` CC / `1.5×` CD**. Primary fire averages `10 × 68.98 + 29 × 49.87 =` **`2,136.1`** (`3.10×`), trailing Mag Burst's `2,690.3` (`3.90×`) by **`-20.6%` per round** — and losing further past `13 m` due to the shorter `13–26 m` falloff.
 :::
-
-> [!BUILD]
-> Build **Tenet Detron** primary fire around **raw elemental / status / Cascadia Empowered** (and close `<13 m` range) to exploit the `40` base Radiation on pellets `#11+`; reserve **crit builds** for **Mag Burst** alt-fire (or **Pistol Acuity** if targeting weakpoints), where `100%` of pellets keep `18%` CC and `2.0×` CD.
 
 ### Kuva Grattler & Grattler (Atmosphere vs. Archwing) {#grattler-family}
 
@@ -148,10 +142,7 @@ Status Chance per missile = UNCHANGED (1×, NOT multiplied by M)
 
 1. **Zero fractional RNG**: At `+110%` multishot (`M = 12.6`), an ordinary 6-pellet weapon rolls `12` (`40%`) or `13` (`60%`) pellets; **Arbucep** fires `6` missiles each multiplied by an exact **`2.10×`**.
 2. **Reaches DoT seeds (`Modded Base`)**: In-game testing on **Arbucep** (`+110%` multishot, Gas weakpoint `×1.5`) confirmed the Gas missile explosion jumps from `228 × 1.5 = 342` to `228 × 2.1 × 1.5 =` **`718`**, and its Gas DoT tick jumps to `0.5 × (228 × 2.1 + 1) × 1.5 =` **`360`** (matching the full `2.1×` factor inside the DoT base).
-3. **No extra status rolls or hit-count triggers**: Unlike beam weapons (whose merged tick multiplies both base damage AND status chance for `M²` DoTs), **Arbucep** and **Vondar** keep each missile's status chance fixed (`34.9%` on **Arbucep**, `11%` on **Vondar**). Multishot scales their direct damage AND DoT damage **linearly (`1 + MS%`)**, without accelerating status stacking or per-hit meter charging.
-
-> [!BUILD]
-> Multishot is still a **pure independent multiplicative damage bucket** on **Arbucep** and **Vondar** (including DoTs), so always slot it — just don't expect it to speed up **Vondar**'s 18-hit alt-fire gauge or double status stacks per pull.
+3. **No extra status rolls or hit-count triggers**: Unlike beam weapons (whose merged tick multiplies both base damage AND status chance for `M²` DoTs), **Arbucep** and **Vondar** keep each missile's status chance fixed (`34.9%` on **Arbucep**, `11%` on **Vondar**). Multishot scales their direct damage AND DoT damage **linearly (`1 + MS%`)**, without accelerating status stacking or per-hit meter charging (such as **Vondar**'s 18-hit alt-fire gauge).
 
 ---
 
@@ -183,9 +174,6 @@ Multishot Efficiency = (M × D_direct + D_radial) ÷ (M × (D_direct + D_radial)
 1. **5 whole attacks with `takes_multishot: false`**: **Ferrox** (Thrown), **Tenet Ferrox** (Thrown), **Scourge** (Thrown), **Scourge Prime** (Thrown), and **Enkaus** (Alt-fire) ignore multishot completely — multishot mods add `0%` damage to their spear throw / alt deployment.
 2. **31 beam terminal spheres (`radius_takes_multishot: false`)**: On continuous beams with a terminal AoE radius — including **Torid** Incarnon (`2.3 m` sphere), **Ignis Wraith**, **Boar Prime** Incarnon, **Glaxion Vandal**, **Gaze** (Primary), and **Catabolyst** — only the directly struck target takes merged multishot `M`; bystanders hit solely by the sphere edge (and any chains originating from sphere-edge targets) remain fixed at **`1×`**. See [Beam Weapons](/mechanics/beam-weapons) for full beam rules.
 
-> [!BUILD]
-> On **Zylok Prime** Incarnon (where `58%` of base damage sits in the `1×` Heat explosion), **Pistol Acuity** (`+350%` weakpoint damage & crit chance, locking multishot at `1.0`) competes far closer with **Galvanized Diffusion** than the Arsenal implies — because multishot only multiplies the `500` direct half while leaving the `700` explosion completely untouched!
-
 ---
 
 ## 5. Non-Proportional Scaling: Center Beam, Single Orb & Blob Caps {#non-proportional}
@@ -203,7 +191,7 @@ Effective Beams = 1 + (B - 1) × (1 + MS%)
 | **Phantasma** / **Phantasma Prime** | `6` (`5 + 1`) | **`12.0`** (`2.00×`) | `13.2` (`-9.1%`) | **`17.5`** (`2.92×`) | `19.8` (`-11.6%`) |
 | **Phage** | `7` (`6 + 1`) | **`14.2`** (`2.03×`) | `15.4` (`-7.8%`) | **`20.8`** (`2.97×`) | `23.1` (`-10.0%`) |
 
-Because continuous beams still merge all `12.0` or `17.5` beams into 1 tick (`M²` DoT scaling), multishot remains the strongest single stat on both weapons — just `8–12%` below naive `B × (1 + MS)`.
+Because continuous beams still merge all `12.0` or `17.5` beams into 1 tick (`M²` DoT scaling), the fixed center beam trims effective beam count by `8–12%` below naive `B × (1 + MS)` while keeping merged beam tick behavior intact.
 
 ### Single Orb Multishot-to-Chain (`Grimoire` Alt-Fire) {#grimoire-orb}
 
@@ -225,7 +213,7 @@ On **Stug** (`10`-stack cap) and **Stug** Incarnon (`5`-stack cap), multishot me
 
 ---
 
-## 6. Runtime Rules & Modding Traps {#runtime-rules}
+## 6. Runtime Resolution Laws {#runtime-rules}
 
 ### Multishot Rides the Round (Corpse Swallowing & Punch Through) {#rides-the-round}
 
@@ -244,20 +232,20 @@ When a high-multishot pull (such as **Boar Prime** firing `17+` pellets in one f
 
 Not all Incarnon multishot perks sit in the same math bucket:
 
-| Bracket Type | Formula | Representative Evolutions | Build Takeaway |
+| Bracket Type | Formula | Representative Evolutions | Scaling Behavior |
 | --- | --- | --- | --- |
-| **Flat Base Multishot** | `(B + ΔB) × (1 + MS_mods)` | **Bronco / Prime** (*Rain of Lead*) | **Multiplied by all multishot mods** — huge scaling |
-| **Additive Mod Bucket** | `B × (1 + MS_mods + ΔMS)` | **Cestra** (*Fortress Salvo*), **Latron** (*Riddled Target*), **Strun** (*Blazing Barrel*) | Adds alongside **Galvanized Chamber** / **Diffusion** |
-| **Flat Post-Mod Addition** | `B × (1 + MS_mods) + ΔFlat` | **Torid** (*Final Fusillade* `+3` last round), **Furis** (*Stormburst* `+0.4`/stack) | Unaffected by multishot mods, immune to dilution |
-| **Ammo-Consuming Multishot** | Bonus damage applies **only to extra pellets `M - B`** | **Torid** (*Plentiful Mayhem*), **Braton** (*Munitions Grit*) | Worth **`0%`** without multishot mods; extra pellets spend extra ammo/charges (on beams, scales the `(M - 1)` bonus slice) |
+| **Flat Base Multishot** | `(B + ΔB) × (1 + MS_mods)` | **Bronco / Prime** (*Rain of Lead*) | Multiplied by all multishot mods |
+| **Additive Mod Bucket** | `B × (1 + MS_mods + ΔMS)` | **Cestra** (*Fortress Salvo*), **Latron** (*Riddled Target*), **Strun** (*Blazing Barrel*) | Adds directly into the multishot mod bracket |
+| **Flat Post-Mod Addition** | `B × (1 + MS_mods) + ΔFlat` | **Torid** (*Final Fusillade* `+3` last round), **Furis** (*Stormburst* `+0.4`/stack) | Added after multishot mods; unaffected by mod scaling or dilution |
+| **Ammo-Consuming Multishot** | Bonus damage applies **only to extra pellets `M - B`** | **Torid** (*Plentiful Mayhem*), **Braton** (*Munitions Grit*) | Contributes `0%` at `M = B`; extra pellets consume extra ammo/charges (on beams, scales the `(M - 1)` bonus slice) |
 
 ---
 
 ## 7. Common Myths vs. Reality {#misconceptions}
 
 > [!MYTH]
-> **Myth**: Latron Prime Incarnon is strictly stronger than Latron Wraith Incarnon on every build.
-> **Reality**: **Latron Prime** Incarnon downgrades every multishot projectile (`#2+`) to base non-Prime **Latron** (`80` radial, `32%` CC, `3.0×` CD, `24%` SC — only `38.1%` of Pellet `#1`'s crit radial output), while **Latron Wraith** has no downgrade and higher Evolution II base damage (`+12` vs. `+6`). Above `M = 1.6`, **Latron Wraith** decisively beats **Latron Prime** (`+35.8%` radial per shot at `M = 3.3`).
+> **Myth**: Latron Prime Incarnon always outdamages Latron Wraith Incarnon regardless of multishot.
+> **Reality**: **Latron Prime** Incarnon downgrades every multishot projectile (`#2+`) to base non-Prime **Latron** (`80` radial, `32%` CC, `3.0×` CD, `24%` SC — only `38.1%` of Pellet `#1`'s radial output at `+200%` CC / `+120%` CD), while **Latron Wraith** has no downgrade and higher Evolution II base damage (`+12` vs. `+6`). Above `M = 1.6`, **Latron Wraith** overtakes **Latron Prime** (`+35.8%` radial per shot at `M = 3.3`).
 
 > [!MYTH]
 > **Myth**: All weapons with a `MultiShotProjectileType` file have nerfed multishot projectiles.
@@ -265,7 +253,7 @@ Not all Incarnon multishot perks sit in the same math bucket:
 
 > [!MYTH]
 > **Myth**: Tenet Detron's multishot bug always lowers its damage.
-> **Reality**: Extra pellets (`#11+`) carry **`40` base Radiation** (`+53.8%` over the `26` base pellets) at the cost of `4%` CC / `1.5×` CD and `13–26 m` falloff. On non-crit / raw / status builds within `13 m`, primary fire actually gains **`+23%` more** damage than uniform scaling; it only loses heavily (`-20.6%`) once you invest in crit mods, where **Mag Burst** alt-fire avoids the bug completely.
+> **Reality**: Extra pellets (`#11+`) carry **`40` base Radiation** (`+53.8%` over the `26` base pellets) at the cost of `4%` CC / `1.5×` CD and `13–26 m` falloff. Without crit bonuses within `13 m`, primary fire gains **`+23%` more** damage than uniform scaling; under high crit bonuses (`+187%` CC / `+110%` CD), it drops **`-20.6%`** behind **Mag Burst** alt-fire, which has no override.
 
 > [!MYTH]
 > **Myth**: The Arsenal UI's explosion damage on Braton / Burston / Zylok Incarnon scales accurately with multishot.
@@ -287,7 +275,7 @@ Not all Incarnon multishot perks sit in the same math bucket:
 | --- | --- |
 | Which weapons actually change stats on extra multishot projectiles? | Only **4 weapons / 5 forms**: **Latron Prime** Incarnon (weaker), **Tenet Detron** primary (higher base, crushed crit, shorter falloff), **Kuva Grattler** Atmo (mild `-2%` CC/SC) & Archwing (**stronger `+48.8%` base!**), and **Grattler** Archwing (weaker `-43%`). |
 | Why does **Latron Wraith** Incarnon beat **Latron Prime** Incarnon with Galvanized Chamber? | Prime's pellets `#2+` revert to base **Latron** (`80` radial, `32%/3.0×`), whereas Wraith keeps `100` radial & `48%/3.4×` on every projectile. |
-| How do I avoid **Tenet Detron**'s `4%` crit multishot pellets? | Use **Mag Burst** alt-fire (`MultiShotProjectileType=""`), or build primary fire for non-crit raw / status / **Cascadia Empowered** within `13 m`. |
+| How does **Tenet Detron**'s **Mag Burst** alt-fire differ from primary fire? | **Mag Burst** leaves `MultiShotProjectileType=""`, so `100%` of pellets keep `26` Radiation, `18%` CC, `2.0×` CD, and `26–52 m` falloff; primary fire swaps pellets `#11+` to `40` Radiation, `4%` CC, `1.5×` CD, and `13–26 m` falloff. |
 | Does multishot boost DoT damage on **Arbucep** and **Vondar**? | **Yes** — exact `(1 + MS%)` multiplier enters direct, explosion, and DoT `Modded Base`, with zero RNG and no extra status proc rolls. |
 | Why do **Braton / Burston / Zylok** Incarnon lose 35–41% multishot efficiency? | Their hitscan radial explosion is **`takes_multishot: false`** (always 1 explosion per trigger pull), despite the Arsenal tooltip multiplying it. |
 | How does multishot work on **Phantasma / Phage** vs. **Grimoire** alt-fire? | **Phantasma** / **Phage** lock the center beam (`1 + (B - 1) × (1 + MS)`); **Grimoire** keeps 1 orb and scales chain hits per pulse as **`floor(3 × M)`**. |
