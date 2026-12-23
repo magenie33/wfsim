@@ -1,6 +1,6 @@
 # Zenith
 
-Localized names: zh: 天穹之顶 · tc: 天穹之頂 · ko: 제니스 · ru: Зенит · cn: 天涯
+Localized names: zh: 天穹之顶 · tc: 天穹之頂 · ko: 제니스 · ru: Зенит · cn: 天穹之顶
 
 Rifle · Primary · Mastery Rank 10. 150 base damage (impact 15, puncture 120, slash 15), 35% crit chance, 2.5x crit multiplier, 8% status chance.
 

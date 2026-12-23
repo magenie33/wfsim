@@ -1,6 +1,6 @@
 # Akvasto Prime
 
-Localized names: zh: 瓦斯托双枪 Prime · tc: 瓦斯托雙槍 Prime · ko: 아크바스토 프라임 · ru: Аквасто Прайм · cn: 圣装双持瓦斯托
+Localized names: zh: 瓦斯托双枪 Prime · tc: 瓦斯托雙槍 Prime · ko: 아크바스토 프라임 · ru: Аквасто Прайм · cn: 圣装瓦斯托双枪
 
 Dual Pistols · Secondary · Mastery Rank 12. 110 base damage (impact 16.5, puncture 16.5, slash 77), 22% crit chance, 2.4x crit multiplier, 22% status chance.
 

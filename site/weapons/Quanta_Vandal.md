@@ -1,6 +1,6 @@
 # Quanta Vandal
 
-Localized names: zh: 量子切割器·破坏者 · tc: 量子切割器 破壞者 · ko: 콴타 반달 · pt: Quanta Vandalizada · es: Quanta Vándalo · ru: Кванта Вандал · cn: 镇暴光能量子
+Localized names: zh: 量子切割器·破坏者 · tc: 量子切割器 破壞者 · ko: 콴타 반달 · pt: Quanta Vandalizada · es: Quanta Vándalo · ru: Кванта Вандал · cn: 量子切割器·破坏者
 
 Rifle · Primary · Mastery Rank 10. 13 base damage x2 multishot (electricity 13), 22% crit chance, 2.4x crit multiplier, 45% status chance.
 

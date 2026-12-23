@@ -1,6 +1,6 @@
 # Kuva Twin Stubbas
 
-Localized names: zh: 赤毒·双子史度巴 · tc: 赤毒 雙子史度巴 · ko: 쿠바 트윈 스터바 · pt: Stubbas Gêmeas Kuva · es: Stubbas Gemelas Kuva · ru: Парные Стаббы Кува · cn: 赤毒双子斯图巴冲锋手枪
+Localized names: zh: 赤毒·双子史度巴 · tc: 赤毒 雙子史度巴 · ko: 쿠바 트윈 스터바 · pt: Stubbas Gêmeas Kuva · es: Stubbas Gemelas Kuva · ru: Парные Стаббы Кува · cn: 赤毒·双子史度巴
 
 Dual Pistols · Secondary · Mastery Rank 13. 27 base damage (impact 11.61, puncture 2.7, slash 12.69), 23% crit chance, 1.9x crit multiplier, 31% status chance.
 

@@ -1,6 +1,6 @@
 # Strun
 
-Localized names: zh: 斯特朗 · tc: 斯特朗 · ko: 스트런 · ru: Стран · cn: 斯特朗炮
+Localized names: zh: 斯特朗 · tc: 斯特朗 · ko: 스트런 · ru: Стран · cn: 斯特朗
 
 Shotgun · Primary · Mastery Rank 1. 25 base damage x12 multishot (impact 13.75, puncture 3.75, slash 7.5), 7.5% crit chance, 1.5x crit multiplier, 5% status chance.
 

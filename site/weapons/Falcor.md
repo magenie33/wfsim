@@ -1,6 +1,6 @@
 # Falcor
 
-Localized names: zh: 猎鹰轮 · tc: 獵鷹輪 · ko: 팔코어 · ru: Фалкор · cn: 猎鹰回旋刃
+Localized names: zh: 猎鹰轮 · tc: 獵鷹輪 · ko: 팔코어 · ru: Фалкор · cn: 猎鹰轮
 
 Glaive · Melee · Mastery Rank 8. 230 base damage (electricity 84, impact 36, puncture 18, slash 92), 12% crit chance, 1.6x crit multiplier, 34% status chance.
 

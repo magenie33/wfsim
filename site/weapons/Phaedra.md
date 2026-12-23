@@ -1,6 +1,6 @@
 # Phaedra
 
-Localized names: zh: 菲德菈 · tc: 菲德菈 · ko: 파이드라 · ru: Федра · cn: 月蚀
+Localized names: zh: 菲德菈 · tc: 菲德菈 · ko: 파이드라 · ru: Федра · cn: 菲德菈
 
 Archgun · Archgun · Mastery Rank 3. 116 base damage (impact 29, puncture 75.4, slash 11.6), 14% crit chance, 2x crit multiplier, 30% status chance.
 

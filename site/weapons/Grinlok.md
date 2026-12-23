@@ -1,6 +1,6 @@
 # Grinlok
 
-Localized names: zh: 葛恩火枪 · tc: 葛恩火槍 · ko: 그린락 · ru: Гринлок · cn: 尖叫小丑
+Localized names: zh: 葛恩火枪 · tc: 葛恩火槍 · ko: 그린락 · ru: Гринлок · cn: 葛恩火枪
 
 Rifle · Primary · Mastery Rank 7. 187 base damage (impact 93.5, puncture 18.7, slash 74.8), 15% crit chance, 2.5x crit multiplier, 35% status chance.
 

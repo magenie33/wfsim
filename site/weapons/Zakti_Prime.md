@@ -1,6 +1,6 @@
 # Zakti Prime
 
-Localized names: zh: 毒芽 Prime · tc: 毒芽 Prime · ko: 자크티 프라임 · ru: Закти Прайм · cn: 圣装猛毒镖枪
+Localized names: zh: 毒芽 Prime · tc: 毒芽 Prime · ko: 자크티 프라임 · ru: Закти Прайм · cn: 圣装毒芽
 
 Pistol · Secondary · Mastery Rank 14. 30 base damage (impact 12, puncture 18), 8% crit chance, 1.8x crit multiplier, 42% status chance.
 

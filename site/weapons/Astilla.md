@@ -1,6 +1,6 @@
 # Astilla
 
-Localized names: zh: 碎裂者 · tc: 碎裂者 · ko: 아스틸라 · ru: Астилла · cn: 碎晶霰弹枪
+Localized names: zh: 碎裂者 · tc: 碎裂者 · ko: 아스틸라 · ru: Астилла · cn: 碎裂者
 
 Shotgun · Primary · Mastery Rank 10. 70 base damage (impact 70), 17% crit chance, 1.9x crit multiplier, 33% status chance.
 

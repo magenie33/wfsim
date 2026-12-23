@@ -1,6 +1,6 @@
 # Balla (Staff)
 
-Localized names: zh: 宝拉 (长棍) · tc: 寶拉 · ja: Balla · ko: 발라 · pt: Balla · es: Balla · ru: Балла · cn: 宝拉 (长棍)
+Localized names: zh: 宝拉 (长棍) · tc: 寶拉 · ja: Balla · ko: 발라 · pt: Balla · es: Balla · ru: Балла · cn: 轻短刃
 
 Staff · Melee · Mastery Rank 0. 220 base damage (impact 11, puncture 132, slash 77), 18% crit chance, 2x crit multiplier, 18% status chance.
 

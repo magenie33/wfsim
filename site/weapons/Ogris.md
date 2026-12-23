@@ -1,6 +1,6 @@
 # Ogris
 
-Localized names: zh: 食人女魔 · tc: 食人女魔 · ko: 오그리스 · ru: Огрис · cn: 奥基手持火箭炮
+Localized names: zh: 食人女魔 · tc: 食人女魔 · ko: 오그리스 · ru: Огрис · cn: 食人女魔
 
 Launcher · Primary · Mastery Rank 9. 100 base damage (blast 100), 5% crit chance, 2x crit multiplier, 35% status chance.
 

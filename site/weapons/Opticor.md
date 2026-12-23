@@ -1,6 +1,6 @@
 # Opticor
 
-Localized names: zh: 奥堤克光子枪 · tc: 奧堤克光子槍 · ko: 옵티코어 · ru: Оптикор · cn: 热熔镭射炮
+Localized names: zh: 奥堤克光子枪 · tc: 奧堤克光子槍 · ko: 옵티코어 · ru: Оптикор · cn: 奥堤克光子枪
 
 Rifle · Primary · Mastery Rank 14. 1000 base damage (impact 100, puncture 850, slash 50), 20% crit chance, 2.5x crit multiplier, 20% status chance.
 

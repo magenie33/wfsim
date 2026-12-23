@@ -1,6 +1,6 @@
 # Vitrica Prime
 
-Localized names: zh: 金璃剑 Prime · tc: 碎璃之劍 Prime · ko: 비트리카 프라임 · ru: Витрика Прайм · cn: 金璃剑 Prime
+Localized names: zh: 金璃剑 Prime · tc: 碎璃之劍 Prime · ko: 비트리카 프라임 · ru: Витрика Прайм · cn: 圣装金璃剑
 
 Heavy Blade · Melee · Mastery Rank 17. 363 base damage (impact 108.9, puncture 108.9, slash 145.2), 23% crit chance, 3x crit multiplier, 43% status chance.
 

@@ -1,6 +1,6 @@
 # Gammacor
 
-Localized names: zh: 咖玛腕甲枪 · tc: 咖瑪腕甲槍 · ko: 감마코어 · ru: Гаммакор · cn: 射线发生仪
+Localized names: zh: 咖玛腕甲枪 · tc: 咖瑪腕甲槍 · ko: 감마코어 · ru: Гаммакор · cn: 咖玛腕甲枪
 
 Pistol · Secondary · Mastery Rank 2. 16 base damage (magnetic 16), 8% crit chance, 1.8x crit multiplier, 20% status chance.
 

@@ -1,6 +1,6 @@
 # Kronsh (Polearm)
 
-Localized names: zh: 客隆什 (长柄武器) · tc: 客隆什 · ja: Kronsh · ko: 크론쉬 · pt: Kronsh · es: Kronsh · ru: Кронш · cn: 客隆什 (长柄武器)
+Localized names: zh: 客隆什 (长柄武器) · tc: 客隆什 · ja: Kronsh · ko: 크론쉬 · pt: Kronsh · es: Kronsh · ru: Кронш · cn: 重弯刃
 
 Polearm · Melee · Mastery Rank 0. 246.1 base damage (impact 172.27, slash 73.83), 18% crit chance, 2x crit multiplier, 18% status chance.
 

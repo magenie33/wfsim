@@ -1,6 +1,6 @@
 # Aksomati Prime
 
-Localized names: zh: 轻灵月神双枪 Prime · tc: 輕靈月神雙槍 Prime · ko: 아크소마티 프라임 · ru: Аксомати Прайм · cn: 轻灵月神双枪 Prime
+Localized names: zh: 轻灵月神双枪 Prime · tc: 輕靈月神雙槍 Prime · ko: 아크소마티 프라임 · ru: Аксомати Прайм · cn: 圣装轻灵月神双枪
 
 Dual Pistols · Secondary · Mastery Rank 12. 20 base damage (impact 2, puncture 8, slash 10), 24% crit chance, 3x crit multiplier, 18% status chance.
 

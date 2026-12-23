@@ -1,6 +1,6 @@
 # Sybaris
 
-Localized names: zh: 席芭莉丝 · tc: 席芭莉絲 · ko: 시바리스 · ru: Сибарис · cn: 远古丧钟
+Localized names: zh: 席芭莉丝 · tc: 席芭莉絲 · ko: 시바리스 · ru: Сибарис · cn: 席芭莉丝
 
 Rifle · Primary · Mastery Rank 5. 80 base damage (impact 26.4, puncture 26.4, slash 27.2), 25% crit chance, 2x crit multiplier, 10% status chance.
 

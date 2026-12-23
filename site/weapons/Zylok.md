@@ -1,6 +1,6 @@
 # Zylok
 
-Localized names: zh: 席尔火枪 · tc: 賽爾火槍 · ko: 자일락 · ru: Зайлок · cn: 宰洛克
+Localized names: zh: 席尔火枪 · tc: 賽爾火槍 · ko: 자일락 · ru: Зайлок · cn: 席尔火枪
 
 Pistol · Secondary · Mastery Rank 6. 140 base damage (impact 44.8, puncture 16.8, slash 78.4), 8% crit chance, 2x crit multiplier, 26% status chance.
 

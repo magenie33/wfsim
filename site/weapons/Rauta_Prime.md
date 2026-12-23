@@ -1,6 +1,6 @@
 # Rauta Prime
 
-Localized names: zh: 锐铁 Prime · tc: 牢銕 Prime · ko: 라우타 프라임 · ru: Раута Прайм · cn: 锐铁 Prime
+Localized names: zh: 锐铁 Prime · tc: 牢銕 Prime · ko: 라우타 프라임 · ru: Раута Прайм · cn: 圣装锐铁
 
 Shotgun · Primary · Mastery Rank 14. 130 base damage x10 multishot (impact 26, puncture 26, slash 78), 10% crit chance, 2x crit multiplier, 30% status chance.
 

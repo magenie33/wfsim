@@ -1,6 +1,6 @@
 # Braton Vandal
 
-Localized names: zh: 布莱顿·破坏者 · tc: 布萊頓 破壞者 · ko: 브래튼 반달 · pt: Braton Vandalizada · es: Braton Vándalo · ru: Брэйтон Вандал · cn: 镇暴制式步枪
+Localized names: zh: 布莱顿·破坏者 · tc: 布萊頓 破壞者 · ko: 브래튼 반달 · pt: Braton Vandalizada · es: Braton Vándalo · ru: Брэйтон Вандал · cn: 布莱顿·破坏者
 
 Rifle · Primary · Mastery Rank 4. 35 base damage (impact 12.25, puncture 1.75, slash 21), 16% crit chance, 2x crit multiplier, 16% status chance.
 

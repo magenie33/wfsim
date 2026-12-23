@@ -1,6 +1,6 @@
 # Tenet Spirex
 
-Localized names: zh: 信条·斯派克斯 · tc: 教條 史派瑞 · ko: 테넷 스파이렉스 · pt: Spirex Tenet · es: Spirex Tenet · ru: Спирекс Догмат · cn: 信条螺旋
+Localized names: zh: 信条·斯派克斯 · tc: 教條 史派瑞 · ko: 테넷 스파이렉스 · pt: Spirex Tenet · es: Spirex Tenet · ru: Спирекс Догмат · cn: 信条·斯派克斯
 
 Pistol · Secondary · Mastery Rank 14. 120 base damage (heat 60, impact 40, puncture 20), 26% crit chance, 2.4x crit multiplier, 40% status chance.
 

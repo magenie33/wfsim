@@ -1,6 +1,6 @@
 # Latron Prime
 
-Localized names: zh: 拉特昂 Prime · tc: 拉特昂 Prime · ko: 래트론 프라임 · ru: Латрон Прайм · cn: 圣装拉特龙半自动步枪
+Localized names: zh: 拉特昂 Prime · tc: 拉特昂 Prime · ko: 래트론 프라임 · ru: Латрон Прайм · cn: 圣装拉特昂
 
 Rifle · Primary · Mastery Rank 10. 90 base damage (impact 9, puncture 72, slash 9), 22% crit chance, 2.8x crit multiplier, 26% status chance.
 

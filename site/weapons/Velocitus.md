@@ -1,6 +1,6 @@
 # Velocitus
 
-Localized names: zh: 极速电磁步枪 · tc: 極速電磁步槍 · ko: 벨로시투스 · ru: Велоцитус · cn: 威洛斯图
+Localized names: zh: 极速电磁步枪 · tc: 極速電磁步槍 · ko: 벨로시투스 · ru: Велоцитус · cn: 极速电磁步枪
 
 Archgun · Archgun · Mastery Rank 0. 3200 base damage (impact 800, magnetic 800, puncture 800, slash 800), 60% crit chance, 3.6x crit multiplier, 25% status chance.
 

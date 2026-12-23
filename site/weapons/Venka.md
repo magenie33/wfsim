@@ -1,6 +1,6 @@
 # Venka
 
-Localized names: zh: 凯旋之爪 · tc: 凱旋之爪 · ko: 벤카 · ru: Венка · cn: 钨钢合金爪
+Localized names: zh: 凯旋之爪 · tc: 凱旋之爪 · ko: 벤카 · ru: Венка · cn: 凯旋之爪
 
 Claws · Melee · Mastery Rank 4. 140 base damage (impact 7, puncture 35, slash 98), 15% crit chance, 2x crit multiplier, 15% status chance.
 

@@ -1,6 +1,6 @@
 # Tigris
 
-Localized names: zh: 猛虎 · tc: 猛虎 · ko: 티그리스 · ru: Тигрис · cn: 泰格里斯
+Localized names: zh: 猛虎 · tc: 猛虎 · ko: 티그리스 · ru: Тигрис · cn: 猛虎
 
 Shotgun · Primary · Mastery Rank 7. 210 base damage x5 multishot (impact 21, puncture 21, slash 168), 10% crit chance, 2x crit multiplier, 16.8% status chance.
 

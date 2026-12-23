@@ -1,6 +1,6 @@
 # Jat Kittag
 
-Localized names: zh: 喷射战锤 · tc: 噴射戰鎚 · ko: 젯 키타그 · ru: Джат Киттаг · cn: 氪金狼牙棒
+Localized names: zh: 喷射战锤 · tc: 噴射戰鎚 · ko: 젯 키타그 · ru: Джат Киттаг · cn: 喷射战锤
 
 Hammer · Melee · Mastery Rank 5. 200 base damage (impact 160, puncture 30, slash 10), 15% crit chance, 2x crit multiplier, 25% status chance.
 

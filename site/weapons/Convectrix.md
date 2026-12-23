@@ -1,6 +1,6 @@
 # Convectrix
 
-Localized names: zh: 导热聚焦枪 · tc: 導熱聚焦槍 · ko: 컨벡트릭스 · ru: Конвектрикс · cn: 对流射线发生器
+Localized names: zh: 导热聚焦枪 · tc: 導熱聚焦槍 · ko: 컨벡트릭스 · ru: Конвектрикс · cn: 导热聚焦枪
 
 Shotgun · Primary · Mastery Rank 7. 12 base damage x2 multishot (impact 1.2, puncture 1.2, slash 9.6), 16% crit chance, 2.4x crit multiplier, 45% status chance.
 

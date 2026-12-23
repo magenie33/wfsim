@@ -1,6 +1,6 @@
 # Kulstar
 
-Localized names: zh: 杀星 · tc: 殺星 · ko: 컬스타 · ru: Кулстар · cn: 集束鱼雷发射器
+Localized names: zh: 杀星 · tc: 殺星 · ko: 컬스타 · ru: Кулстар · cn: 杀星
 
 Pistol · Secondary · Mastery Rank 5. 200 base damage (impact 200), 17% crit chance, 2.3x crit multiplier, 19% status chance.
 

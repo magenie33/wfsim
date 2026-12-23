@@ -1,6 +1,6 @@
 # Karak Wraith
 
-Localized names: zh: 卡拉克·亡魂 · tc: 卡拉克 亡魂 · ko: 카락 레이스 · pt: Karak Quimérica · es: Karak Fantasma · ru: Карак Призрак · cn: 赤晶超体步枪
+Localized names: zh: 卡拉克·亡魂 · tc: 卡拉克 亡魂 · ko: 카락 레이스 · pt: Karak Quimérica · es: Karak Fantasma · ru: Карак Призрак · cn: 红莲卡拉克
 
 Rifle · Primary · Mastery Rank 7. 31 base damage (impact 13.95, puncture 9.3, slash 7.75), 13% crit chance, 2x crit multiplier, 25% status chance.
 

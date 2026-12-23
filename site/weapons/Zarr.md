@@ -1,6 +1,6 @@
 # Zarr
 
-Localized names: zh: 沙皇 · tc: 沙皇 · ko: 자르 · ru: Зарр · cn: 煞皇
+Localized names: zh: 沙皇 · tc: 沙皇 · ko: 자르 · ru: Зарр · cn: 沙皇
 
 Launcher · Primary · Mastery Rank 7. 25 base damage (impact 25), 17% crit chance, 2.5x crit multiplier, 29% status chance.
 

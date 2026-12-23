@@ -1,6 +1,6 @@
 # Tetra
 
-Localized names: zh: 特拉 · tc: 特拉 · ko: 테트라 · ru: Тетра · cn: 泰特拉
+Localized names: zh: 特拉 · tc: 特拉 · ko: 테트라 · ru: Тетра · cn: 特拉
 
 Rifle · Primary · Mastery Rank 3. 32 base damage (impact 6.4, puncture 25.6), 4% crit chance, 1.5x crit multiplier, 20% status chance.
 

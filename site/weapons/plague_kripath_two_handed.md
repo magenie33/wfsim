@@ -1,6 +1,6 @@
 # Plague Kripath (Polearm)
 
-Localized names: zh: 瘟疫·克里帕丝 (长柄武器) · tc: 瘟疫 克裡帕絲 · ja: Plague Kripath · ko: 플레이그 크리파스 · pt: Plague Kripath · es: Kripath Plaga · ru: Чумной Крипат · cn: 瘟疫·克里帕丝 (长柄武器)
+Localized names: zh: 瘟疫·克里帕丝 (长柄武器) · tc: 瘟疫 克裡帕絲 · ja: Plague Kripath · ko: 플레이그 크리파스 · pt: Plague Kripath · es: Kripath Plaga · ru: Чумной Крипат · cn: 异变轻刺刃
 
 Polearm · Melee · Mastery Rank 0. 225.72 base damage (impact 33.18, puncture 73.18, slash 52.18, viral 67.18), 22% crit chance, 2.2x crit multiplier, 18% status chance.
 

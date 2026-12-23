@@ -1,6 +1,6 @@
 # Latron
 
-Localized names: zh: 拉特昂 · tc: 拉特昂 · ko: 래트론 · ru: Латрон · cn: 拉特龙半自动步枪
+Localized names: zh: 拉特昂 · tc: 拉特昂 · ko: 래트론 · ru: Латрон · cn: 拉特昂
 
 Rifle · Primary · Mastery Rank 0. 55 base damage (impact 8.25, puncture 38.5, slash 8.25), 12% crit chance, 2x crit multiplier, 12% status chance.
 

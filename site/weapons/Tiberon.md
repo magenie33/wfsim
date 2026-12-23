@@ -1,6 +1,6 @@
 # Tiberon
 
-Localized names: zh: 狂鲨 · tc: 狂鯊 · ko: 티버론 · ru: Тайберон · cn: 提贝隆枪刺
+Localized names: zh: 狂鲨 · tc: 狂鯊 · ko: 티버론 · ru: Тайберон · cn: 狂鲨
 
 Rifle · Primary · Mastery Rank 10. 44 base damage (impact 11, puncture 22, slash 11), 26% crit chance, 2.4x crit multiplier, 16% status chance.
 

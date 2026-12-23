@@ -1,6 +1,6 @@
 # Dehtat (Polearm)
 
-Localized names: zh: 德塔特 (长柄武器) · tc: 德塔特 · ja: Dehtat · ko: 데흐탓 · pt: Dehtat · es: Dehtat · ru: Дехтат · cn: 德塔特 (长柄武器)
+Localized names: zh: 德塔特 (长柄武器) · tc: 德塔特 · ja: Dehtat · ko: 데흐탓 · pt: Dehtat · es: Dehtat · ru: Дехтат · cn: 轻刺刃
 
 Polearm · Melee · Mastery Rank 0. 239.8 base damage (impact 23.98, puncture 119.9, slash 95.92), 18% crit chance, 2x crit multiplier, 18% status chance.
 

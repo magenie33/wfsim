@@ -1,6 +1,6 @@
 # Staticor
 
-Localized names: zh: 静电能量导引枪 · tc: 靜電能量導引槍 · ko: 스태티코어 · ru: Статикор · cn: 静电势能发射器
+Localized names: zh: 静电能量导引枪 · tc: 靜電能量導引槍 · ko: 스태티코어 · ru: Статикор · cn: 静电能量导引枪
 
 Pistol · Secondary · Mastery Rank 10. 44 base damage (radiation 44), 14% crit chance, 2.2x crit multiplier, 28% status chance.
 

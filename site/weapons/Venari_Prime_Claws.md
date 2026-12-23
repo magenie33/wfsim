@@ -1,6 +1,6 @@
 # Venari Prime Claws
 
-Localized names: zh: 薇娜丽 Prime 利爪 · cn: 薇娜丽 Prime 利爪
+Localized names: zh: 薇娜丽 Prime 利爪 · cn: 圣装薇娜丽利爪
 
 Beast Claws · Sentinel · Mastery Rank 0. 55 base damage (slash 55), 20% crit chance, 2x crit multiplier, 30% status chance.
 

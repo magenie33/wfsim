@@ -1,6 +1,6 @@
 # Sobek
 
-Localized names: zh: 鳄神 · tc: 鱷神 · ko: 소벡 · ru: Собек · cn: 鳄牙
+Localized names: zh: 鳄神 · tc: 鱷神 · ko: 소벡 · ru: Собек · cn: 鳄神
 
 Shotgun · Primary · Mastery Rank 7. 70 base damage x5 multishot (impact 52.5, puncture 8.75, slash 8.75), 11% crit chance, 2x crit multiplier, 16.2% status chance.
 

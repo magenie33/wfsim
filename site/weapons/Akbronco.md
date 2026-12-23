@@ -1,6 +1,6 @@
 # Akbronco
 
-Localized names: zh: 野马双枪 · tc: 野馬雙槍 · ko: 아크브롱코 · ru: Акбронко · cn: 双持布隆克烈驹
+Localized names: zh: 野马双枪 · tc: 野馬雙槍 · ko: 아크브롱코 · ru: Акбронко · cn: 野马双枪
 
 Dual Shotguns · Secondary · Mastery Rank 2. 42 base damage x7 multishot (impact 33.6, puncture 4.2, slash 4.2), 6% crit chance, 2x crit multiplier, 3.14286% status chance.
 

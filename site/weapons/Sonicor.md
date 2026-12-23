@@ -1,6 +1,6 @@
 # Sonicor
 
-Localized names: zh: 超音波冲击枪 · tc: 超音波衝擊槍 · ko: 소니코어 · ru: Соникор · cn: 超声冲击枪
+Localized names: zh: 超音波冲击枪 · tc: 超音波衝擊槍 · ko: 소니코어 · ru: Соникор · cn: 超音波冲击枪
 
 Pistol · Secondary · Mastery Rank 2. 150 base damage (impact 150), 10% crit chance, 2x crit multiplier, 0% status chance.
 

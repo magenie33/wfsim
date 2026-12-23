@@ -1,6 +1,6 @@
 # Rakta Cernos
 
-Localized names: zh: 绯红·西诺斯 · tc: 緋紅西諾斯 · ko: 락타 세르노스 · pt: Cernos Rakta · es: Cernos Rakta · ru: Ракта Кернунн · cn: 拉克塔瑟诺斯长弓
+Localized names: zh: 绯红·西诺斯 · tc: 緋紅西諾斯 · ko: 락타 세르노스 · pt: Cernos Rakta · es: Cernos Rakta · ru: Ракта Кернунн · cn: 绯红·西诺斯
 
 Bow · Primary · Mastery Rank 12. 470 base damage (impact 423, puncture 23.5, slash 23.5), 35% crit chance, 2x crit multiplier, 15% status chance.
 

@@ -1,6 +1,6 @@
 # Kuva Nukor
 
-Localized names: zh: 赤毒·努寇微波枪 · tc: 赤毒 努寇微波槍 · ko: 쿠바 뉴코어 · pt: Nukor Kuva · es: Nukor Kuva · ru: Нюкор Кува · cn: 赤毒努克微波
+Localized names: zh: 赤毒·努寇微波枪 · tc: 赤毒 努寇微波槍 · ko: 쿠바 뉴코어 · pt: Nukor Kuva · es: Nukor Kuva · ru: Нюкор Кува · cn: 赤毒·努寇微波枪
 
 Pistol · Secondary · Mastery Rank 13. 21 base damage (radiation 21), 7% crit chance, 5x crit multiplier, 50% status chance.
 

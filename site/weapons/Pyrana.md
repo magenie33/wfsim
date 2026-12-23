@@ -1,6 +1,6 @@
 # Pyrana
 
-Localized names: zh: 食人鱼 · tc: 食人魚 · ko: 파이라나 · ru: Пирана · cn: 派亚脊刺
+Localized names: zh: 食人鱼 · tc: 食人魚 · ko: 파이라나 · ru: Пирана · cn: 食人鱼
 
 Shotgun Sidearm · Secondary · Mastery Rank 12. 22 base damage x12 multishot (impact 2.2, puncture 2.2, slash 17.6), 20% crit chance, 2x crit multiplier, 2.5% status chance.
 

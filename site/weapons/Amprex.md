@@ -1,6 +1,6 @@
 # Amprex
 
-Localized names: zh: 安培克斯 · tc: 安培克斯 · ko: 앰프렉스 · ru: Ампрекс · cn: 安普斯雷电
+Localized names: zh: 安培克斯 · tc: 安培克斯 · ko: 앰프렉스 · ru: Ампрекс · cn: 安培克斯
 
 Rifle · Primary · Mastery Rank 10. 22 base damage (electricity 22), 32% crit chance, 2.2x crit multiplier, 22% status chance.
 

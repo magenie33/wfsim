@@ -1,6 +1,6 @@
 # Deconstructor
 
-Localized names: zh: 分离 · tc: 分離 · ko: 디컨스트럭터 · pt: Desconstrutora · es: Desarmador · ru: Деконструктор · cn: 爆能分解
+Localized names: zh: 分离 · tc: 分離 · ko: 디컨스트럭터 · pt: Desconstrutora · es: Desarmador · ru: Деконструктор · cn: 分离
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 130 base damage (impact 43.3333, puncture 43.3333, slash 43.3333), 0% crit chance, 1x crit multiplier, 25% status chance.
 

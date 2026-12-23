@@ -1,6 +1,6 @@
 # Kohm
 
-Localized names: zh: 寇恩热能枪 · tc: 寇恩熱能槍 · ko: 콤 · ru: Комм · cn: 聚能瓦斯炮
+Localized names: zh: 寇恩热能枪 · tc: 寇恩熱能槍 · ko: 콤 · ru: Комм · cn: 寇恩热能枪
 
 Shotgun · Primary · Mastery Rank 5. 30 base damage x12 multishot (impact 6, puncture 6, slash 18), 11% crit chance, 2.3x crit multiplier, 6.25% status chance.
 

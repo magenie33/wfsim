@@ -1,6 +1,6 @@
 # Gaze
 
-Localized names: zh: 凝目 · tc: 凝目 · ko: 게이즈 · ru: Гейз · cn: 凝视
+Localized names: zh: 凝目 · tc: 凝目 · ko: 게이즈 · ru: Гейз · cn: 凝目
 
 Rifle · Primary · Mastery Rank 0. 29 base damage (radiation 29), 25% crit chance, 2x crit multiplier, 25% status chance.
 

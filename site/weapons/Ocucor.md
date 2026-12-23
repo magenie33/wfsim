@@ -1,6 +1,6 @@
 # Ocucor
 
-Localized names: zh: 视使之触 · tc: 視使之觸 · ko: 오큐코어 · ru: Окукор · cn: 幽浮能量枪
+Localized names: zh: 视使之触 · tc: 視使之觸 · ko: 오큐코어 · ru: Окукор · cn: 视使之触
 
 Pistol · Secondary · Mastery Rank 8. 11 base damage (puncture 1, radiation 10), 16% crit chance, 1.8x crit multiplier, 24% status chance.
 

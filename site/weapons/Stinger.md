@@ -1,6 +1,6 @@
 # Stinger
 
-Localized names: zh: 毒刺 · tc: 毒刺 · ko: 스팅어 · es: Aguijón · ru: Жало · cn: 史丁格毒刺
+Localized names: zh: 毒刺 · tc: 毒刺 · ko: 스팅어 · es: Aguijón · ru: Жало · cn: 毒刺
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 15 base damage (toxin 15), 2.5% crit chance, 1.5x crit multiplier, 20% status chance.
 

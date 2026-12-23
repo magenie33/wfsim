@@ -1,6 +1,6 @@
 # Akbronco Prime
 
-Localized names: zh: 野马双枪 Prime · tc: 野馬雙槍 Prime · ko: 아크브롱코 프라임 · ru: Акбронко Прайм · cn: 圣装双持布隆克烈驹
+Localized names: zh: 野马双枪 Prime · tc: 野馬雙槍 Prime · ko: 아크브롱코 프라임 · ru: Акбронко Прайм · cn: 圣装野马双枪
 
 Dual Shotguns · Secondary · Mastery Rank 10. 50 base damage x7 multishot (impact 40, puncture 5, slash 5), 6% crit chance, 2x crit multiplier, 12.8571% status chance.
 

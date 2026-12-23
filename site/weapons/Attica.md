@@ -1,6 +1,6 @@
 # Attica
 
-Localized names: zh: 阿提卡 · tc: 阿提卡 · ko: 아티카 · ru: Аттика · cn: 阿提卡重弩
+Localized names: zh: 阿提卡 · tc: 阿提卡 · ko: 아티카 · ru: Аттика · cn: 阿提卡
 
 Crossbow · Primary · Mastery Rank 7. 80 base damage (impact 4, puncture 60, slash 16), 25% crit chance, 3x crit multiplier, 10% status chance.
 

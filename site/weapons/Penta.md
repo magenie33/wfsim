@@ -1,6 +1,6 @@
 # Penta
 
-Localized names: zh: 潘塔 · tc: 潘塔 · ko: 펜타 · ru: Пента · cn: 五芒星榴弹炮
+Localized names: zh: 潘塔 · tc: 潘塔 · ko: 펜타 · ru: Пента · cn: 潘塔
 
 Launcher · Primary · Mastery Rank 6. 75 base damage (impact 75), 10% crit chance, 2x crit multiplier, 10% status chance.
 

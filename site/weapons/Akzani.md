@@ -1,6 +1,6 @@
 # Akzani
 
-Localized names: zh: 荒谬双枪 · tc: 荒謬雙槍 · ko: 아크자니 · ru: Акзани · cn: 双持欢喜丸
+Localized names: zh: 荒谬双枪 · tc: 荒謬雙槍 · ko: 아크자니 · ru: Акзани · cn: 荒谬双枪
 
 Dual Pistols · Secondary · Mastery Rank 4. 12 base damage (impact 1.8, puncture 8.4, slash 1.8), 14% crit chance, 2x crit multiplier, 14% status chance.
 

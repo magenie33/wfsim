@@ -1,6 +1,6 @@
 # Ceti Lacera
 
-Localized names: zh: 天仓·悲痛之刃 · tc: 刻帝 悲痛之刃 · ko: 세티 라세라 · es: Lacera Ceti · ru: Лацера Кита · cn: 天仓绝情双剪
+Localized names: zh: 天仓·悲痛之刃 · tc: 刻帝 悲痛之刃 · ko: 세티 라세라 · es: Lacera Ceti · ru: Лацера Кита · cn: 天仓·悲痛之刃
 
 Blade And Whip · Melee · Mastery Rank 12. 216 base damage (electricity 100, impact 12, puncture 38, slash 66), 20% crit chance, 2x crit multiplier, 40% status chance.
 

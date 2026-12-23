@@ -1,6 +1,6 @@
 # Guandao Prime
 
-Localized names: zh: 关刀 Prime · tc: 關刀 Prime · ko: 관도 프라임 · pt: Guan Dao Prime · ru: Гуаньдао Прайм · cn: 圣装偃月刀
+Localized names: zh: 关刀 Prime · tc: 關刀 Prime · ko: 관도 프라임 · pt: Guan Dao Prime · ru: Гуаньдао Прайм · cn: 圣装关刀
 
 Polearm · Melee · Mastery Rank 12. 240 base damage (impact 60, puncture 12, slash 168), 32% crit chance, 2.4x crit multiplier, 20% status chance.
 

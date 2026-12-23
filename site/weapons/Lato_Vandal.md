@@ -1,6 +1,6 @@
 # Lato Vandal
 
-Localized names: zh: 拉托·破坏者 · tc: 拉托 破壞者 · ko: 라토 반달 · pt: Lato Vandalizada · es: Lato Vándalo · ru: Лато Вандал · cn: 镇暴拉托
+Localized names: zh: 拉托·破坏者 · tc: 拉托 破壞者 · ko: 라토 반달 · pt: Lato Vandalizada · es: Lato Vándalo · ru: Лато Вандал · cn: 拉托·破坏者
 
 Pistol · Secondary · Mastery Rank 7. 46 base damage (impact 6.9, puncture 11.5, slash 27.6), 26% crit chance, 2.4x crit multiplier, 10% status chance.
 
