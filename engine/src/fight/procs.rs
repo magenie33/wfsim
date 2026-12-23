@@ -947,7 +947,7 @@ pub(super) fn drain_area_for(
                     if !pulse.non_weapon {
                         let head = landing.head && pulse.origin_part == 1 && pulse.origin_offset.is_none()
                             && matches!(pulse.dtype, DamageType::Gas | DamageType::Electricity);
-                        arc.kitgun_kill(pulse.owner, active, pulse.at, j, state.at, head);
+                        arc.weapon_kill(pulse.owner, active, pulse.at, j, state.at, head);
                     }
                     if landing.weak_point {
                         weakpoint_kill(params, arc, w, pulse.at);

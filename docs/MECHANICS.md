@@ -1530,6 +1530,23 @@ travel-distance falloff: *"Mods including Rivens that have positive or negative
 Projectile speeds will affect a weapon's entire Damage Falloff range
 accordingly, making them more or less effective at longer ranges."*
 
+**Returning missiles.** [Vondar](https://wiki.warframe.com/w/Vondar) fires six
+missiles on alternate fire. The player projectile declares three contacts in
+`BryskoShotgun.lua` (`_maxProjectileHits`). Each contact rolls critical chance
+and status separately. A miss or the target's death ends that missile's
+sequence. The simulation resolves returns at the first impact time and
+distance. The client exposes a target reacquisition timeout and variable turn
+speed, leaving the return path and elapsed flight time unknown.
+
+**Kill overspheres.** Both [Corecracker](https://wiki.warframe.com/w/Corecracker)
+modes and their damaging statuses can create an orb. Its ability card supplies
+the beam count, damage and range. Strength scales damage, Range scales reach,
+and the simulation applies the live multishot factor to beam count with a
+fractional roll. Each beam forces ten Tau procs on a surviving target. Orb
+kills cannot spawn more orbs. The simulation resolves a single volley at the
+kill position and time, selecting the nearest living neighbour for each beam.
+The rise time, beam spacing and target priority are script details.
+
 **Projectile flight — the hit lands `gap / speed` after the pull.** VERBATIM
 (wiki `Projectile Speed`): the stat *"defines how quickly a weapon's ammunition
 travels to a target after leaving the weapon"*, *"Hitscan weapons simply strike

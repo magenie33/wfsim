@@ -1057,8 +1057,14 @@ impl FightParams {
     }
 
     #[inline(always)]
+    pub(super) fn kill_entities(&self) -> bool {
+        self.arcane.residual.is_some() || self.arcane.seeker_count > 0
+            || self.bespoke.as_deref().is_some_and(|b| b.kill_oversphere)
+    }
+
+    #[inline(always)]
     fn panel_spawns_entities(&self) -> bool {
-        self.arcane.force > 0. || self.arcane.residual.is_some() || self.arcane.seeker_count > 0
+        self.arcane.force > 0. || self.kill_entities()
             || self.lingering.is_some()
             || self.blob.is_some()
             || self.orb.is_some()

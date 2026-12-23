@@ -30,10 +30,8 @@ reload_seconds: 2.0
 co_behavior: additive_with_base_damage
 
 bespoke:
+  kill_oversphere: true
   exalted_additive_damage_multiplier: 1.25
-
-unmodeled:
-  - "Kill shots spawn an oversphere that fires three Tau beams dealing 7,500 Tau damage with guaranteed Tau status within 30 m (scaled by Ability Strength, Range, and Corecracker Multishot); oversphere beams are not simulated."
 
 attack:
   spread:

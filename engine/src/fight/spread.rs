@@ -774,7 +774,7 @@ pub(super) fn spread_hit(
         foe.fallen = true;
         gal.bump_on_kill(params, t);
         if by != SpreadBy::Echo {
-            arc.kitgun_kill(seat, active, t, inst.target, foe.state.at, inst.headshot && by != SpreadBy::Blast);
+            arc.weapon_kill(seat, active, t, inst.target, foe.state.at, inst.headshot && by != SpreadBy::Blast);
         }
         arc.body_kill(seat, params, active, t, inst.target, foe.state.at, &foe.debuffs);
         if by == SpreadBy::FollowThrough && (active.spends_combo || tennokai_heavy) { arc.heavy_kill(active, t); }

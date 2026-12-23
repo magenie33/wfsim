@@ -679,9 +679,9 @@ pub fn run_once_traced(
             .flatten()
             .any(|p| p.bespoke.as_ref().is_some_and(|b| b.support_spear_radius > 0.))
     });
-    let kitgun_kills = seats.iter().any(|s| s.params.arcane.residual.is_some() || s.params.arcane.seeker_count > 0);
+    let weapon_kill_entities = seats.iter().any(|s| s.params.kill_entities());
     let mut residual_slots = [0.; 2];
-    let has_pending_fields = kitgun_kills || seats.iter().any(|s| s.params.arcane.force > 0. || s.params.evolution_field.is_some() || s.params.melee_perks.shard_echo.is_some() || s.params.shockwave.is_some_and(|wave| wave.shatters_glass));
+    let has_pending_fields = weapon_kill_entities || seats.iter().any(|s| s.params.arcane.force > 0. || s.params.evolution_field.is_some() || s.params.melee_perks.shard_echo.is_some() || s.params.shockwave.is_some_and(|wave| wave.shatters_glass));
     let has_scheduled_entities = seats.iter().any(|s| {
         s.params.embed.is_some_and(|e| e.hover_seconds.is_some()) || s.params.melee_perks.rapiers.is_some() || s.params.heavy_shock_fraction > 0.0 || s.params.blob.is_some()
             || s.params.bespoke.as_ref().is_some_and(|b| b.attraction_field.is_some() || b.harpoon.is_some() || b.mite_launcher.is_some())
@@ -1022,7 +1022,7 @@ pub fn run_once_traced(
         let before = entity_due.map_or(next_action, |(_, at)| at);
         // A lethal tick can schedule bolts or a field before the next shot,
         // including during the last reload. Deliver that timestamp first.
-        if kitgun_kills {
+        if weapon_kill_entities {
             let until = before.min(params.duration_seconds);
             let at = timeline::next_status_at(&bodies, until);
             if at < until {

@@ -510,7 +510,19 @@ fn cloud_tick(
     let speed = if part.melee_scaling.is_some_and(|s| s.tick_rate_from_attack_speed) {
         cadence_rate(params, active, at, turn.bar, turn.buff_stacks, turn.w) / active.fire_rate.max(1e-9)
     } else { 1.0 };
-    if let Some(clock) = &mut f.disc {
+    let mut ms = || params.multishot / params.base_multishot.max(1.)
+        + params.multishot_stack.as_ref().map_or(0., |s| s.per_stack * turn.gal.multishot.current(at, s.duration) as f64)
+        + turn.arc.total(&params.arcane.buffs, ArcGrant::Multishot, at);
+    if let modular::Attack::Oversphere { source, beams } = f.attack {
+        // One volley per sphere. Reacquire for each beam at the same timestamp.
+        if beams > 0 {
+            let bonus = crate::data::abilities::multishot_for_weapon_at(&params.abilities_now(), at, params.summoned_by);
+            let count = beams as f64 * (ms() + bonus).max(0.);
+            f.ticks_left = count.floor() as u32 + u32::from(turn.d.extra.chance(count.fract()));
+            f.attack = modular::Attack::Oversphere { source, beams: 0 };
+            if f.ticks_left == 0 { return Flow::Go; }
+        }
+    } else if let Some(clock) = &mut f.disc {
         f.next_tick = clock.advance(at, part.tick_rate);
         f.ticks_left -= 1;
     } else {
@@ -531,12 +543,17 @@ fn cloud_tick(
         let mut ctx = *turn.ctx;
         ctx.attack = f.attack;
         let mut head_chance = None;
+        if let modular::Attack::Oversphere { source, .. } = f.attack {
+            let Some(target) = modular::seek(params, bodies, source, center, at, part.radius_m) else {
+                f.ticks_left = 0;
+                return Flow::Go;
+            };
+            f.attached_host = Some((target, bodies[target].state.generation));
+        }
         if let modular::Attack::Seeker { source, head } = f.attack {
-            let Some(target) = modular::seek(params, bodies, source, center, at) else { return Flow::Go };
+            let Some(target) = modular::seek(params, bodies, source, center, at, 20.) else { return Flow::Go };
             let Some(&(rule, _)) = params.seeker.as_deref() else { return Flow::Go };
-            let ms = params.multishot / params.base_multishot.max(1.)
-                + params.multishot_stack.as_ref().map_or(0., |s| s.per_stack * turn.gal.multishot.current(at, s.duration) as f64)
-                + turn.arc.total(&params.arcane.buffs, ArcGrant::Multishot, at);
+            let ms = ms();
             let bonus = params.base_damage_bonus + ctx.base_damage_add_mods
                 + turn.arc.total(&params.arcane.buffs, ArcGrant::BaseDamage, at);
             part.modified_base = modular::seeker_damage(rule, bonus, ms, &mut turn.d.extra);
@@ -578,7 +595,11 @@ fn cloud_tick(
             let killed = field_tick(
                 turn.w, owner, &part, damage_multiplier * share, at, &ctx, foe, b,
                 turn.gal, turn.arc, params, active, r, rec, turn.d, spec.params,
-                if f.attack == modular::Attack::Ordinary { crate::record::Origin::Field } else { crate::record::Origin::Arcane },
+                match f.attack {
+                    modular::Attack::Ordinary => crate::record::Origin::Field,
+                    modular::Attack::Oversphere { .. } => crate::record::Origin::Orb,
+                    _ => crate::record::Origin::Arcane,
+                },
                 head_chance, f.attack == modular::Attack::Force,
             );
             if killed {

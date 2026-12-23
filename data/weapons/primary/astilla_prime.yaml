@@ -83,6 +83,10 @@ attack:
     takes_blast_radius_mods: true
     damage: { puncture: 49, slash: 91 }   # total 140
 
+# TnGlassShotgunInnateUpgrade.OnUpgradeApplied
+bespoke:
+  signature: { warframes: [gara, gara_prime], flat_ammo_max: 80 }
+
 source:
   url: https://wiki.warframe.com/w/Astilla_Prime
 

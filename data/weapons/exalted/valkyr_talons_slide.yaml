@@ -3,17 +3,11 @@ name: Valkyr Talons
 # LAUNCHING SPRING — the slide attack, on a loop: one 300% spin landing SIX
 # times, 0.8 s a slide. 300% is the page's "slide attacks inflict 750 damage for
 # each strike" over the 250 swing.
-#
-# SIX HITS, FROM THE MODULE AND THE ABILITY PAGE: `Hits = { 6 }` and "Hysteria's
-# Slide attack does 6 hits" (W`Hysteria`). The stance page's notes say "up to a
-# 5-hit combo against a single target, or 4 hits against multiple enemies"; two
-# sources against one, and unmeasured.
 inherits: valkyr_talons
 form: slide
 transform_group: valkyr_talons
 co_behavior: additive_with_base_damage
-unmodeled:
-- The stance page gives this slide up to 5 hits on one target or 4 on several; the module and the ability page say 6. This entry lands 6, unmeasured.
+# BerserkerSlideA/B each declare six PerSwingOverrides at 3x (M95).
 
 attack:
   # see notes: swing_trigger_pull_engine

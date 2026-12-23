@@ -261,6 +261,31 @@ pub(super) fn settle_pellet(
     live: &mut Live,
     direct_proc_draw: &mut status::SceneProcDraw<'_>,
 ) {
+    // BryskoShotgun.lua OnProjectileContact caps successive hits on the
+    // locked body. Resolve turns at contact time, preserving launch falloff.
+    let limit = shot.active.bespoke.as_deref().and_then(|b| b.max_projectile_contacts).unwrap_or(1);
+    for pass in 0..limit {
+        let generation = live.bodies[shot.body_index].state.generation;
+        let hits = live.r.pellets;
+        pellet_contact(pellet_idx, follows || pass > 0, multishot_copy, shot, live, direct_proc_draw);
+        if limit == 1 || live.r.pellets == hits || live.bodies[shot.body_index].fallen
+            || live.bodies[shot.body_index].state.generation != generation {
+            break;
+        }
+    }
+}
+
+#[inline(always)]
+#[allow(clippy::manual_map)]
+#[wfsim_gas_macro::metered]
+fn pellet_contact(
+    pellet_idx: u32,
+    follows: bool,
+    multishot_copy: bool,
+    shot: &Strike,
+    live: &mut Live,
+    direct_proc_draw: &mut status::SceneProcDraw<'_>,
+) {
     let Strike {
         spread,
         body_index,
@@ -3534,7 +3559,7 @@ pub(super) fn settle_pellet(
             bodies[body_index].fallen = true;
             gal.bump_on_kill(params, t);
             if !replay {
-                arc.kitgun_kill(seat, active, t, body_index, bodies[body_index].state.at,
+                arc.weapon_kill(seat, active, t, body_index, bodies[body_index].state.at,
                     direct && part.is_head && !no_headshot_bonus);
             }
             arc.body_kill(seat, params, active, t, body_index, bodies[body_index].state.at, &bodies[body_index].debuffs);

@@ -99,7 +99,7 @@ attack:
     damage: { blast: 228.0 }   # per missile; Archwing: 114
     radius_m: 4.0
     falloff_start_m: 0.0
-    # The page prints no falloff for this explosion, so none is invented.
+    # Guided missile DamageFallOff is travel distance. No ExplosionFallOff is specified.
     falloff_reduction: 0.0
     crit_chance: 0.10
     crit_multiplier: 2.9
@@ -107,7 +107,7 @@ attack:
 
 unmodeled:
 - Missile homing is not modelled; projectiles fly straight along their spread rays.
-- The explosion's falloff is not published, so no radial falloff is applied.
+- The native explosion falloff is unknown. The simulation uses full damage across the radius.
 
 source:
   url: https://wiki.warframe.com/w/Arbucep

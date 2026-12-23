@@ -717,7 +717,14 @@ pub(super) fn after_swing(
                 // of it — `swing_combo_gain`. ENDURING STRIKE adds to that chance
                 // while the target is LIFTED, a status this engine tracks rather
                 // than a state it has to assume.
-                for _ in 0..(landed as u32) {
+                // https://wiki.warframe.com/w/Shattered_Lash_(Weapon)
+                // A successful cast rolls its combo award once across all bodies.
+                let awards = if active.bespoke.as_deref().is_some_and(|b| b.combo_once_per_cast) {
+                    1
+                } else {
+                    landed as u32
+                };
+                for _ in 0..awards {
                     gained += swing_combo_gain(
                         h.combo_points,
                         h.combo_points_base,

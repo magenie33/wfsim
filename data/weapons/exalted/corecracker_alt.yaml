@@ -9,6 +9,7 @@ co_behavior: additive_with_base_damage
 
 bespoke:
   burst_empties_magazine: true
+  kill_oversphere: true
   exalted_additive_damage_multiplier: 1.25
 
 attack:

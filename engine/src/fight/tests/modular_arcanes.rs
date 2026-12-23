@@ -254,11 +254,11 @@ fn seeker_uses_posed_distance_and_reacquires_after_death() {
         })
         .collect();
     let center = crate::rules::geometry::Vec3([0.; 3]);
-    assert_eq!(modular::seek(&p, &bodies, 0, center, 0.), Some(1));
+    assert_eq!(modular::seek(&p, &bodies, 0, center, 0., 20.), Some(1));
     let scene = super::larkspur_and_tau4504::line_scene(&[(0., 5.), (0., 15.), (3., 5.)], None);
     let center = scene.root(0);
     p.scene_3d = Some(std::sync::Arc::new(scene));
-    assert_eq!(modular::seek(&p, &bodies, 0, center, 0.), Some(2));
+    assert_eq!(modular::seek(&p, &bodies, 0, center, 0., 20.), Some(2));
     bodies[2].state.last_death_at = Some(0.);
-    assert_eq!(modular::seek(&p, &bodies, 0, center, 0.), Some(1));
+    assert_eq!(modular::seek(&p, &bodies, 0, center, 0., 20.), Some(1));
 }

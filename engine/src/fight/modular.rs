@@ -10,6 +10,7 @@ pub(super) enum Attack {
     Ordinary,
     Force,
     Residual,
+    Oversphere { source: usize, beams: u32 },
     Seeker {
         source: usize,
         head: bool,
@@ -134,7 +135,7 @@ impl ArcRuntime {
 
     /// OnResidualKillCondition restricts fields to the gun. Companion,
     /// ability and scripted field kills never enter this path.
-    pub(super) fn kitgun_kill(
+    pub(super) fn weapon_kill(
         &mut self,
         owner: Seat,
         params: &FightParams,
@@ -143,6 +144,27 @@ impl ArcRuntime {
         point: crate::rules::space::Vec2,
         head: bool,
     ) {
+        // BryskoRevolverAbility.OnRevolverKill and https://wiki.warframe.com/w/Corecracker
+        // Both firing modes and weapon statuses qualify. Orb kills do not recurse.
+        if let Some(card) = params.summoned_by
+            .filter(|_| params.bespoke.as_deref().is_some_and(|b| b.kill_oversphere))
+            .and_then(crate::data::warframes::ability)
+        {
+            let stat = |id: &str| card.stats.iter().find(|s| s.id == id).map_or(0., |s| s.value);
+            let damage = stat("beam_damage") * params.tenno.summon_strength.unwrap_or(params.tenno.ability_strength);
+            let part = ResolvedLingering {
+                damage: DamageVector::new().with(DamageType::Tau, damage),
+                modified_base: damage,
+                radius_m: stat("beam_range") * params.tenno.ability_range,
+                forced_procs: crate::rules::damage::ForcedProcs::from_types([DamageType::Tau]),
+                forced_proc_count: 10,
+                excludes_live_base_damage: true,
+                tick_rate: 1.,
+                ..Default::default()
+            };
+            let attack = Attack::Oversphere { source, beams: stat("beams_per_sphere") as u32 };
+            self.pending_fields.push(field(owner, position(params, source, point), at, part, attack));
+        }
         self.residual_kill(owner, params, at, source, point);
         // HeadshotKillClusterProj and https://wiki.warframe.com/w/Pax_Seeker
         if !head || params.arcane.seeker_count == 0 {
@@ -194,6 +216,7 @@ pub(super) fn seek(
     source: usize,
     center: Vec3,
     at: f64,
+    range: f64,
 ) -> Option<usize> {
     bodies
         .iter()
@@ -206,7 +229,7 @@ pub(super) fn seek(
                 || position(params, i, body.state.at).minus(center).length(),
                 |scene| super::displacement::distance(body, scene, i, center, at),
             );
-            (gap <= 20.).then_some((i, gap))
+            (gap <= range).then_some((i, gap))
         })
         .min_by(|a, b| a.1.total_cmp(&b.1))
         .map(|(i, _)| i)

@@ -292,13 +292,14 @@ pub(super) fn field_tick_seeded(
     // MELEE CAREEN reaches a spectral dagger, and a melee weapon's only timed
     // parts are its daggers.
     let residual = ctx.attack == modular::Attack::Residual;
-    let fixed = residual || ctx.attack == modular::Attack::Force;
+    let independent = residual || matches!(ctx.attack, modular::Attack::Oversphere { .. });
+    let fixed = independent || ctx.attack == modular::Attack::Force;
     let careen = if fixed { 1. } else { careen_factor(params, debuffs, at) };
     let status_damage = params.status_duration_multiplier;
     let mit = debuffs.mitigation(at, status_damage, params.armor_strip_per_puncture, params.squad.enemy_armor_multiplier);
     // The field is its own attack part, so the ability elements are sized off
     // ITS ModifiedBase — same rule as the explosion's.
-    let qvec = if residual { f.damage } else {
+    let qvec = if independent { f.damage } else {
         params.with_live_elements(f.damage.quantized_against(f.modified_base), f.modified_base, at, w)
     };
     let status_vector = qvec;
@@ -438,8 +439,8 @@ pub(super) fn field_tick_seeded(
     // Depth 1: a direct hit carries the faction bonus once. Written through
     // `faction_at` like the other two rungs so the ladder is visible at every
     // level rather than only where it compounds.
-    let faction = if residual { 1. } else { faction_at(params.faction_at_time(at), DEPTH_HIT) };
-    let ability = if residual { 1. } else { params.ability_final_at(at) };
+    let faction = if independent { 1. } else { faction_at(params.faction_at_time(at), DEPTH_HIT) };
+    let ability = if independent { 1. } else { params.ability_final_at(at) };
     let raw =
         crate::rules::critical::apply_factor(qtotal as f32, crit_multiplier as f32) as f64
             * part_factor * bucket * faction
@@ -493,7 +494,7 @@ pub(super) fn field_tick_seeded(
                 (crate::record::Factor::BodyPart, part_factor),
                 (crate::record::Factor::Critical, crit_multiplier),
                 (crate::record::Factor::ConditionOverload, bucket),
-            ].into_iter().chain(faction_layers(params, at, DEPTH_HIT).into_iter().filter(|_| !residual)).chain([
+            ].into_iter().chain(faction_layers(params, at, DEPTH_HIT).into_iter().filter(|_| !independent)).chain([
                 (crate::record::Factor::FieldDamage, damage_multiplier),
                 (crate::record::Factor::WarframeAbility, ability),
                 (crate::record::Factor::ArcaneFinal, careen * compression),
@@ -548,7 +549,7 @@ pub(super) fn field_tick_seeded(
         foe.proc_handlers(),
         &mut d.status,
     );
-    if !residual {
+    if !independent {
         packet_extras(active, tier, &foe.status_immunities, d, &mut procs, arc.packet_status_bonus);
         roll_proc_conversion(active, d, arc.packet_fire_rate.unwrap_or(active.fire_rate), &foe.status_immunities, &mut procs);
     }

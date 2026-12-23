@@ -4,6 +4,7 @@
 use super::*;
 
 mod modular_arcanes;
+mod weapon_specials;
 mod evolution_events;
 mod sentient_controller;
 mod secondary_154_data_closure;

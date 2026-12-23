@@ -74,8 +74,7 @@ attack:
     crit_multiplier: 3.0
     status_chance: 0.50
 
-unmodeled:
-- This form is called a Charged Shot but has a semi-auto trigger with no charge time, so it is paced as a slow semi-auto shot.
+# ThanoTechGrenadeLauncher uses LotusSemiAutomaticStateBehavior for secondary fire.
 
 source:
   url: https://wiki.warframe.com/w/Morgha

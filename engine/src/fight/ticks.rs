@@ -1441,7 +1441,7 @@ pub(super) fn process_due_ticks(
             arc.body_kill(dot_owner, params, active, now, body_index, target.at, debuffs);
             if !matches!(ev, Ev::Dot(i) if debuffs.dots[i].depth == super::dot::DEPTH_NON_WEAPON) {
                 let head = tick_landing.head && matches!(src, DamageType::Gas | DamageType::Electricity);
-                arc.kitgun_kill(dot_owner, active, now, body_index, target.at, head);
+                arc.weapon_kill(dot_owner, active, now, body_index, target.at, head);
             }
             if tick_landing.weak_point {
                 weakpoint_kill(params, arc, w, now);
