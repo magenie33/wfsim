@@ -698,7 +698,7 @@ fn pellet_contact(
         // damage of their mid-air explosion, but will not affect the damage of
         // the thrown weapon itself"* (wiki, Killing Blow).
         Some(r) if r.blast_kind == crate::model::BlastKind::InFlight => Gunco {
-            bucket: (1.0 + base_damage + arcane_base_damage + heavy_attack_base_damage(active, true))
+            bucket: (1.0 + base_damage + arcane_base_damage + heavy_attack_base_damage(active, true, arc, t))
                 / (1.0 + base_damage),
             ..Default::default()
         },
@@ -2216,7 +2216,7 @@ fn pellet_contact(
         };
         let punch_raw = if struck.len() > 1 { raw_before_roll!(1.0, 1.0) * falloff / bucket } else { 0.0 };
         let raw_at_epicentre = raw_before_roll!(crit_multiplier, attrition) * spore_mult
-            * if ground_finisher { 1.0 + active.ground_finisher_damage } else { 1.0 };
+            * if ground_finisher { 1.0 + active.ground_finisher_damage + arc.evolution.finisher_damage } else { 1.0 };
         let raw = raw_at_epicentre * falloff;
         if raw < 0. && forced.is_empty() { continue; }
         let excluded = pellet_lands && spatial.is_none_or(|s| !s.splash)
@@ -4115,6 +4115,13 @@ fn pellet_contact(
         if duplicate && bodies[body_index].state.generation == hit_generation
             && afflictions::duplicate_status(seat, body_index, &mut bodies[body_index], &params.foe,
                 params, active, t, gal, arc, r, rec, &mut d.status, status_damage_live) { continue; }
+        if direct && !ground_finisher && active.form == crate::model::FormKind::Neutral
+            && arc.evolution.prompt_chance > 0. && bodies[body_index].state.generation == hit_generation
+            && bodies[body_index].state.overguard <= 0. && d.extra.chance(arc.evolution.prompt_chance) {
+            let db = &mut bodies[body_index].debuffs;
+            db.stunned_until = db.stunned_until.max(t + 3.);
+            db.finisher_until = t + 3.;
+        }
         if direct && active.form == crate::model::FormKind::Neutral && active.melee_perks.neutral_stun_chance > 0.0
             && bodies[body_index].state.generation == hit_generation && bodies[body_index].state.overguard <= 0.0
             && d.extra.chance(active.melee_perks.neutral_stun_chance) {

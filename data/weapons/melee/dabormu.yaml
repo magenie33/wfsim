@@ -27,9 +27,6 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-  - "Slide attacks launch a 4 s orb (up to 3 active) that knocks enemies down and inflicts 3 Tau status stacks on contact plus 2 Tau status stacks every 0.5 s from sweeping beams within 5 m."
-
 attack:
   trigger: melee
   shot_type: hit_scan

@@ -9,6 +9,10 @@ pub(super) enum Attack {
     #[default]
     Ordinary,
     Force,
+    Contagion,
+    Shockwave,
+    Suspend(u8),
+    SlideOrb,
     Residual,
     Oversphere { source: usize, beams: u32 },
     Seeker {
@@ -233,4 +237,136 @@ pub(super) fn seek(
         })
         .min_by(|a, b| a.1.total_cmp(&b.1))
         .map(|(i, _)| i)
+}
+
+impl ArcRuntime {
+    /// One release per completed melee input. See docs/ZAW.md and docs/MELEE.md.
+    pub(super) fn melee_specials(
+        &mut self,
+        p: &FightParams,
+        bodies: &[Body],
+        h: &crate::model::ComboHit,
+        combo: f64,
+        at: f64,
+    ) {
+        let slam = h.slam_multiplier.is_some()
+            || p.radial
+                .is_some_and(|r| r.blast_kind == crate::model::BlastKind::Slam);
+        let wave =
+            slam && p.arcane.epidemic > 0. && (p.tenno.state.airborne || p.tenno.state.aim_gliding);
+        let shot = !slam && p.arcane.contagion > 0. && p.tenno.state.aim_gliding;
+        let orb = p.form == crate::model::FormKind::Slide
+            && p.bespoke.as_ref().is_some_and(|b| b.slide_orb);
+        if !(wave || shot || orb) {
+            return;
+        }
+        let origin = p
+            .scene_3d
+            .as_ref()
+            .map_or(Vec3([p.player_at.x, 0., p.player_at.y]), |scene| {
+                scene.input().player.world.point(Vec3([0.; 3]))
+            });
+        let target = position(p, 0, bodies[0].state.at);
+        let path = target.minus(origin);
+        let distance = path.length();
+        let owner = self.owner_seat;
+        if let Some(end) = self.slide_orbs.iter_mut().find(|e| orb && **e <= at) {
+            *end = at + 4.;
+            let part = ResolvedLingering {
+                radius_m: 5.,
+                duration_seconds: 4.,
+                tick_rate: 2.,
+                ..Default::default()
+            };
+            let mut orb = field(owner, origin, at, part, Attack::SlideOrb);
+            orb.ticks_left += 1;
+            self.pending_fields.push(orb);
+        }
+        if shot && distance <= 45. * 4. {
+            let impact = at + distance / 45.;
+            let scale = if distance > 30. {
+                1. + p.arcane.contagion
+            } else {
+                1.
+            };
+            let total = p.damage.total();
+            let part = ResolvedLingering {
+                critical_inputs: p.critical_inputs,
+                crit_chance: p.base_crit_chance,
+                crit_damage: p.crit_multiplier,
+                base_crit_chance: p.unmodded_crit_chance,
+                base_crit_damage: p.unmodded_crit_damage,
+                status_chance: p.status_chance,
+                base_status_chance: p.base_status_chance,
+                modified_base: p.dot_modified_base.unwrap_or(total),
+                tick_rate: 1.,
+                radius_m: 1.,
+                ..Default::default()
+            };
+            let direct = ResolvedLingering {
+                damage: DamageVector::new()
+                    .with(DamageType::Impact, total / 3.)
+                    .with(DamageType::Puncture, total / 3.)
+                    .with(DamageType::Slash, total / 3.),
+                takes_condition_overload: true,
+                ..part
+            };
+            let mut hit = field(owner, target, impact, direct, Attack::Contagion);
+            hit.attached_host = Some((0, bodies[0].state.generation));
+            hit.damage_multiplier = 2. * scale * h.multiplier * (1. + (combo - 1.) / 4.);
+            self.pending_fields.push(hit);
+            let blast = ResolvedLingering {
+                damage: DamageVector::new().with(DamageType::Viral, total),
+                radius_m: 8.,
+                falloff_reduction: 0.8,
+                ..part
+            };
+            let mut burst = field(owner, target, impact, blast, Attack::Contagion);
+            burst.damage_multiplier = 5. * scale;
+            self.pending_fields.push(burst);
+        }
+        if wave {
+            // MeleeArcaneOnJumpShockwave.MeleeShockwave and ShockwaveWaveProjectile.
+            let direction = path.normalized().unwrap_or(Vec3([0., 0., 1.]));
+            for (i, body) in bodies.iter().enumerate() {
+                if body.fallen || body.state.phase != Phase::Physical {
+                    continue;
+                }
+                let pos = position(p, i, body.state.at);
+                let along = pos.minus(origin).dot(direction);
+                if !(0. ..=25.6).contains(&along)
+                    || pos.minus(origin.along(direction, along)).length() > 1.9
+                {
+                    continue;
+                }
+                let part = ResolvedLingering {
+                    damage: DamageVector::new().with(DamageType::Blast, 10.),
+                    modified_base: 10.,
+                    excludes_live_base_damage: true,
+                    radius_m: 1.,
+                    tick_rate: 1.,
+                    ..Default::default()
+                };
+                let mut control = field(owner, pos, at + along / 40., part, Attack::Suspend(p.arcane.epidemic as u8));
+                control.attached_host = Some((i, body.state.generation));
+                self.pending_fields.push(control);
+            }
+            let part = ResolvedLingering {
+                damage: DamageVector::new().with(DamageType::Viral, 72.),
+                modified_base: 72.,
+                radius_m: 8.,
+                falloff_reduction: 1.,
+                tick_rate: 1.,
+                excludes_live_base_damage: true,
+                ..Default::default()
+            };
+            self.pending_fields.push(field(
+                owner,
+                origin.along(direction, 25.6),
+                at + 0.64,
+                part,
+                Attack::Shockwave,
+            ));
+        }
+    }
 }

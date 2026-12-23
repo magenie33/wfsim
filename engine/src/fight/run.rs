@@ -681,7 +681,7 @@ pub fn run_once_traced(
     });
     let weapon_kill_entities = seats.iter().any(|s| s.params.kill_entities());
     let mut residual_slots = [0.; 2];
-    let has_pending_fields = weapon_kill_entities || seats.iter().any(|s| s.params.arcane.force > 0. || s.params.evolution_field.is_some() || s.params.melee_perks.shard_echo.is_some() || s.params.shockwave.is_some_and(|wave| wave.shatters_glass));
+    let has_pending_fields = weapon_kill_entities || seats.iter().any(|s| s.params.melee_fields() || s.params.evolution_field.is_some() || s.params.melee_perks.shard_echo.is_some() || s.params.shockwave.is_some_and(|wave| wave.shatters_glass));
     let has_scheduled_entities = seats.iter().any(|s| {
         s.params.embed.is_some_and(|e| e.hover_seconds.is_some()) || s.params.melee_perks.rapiers.is_some() || s.params.heavy_shock_fraction > 0.0 || s.params.blob.is_some()
             || s.params.bespoke.as_ref().is_some_and(|b| b.attraction_field.is_some() || b.harpoon.is_some() || b.mite_launcher.is_some())
@@ -857,7 +857,7 @@ pub fn run_once_traced(
             }
             if let Some((seat, hit)) = attack {
                 if hit.source_body.and_then(|index| bodies.get(index)).is_some_and(|source|
-                    source.state.phase != Phase::Physical || source.state.glass.as_ref().is_some_and(|g| g.expires > hit.at) || source.debuffs.sleep_until > hit.at || source.debuffs.stunned_until > hit.at
+                    source.state.phase != Phase::Physical || source.state.glass.as_ref().is_some_and(|g| g.expires > hit.at) || source.debuffs.sleep_until > hit.at || source.debuffs.stunned_until > hit.at || source.debuffs.suspended_until > hit.at
                     || source.debuffs.impaled_until > hit.at || source.debuffs.frozen_until.is_some_and(|end| end > hit.at)) {
                     continue;
                 }
@@ -1477,8 +1477,9 @@ pub fn run_once_traced(
         }
         if me.params.tenno.state.ground_finishers && me.melee.input.is_none()
             && me.melee.downed_idx.is_none() && !active.downed_script.is_empty() && !active.spends_combo
-            && !active.form.is_throw() && bodies[0].debuffs.knockdown.is_some_and(|e| e > t)
+            && !active.form.is_throw() && (bodies[0].debuffs.knockdown.is_some_and(|e| e > t) || bodies[0].debuffs.finisher_until > t)
             && active.player_distance_m(0, bodies[0].state.at) <= active.range_m {
+            bodies[0].debuffs.finisher_until = 0.;
             me.melee.downed_idx = Some((0, bodies[0].state.generation));
         }
         me.arc.collect_bleed_combo(me.seat, active, &mut me.melee, t);
@@ -1537,6 +1538,16 @@ pub fn run_once_traced(
             let event_rate = active.refire.weapon_rate(raw_event_rate, active.unmodded_fire_rate);
             let new_input = me.melee.input.is_none();
             if let Some(wait) = prepare_melee_event(active, &me.apl, t, event_rate, r.kills, &mut me.melee) {
+                // A projectile can land during the following input's windup.
+                let profile = melee_profile(active, &me.melee);
+                if let Some(window) = profile.bespoke.as_ref().and_then(|b| b.heavy_damage_window) {
+                    let h = current_melee_event(active, &me.melee).unwrap();
+                    let release = t + (wait - h.hit_delay_seconds.unwrap_or(0.) / event_rate.max(1e-9)).max(0.);
+                    me.arc.heavy_damage_until = match window {
+                        crate::model::HeavyDamageWindow::Windup => release,
+                        crate::model::HeavyDamageWindow::HeavyAttack => release + h.delay_seconds / event_rate.max(1e-9),
+                    };
+                }
                 if new_input && active.melee_perks.rapiers.is_some() && (active.spends_combo || me.melee.input.as_ref().is_some_and(|i| i.converted)) {
                     let h = current_melee_event(active, &me.melee).unwrap();
                     let release = t + (wait - h.hit_delay_seconds.unwrap_or(0.0) / event_rate.max(1e-9)).max(0.0);

@@ -8,7 +8,6 @@ transform_group: coda_pathocyst
 co_behavior: additive_with_base_damage
 unmodeled:
 - reason: melee_special
-- The Throw Recall Explosion's 12% crit chance is the module's, against 22% on every other quick-throw row; unmeasured.
 
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
@@ -39,7 +38,7 @@ attack:
     crit_multiplier: 2.5
     status_chance: 0.38
     falloff_start_m: 0.0
-    falloff_reduction: 0
+    falloff_reduction: 0.5
     forced_procs:
     - impact
     - viral

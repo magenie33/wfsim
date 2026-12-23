@@ -1056,6 +1056,12 @@ impl FightParams {
         self.has_reserve && self.battery.is_none() && self.ammo_efficiency_applies
     }
 
+    pub(super) fn melee_fields(&self) -> bool {
+        self.arcane.contagion > 0. || self.arcane.epidemic > 0.
+            || self.bespoke.as_ref().is_some_and(|b| b.slide_orb)
+            || self.arcane.force > 0.
+    }
+
     #[inline(always)]
     pub(super) fn kill_entities(&self) -> bool {
         self.arcane.residual.is_some() || self.arcane.seeker_count > 0
@@ -1064,7 +1070,7 @@ impl FightParams {
 
     #[inline(always)]
     fn panel_spawns_entities(&self) -> bool {
-        self.arcane.force > 0. || self.kill_entities()
+        self.melee_fields() || self.kill_entities()
             || self.lingering.is_some()
             || self.blob.is_some()
             || self.orb.is_some()

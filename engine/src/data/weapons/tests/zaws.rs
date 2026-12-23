@@ -100,11 +100,9 @@ fn exodia_has_its_own_seat_and_feeds_the_existing_combo_mechanism() {
         assert_eq!(p.combo_count_chance_on_lifted, 0.5 * (rank + 1) as f64);
     }
     assert!(!arcanes::secondary("exodia_hunt").unwrap().has_unmodeled());
-    for id in ["exodia_force", "exodia_brave"] {
+    for id in ["exodia_force", "exodia_brave", "exodia_contagion", "exodia_epidemic"] {
         assert!(!arcanes::secondary(id).unwrap().has_unmodeled());
     }
-    for id in ["exodia_contagion", "exodia_epidemic", "exodia_might"] {
-        let a = arcanes::secondary(id).unwrap();
-        assert!(a.has_unmodeled() && a.unmodeled_effects().is_empty());
-    }
+    let a = arcanes::secondary("exodia_might").unwrap();
+    assert!(a.has_unmodeled() && a.unmodeled_effects().is_empty());
 }

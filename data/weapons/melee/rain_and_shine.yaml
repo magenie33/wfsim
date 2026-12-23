@@ -27,8 +27,8 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-  - "With 3 or more enemies within 5 m, gains +150% Finisher Damage and neutral combo hits have a 20% chance to stun targets onto Finisher prompts."
+bespoke:
+  crowd_finisher: [5, 3, 1.5, 0.2]
 
 attack:
   trigger: melee

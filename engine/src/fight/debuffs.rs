@@ -163,6 +163,8 @@ pub(super) struct DebuffState {
     pub(super) shard_proxies: Vec<melee_shards::AttachedProxy>,
     pub(super) sleep_until: f64,
     pub(super) stunned_until: f64,
+    pub(super) finisher_until: f64,
+    pub(super) suspended_until: f64,
     pub(super) impaled_until: f64,
     pub(super) impale_vulnerability: f64,
     pub(super) charge_shock_until: [f64; MAX_COMBATANTS],

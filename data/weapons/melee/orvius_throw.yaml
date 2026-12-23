@@ -29,14 +29,14 @@ attack:
   radial:
     extra_hit_reads: even   # see notes: extra_hit_reads
     damage:
-      blast: 586
+      cold: 586
     radius_m: 4
     blast_kind: in_flight
     crit_chance: 0.2
     crit_multiplier: 2.2
     status_chance: 0.2
     falloff_start_m: 0.0
-    falloff_reduction: 0
+    falloff_reduction: 0.4
     forced_procs:
     - cold
     takes_multishot: false
@@ -44,7 +44,7 @@ attack:
     bounces: 4
     explosion:
       damage:
-        blast: 293
+        cold: 293
       radius_m: 4
       crit_chance: 0.2
       crit_multiplier: 2.2
@@ -65,11 +65,11 @@ attack:
       crit_multiplier: 2.2
       status_chance: 0.6
     explosion:
-      damage: {blast: 586}
+      damage: {cold: 586}
       forced_procs: [cold]
       radius_m: 4
       falloff_start_m: 0
-      falloff_reduction: 0
+      falloff_reduction: 0.4
       crit_chance: 0.2
       crit_multiplier: 2.2
       status_chance: 0.2

@@ -7,8 +7,10 @@ transform_group: tenet_grigori
 co_behavior: additive_with_base_damage
 unmodeled:
 - reason: melee_special
-- The disk launches on the second standing heavy only. Heavy-slide activation, combo-scaled lifetime, surface ricochets and repeat disk hits are not modelled. This profile follows the infobox one-metre-per-second flight speed and fixed ten-metre range.
-- The disk release uses the second heavy firing marker. The event mapping is unmeasured; the first heavy launch marker does not emit a disk here.
+- The sliding heavy uses the second standing heavy action for its release timing. The disk uses the infobox speed and range. Combo lifetime, terrain ricochets and repeat hits need the projectile script.
+
+bespoke:
+  sliding_heavy_input: 1
 
 attack:
   trigger: melee

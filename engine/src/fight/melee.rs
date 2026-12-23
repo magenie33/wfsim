@@ -128,7 +128,10 @@ pub(super) fn floor_steps_down(active: &FightParams, buff_stacks: &mut [LiveStac
 /// counter, or a TENNOKAI heavy on a light one — the same bucket either way,
 /// so Condition Overload and Rage dilute it as they dilute Pressure Point.
 #[wfsim_gas_macro::metered]
-pub(super) fn heavy_attack_base_damage(active: &FightParams, tennokai_heavy: bool) -> f64 {
+pub(super) fn heavy_attack_base_damage(active: &FightParams, tennokai_heavy: bool, arc: &ArcRuntime, at: f64) -> f64 {
+    if active.bespoke.as_ref().is_some_and(|b| b.heavy_damage_window.is_some()) && at >= arc.heavy_damage_until {
+        return 0.;
+    }
     if active.heavy_damage_mods_apply && active.melee_damage_mods_apply && (active.spends_combo || tennokai_heavy) { active.heavy_attack_damage } else { 0.0 }
 }
 
@@ -539,6 +542,9 @@ pub(super) fn after_swing(
 ) {
         let landed = (r.pellets - pellets_before) as f64;
         let input_ends = if h.event_timing.is_some() { h.ends_input() } else { active.spends_combo || tennokai_heavy || h.ends_input() };
+        if input_ends && !h.event_timing.is_some_and(|e| e.ground_finisher) {
+            arc.melee_specials(active, bodies, h, combo_multiplier, t);
+        }
         // RAGE BUILDS ON EVERY BODY A HIT LANDED ON AND EVERY KILL SINCE THE
         // LAST SWING — a status kill "still counts as a melee kill". The kill
         // is paid at this swing rather than at the death.

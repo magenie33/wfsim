@@ -547,6 +547,12 @@ pub enum GrenadePayload {
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct BespokeSpec {
+    /// Radius, enemy threshold, finisher damage bonus and stun probability.
+    pub crowd_finisher: Option<(f64, u32, f64, f64)>,
+    pub slide_orb: bool,
+    pub excludes_tennokai_damage: bool,
+    pub heavy_damage_window: Option<HeavyDamageWindow>,
+    pub sliding_heavy_input: Option<usize>,
     #[serde(skip)]
     pub finisher_resilience: Option<(f64, u32)>,
     #[serde(skip)]
@@ -705,4 +711,12 @@ pub struct BespokeSpec {
     pub dice_roll: Option<DiceRollSpec>,
     pub signature: Option<SignatureSpec>,
     pub stacking_buffs: Vec<WeaponStackingBuffSpec>,
+}
+
+/// Which player animation must still be active when the projectile lands.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HeavyDamageWindow {
+    Windup,
+    HeavyAttack,
 }

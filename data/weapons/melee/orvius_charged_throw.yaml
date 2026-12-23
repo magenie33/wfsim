@@ -38,7 +38,7 @@ attack:
     crit_multiplier: 2.4
     status_chance: 0.22
     falloff_start_m: 0.0
-    falloff_reduction: 0
+    falloff_reduction: 0.4
     forced_procs:
     - cold
     takes_multishot: false

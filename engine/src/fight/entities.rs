@@ -591,6 +591,33 @@ fn cloud_tick(
             if share <= 0. || gap > f.attraction.map_or(part.radius_m, |a| a.radius_m) {
                 continue;
             }
+            if let modular::Attack::Suspend(seconds) = f.attack {
+                if foe.state.overguard <= 0. && params.scene_3d.as_ref().is_none_or(|s| s.can_apply_lifted(b)) {
+                    foe.debuffs.suspended_until = foe.debuffs.suspended_until.max(at + f64::from(seconds));
+                }
+            }
+            if f.attack == modular::Attack::SlideOrb {
+                let contact = f.ticks_left == 8;
+                if foe.fallen || (contact && gap > active.range_m) { continue; }
+                if contact && foe.state.overguard <= 0. && params.scene_3d.as_ref().is_none_or(|s| s.can_apply_knockdown(b)) {
+                    foe.debuffs.knockdown = Some(foe.debuffs.knockdown.unwrap_or(0.).max(at + 2.));
+                }
+                if !spec.params.status_immunities.contains(&DamageType::Tau) {
+                    let cap = spec.params.stack_caps.as_ref().map_or(TEN_STACK_CAP, |c| TEN_STACK_CAP.min(c.general));
+                    if cap > 0 {
+                        let count = if contact { 3 } else { 2 };
+                        for _ in 0..count {
+                            foe.debuffs.push_proc_stack(super::debuffs::ProcStackKind::Tau, at + TAU_DURATION, cap, at);
+                        }
+                        r.procs += count;
+                    }
+                }
+                continue;
+            }
+            if f.attack == modular::Attack::Contagion && f.attached_host.is_none()
+                && foe.state.overguard <= 0. && params.scene_3d.as_ref().is_none_or(|s| s.can_apply_knockdown(b)) {
+                foe.debuffs.knockdown = Some(foe.debuffs.knockdown.unwrap_or(0.).max(at + 2.));
+            }
             part.takes_condition_overload = receives_co(b, foe.state.generation);
             let killed = field_tick(
                 turn.w, owner, &part, damage_multiplier * share, at, &ctx, foe, b,

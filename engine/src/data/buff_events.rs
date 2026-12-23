@@ -561,7 +561,8 @@ pub fn arc_effect_clause(
             duration_seconds: None,
             card_id: None,
         }),
-        ComboCountChance(_)
+        ExodiaContagion(_) | ExodiaEpidemic(_)
+        | ComboCountChance(_)
         | ComboCountChanceOnLifted(_)
         | TennoScaled { .. }
         | CondCritChance(_)

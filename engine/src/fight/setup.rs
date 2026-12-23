@@ -1632,6 +1632,17 @@ impl FightParams {
             mut others,
             aim_at,
         } = arena.clone();
+        let mut combo_script = panel.combo_script.clone();
+        let mut heavy_script = panel.heavy_script.clone();
+        if tenno.state.sliding {
+            if let Some(input) = panel.bespoke.as_ref().and_then(|b| b.sliding_heavy_input) {
+                combo_script.retain(|h| h.event_timing.is_some_and(|e| e.input == input));
+                combo_script.last_mut().expect("sliding heavy input must exist").next_swing_index = Some(0);
+            }
+            if let Some(heavy) = melee_heavy.as_ref().filter(|p| p.bespoke.as_ref().is_some_and(|b| b.sliding_heavy_input.is_some())) {
+                heavy_script.clone_from(&heavy.combo_script);
+            }
+        }
         let squad = tenno.squad(panel.class);
         target.shield_aura_bonus = squad.enemy_shield_multiplier;
         for other in &mut others {
@@ -2090,9 +2101,9 @@ impl FightParams {
             mutalist_parts: panel.mutalist_parts.clone(),
             crit_chance_per_hit: panel.crit_chance_per_hit,
             power_shot_crit_per_hit: panel.power_shot_crit_per_hit,
-            combo_script: panel.combo_script.clone(),
+            combo_script,
             downed_script: panel.downed_script.clone(),
-            heavy_script: panel.heavy_script.clone(),
+            heavy_script,
             melee_heavy,
             melee_profiles,
             combo_hits_per_enemy: panel.combo_hits_per_enemy,
@@ -2143,7 +2154,9 @@ impl FightParams {
             }),
             shockwave: panel.shockwave,
             heavy: panel.heavy,
-            tennokai: panel.tennokai,
+            tennokai: if panel.bespoke.as_ref().is_some_and(|b| b.excludes_tennokai_damage) {
+                crate::model::Tennokai { damage: 0., ..panel.tennokai }
+            } else { panel.tennokai },
             spends_combo: panel.spends_combo,
             combo_multiplies_damage: panel.combo_multiplies_damage,
             combo_duration_seconds: panel.combo_duration_seconds,

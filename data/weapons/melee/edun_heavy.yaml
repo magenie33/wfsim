@@ -6,9 +6,11 @@ form: heavy
 transform_group: edun
 co_behavior: additive_with_base_damage
 unmodeled:
-- Heavy-attack mod bonuses apply only if the projectile lands during a heavy attack animation. The simulation applies them to every direct heavy projectile instead of checking the animation window.
-- Tennokai grants its combo-free input, but its bonus damage should not apply to the throw; that exclusion is not modelled.
 - Projectile arcing, corpse attachment, killing-hit deflection and sliding heavy attacks are not modelled.
+
+bespoke:
+  excludes_tennokai_damage: true
+  heavy_damage_window: heavy_attack
 
 attack:
   trigger: melee
@@ -47,8 +49,8 @@ attack:
   projectile_speed_mps: 50
   radial:
     damage: { blast: 400 }
-    radius_m: 5
-    delay_seconds: 1
+    radius_m: 4
+    delay_seconds: 0.8
     falloff_start_m: 0
     falloff_reduction: 0.3
     forced_procs: [impact]

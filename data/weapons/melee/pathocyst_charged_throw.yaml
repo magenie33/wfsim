@@ -38,7 +38,7 @@ attack:
     crit_multiplier: 2.5
     status_chance: 0.35
     falloff_start_m: 0.0
-    falloff_reduction: 0
+    falloff_reduction: 0.5
     forced_procs:
     - impact
     - viral

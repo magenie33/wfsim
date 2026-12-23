@@ -262,3 +262,95 @@ fn seeker_uses_posed_distance_and_reacquires_after_death() {
     bodies[2].state.last_death_at = Some(0.);
     assert_eq!(modular::seek(&p, &bodies, 0, center, 0., 20.), Some(1));
 }
+
+#[test]
+fn air_projectile_needs_glide_and_powers_up_beyond_thirty_metres() {
+    let mut p = build_weapon_fight("skana", &[], &[], 5.);
+    p.player_at = Vec2::new(0., 0.);
+    let damage = |p: &FightParams| raw_packets(p, 7, crate::record::Origin::Arcane);
+    p.arcane = ranked("exodia_contagion", 3);
+    p.tenno.state.airborne = true;
+    assert_eq!(damage(&p), 0.);
+    p.tenno.state.aim_gliding = true;
+    p.target_at = Vec2::new(30., 0.);
+    let base = damage(&p);
+    assert!(base > 0.);
+    p.target_at = Vec2::new(30.0001, 0.);
+    for rank in 0..4 {
+        p.arcane = ranked("exodia_contagion", rank);
+        assert!((damage(&p) / base - (2. + f64::from(rank))).abs() < 0.001);
+    }
+}
+
+#[test]
+fn slam_wave_uses_travel_time_width_and_ranked_suspension() {
+    let mut p = build_weapon_fight("skana_heavy_slam", &[], &[], 6.);
+    p.player_at = Vec2::new(0., 0.);
+    p.target_at = Vec2::new(25.6, 0.);
+    p.arcane = ranked("exodia_epidemic", 3);
+    let damage = |p: &FightParams| raw_packets(p, 7, crate::record::Origin::Arcane);
+    assert_eq!(damage(&p), 0.);
+    p.tenno.state.airborne = true;
+    assert!(damage(&p) >= 72.);
+    p.others = shot("exodia_epidemic", 0, &[10., 26.]).others;
+    p.others[0].at.y = 2.;
+    for rank in 0..4 {
+        p.arcane = ranked("exodia_epidemic", rank);
+        let (fight, mut me) = open(&p, Seat::WIELDER, &mut Rng::new(7), &crate::record::Record::off(), &None);
+        me.arc.melee_specials(&p, &fight.bodies, &p.combo_script[0], 1., 0.);
+        let events = me.arc.pending_fields;
+        assert_eq!(events.len(), 2);
+        assert_eq!(events[0].attack, modular::Attack::Suspend((rank + 1) as u8));
+        assert_eq!(events[0].part.damage.total(), 10.);
+        assert_eq!(events[1].part.damage.total(), 72.);
+        assert_eq!(events[0].next_tick, 0.64);
+    }
+}
+
+#[test]
+fn slide_orbs_share_three_slots_and_reopen_on_expiry() {
+    let p = build_weapon_fight("dabormu_slide", &[], &[], 5.);
+    let (fight, mut me) = open(&p, Seat::WIELDER, &mut Rng::new(7), &crate::record::Record::off(), &None);
+    for at in [0., 1., 2., 3., 4.] {
+        me.arc.melee_specials(&p, &fight.bodies, &p.combo_script[0], 1., at);
+    }
+    let orbs = me.arc.pending_fields;
+    assert_eq!(orbs.len(), 4);
+    assert_eq!(orbs[3].next_tick, 4.);
+    assert_eq!(orbs[0].ticks_left, 9);
+    assert_eq!(orbs[0].part.tick_rate, 2.);
+}
+
+#[test]
+fn crowded_neutral_opens_opt_in_finishers_and_counts_live_targets() {
+    let mut p = build_weapon_fight("rain_and_shine", &[], &[], 20.);
+    p.others = shot("exodia_force", 0, &[2., 4.]).others;
+    p.player_at = Vec2::new(0., 0.);
+    p.target_at = Vec2::new(0., 1.);
+    let (mut fight, mut me) = open(&p, Seat::WIELDER, &mut Rng::new(7), &crate::record::Record::off(), &None);
+    me.arc.evolution.sample_crowd(&p, &fight.bodies);
+    assert_eq!(me.arc.evolution.finisher_damage, 1.5);
+    assert_eq!(me.arc.evolution.prompt_chance, 0.2);
+    fight.bodies[2].fallen = true;
+    me.arc.evolution.sample_crowd(&p, &fight.bodies);
+    assert_eq!(me.arc.evolution.finisher_damage, 0.);
+    assert_eq!(me.arc.evolution.prompt_chance, 0.);
+    let finishers = |p: &FightParams| run_once(p, &mut Rng::new(17)).sources.direct_by_type[DamageType::True as usize];
+    assert_eq!(finishers(&p), 0.);
+    p.tenno.state.ground_finishers = true;
+    assert!(finishers(&p) > 0.);
+    let dagger = build_weapon_fight("ceramic_dagger", &["covert_lethality"], &[], 3.);
+    assert_eq!(dagger.ground_finisher_damage, 1.);
+}
+
+#[test]
+fn slide_applies_tau_on_contact_and_beams_respect_immunity() {
+    let mut p = build_weapon_fight("dabormu_slide", &[], &[], 5.);
+    p.target_at = p.player_at;
+    p.status_chance = 0.;
+    p.base_status_chance = 0.;
+    let count = |p: &FightParams| run_once(p, &mut Rng::new(9)).procs;
+    let applied = count(&p);
+    p.foe.status_immunities.push(DamageType::Tau);
+    assert!(applied >= count(&p) + 5);
+}

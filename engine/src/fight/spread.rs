@@ -523,7 +523,7 @@ pub(super) fn spread_hit(
     };
     let arcane_base_damage =
         (if active.melee_damage_mods_apply { arc.total(&params.arcane.buffs, ArcGrant::BaseDamage, t) } else { 0.0 })
-            + heavy_attack_base_damage(active, tennokai_heavy)
+            + heavy_attack_base_damage(active, tennokai_heavy, arc, t)
             + arc.rage_bonus(t)
             + strain_fever_add;
     let arc_ratio = (1.0 + base_damage + arcane_base_damage) / (1.0 + base_damage);
@@ -1096,6 +1096,13 @@ pub(super) fn spread_hit(
                 foe.debuffs.lift_bounces = 0;
             }
         }
+    }
+    if by == SpreadBy::FollowThrough && active.form == crate::model::FormKind::Neutral
+        && arc.evolution.prompt_chance > 0. && foe.state.generation == hit_generation
+        && foe.state.overguard <= 0. && d.extra.chance(arc.evolution.prompt_chance) {
+        let db = &mut foe.debuffs;
+        db.stunned_until = db.stunned_until.max(t + 3.);
+        db.finisher_until = t + 3.;
     }
     if by == SpreadBy::FollowThrough && active.form == crate::model::FormKind::Neutral
         && active.melee_perks.neutral_stun_chance > 0.0 && foe.state.generation == hit_generation

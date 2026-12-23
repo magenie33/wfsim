@@ -42,6 +42,8 @@ pub struct WielderBuff {
 /// load as `Inert` so the arcane still resolves).
 #[derive(Debug, Clone, PartialEq)]
 pub enum ArcEffect {
+    ExodiaContagion(Scale),
+    ExodiaEpidemic(Scale),
     ExodiaForce(Scale),
     ExodiaBrave(Scale),
     PaxSeeker(Scale),

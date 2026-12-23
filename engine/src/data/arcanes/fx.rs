@@ -181,6 +181,8 @@ pub struct ArcaneFx {
     pub influence_chance: f64,
     pub influence_radius_m: f64,
     pub influence_seconds: f64,
+    pub contagion: f64,
+    pub epidemic: f64,
     pub force: f64,
     pub brave: f64,
     pub seeker_count: u32,
@@ -257,6 +259,8 @@ impl Default for ArcaneFx {
             compression_effectiveness_per_m: 0.0,
             added_elements: Vec::new(),
             influence_chance: 0.0,
+            contagion: 0.,
+            epidemic: 0.,
             force: 0.,
             brave: 0.,
             seeker_count: 0,
@@ -370,6 +374,8 @@ impl ArcaneFx {
                         out.echo_radius_m = a.echo_radius_m;
                         out.echo_needs_radiation_stacks = a.echo_needs_radiation_stacks;
                     }
+                    out.contagion += a.contagion;
+                    out.epidemic += a.epidemic;
                     out.force += a.force;
                     out.brave += a.brave;
                     out.seeker_count += a.seeker_count;

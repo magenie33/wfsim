@@ -7,7 +7,13 @@ fn card(id: &str) -> ModDef {
 
 #[test]
 fn partially_modelled_cards_name_their_unsupported_clauses() {
-    assert_eq!(unmodeled_clauses("covert_lethality"), ["finisher damage"]);
+    assert!(unmodeled_clauses("covert_lethality").is_empty());
+    for rank in 0..3 {
+        let m = at_rank(&format!("covert_lethality@{rank}")).unwrap();
+        let bonus = f64::from(rank + 1) * 0.25;
+        assert!(m.effects.iter().any(|e| matches!(e, ModEffect::GroundFinisherDamage(x) if *x == bonus)));
+    }
+    assert!(card("covert_lethality").effects.iter().any(|e| matches!(e, ModEffect::GroundFinisherDamage(x) if *x == 1.0)));
     assert!(unmodeled_clauses("amalgam_furax_body_count").is_empty());
     assert!(unmodeled_clauses("amalgam_ripkas_true_steel")
         .iter().any(|s| s.contains("gore")));
@@ -26,10 +32,7 @@ fn collected_weapon_cards_apply_their_supported_clauses() {
         "target_acquired", "boreals_contempt", "niras_contempt", "aero_agility"] {
         assert!(!card(id).effects.is_empty(), "{id}: known clauses must reach the model");
     }
-    for id in ["covert_lethality", "amalgam_ripkas_true_steel",
-        ] {
-        assert!(card(id).unmodeled, "{id}: its unsupported clause is still disclosed");
-    }
+    assert!(card("amalgam_ripkas_true_steel").unmodeled);
 }
 
 #[test]

@@ -107,8 +107,8 @@ and source links in the bundle. Triumph and Valor are implemented through the
 measured M96/M97 combo mechanism, and Hunt applies its slam pull in posed 3D
 fights. Force uses the client RadialDamageSelfProcCondition list. Its burst
 cannot crit, apply status or trigger itself. Brave advances the wielder’s
-energy pool between events. Contagion, Epidemic and Might remain selectable
-with an explicit unmodelled marker.
+energy pool between events. Contagion and Epidemic schedule attacks on the
+entity clock. Might requires a standing finisher kill.
 
 | Arcane | Source rule at max rank | Integration requirement |
 | --- | --- | --- |
@@ -118,19 +118,33 @@ with an explicit unmodelled marker.
 | [Might](https://wiki.warframe.com/w/Exodia_Might) | Finisher kills have 50% chance to grant 30% melee lifesteal for 8 s | Finisher activation and wielder healing; ground finishers are excluded by the page. |
 | [Hunt](https://wiki.warframe.com/w/Exodia_Hunt) | Slams have 50% chance to pull within 12 m | Implemented: slam pull within 6..12 m over 1.5 s in posed 3D fights. |
 | [Force](https://wiki.warframe.com/w/Exodia_Force) | Weapon status has 50% chance to cause a 200% weapon-damage burst within 6 m | Player-centered radial hit, full falloff, no crit/status; stance, faction and quarter-combo scaling with CO excluded. |
-| [Contagion](https://wiki.warframe.com/w/Exodia_Contagion) | Aim-gliding melee after a bullet/double jump launches an explosive projectile | Separate direct hit, embedded ticks and explosion; inherited crit/status, stance and distance/combo scaling. |
-| [Epidemic](https://wiki.warframe.com/w/Exodia_Epidemic) | A post-jump slam emits a wave that suspends targets for 4 s | Separate wave and explosion profiles; the page's approximate damage/geometry needs measurement. |
+| [Contagion](https://wiki.warframe.com/w/Exodia_Contagion) | Aim-gliding melee after a bullet/double jump launches an explosive projectile | Direct hit and explosion inherit weapon crit and status. Embedded ticks need timing measurements. |
+| [Epidemic](https://wiki.warframe.com/w/Exodia_Epidemic) | A post-jump slam emits a wave that suspends targets for 4 s | The travelling wave suspends targets and ends in a separate explosion. |
 
-Contagion is not a flat melee damage buff. Its page describes a 2x direct hit
-split equally across IPS, 1x Blast embedded ticks and a 5x Viral explosion with
-an 8 m radius. Some buffs apply twice, while CO affects direct hits separately.
-Its rank table and mechanics prose express the distance bonus differently;
-the full bracket, timing and stance dependence need in-game calibration.
+The arena holds a posture across attacks. Each completed aim-gliding melee
+input represents one fresh jump and release for Contagion. Each airborne
+or aim-gliding slam input represents one jump for Epidemic. The selected
+melee action supplies the cadence. Individual contacts within that input
+do not launch extra projectiles.
 
-Force excludes crit and status generation even when the triggering hit crits.
-Epidemic's suspension does not trigger Melee Afflictions or contribute a
-Condition Overload status according to its page. Those rules require distinct
-attack/control handling rather than assigning a generic Lifted status.
+[Contagion](https://wiki.warframe.com/w/Exodia_Contagion) uses the client
+launch speed of 30 m/s times the aiming factor of 1.5 and a four-second
+lifetime. The direct hit uses 2× weapon damage split equally across IPS,
+the stance multiplier and one quarter of the excess combo multiplier.
+Only the direct hit takes Condition Overload. The 5× Viral explosion
+uses an 8 m radius, 80% falloff and knockdown on eligible targets. Both
+resolve at impact and gain 100/200/300/400% beyond 30 m per the projectile
+update parameters. The client gives zero embed time. Timing of the
+reported 1× Blast ticks and repeated buff scaling need measurement.
+
+[Epidemic](https://wiki.warframe.com/w/Exodia_Epidemic) uses the client
+shockwave speed of 40 m/s for 0.64 s and a 3.8 m wide straight path toward
+the aimed body. The [source table](zaws/source-intake.json) supplies the
+10 Blast contact and Viral explosion type. The script parameters supply
+72 explosion damage at the endpoint, an 8 m radius and full falloff.
+The suspension lasts 1/2/3/4 seconds and interrupts incoming attacks
+without adding Lifted to Condition Overload or triggering Melee Afflictions.
+Terrain following and scripted attenuation need calibration.
 
 ## Evidence and open work
 

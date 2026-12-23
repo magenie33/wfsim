@@ -474,10 +474,8 @@ marker remain arena rules. Gunblade projectile events without usable data
 remain unmodelled. **Clashing Forest** is not in DE's export, so its Chinese
 name is EMPTY until transcribed — and its art is the wiki's.
 
-**Mods the new pools expose and nobody has transcribed**: eleven glaive throw
-cards, Covert Lethality, Boreal's Contempt and Nira's Contempt
-(`data/surveys/pool_mods.yaml`). Melee WEAPON augments (Blade of Truth, Justice
-Blades, …) are not surveyed at all: `survey_weapon_mods.py` reads gun types only.
+The melee mod survey in `data/surveys/pool_mods.yaml` covers selected pools.
+The weapon augment survey reads gun types only.
 
 ## Melee remaining limitations
 
@@ -839,7 +837,8 @@ Prime's horizontal fan spread and first-dagger pinpoint rule are applied;
 warfan animation release offsets, Syam's two wave shapes and flight speed, and
 the thrown shield's exact radial geometry are not calibrated. Tenet disks
 retain their per-source damage-mod exclusions and CO brackets; Grigori's
-lifetime, bounces and heavy-slide trigger are not modelled. Wolf Sledge's
+sliding heavy uses the second standing release. Combo lifetime, terrain
+ricochets and repeat hits need calibration. Wolf Sledge's
 second-target seeking and return-flight hits are absent, and its throw cadence
 is a disclosed stand-in.
 
@@ -865,12 +864,9 @@ wielder's heavy-kill duration buff is earned, configurable and recorded.
 
 ## Zaw Exodia
 
-Triumph and Valor use the existing additional-combo mechanism, and Hunt applies
-its slam pull in posed 3D fights. Contagion and Force require independent damage
-instances; Epidemic needs its wave and suspension; Brave and Might need energy
-regeneration, finishers and wielder healing. Those five are explicitly marked as
-unmodelled on their cards and contribute no effects. [ZAW.md](ZAW.md) owns their
-source rules and calibration requirements.
+Might needs eligible standing finisher kills. Contagion omits embedded ticks
+until their cadence and lifetime are established. [ZAW.md](ZAW.md) describes
+the post-jump input assumptions and Epidemic wave geometry.
 
 ## Catalogued mods
 

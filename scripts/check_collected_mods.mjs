@@ -5,7 +5,7 @@ import { openApp } from "./cdp.mjs";
 const app = await openApp({ boot: 12000, lang: "en" });
 const r = await app.evaluate(`(async () => {
   const card = (id) => Object.values(META.mod_pools).flat().find((m) => m.id === id);
-  const partial = card('covert_lethality');
+  const partial = card('amalgam_ripkas_true_steel');
   const velox = card('velox_conclusion');
   const adaptive = card('sentient_incision');
   const lex = (mods) => api('/api/panel', { weapon: 'lex', mods, evolutions: [] });
@@ -34,7 +34,7 @@ const r = await app.evaluate(`(async () => {
 })()`);
 console.log(JSON.stringify(r, null, 1));
 app.check("a partial weapon card names its missing clauses without hiding its working effects",
-  !r.partial.full && r.partial.clauses.includes("finisher damage") && r.partial.label.includes("partly modelled"));
+  !r.partial.full && r.partial.clauses.some(c => c.includes("gore")) && r.partial.label.includes("partly modelled"));
 app.check("Velox Conclusion supports every rank", r.velox);
 app.check("Daikyu Target Acquired and Adhesive Blast support every rank", r.primarySupport);
 app.check("implemented melee cards show their supported effects", r.meleeSupport);

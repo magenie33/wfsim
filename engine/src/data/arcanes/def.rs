@@ -363,6 +363,8 @@ impl ArcaneDef {
                     fx.cold_burst_radius_m = radius0 + (radius1 - radius0) * f64::from(rank) / f64::from(self.max_rank.max(1));
                     fx.cold_bursts_on_puncture = scale.at(rank, self.max_rank).round() as u32;
                 }
+                ArcEffect::ExodiaContagion(sc) => fx.contagion = sc.at(rank, self.max_rank),
+                ArcEffect::ExodiaEpidemic(sc) => fx.epidemic = sc.at(rank, self.max_rank),
                 ArcEffect::ExodiaForce(sc) => fx.force = sc.at(rank, self.max_rank),
                 ArcEffect::ExodiaBrave(sc) => fx.brave = sc.at(rank, self.max_rank),
                 ArcEffect::PaxSeeker(sc) => fx.seeker_count = sc.at(rank, self.max_rank) as u32,
@@ -796,6 +798,8 @@ impl ArcaneDef {
                     "on reload: increased damage per round loaded based on max magazine size for {:.0} s",
                     at(duration),
                 )),
+                ArcEffect::ExodiaContagion(sc) => out.push(format!("Aim-gliding melee projectile gains +{} damage beyond 30 m", pct(at(sc)))),
+                ArcEffect::ExodiaEpidemic(sc) => out.push(format!("Airborne slam suspends enemies for {} s", at(sc))),
                 ArcEffect::ExodiaForce(sc) => out.push(format!("50% per melee status for {} weapon damage within 6 m", pct(at(sc)))),
                 ArcEffect::ExodiaBrave(sc) => out.push(format!("{} energy/s for 4 s per heavy attack kill, up to 3 stacks", at(sc))),
                 ArcEffect::PaxSeeker(sc) => out.push(format!("{} homing bolts on headshot kill", at(sc))),

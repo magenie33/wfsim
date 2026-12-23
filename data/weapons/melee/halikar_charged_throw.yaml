@@ -8,7 +8,6 @@ transform_group: halikar
 co_behavior: additive_with_base_damage
 unmodeled:
 - reason: melee_special
-- The quick throw's 450 Blast detonation is the module's, the same as its bounce explosion where every other glaive doubles it; unmeasured.
 
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
@@ -38,7 +37,7 @@ attack:
     crit_multiplier: 2.3
     status_chance: 0.33
     falloff_start_m: 0.0
-    falloff_reduction: 0
+    falloff_reduction: 0.4
     forced_procs:
     - impact
     takes_multishot: false

@@ -291,7 +291,7 @@ pub(super) fn field_tick_seeded(
     let Body { state: target, debuffs, .. } = body;
     // MELEE CAREEN reaches a spectral dagger, and a melee weapon's only timed
     // parts are its daggers.
-    let residual = ctx.attack == modular::Attack::Residual;
+    let residual = matches!(ctx.attack, modular::Attack::Residual | modular::Attack::Shockwave | modular::Attack::Suspend(_));
     let independent = residual || matches!(ctx.attack, modular::Attack::Oversphere { .. });
     let fixed = independent || ctx.attack == modular::Attack::Force;
     let careen = if fixed { 1. } else { careen_factor(params, debuffs, at) };
@@ -385,7 +385,7 @@ pub(super) fn field_tick_seeded(
     } else {
         (if active.melee_damage_mods_apply { arc.total(&params.arcane.buffs, ArcGrant::BaseDamage, at) } else { 0.0 })
             + ctx.base_damage_add_mods
-            + if f.heavy_damage_mods_apply { heavy_attack_base_damage(active, false) } else { 0.0 }
+            + if f.heavy_damage_mods_apply { heavy_attack_base_damage(active, false, arc, at) } else { 0.0 }
             + arc.rage_bonus(at)
     };
     let arc_ratio = if f.excludes_live_base_damage { 1. } else {

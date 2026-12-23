@@ -11,8 +11,6 @@ seats:
 source:
   url: https://wiki.warframe.com/w/Exodia_Epidemic
 effects:
-- kind: unmodelled
-  rank0: 0
-  rankMax: 0
-unmodeled:
-- The post-jump wave, explosion and suspension are not simulated.
+- kind: exodia_epidemic
+  rank0: 1
+  rankMax: 4

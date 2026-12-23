@@ -11,8 +11,6 @@ seats:
 source:
   url: https://wiki.warframe.com/w/Exodia_Contagion
 effects:
-- kind: unmodelled
-  rank0: 0
-  rankMax: 0
-unmodeled:
-- The airborne projectile, embedded ticks and explosion are not simulated; their damage is omitted.
+- kind: exodia_contagion
+  rank0: 1
+  rankMax: 4

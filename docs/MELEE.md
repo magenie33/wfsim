@@ -1191,5 +1191,34 @@ use the burst's six-metre falloff and radial status chance.
 - **Falcor's punch through under Volatile cards**: its page reports that the
   innate metre survives despite the arsenal display. The model removes it as
   on other glaives; one aligned pair of enemies separates the two behaviours.
-- **Disputed rows**, declared on their entries: Halikar's quick detonation,
-  Xoris's charged strike, two 12% explosion crit chances, Kestrel's falloff.
+
+
+## Weapon-specific timing and control
+
+- [Rain & Shine](https://wiki.warframe.com/w/Rain_%26_Shine) counts living
+  physical enemies within 5 m. At three or more it adds 150% finisher damage.
+  Each neutral contact can open a finisher with 20% probability. The arena
+  uses the existing three-second stun window and the opt-in ground finisher
+  action for the prompt. Other stuns do not create a prompt. Covert Lethality
+  adds its ranked 25–100% bonus to the same finisher damage bucket.
+- [Dabormu](https://wiki.warframe.com/w/Dabormu) launches one orb per slide
+  input with three concurrent slots and a four-second lifetime. The arena
+  approximates contact by slide reach and the sweeping beams by a 5 m
+  area around the launch position. Contact knocks down eligible bodies and
+  applies three Tau stacks. Each half-second pulse applies two stacks.
+  The moving orb path and beam rotation need a spatial trace.
+- [Syam](https://wiki.warframe.com/w/Syam) reads heavy damage mods during
+  windup. [Edun](https://wiki.warframe.com/w/Edun) reads them during the
+  heavy animation, including windup. Both use the animation active at
+  impact. Edun retains a free Tennokai input and excludes its damage bonus.
+  The projectile embeds for 0.8 s and explodes within 4 m.
+- [Tenet Grigori](https://wiki.warframe.com/w/Tenet_Grigori) launches on the
+  second standing heavy. With the sliding posture, each input uses that
+  action's release marker as a timing proxy. The disc uses the existing
+  expanding wave profile. The combo lifetime and repeat-hit interval remain
+  unresolved.
+- Glaive projectile profiles use the client explosion falloff for bounce and
+  recall. Orvius uses the Cold hover projectile on quick throws. Its charged
+  projectile has zero hover attacks. Kestrel and its Prime use 3.6 m quick
+  and 4 m charged radii. The two Caustacyst waves use the client width of
+  3 m, speed of 15 m/s and lifetime of 2.5 s.

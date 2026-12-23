@@ -75,6 +75,7 @@ pub(super) struct ArcRuntime {
     pub(super) owner_seat: Seat,
     pub(super) shards: Vec<melee_shards::Shard>,
     pub(super) shard_hits: Vec<melee_shards::ShardHit>,
+    pub(super) slide_orbs: [f64; 3],
     pub(super) pending_fields: Vec<FieldState>,
     pub(super) ready_echoes: Vec<irradiate::ReadyEcho>,
     pub(super) native_random: crate::rules::rng::NativeRng,
@@ -124,6 +125,7 @@ pub(super) struct ArcRuntime {
     pub(super) multishot_aura: (f64, f64),
     pub(super) shot_invisible: bool,
     pub(super) shot_combo_multiplier: f64,
+    pub(super) heavy_damage_until: f64,
 }
 
 #[wfsim_gas_macro::metered]
@@ -250,6 +252,7 @@ impl ArcRuntime {
             ready_echoes: Vec::new(),
             owner_seat: Seat::WIELDER,
             heavy_puncture_stacks: 0,
+            slide_orbs: [0.; 3],
             pending_fields: Vec::new(),
             shards: Vec::new(), shard_hits: Vec::new(),
             native_random: crate::rules::rng::NativeRng::new(0),
@@ -307,6 +310,7 @@ impl ArcRuntime {
             multishot_aura: (0., 0.),
             shot_invisible: params.tenno.state.invisible,
             shot_combo_multiplier: 1.0,
+            heavy_damage_until: 0.,
         }
     }
 

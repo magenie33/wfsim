@@ -108,3 +108,46 @@ fn a_converted_heavy_uses_its_own_contact_reach() {
     assert_eq!(reached, 2);
     assert_eq!(control, 1);
 }
+
+#[test]
+fn melee_projectile_damage_reads_the_animation_at_impact() {
+    for (id, windup_only) in [("edun_heavy", false), ("syam_heavy", true)] {
+        let mut p = fixture(id, 5.);
+        p.heavy_attack_damage = 1.2;
+        let mut arc = ArcRuntime::init(&p);
+        let h = &p.combo_script[0];
+        assert!(h.windup_seconds > 0.);
+        arc.heavy_damage_until = h.windup_seconds;
+        let bonus = |t| heavy_attack_base_damage(&p, false, &arc, t);
+        assert_eq!(bonus(h.windup_seconds - 0.01), 1.2);
+        assert_eq!(bonus(h.windup_seconds), 0.);
+        let near = raw_packets(&p, 7, crate::record::Origin::Own);
+        p.heavy_attack_damage = 0.;
+        let plain = raw_packets(&p, 7, crate::record::Origin::Own);
+        assert!(plain > 0.);
+        assert_eq!(near == plain, windup_only);
+    }
+}
+
+#[test]
+fn slide_heavy_releases_the_disk_on_each_input() {
+    let base = crate::model::WeaponBase::from_data("tenet_grigori_heavy", true, &[]);
+    let panel = crate::build::loadout::resolve(&base, &[], crate::model::StackPolicy::Emergent);
+    let mut arena = crate::arena::Arena::training(4.);
+    let standing = FightParams::from_panel(&panel, &arena, &ArcaneFx::none());
+    arena.tenno.state.sliding = true;
+    let sliding = FightParams::from_panel(&panel, &arena, &ArcaneFx::none());
+    assert_eq!(standing.combo_script.iter().filter(|h| h.ends_input()).count(), 2);
+    assert_eq!(sliding.combo_script.iter().filter(|h| h.ends_input()).count(), 1);
+    assert_eq!(sliding.combo_script.last().unwrap().profile.as_deref(), Some("disk"));
+    assert_eq!(sliding.combo_script.last().unwrap().next_swing_index, Some(0));
+}
+
+#[test]
+fn thrown_polearm_keeps_the_free_input_without_the_tennokai_damage_bonus() {
+    let p = super::phase2_guns_orbs::build_weapon_fight("edun_heavy", &["masters_edge"], &[], 4.);
+    assert!(p.tennokai.enabled);
+    assert_eq!(p.tennokai.damage, 0.);
+    let radial = p.radial.unwrap();
+    assert_eq!((radial.delay_seconds, radial.radius_m), (0.8, 4.));
+}

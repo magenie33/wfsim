@@ -6,6 +6,8 @@ use crate::data::casting::FrameRuntime;
 #[derive(Default)]
 pub(super) struct EvolutionState {
     pub(super) efficiency: f64,
+    pub(super) finisher_damage: f64,
+    pub(super) prompt_chance: f64,
     pub(super) pickups: u32,
     reserve_rolls: u32,
     weapon_hits: u32,
@@ -21,12 +23,20 @@ pub(super) struct EvolutionState {
 #[wfsim_gas_macro::metered]
 impl EvolutionState {
     pub(super) fn sample_crowd(&mut self, p: &FightParams, bodies: &[Body]) {
-        let Some((amount, radius, count)) = p.bespoke.as_ref().and_then(|b| b.crowd_efficiency) else { return };
-        let near = bodies.iter().enumerate().filter(|(i, b)| {
-            !b.fallen && b.state.phase == Phase::Physical && b.state.health > 0.
-                && crate::rules::space::within(p.player_distance_m(*i, b.state.at), radius)
-        }).take(count as usize).count();
-        self.efficiency = if near == count as usize { amount } else { 0. };
+        let Some(spec) = p.bespoke.as_ref() else { return };
+        let crowded = |radius: f64, count: u32| {
+            let near = bodies.iter().enumerate().filter(|(i, b)| {
+                !b.fallen && b.state.phase == Phase::Physical && b.state.health > 0.
+                    && crate::rules::space::within(p.player_distance_m(*i, b.state.at), radius)
+            }).take(count as usize).count();
+            near == count as usize
+        };
+        if let Some((amount, radius, count)) = spec.crowd_efficiency {
+            self.efficiency = if crowded(radius, count) { amount } else { 0. };
+        }
+        if let Some((radius, count, damage, chance)) = spec.crowd_finisher {
+            (self.finisher_damage, self.prompt_chance) = if crowded(radius, count) { (damage, chance) } else { (0., 0.) };
+        }
     }
 
     pub(super) fn credit_combo(&mut self, p: &FightParams, melee: &mut MeleeState, t: f64) {

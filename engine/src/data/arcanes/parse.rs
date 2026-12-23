@@ -310,6 +310,8 @@ pub(super) fn effect(v: &Value, max_rank: u32) -> Option<ArcEffect> {
             power_attenuation: f(v, "power_attenuation").unwrap_or(2.0),
             duration: scale(v, max_rank),
         },
+        "exodia_contagion" => ArcEffect::ExodiaContagion(scale(v, max_rank)),
+        "exodia_epidemic" => ArcEffect::ExodiaEpidemic(scale(v, max_rank)),
         "exodia_force" => ArcEffect::ExodiaForce(scale(v, max_rank)),
         "exodia_brave" => ArcEffect::ExodiaBrave(scale(v, max_rank)),
         "pax_seeker" => ArcEffect::PaxSeeker(scale(v, max_rank)),

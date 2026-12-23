@@ -671,3 +671,26 @@ fn hovering_glaive_keeps_its_throw_factor_until_expiry() {
         assert!((a / b - expected).abs() < 1e-4, "pulse {i}: {a}/{b}");
     }
 }
+
+#[test]
+fn throw_recall_uses_projectile_crit_radius_and_falloff() {
+    for (id, crit, radius, loss) in [
+        ("halikar_throw", 0.19, 4.9, 0.4),
+        ("halikar_wraith_charged_throw", 0.21, 5.1, 0.4),
+        ("kestrel_prime_throw", 0.22, 3.6, 0.4),
+        ("kestrel_charged_throw", 0.14, 4., 0.4),
+        ("pathocyst_throw", 0.17, 4.9, 0.5),
+        ("coda_pathocyst_throw", 0.22, 4.9, 0.5),
+        ("orvius_throw", 0.2, 4., 0.4),
+        ("xoris_charged_throw", 0.22, 9., 0.7),
+    ] {
+        let p = throw_params(id, &[], true, 0., &[]);
+        let r = p.radial.unwrap();
+        assert!((r.base_crit_chance - crit).abs() < 1e-6, "{id}");
+        assert!((r.radius_m - radius).abs() < 1e-6, "{id}");
+        assert!((r.falloff_reduction - loss).abs() < 1e-6, "{id}");
+    }
+    let quick = throw_params("orvius_throw", &[], false, 0., &[]);
+    let charged = throw_params("orvius_charged_throw", &[], false, 0., &[]);
+    assert!(quick.embed.is_some() && charged.embed.is_none());
+}
