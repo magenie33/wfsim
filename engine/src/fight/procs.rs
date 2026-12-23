@@ -425,7 +425,7 @@ pub(super) fn fire_extra_hits(
         }
         if killed {
             gal.bump_on_kill(params, at);
-            arc.body_kill(owner, params, active, at, body_index, target.at);
+            arc.body_kill(owner, params, active, at, body_index, target.at, debuffs);
             // Script Extra Hits carry no weakpoint hit proxy, so weakpoint-kill
             // arcanes and mods (Deadhead, Galvanized Scope/Crosshairs) do not
             // trigger when the Extra Hit deals the killing blow.
@@ -943,7 +943,7 @@ pub(super) fn drain_area_for(
                 rec.attribute_to(was);
                 if killed {
                     gal.bump_on_kill(params, pulse.at);
-                    arc.body_kill(pulse.owner, params, active, pulse.at, j, state.at);
+                    arc.body_kill(pulse.owner, params, active, pulse.at, j, state.at, dbf);
                     if !pulse.non_weapon {
                         let head = landing.head && pulse.origin_part == 1 && pulse.origin_offset.is_none()
                             && matches!(pulse.dtype, DamageType::Gas | DamageType::Electricity);
@@ -2207,7 +2207,7 @@ pub(super) fn settle_procs(
                     }
                     if killed {
                         gal.bump_on_kill(params, at);
-                        arc.body_kill(owner, params, active, at, body_index, target.at);
+                        arc.body_kill(owner, params, active, at, body_index, target.at, debuffs);
                         let allow_acid = debuffs.allows_corpse_explosion_from_status(DamageType::Blast);
                         debuffs.on_death(at, owner, params.acid_shells.filter(|_| allow_acid), foe);
                     } else if contacted {
@@ -2293,7 +2293,7 @@ pub(super) fn settle_procs(
             }
             if killed {
                 gal.bump_on_kill(params, at);
-                arc.body_kill(owner, params, active, at, body_index, target.at);
+                arc.body_kill(owner, params, active, at, body_index, target.at, debuffs);
                 let allow_acid = !debuffs.in_corpse_explosion_extra_hit;
                 debuffs.on_death(at, owner, params.acid_shells.filter(|_| allow_acid), foe);
             }

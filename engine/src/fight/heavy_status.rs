@@ -120,7 +120,7 @@ pub(super) fn detonate_heavy_status(
     if killed {
         body.fallen = true;
         gal.bump_on_kill(params, t);
-        arc.body_kill(owner, params, active, t, body_index, body.state.at);
+        arc.body_kill(owner, params, active, t, body_index, body.state.at, &body.debuffs);
         arc.heavy_kill(active, t);
         body.debuffs.on_death(t, owner, params.acid_shells, foe);
     }
@@ -151,7 +151,7 @@ pub(super) fn finisher_radial(owner: Seat, from: usize, raw: f64, radius: f64, p
         if dmg.killed {
             r.note_kills(1, at, params.drop_is_in_reach(spec.at));
             gal.bump_on_kill(params, at);
-            arc.body_kill(owner, params, active, at, i, spec.at);
+            arc.body_kill(owner, params, active, at, i, spec.at, &body.debuffs);
             body.debuffs.on_death(at, owner, params.acid_shells, spec.params);
             body.fallen = true;
         } else if let Some(pool) = dmg.broken {

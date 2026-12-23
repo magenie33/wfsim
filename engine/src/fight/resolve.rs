@@ -251,7 +251,7 @@ pub(super) fn resolve_the_shot(
         };
         let efficiency = ammo_efficiency(
             active.ammo_efficiency_applies,
-            contribs.ammo_efficiency
+            contribs.ammo_efficiency + arc.evolution.efficiency
                 + buff_total(active, crate::model::BuffGrant::AmmoEfficiency, buff_stacks, t)
                 + abil_add_eff,
             params.arcane.ammo_efficiency,

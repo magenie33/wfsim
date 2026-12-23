@@ -294,6 +294,7 @@ pub fn mod_effect_clause(e: &crate::model::ModEffect) -> Option<TriggerClause> {
         WeakpointKillEnergy(_) => c("headshot_kill", BuffLifetime::Instant, None, None),
         AirborneKillTrap(_) => c("kill", BuffLifetime::Instant, None, None),
         WeakpointElementWindow(_) => c("headshot_kill", BuffLifetime::Timed, Some(15.0), None),
+        NextCastStrengthOnHit(..) => c("hit", BuffLifetime::Instant, None, None),
         DisarmOnHit(_) => c("hit", BuffLifetime::Instant, None, None),
         EnergyOrbPerCold(_) => c("kill", BuffLifetime::Instant, None, None),
         ConcealOnThreeHits(secs) => c("hit", BuffLifetime::Timed, Some(*secs), None),
@@ -607,6 +608,9 @@ pub fn evo_effect_clause(e: &crate::model::EvoEffect) -> Option<TriggerClause> {
                 Some(cid),
             )
         }
+        SlashKillShields(..) | ReserveOnKill(..) => c("kill", BuffLifetime::Instant, None, None),
+        ToxinKillRegen(_, _, duration) => c("kill", BuffLifetime::Timed, Some(*duration), None),
+        EnergyDamage(spec) => c("ability_cast", BuffLifetime::Timed, Some(spec.duration), None),
         StackingDamageOnPlainHit { duration, .. } => c("plain_hit", BuffLifetime::Timed, Some(*duration), Some("on_plain_hit_damage")),
         StackingReloadSpeedOnHeadshot { duration, .. } => c("headshot", BuffLifetime::Timed, Some(*duration), Some("on_headshot_reload_speed")),
         StackingMultishotOnFiring { .. } => c("firing", BuffLifetime::Magazine, None, Some("on_firing_multishot")),
@@ -661,6 +665,13 @@ pub fn evo_effect_clause(e: &crate::model::EvoEffect) -> Option<TriggerClause> {
         | IncarnonMobility { .. }
         | FinisherRadius(_)
         | NeutralStunChance(_)
+        | CrowdEfficiency(..)
+        | PickupCombo(..)
+        | ShieldBreakDamage(..)
+        | BreakCrit(..)
+        | BreakBlockCombo(..)
+        | FinisherStun(..)
+        | FinisherResilience(..)
         | FinisherStunRadius(_)
         | HeldChargeBlast
         | ImpaleVulnerability(_)

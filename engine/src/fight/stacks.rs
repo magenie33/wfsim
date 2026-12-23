@@ -276,7 +276,7 @@ pub(super) fn push_break_proc(
     r.note_kills(u32::from(settled.killed), now, params.drop_is_in_reach(target.at));
     if settled.killed {
         gal.bump_on_kill(params, now);
-        arc.body_kill(owner, params, active, now, body_index, target.at);
+        arc.body_kill(owner, params, active, now, body_index, target.at, debuffs);
         debuffs.on_death(now, owner, params.acid_shells, foe);
         return true;
     }

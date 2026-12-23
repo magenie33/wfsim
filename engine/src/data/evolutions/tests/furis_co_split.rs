@@ -105,14 +105,7 @@ fn a_qualifier_never_stands_alone() {
             alone.push(def.id.clone());
         }
     }
-    // A FLOOR, not a count. This number FALLS as cards get modelled — a
-    // modelled stacking card carries its own `max_stacks:` and needs no
-    // orphaned "Stacks up to Nx" beside it, which is what took it from 21
-    // to 16 when the five Resonant Restores landed. The
-    // assertion only ever protected against the loader dropping the shape
-    // entirely, so the floor is set well below the live count and lowered
-    // when it is genuinely passed rather than raised to meet it.
-    assert!(seen >= 5, "only {seen} qualifiers — did the loader stop reading them?");
+    assert_eq!(seen, 1, "a modelled stack cap belongs on its effect");
     assert!(
         alone.is_empty(),
         "a qualifier with nothing to qualify — the cap is real and uncounted: {alone:?}"

@@ -1433,7 +1433,12 @@ pub(super) fn process_due_ticks(
             // rather than the weapon's" is a reading the shape invites and the
             // game refuses (MEASUREMENTS M70).
             gal.bump_on_kill(params, now);
-            arc.body_kill(dot_owner, params, active, now, body_index, target.at);
+            if src == DamageType::Slash && dot_owner == arc.owner_seat {
+                if let Some(amount) = active.bespoke.as_ref().and_then(|b| b.slash_kill_shields) {
+                    arc.wielder_at(&params.tenno, now).restore_shields(amount);
+                }
+            }
+            arc.body_kill(dot_owner, params, active, now, body_index, target.at, debuffs);
             if !matches!(ev, Ev::Dot(i) if debuffs.dots[i].depth == super::dot::DEPTH_NON_WEAPON) {
                 let head = tick_landing.head && matches!(src, DamageType::Gas | DamageType::Electricity);
                 arc.kitgun_kill(dot_owner, active, now, body_index, target.at, head);
@@ -1637,6 +1642,9 @@ pub(super) fn settle_what_is_in_the_air(
         // …AND WHAT THIS WEAPON DOES WITH THEM (`rules::ammo::credit`). Nothing at all
         // while the reserve is infinite: the house rule already hands the
         // weapon everything a pack could.
+        if params.ammo_drops && params.bespoke.as_ref().is_some_and(|b| b.pickup_combo.is_some()) {
+            turn.arc.evolution.pickups += dropped_primary + dropped_secondary;
+        }
         ammo.credit_pickups(params, r, dropped_primary, dropped_secondary);
         // THE RECHARGE METER, credited with the seconds since it was last
         // looked at. A shot boundary is where every other clock in this loop is

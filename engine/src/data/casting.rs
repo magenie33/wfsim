@@ -234,6 +234,8 @@ pub struct FrameRuntime {
     recast_ready: std::collections::BTreeMap<&'static str, f64>,
     kill_mark: u32,
     pub summon: Summon,
+    weapon_strength: f64,
+    energy_spent: Vec<(f64, f64)>,
     /// Ability casts made since the fight last asked (`Self::take_casts`).
     casts: u32,
 }
@@ -261,6 +263,8 @@ impl FrameRuntime {
             recast_ready: Default::default(),
             kill_mark: 0,
             summon,
+            weapon_strength: 0.,
+            energy_spent: Vec::new(),
             casts: 0,
         }
     }
@@ -302,10 +306,18 @@ impl FrameRuntime {
         }
     }
 
+    pub(crate) fn bank_weapon_strength(&mut self, amount: f64, cap: f64) {
+        self.weapon_strength = (self.weapon_strength + amount).min(cap);
+    }
+
+    pub(crate) fn spent_energy(&mut self) -> impl Iterator<Item = (f64, f64)> + '_ {
+        self.energy_spent.drain(..)
+    }
+
     /// Spend what the next cast gains: Molt Vigor, and Power Ramp — THE SAME
     /// ABILITY TWICE RUNNING DROPS IT TO ZERO AT ONCE, arming nothing (M105).
     fn spend_cast_bonus(&mut self, id: &str) -> f64 {
-        let b = std::mem::take(&mut self.vigor) + self.ramp_bonus(id);
+        let b = std::mem::take(&mut self.weapon_strength) + std::mem::take(&mut self.vigor) + self.ramp_bonus(id);
         if let Some((_, max)) = self.spec.arcanes.per_cast_stack {
             self.ramp.0 = if self.ramp.1.as_deref() == Some(id) { 0 } else { (self.ramp.0 + 1).min(max) };
             self.ramp.1 = Some(id.to_string());
@@ -458,7 +470,7 @@ impl FrameRuntime {
                 // in would throw away a window for nothing.
                 let stronger = matches!(when, When::StrengthGain)
                     && self.stacks_full(ability, kills)
-                    && self.strength_now(t, kills) + self.vigor + self.ramp_bonus(ability) > snapshot + 1e-9;
+                    && self.strength_now(t, kills) + self.vigor + self.weapon_strength + self.ramp_bonus(ability) > snapshot + 1e-9;
                 kept(remains) || stronger
             }
             _ => false,
@@ -625,6 +637,9 @@ impl FrameRuntime {
                 };
                 let extra = self.spend_cast_bonus(&ability) + page_bonus;
                 self.summon = Summon { at_seconds: t, strength: self.strength_now(t, kills) + extra };
+                if let Some(def) = crate::data::warframes::ability(&ability).filter(|a| a.cost_type.is_none()) {
+                    self.energy_spent.push((t, def.energy_cost * (2. - self.spec.efficiency).max(0.25)));
+                }
                 self.casts += 1;
                 CAST_SECONDS_UNMEASURED / crate::rules::sim::time_divisor(1.0 + self.casting_speed_now(t) + page_bonus)
             }
@@ -691,6 +706,9 @@ impl FrameRuntime {
         let mut live = self.live.lock().expect("one run, one thread");
         for old in live.iter_mut().filter(|a| a.id == id && a.ends_at_seconds > t) {
             old.ends_at_seconds = t;
+        }
+        if let Some(cost) = cast.energy_cost.filter(|&c| c > 0.) {
+            self.energy_spent.push((t, cost));
         }
         live.push(cast);
         self.casts += 1;

@@ -64,6 +64,7 @@ struct ChipflipVictim {
 /// like [`GalStacks`]), plus the Sharpened Bullets on-kill CD buff clock.
 #[derive(Default)]
 pub(super) struct ArcRuntime {
+    pub(super) evolution: super::evolution::EvolutionState,
     pub(super) picked_health_orbs: std::collections::BTreeSet<usize>,
     pub(super) support: super::support_spear::Boon,
     pub(super) wielder: Option<super::wielder::Wielder>,
@@ -230,6 +231,7 @@ impl ArcRuntime {
                 (0.0, 0.0)
             };
         Self {
+            evolution: Default::default(),
             picked_health_orbs: Default::default(),
             support: Default::default(),
             wielder: None,
@@ -237,7 +239,7 @@ impl ArcRuntime {
                 || params
                     .bespoke
                     .as_ref()
-                    .is_some_and(|b| b.energy_orb_per_cold > 0. || b.weakpoint_kill_energy > 0.)
+                    .is_some_and(|b| b.energy_orb_per_cold > 0. || b.weakpoint_kill_energy > 0. || b.slash_kill_shields.is_some() || b.toxin_kill_regen.is_some())
             {
                 params.arcane.wielder_scaling.clone()
             } else {
@@ -591,8 +593,12 @@ impl ArcRuntime {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn body_kill(&mut self, owner: Seat, params: &FightParams, active: &FightParams, now: f64,
-        index: usize, at: crate::rules::space::Vec2) {
+        index: usize, at: crate::rules::space::Vec2, debuffs: &DebuffState) {
+        if owner == self.owner_seat {
+            self.evolution_kill(params, active, now, debuffs);
+        }
         if now < self.support.inside_until { self.support.earned = true; }
         if active.evolution_field.is_some() {
             let center = params.scene_3d.as_ref().map_or(crate::rules::geometry::Vec3([at.x, 0.0, at.y]), |s| s.root(index));

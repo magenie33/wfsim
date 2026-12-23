@@ -26,6 +26,7 @@ pub(super) struct Wielder {
     movement_extra: f64,
     parkour_extra: f64,
     health: f64,
+    declared_overshields: bool,
     shield: f64,
     energy: f64,
     overguard: f64,
@@ -79,7 +80,8 @@ impl ArcRuntime {
                 base_energy: tenno.energy,
                 base_armor: tenno.armor,
                 health: tenno.health,
-                shield: tenno.shield,
+                shield: tenno.shield + tenno.state.overshield_points,
+                declared_overshields: tenno.state.overshields && tenno.state.overshield_points == 0.,
                 energy: tenno.energy * tenno.state.energy_pct,
                 overguard: tenno.overguard,
                 bonus: None,
@@ -197,7 +199,7 @@ impl Wielder {
         })
     }
 
-    pub(super) fn start_finisher_regen(&mut self, rate: f64, duration: f64, dt: f64, condition: usize) {
+    pub(super) fn start_melee_regen(&mut self, rate: f64, duration: f64, dt: f64, condition: usize) {
         let regen = self.regen_at(dt);
         regen.rate = rate as f32;
         regen.timers[condition] = duration as f32;
@@ -235,10 +237,29 @@ impl Wielder {
         }
     }
 
+    pub(super) fn has_overshields(&self) -> bool {
+        self.declared_overshields || self.shield > self.capacity(Attribute::Shield)
+    }
+
+    pub(super) fn restore_shields(&mut self, amount: f64) {
+        // Wiki Overshield, ordinary Warframe cap.
+        let cap = self.capacity(Attribute::Shield);
+        if cap > 0. {
+            self.shield += amount.min((cap + 1200. - self.shield).max(0.));
+        }
+    }
+
+    pub(super) fn incoming_damage(&mut self, damage: f64) -> (f64, bool, bool) {
+        let (shield, guard) = (self.shield, self.overguard);
+        let loss = self.take_damage(damage);
+        (loss, shield > 0. && self.shield == 0., guard > 0. && self.overguard == 0.)
+    }
+
     pub(super) fn take_damage(&mut self, damage: f64) -> f64 {
         let guard = self.overguard.min(damage);
         self.overguard -= guard;
         let shields = self.shield.min(damage - guard);
+        if shields > 0. { self.declared_overshields = false; }
         self.shield -= shields;
         let amount = ((damage - guard - shields).max(0.0)
             * (1.0 - crate::rules::scaling::armor_damage_reduction(self.stat(crate::model::TennoStat::Armor))))
@@ -381,9 +402,9 @@ mod tests {
             state.base_health = 1000.;
             state.health = 100.;
             let dt = 1. / hz;
-            state.start_finisher_regen(20., 10., dt, 0);
+            state.start_melee_regen(20., 10., dt, 0);
             state.expire(offset);
-            state.start_finisher_regen(20., 10., dt, 1);
+            state.start_melee_regen(20., 10., dt, 1);
             if offset == 0. && hz == 60. {
                 state.expire(dt);
                 assert_eq!(state.health, 100.);
@@ -392,9 +413,9 @@ mod tests {
             }
             if repeat {
                 state.expire(4.5);
-                state.start_finisher_regen(20., 10., dt, 0);
+                state.start_melee_regen(20., 10., dt, 0);
                 state.expire(4.5 + offset);
-                state.start_finisher_regen(20., 10., dt, 1);
+                state.start_melee_regen(20., 10., dt, 1);
             }
             state.expire(20.);
             assert_eq!(state.health - 100., expected);
@@ -406,12 +427,12 @@ mod tests {
         let mut runtime = ArcRuntime::default();
         let state = runtime.wielder_at(default_tenno(), 2.);
         let mut totals = IncomingDamage::default();
-        state.start_finisher_regen(40., 10., 1./60., 0);
+        state.start_melee_regen(40., 10., 1./60., 0);
         state.expire(4.);
         let cost = state.pay_health(0.8);
         state.expire(5.);
         assert!((state.missing_health() - (cost - 40.).max(0.)).abs() < 1e-9);
-        state.start_finisher_regen(40., 10., 1./60., 0);
+        state.start_melee_regen(40., 10., 1./60., 0);
         state.expire(25.);
         state.settle_regen(&mut totals);
         assert_eq!(totals.melee_health_restored, cost.min(440.));

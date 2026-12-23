@@ -8,9 +8,8 @@ description: "On Finisher: Stun aware enemies in a 10m Radius"
 selection: choose_one
 
 effects:
-  - kind: out_of_scope
-    clause: "On Finisher: Stun aware enemies in a 10m Radius"
-    reason: nobody_shoots_back
+  - kind: finisher_stun
+    radius_m: 10
 
 source:
   url: https://wiki.warframe.com/w/Innodem

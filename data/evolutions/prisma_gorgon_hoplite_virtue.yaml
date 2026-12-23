@@ -12,12 +12,9 @@ effects:
   # from: "Increase Base Damage by +5"
   - kind: flat_base_damage
     value: 5.0
-  # see notes: edge_gap_whose_shield
-  #
-  # see notes: personal_shields_break_when
-  - kind: out_of_scope
-    clause: "On Shield Break: Increase Base Damage by +8 for 8 seconds"
-    reason: nobody_shoots_back
+  - kind: shield_break_damage
+    value: 8
+    duration: 8
 
 source:
   url: https://wiki.warframe.com/w/Gorgon_Incarnon_Genesis

@@ -326,7 +326,9 @@ pub(super) fn next_shot_due(
         // Frame actions wait for a committed melee input to finish.
         let input_continues = swing.as_ref().is_some_and(|h| h.event_timing.is_some() && !h.ends_input());
         if let Some(f) = spool.frame.as_mut().filter(|_| !input_continues) {
+            arc.evolution.prepare_cast(params, f);
             let next = f.act_all(*t, r.kills);
+            arc.evolution.collect_casts(params, f);
             if next > *t { melee.consecutive_throws = 0; }
             *t = next;
         }

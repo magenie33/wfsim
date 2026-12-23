@@ -538,6 +538,28 @@ pub enum GrenadePayload {
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct BespokeSpec {
+    #[serde(skip)]
+    pub finisher_resilience: Option<(f64, u32)>,
+    #[serde(skip)]
+    pub finisher_stun: Option<f64>,
+    #[serde(skip)]
+    pub break_block_combo: Option<(f64, f64)>,
+    #[serde(skip)]
+    pub toxin_kill_regen: Option<(u32, f64, f64)>,
+    #[serde(skip)]
+    pub slash_kill_shields: Option<f64>,
+    #[serde(skip)]
+    pub break_crit: Option<(f64, f64)>,
+    #[serde(skip)]
+    pub shield_break_damage: Option<(f64, f64)>,
+    #[serde(skip)]
+    pub energy_damage: Option<crate::model::EnergyDamage>,
+    #[serde(skip)]
+    pub pickup_combo: Option<f64>,
+    #[serde(skip)]
+    pub reserve_on_kill: Option<(f64, f64)>,
+    #[serde(skip)]
+    pub crowd_efficiency: Option<(f64, f64, u32)>,
     pub beam_radius_hits_nearest_part: bool,
     pub reload_on_exit: bool,
     pub direct_extra_proc_seconds: f64,
@@ -558,6 +580,12 @@ pub struct BespokeSpec {
     pub destroy_shield_projector: f64,
     pub orb_shot_bonus: f64,
     pub weakpoint_kill_energy: f64,
+    #[serde(skip)]
+    pub next_cast_strength: Option<(f64, f64)>,
+    #[serde(skip)]
+    pub flat_damage_scale: f64,
+    #[serde(skip)]
+    pub overshield_damage: f64,
     pub disarm_on_hit: f64,
     pub energy_orb_per_cold: f64,
     pub conceal_seconds: f64,

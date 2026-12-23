@@ -902,6 +902,7 @@ pub enum ModEffect {
     DischargeRecharge(f64),
     BuckshotExchange(f64, f64),
     WeakpointElementWindow(f64),
+    NextCastStrengthOnHit(f64, f64),
     DisarmOnHit(f64),
     EnergyOrbPerCold(f64),
     ConcealOnThreeHits(f64),

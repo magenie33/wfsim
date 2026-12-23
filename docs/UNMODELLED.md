@@ -47,31 +47,18 @@ A perk clause declares its class rather than being sorted into one by a reader:
 
 ```yaml
   - kind: out_of_scope
-    clause: "On Shield Break: Increase Base Damage by +80 for 8 seconds"
+    clause: "With Armor over 450: +30 Parry Angle"
     reason: nobody_shoots_back
 ```
 
-`reason:` is one of the seven slugs below (`one_target`, `no_distance`,
-`no_movement`, `no_holster`, `infinite_ammo`, `nobody_shoots_back`,
-`warframe_abilities`) and the engine refuses one it does not know, so a clause
-cannot claim a class this file has not written down.
+The loader accepts `no_movement`, `no_holster` and `nobody_shoots_back`.
+The last key covers parry angle. Incoming attacks specify the block outcome
+directly and have no approach angle to test against a larger cone.
 
-**It is a different admission from `unmodelled_*`, and the page says so.** An
-`unmodelled_*` kind is a TODO — work someone can do, counted by the ratchet
-(`the_number_of_unmodelled_evolution_effects_only_goes_down`), gold on the tile.
-An `out_of_scope` is an EDGE: nothing about this engine will close it, it is off
-the ratchet, and its chip is muted and reads "nothing to earn here" with the
-reason in the tooltip. The mods have had this split since 2026-08-05 for the
-reason it was added here on 2026-08-12: printing "not modelled yet" over both is
-what makes the whole app look unfinished, and it tells a player nothing about
-whether to wait.
-
-The first one caught a real mis-reading on the way in. Hoplite Virtue's "On
-Shield Break" is on **six** guns, and only the Gorgon's page says which shield:
-*"This is on personal shield break, not breaking enemy shields."* The Lex's page
-says nothing at all — so reading the weapon you are working on would have left
-it a coin flip between a trigger this sim fires constantly (an enemy's shields
-go down every fight) and one it can never fire.
+An `unmodelled_*` clause counts toward the implementation ratchet.
+An `out_of_scope` clause identifies an event the scenario cannot express.
+See [Incarnon fight events](INCARNON.md#fight-events) for the ammo, cast
+and personal pool events a fight can supply.
 
 ## The classes
 
@@ -277,18 +264,13 @@ petrification interrupts the affected enemy. Unscheduled enemy AI attacks,
 Secondary Fortifier's defensive gain and the
 Dizzying Rounds finisher window still have separate coverage limits.
 
-### 7. WARFRAME ABILITIES, BEYOND THE BUFFS
+### 7. Warframe abilities
 
-`data/abilities/` covers seven damage buffs (Roar, Eclipse, Nourish and the four
-elemental augments) as an EARLY-ACCESS block on the scenario. What it does not
-cover is everything else a frame does — armor strip, ability damage, energy
-economy, the GunCO "Adding" omission list (Vex Armor, Furious Javelin,
-Parasitic Link — MECHANICS §6).
-
-**What would have to exist first:** a Warframe, with stats and mods of its own.
-When it lands, `data::abilities::resolve`'s two inputs (strength, duration) come
-from the frame and nothing about the buff definitions changes — that is why they
-are arguments.
+The fight tracks the resolved energy cost of executed casts for Infused
+Shots. An assumed buff spends nothing. The cast scheduler does not enforce
+a finite energy budget or simulate ongoing channel payments. Velox Conclusion
+adds strength to the next executed Warframe cast, including a summon.
+See [ability casts](WARFRAMES.md#ability-casts) for execution coverage.
 
 ### 8. THE ENEMY'S OWN SIDE HELPS IT — TWO MEMBERS MODELLED
 
@@ -350,12 +332,11 @@ somewhere else — a DE bug, an unwritten ruling, a missing attack part, a missi
 firing mode — rather than "nobody got to it", which is what the count meant when
 it was in the hundreds.
 
-**Two PLAYER STATES were added to close the biggest groups**, both declared
-rather than observed, because this arena fires one weapon and casts nothing:
+Two player states can be declared at the start of a fight.
 
-- `overshields` — ten cards (Haven Foray, Guardian's Might) read it. Nothing
-  here takes them away, so it is a declaration; earning them mid-fight is a
-  separate clause and stays out of scope under `nobody_shoots_back`.
+- `overshields` opens conditional flat damage on the panel. In combat the
+  wielder can also gain overshields from a Slash status kill or lose them to
+  an incoming attack. Use `overshield_points` to specify the initial buffer.
 - `channeling` — seven cards (Daring Reverie, Hunter's Mantra). The card's own
   note defines it and the control carries the definition: the ability must be
   DRAINING ENERGY over time, so Desecrate, Haven and an empty Gloom do not count.

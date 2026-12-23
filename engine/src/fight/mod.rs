@@ -28,6 +28,7 @@ use crate::record::PopKind;
 mod locks;
 mod afflictions;
 mod incoming;
+mod evolution;
 mod wielder;
 mod displacement;
 mod nullifier;

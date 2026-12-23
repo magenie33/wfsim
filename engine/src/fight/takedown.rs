@@ -201,7 +201,7 @@ fn deliver(me: &mut Combatant, b: &mut Body, index: usize, packet: Packet, at: f
     r.note_kills(u32::from(settled.killed), at, p.drop_is_in_reach(b.state.at));
     if settled.killed {
         me.gal.bump_on_kill(p, at);
-        me.arc.body_kill(me.seat, p, p, at, index, b.state.at);
+        me.arc.body_kill(me.seat, p, p, at, index, b.state.at, &b.debuffs);
         b.debuffs.on_death(at, me.seat, p.acid_shells, spec.params);
     } else if let Some(pool) = settled.broken {
         push_break_proc(&mut b.debuffs, me.seat, p, at, pool, p, spec.params, &mut b.state,

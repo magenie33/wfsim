@@ -721,6 +721,7 @@ pub(super) fn open<'a>(
     };
     if let Some(f) = frame.as_mut() {
         t = f.act_all(t, 0);
+        arc.evolution.collect_casts(params, f);
     }
     // GOTVA PRIME'S PASSIVE, armed. Set by a pellet that landed a status, spent
     // by the next pellet that lands. It survives across shots and reloads: the

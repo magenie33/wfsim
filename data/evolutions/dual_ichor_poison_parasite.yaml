@@ -8,9 +8,10 @@ description: "On killing an enemy with 3+ Toxin Stacks: +33 Heal Regen/s for 9s.
 selection: choose_one
 
 effects:
-  - kind: out_of_scope
-    clause: "On killing an enemy with 3+ Toxin Stacks: +33 Heal Regen/s for 9s."
-    reason: nobody_shoots_back
+  - kind: toxin_kill_regen
+    min_stacks: 3
+    rate: 33
+    duration: 9
 
 source:
   url: https://wiki.warframe.com/w/Dual_Ichor_Incarnon_Genesis

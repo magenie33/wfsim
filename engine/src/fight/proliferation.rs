@@ -667,7 +667,7 @@ pub(super) fn deliver_proliferation(
                                 if killed {
                                     r.note_kills(1, at, params.drop_is_in_reach(state.at));
                                     gal.bump_on_kill(params, at);
-                                    arc.body_kill(owner, params, active, at, j, state.at);
+                                    arc.body_kill(owner, params, active, at, j, state.at, dbf);
                                     dbf.on_death(at, owner, None, fp);
                                     recipient_died = true;
                                     break;
@@ -908,7 +908,7 @@ pub(super) fn deliver_saxum_explosion(
         }
         if killed {
             gal.bump_on_kill(params, at);
-            arc.body_kill(ev.owner, params, active, at, j, spec.at);
+            arc.body_kill(ev.owner, params, active, at, j, spec.at, dbf);
             dbf.on_death(at, ev.owner, None, fp);
         } else if state.overguard <= 0.0 {
             // Outer forced PT_BIG_STAGGER.

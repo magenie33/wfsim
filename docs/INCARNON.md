@@ -240,8 +240,7 @@ is intrinsic — but they still model as a transform group here, and they carry
 
 ## Reading a perk
 
-A clause nothing in a one-target fight can pay is `out_of_scope`, with one of
-UNMODELLED.md's classes as the reason, rather than `unmodelled_*`.
+An `out_of_scope` clause names a scenario limitation in UNMODELLED.md.
 
 **THE BRACKET IS THE WORK, not the number.** One perk name can mean different
 arithmetic on different families:
@@ -265,7 +264,7 @@ only in a notes cell — Headcracker's 50% is the difference between the card an
 a perk twice as strong. Hoplite Virtue's "On Shield Break" is on six guns and
 only ONE of the six pages says whose shield ("This is on personal shield break,
 not breaking enemy shields") — the difference between a trigger that fires every
-fight and one that can never fire here.
+fight and one that requires incoming damage.
 
 ## What has to be measured
 
@@ -293,18 +292,46 @@ would grant Prelude of Might's +3x to everyone.
 `unmodeled_effects` is derived from the same variants, so a perk's tile and this
 list cannot disagree.
 
-### Ammo efficiency, and it is CONDITIONAL
+### Fight events
 
-Efficiency is real DPS the moment a reserve runs dry, so it is not an indirect
-stat. One member is gated on a movement state and one on a headshot window, and
-applying either unconditionally overstates the build. Both also land on the
-Laetum's Incarnon magazine, which is charge-backed and takes no efficiency at
-all.
+Each card in `data/evolutions/` supplies the values and its wiki source.
+The same weapon keeps its earned windows across form changes. Timed flat
+damage uses the active form's base and damage mods. The CO base stays
+unchanged under the default exclusion rule.
 
-Every perk's efficiency joins the 75% cap (`docs/MECHANICS.md` §"Ammo
-Efficiency"): Enough for Everyone is +75%, Crimson Overture +25% a stack up to
-3x. The Vasto's Reaper's Plenty grants infinite ammo, which the cap does not
-reach. All three are `out_of_scope` here, the arena running on infinite ammo.
+- Enough for Everyone counts living physical enemies within 6 m of the
+  wielder, including the aimed enemy. The ordinary 75% efficiency cap and
+  charge-backed magazine exclusion apply.
+- Hunter's Rearmament rolls on normal-form kills and credits missing reserve
+  ammo. The [Onos reference](https://www.elitegrindlab.com/warframe/weapons/onos/)
+  identifies the reserve. The client’s `EntratiWristGunEvoTier2C` supplies
+  0.10 to `GetDescriptionInfo` and 0.42 to `OnApplyUpgrade`. The model uses
+  the card’s 10% pending measurement of the script’s actual roll.
+- Universal Readiness and Armed Inspiration count reachable primary and
+  secondary packs in finite-ammo fights with drops enabled. Melee has no
+  reserve of its own, so each reachable pack counts as collected.
+- Infused Shots counts resolved cast costs. Every 50 energy grants one stack
+  up to four, retaining the remainder. Both Bronco tier 1B submods specify
+  `SM_DECAY` like Galvanized Chamber. Each threshold refreshes a shared
+  10 s clock and timeout sheds one stack and restarts the clock. Both
+  Gammacor submods omit the mode like Stormburst, modelled as independent
+  10 s timers with the oldest replaced at the cap.
+- Hoplite Virtue, Breacher's Opportunity and Shieldmaiden's Rush require the
+  wielder's shield to fall from positive to zero. Steadfast Grit also accepts
+  an Overguard break. `CestraEvoTier1ASubMod` applies `MULTIPLY` with
+  value 3 to `WEAPON_CRIT_DAMAGE` for 6 s.
+- Fortifying Bloodshed restores shields on a lethal Slash tick, up to the
+  ordinary [overshield cap](https://wiki.warframe.com/w/Overshield).
+  Poison Parasite reads the victim's Toxin stacks before respawn and
+  refreshes one regeneration window.
+- Stunning Brutality uses the ground finisher stun window. Incarnon
+  Resilience applies multiplicative reduction per completed ground finisher
+  until the form ends. [Innodem finisher notes](https://overframe.gg/build/429955/innodem/innodem-finisher/)
+  distinguish Parazon Mercy from these attacks.
+
+Velox Conclusion uses the client `AbilityStrengthOnHit.lua` step and cap for
+each rank. Hits accumulate until a Warframe cast snapshots the bonus.
+An Operator action leaves the bonus available.
 
 ### The Furis Genesis
 

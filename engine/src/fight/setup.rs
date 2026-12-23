@@ -616,6 +616,8 @@ impl FightParams {
             self.acid_shells = None;
             self.ground_finisher_explosion = None;
             if let Some(b) = self.bespoke.as_mut() {
+                b.reserve_on_kill = None;
+                b.slash_kill_shields = None;
                 b.spore_on_kill = None;
                 b.energy_orb_per_cold = 0.0;
                 b.airborne_trap_seconds = 0.0;
@@ -624,6 +626,7 @@ impl FightParams {
         if hit(Some("kill"), BuffLifetime::Timed) {
             self.spawn_on_kill = None;
             if let Some(b) = self.bespoke.as_mut() {
+                b.toxin_kill_regen = None;
                 b.heavy_kill_speed = None;
             }
         }
@@ -683,6 +686,7 @@ impl FightParams {
         }
         if hit(Some("hit"), BuffLifetime::Instant) {
             if let Some(b) = self.bespoke.as_mut() {
+                b.next_cast_strength = None;
                 b.disarm_on_hit = 0.0;
                 b.petrify_hits = None;
                 b.discharge_random_status = false;
@@ -726,6 +730,7 @@ impl FightParams {
             self.empty_reload_radial = None;
         }
         if hit(Some("ability_cast"), BuffLifetime::Timed) {
+            if let Some(b) = self.bespoke.as_mut() { b.energy_damage = None; }
             self.arcane.added_elements.clear();
         }
         if hit(Some("ability_cast"), BuffLifetime::Magazine) {
@@ -2273,9 +2278,8 @@ impl FightParams {
             bodyshot_damage_bonus: panel.indirect.iter().filter(|(stat, _)| *stat == crate::model::IndirectStat::BodyshotDamage).map(|(_, v)| v).sum(),
             arrow_recovery: panel.indirect.iter().filter(|(stat, _)| *stat == crate::model::IndirectStat::ArrowRecovery).map(|(_, v)| v).sum(),
             holstered_reload_fraction: panel.indirect.iter().filter(|(stat, _)| *stat == crate::model::IndirectStat::HolsteredReload).map(|(_, v)| v).sum(),
-            // THE BODIES DROP unless a scenario says otherwise, which is the
-            // game's own behaviour; `parse_fight` applies the setting on top.
-            ammo_drops: true,
+            // Melee pickup events require an explicit finite-ammo scenario.
+            ammo_drops: panel.has_reserve,
             ammo_pickup: panel.ammo_pickup,
             ammo_conversion: panel.ammo_conversion,
             pickup_range_m: f64::INFINITY,
@@ -2357,7 +2361,8 @@ impl FightParams {
                 p
             }
         };
-        p.ammo_drops = t.ammo_drops;
+        // Melee has no reserve. Its pickups follow the scenario economy.
+        p.ammo_drops = t.ammo_drops && (fire.has_reserve || !t.infinite_ammo);
         p.pickup_range_m = t.pickup_range_m;
         p.landscape = t.landscape;
         p

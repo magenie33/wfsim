@@ -22,9 +22,9 @@ effects:
   - kind: fire_rate_bonus
     value: 0.4
   - kind: aim_glide_projectile
-  - kind: out_of_scope
-    clause: "Finishers increase Damage Reduction"
-    reason: nobody_shoots_back
+  - kind: finisher_resilience
+    value: 0.1
+    max_stacks: 4
 
 source:
   url: https://wiki.warframe.com/w/Innodem

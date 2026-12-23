@@ -8,9 +8,8 @@ description: "Collecting ammo grants 5 Melee Combo counter."
 selection: choose_one
 
 effects:
-  - kind: out_of_scope
-    clause: "Collecting ammo grants 5 Melee Combo counter"
-    reason: infinite_ammo
+  - kind: pickup_combo
+    value: 5
 
 source:
   url: https://wiki.warframe.com/w/Dual_Ichor_Incarnon_Genesis

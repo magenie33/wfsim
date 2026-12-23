@@ -126,7 +126,7 @@ pub(super) fn duplicate_status(
         body.fallen = true;
         r.note_kills(1, t, params.drop_is_in_reach(body.state.at));
         gal.bump_on_kill(params, t);
-        arc.body_kill(owner, params, active, t, index, body.state.at);
+        arc.body_kill(owner, params, active, t, index, body.state.at, &body.debuffs);
         body.debuffs.on_death(t, owner, params.acid_shells, foe);
         return true;
     }

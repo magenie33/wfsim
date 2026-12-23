@@ -17,15 +17,9 @@ effects:
   # from: "Increase Base Damage by +10"
   - kind: flat_base_damage
     value: 10.0
-  # AN EDGE, NOT A GAP — see docs/UNMODELLED.md. The card's own note is what
-  # decides which: VERBATIM (Cestra_Incarnon_Genesis) —
-  #   *On [[Shield]]/[[Overguard]] break: '''x3''' [[Critical Damage]] for '''6s.'''
-  #   * This is on '''personal''' shield break, not breaking enemy shields.
-  # It is the PLAYER's shields breaking, which takes something shooting at them.
-  # Nothing does here, and no amount of work on evolutions changes that.
-  - kind: out_of_scope
-    clause: "On Shield/Overguard break: x3 Critical Damage for 6s"
-    reason: nobody_shoots_back
+  - kind: break_crit
+    value: 3
+    duration: 6
 
 source:
   url: https://wiki.warframe.com/w/Cestra_Incarnon_Genesis

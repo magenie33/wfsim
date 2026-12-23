@@ -581,7 +581,7 @@ pub(super) fn settle_pellet(
     let cd_total = (match active.critical_inputs {
         Some(inputs) => inputs.damage(effective_cc, crit_damage_relative, damage_flat),
         None => active.crit_multiplier - prelude_lost + active.unmodded_crit_damage * crit_damage_relative + damage_flat,
-    }) * passthrough_crit_damage_multiplier;
+    }) * passthrough_crit_damage_multiplier * arc.evolution.crit(active, t);
     // Live BASE-DAMAGE bucket additions, evaluated per instance:
     //  - arcane stacks (Merciless/Deadhead/Dexterity/Cascadia Flare)
     //  - Overwhelming Attrition's earned stacks — VERBATIM (wiki
@@ -1994,6 +1994,7 @@ pub(super) fn settle_pellet(
                     Some(inputs) => inputs.damage(0.0, rad_cd_rel, radial_flat),
                     None => r.crit_damage + r.base_crit_damage * rad_cd_rel + radial_flat,
                 };
+                let rcd = rcd * arc.evolution.crit(active, t);
                 let rcd = if part.radial_preserves_crit { rcd * part.crit_damage_multiplier.unwrap_or(1.) } else { rcd };
                 crate::rules::critical::factor(tier, rcd as f32) as f64
             }
@@ -2491,6 +2492,7 @@ pub(super) fn settle_pellet(
                 }
             }
         }
+        if direct && effective > 0. { arc.evolution.weapon_hit(active); }
         if direct && effective > 0. && !killed {
             if let Some((limit, duration)) = active.bespoke.as_ref().and_then(|b| b.petrify_hits) {
                 let actor = &mut bodies[body_index];
@@ -2565,7 +2567,7 @@ pub(super) fn settle_pellet(
             let dt = params.scene_3d.as_ref().map_or(1. / 60., |scene| scene.input().frame_seconds);
             let wielder = arc.wielder_at(&params.tenno, t);
             for condition in 0..2 {
-                wielder.start_finisher_regen(rate * 0.5, seconds, dt, condition);
+                wielder.start_melee_regen(rate * 0.5, seconds, dt, condition);
             }
         }
         if ground_finisher && active.melee_perks.finisher_radius > 0.0 {
@@ -3519,7 +3521,7 @@ pub(super) fn settle_pellet(
                 arc.kitgun_kill(seat, active, t, body_index, bodies[body_index].state.at,
                     direct && part.is_head && !no_headshot_bonus);
             }
-            arc.body_kill(seat, params, active, t, body_index, bodies[body_index].state.at);
+            arc.body_kill(seat, params, active, t, body_index, bodies[body_index].state.at, &bodies[body_index].debuffs);
             if direct && (active.spends_combo || tennokai_heavy) {
                 arc.heavy_kill(active, t);
                 if let Some(hk) = active.bespoke.as_deref().and_then(|b| b.heavy_kill_speed) {

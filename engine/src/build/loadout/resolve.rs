@@ -419,6 +419,9 @@ pub fn resolve_for(
     let mut ss_vortex_chance = 0.0f64;
     let mut ss_seen = false;
     let mut bursting_mass: Option<(f64, f64)> = None;
+    let overshield_damage: f64 = base.gated.iter().filter(|g|
+        g.grant == GatedGrant::FlatBaseDamage && g.gate == crate::model::TennoCondition::Overshields
+    ).map(|g| g.value).sum();
     let mut bespoke = base.bespoke.clone();
     let mut ricochet = base.ricochet;
     let mut ammo_only_on_hit = base.consume_ammo_only_on_hit;
@@ -978,6 +981,9 @@ pub fn resolve_for(
                 ModEffect::GrenadePayload(_) => {}
                 ModEffect::WeakpointElementWindow(v) => {
                     bespoke.get_or_insert_with(Default::default).weakpoint_element_window = v
+                }
+                ModEffect::NextCastStrengthOnHit(step, cap) => {
+                    bespoke.get_or_insert_with(Default::default).next_cast_strength = Some((step, cap));
                 }
                 ModEffect::DisarmOnHit(v) => {
                     if base.form == crate::model::FormKind::AltFire {
@@ -3188,7 +3194,16 @@ pub fn resolve_for(
             .map_or(0.0, |(_, v)| *v),
         no_resupply: base.no_resupply,
         super_crit_on_status: base.super_crit_on_status,
-        bespoke,
+        bespoke: {
+            if overshield_damage != 0. {
+                bespoke.get_or_insert_with(Default::default).overshield_damage = overshield_damage;
+            }
+            if let Some(spec) = bespoke.as_mut().filter(|_| base.base_vector.total() > 0.) {
+                // Same conversion as BuffGrant::FlatBaseDamage. CO keeps its own base.
+                spec.flat_damage_scale = (1. + base_damage) / base.base_vector.total();
+            }
+            bespoke
+        },
         empty_reload_radial,
         heavy_status: base.heavy_status,
         physical_mod_bonus: base.physical_mods.as_ref().map(|_| Box::new(physical_bonus)),

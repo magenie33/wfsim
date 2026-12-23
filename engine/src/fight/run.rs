@@ -886,7 +886,7 @@ pub fn run_once_traced(
                 match hit.ally_distance_m {
                     Some(distance) => {
                         let share = if guard && distance <= me.params.ally_transfer_radius { me.params.blocking_ally_transfer } else { 0.0 };
-                        r.incoming.health_damage += me.arc.wielder_at(&me.params.tenno, hit.at).take_damage(hit.damage * share);
+                        r.incoming.health_damage += me.arc.incoming_damage(me.params, hit.at, hit.damage * share);
                         r.incoming.wielder += hit.damage * share;
                         r.incoming.ally += hit.damage * (1.0 - share);
                     }
@@ -895,6 +895,7 @@ pub fn run_once_traced(
                         if hit.damage > 0.0 && me.params.form.is_melee() && !me.params.combo_frozen {
                             let chance = me.params.combo_count_chance
                                 + crate::data::abilities::combo_count_chance_at(&me.params.abilities_now(), hit.at)
+                                + me.arc.evolution.block_combo(me.params, hit.at)
                                 + me.params.melee_perks.block_combo_chance
                                 + me.params.tenno.carried_block_combo;
                             let gained = swing_combo_gain(1.0, 1.0, chance, me.params.combo_gain_chance, &mut |p| me.d.spine.chance(p));
@@ -924,7 +925,7 @@ pub fn run_once_traced(
                             || TypeShares::single(DamageType::TauPuncture), TypeShares::of,
                         );
                         let player_taken = hit.damage * f64::from(1.0 - total_share.min(0.80));
-                        r.incoming.health_damage += me.arc.wielder_at(&me.params.tenno, hit.at).take_damage(player_taken);
+                        r.incoming.health_damage += me.arc.incoming_damage(me.params, hit.at, player_taken);
                         r.incoming.wielder += player_taken;
                         for (bi, sh) in shares {
                             let Some(spec) = params.body(bi) else { continue; };
@@ -1303,6 +1304,7 @@ pub fn run_once_traced(
         // turn calls rolls off the ACTING SEAT'S own `Draws`, which is what
         // keeps a second combatant from re-rolling the first one's crits.
         let d = &mut me.d;
+        me.arc.evolution.credit_reserve(me.params, &mut me.ammo, &mut d.extra, &mut r);
         // THE FLASH, READ ONCE FOR THIS SCAN. Melee state, and the one fact in
         // `Now` no other part of the fight can answer.
         let flash = me.params.tennokai.enabled && t < me.melee.tennokai_until;
@@ -2056,6 +2058,7 @@ pub fn run_once_traced(
             &mut r,
             &mut me.strip_kills_seen,
         );
+        me.arc.evolution.credit_combo(me.params, &mut me.melee, t);
         // …AND THE DAGGERS THE KILLS SINCE THE LAST SWING MADE, each at its own
         // kill's time — they fly on a clock of their own and never hold one up.
         make_daggers(

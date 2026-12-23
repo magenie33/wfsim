@@ -38,6 +38,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
         for eff in &e.effects {
             if !base.evolution_damage_mods_apply && matches!(eff,
                 EvoEffect::FlatBaseDamage(_) | EvoEffect::BaseDamageBonus(_)
+                | EvoEffect::EnergyDamage(_) | EvoEffect::ShieldBreakDamage(..)
                 | EvoEffect::GatedByTenno { grant: crate::model::GatedGrant::FlatBaseDamage, .. }) {
                 continue;
             }
@@ -144,6 +145,17 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                 EvoEffect::ImpaleEfficiency(v, duration, n) => base.melee_perks.impale_efficiency = Some((*v, *duration, *n)),
                 EvoEffect::SlideSlash(range, duration) => base.melee_perks.slide_slash = Some((*range, *duration)),
                 EvoEffect::DamageField(field) => base.melee_perks.field = Some(*field),
+                EvoEffect::CrowdEfficiency(value, radius_m, min_targets) => base.bespoke.get_or_insert_with(Default::default).crowd_efficiency = Some((*value, *radius_m, *min_targets)),
+                EvoEffect::ReserveOnKill(chance, value) => base.bespoke.get_or_insert_with(Default::default).reserve_on_kill = Some((*chance, *value)),
+                EvoEffect::PickupCombo(value) => base.bespoke.get_or_insert_with(Default::default).pickup_combo = Some(*value),
+                EvoEffect::EnergyDamage(spec) => base.bespoke.get_or_insert_with(Default::default).energy_damage = Some(*spec),
+                EvoEffect::ShieldBreakDamage(value, duration) => base.bespoke.get_or_insert_with(Default::default).shield_break_damage = Some((*value, *duration)),
+                EvoEffect::BreakCrit(value, duration) => base.bespoke.get_or_insert_with(Default::default).break_crit = Some((*value, *duration)),
+                EvoEffect::SlashKillShields(value) => base.bespoke.get_or_insert_with(Default::default).slash_kill_shields = Some(*value),
+                EvoEffect::ToxinKillRegen(min_stacks, rate, duration) => base.bespoke.get_or_insert_with(Default::default).toxin_kill_regen = Some((*min_stacks, *rate, *duration)),
+                EvoEffect::BreakBlockCombo(value, duration) => base.bespoke.get_or_insert_with(Default::default).break_block_combo = Some((*value, *duration)),
+                EvoEffect::FinisherStun(radius_m) => base.bespoke.get_or_insert_with(Default::default).finisher_stun = Some(*radius_m),
+                EvoEffect::FinisherResilience(value, max_stacks) => base.bespoke.get_or_insert_with(Default::default).finisher_resilience = Some((*value, *max_stacks)),
                 EvoEffect::FinisherStunRadius(radius) => base.melee_perks.finisher_stun_radius = *radius,
                 EvoEffect::FinisherKnockdownRadius(radius) => base.melee_perks.finisher_knockdown_radius_m = *radius,
                 EvoEffect::NeutralStunChance(v) => base.melee_perks.neutral_stun_chance = *v,

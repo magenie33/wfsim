@@ -9,11 +9,10 @@ description: "+75% Ammo Efficiency when 6 enemies are within 6 m."
 selection: choose_one
 
 effects:
-  # see notes: edge_gap_see_docs
-  # see notes: ammo_efficiency_cap
-  - kind: out_of_scope
-    clause: "+75% Ammo Efficiency when 6 enemies are within 6 m"
-    reason: infinite_ammo
+  - kind: crowd_efficiency
+    value: 0.75
+    radius_m: 6
+    min_targets: 6
 
 source:
   url: https://wiki.warframe.com/w/Bronco_Incarnon_Genesis

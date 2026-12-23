@@ -786,7 +786,8 @@ pub(super) fn after_swing(
         // gives a light combo mode any way in at all, since its loop
         // performs no heavy of its own.
         let mut stun_radius = if h.event_timing.is_some_and(|e| e.ground_finisher) && input_ends && landed > 0.0 {
-            active.melee_perks.finisher_stun_radius
+            arc.evolution.finisher(params, incarnon, t);
+            active.melee_perks.finisher_stun_radius.max(active.bespoke.as_ref().and_then(|b| b.finisher_stun).unwrap_or(0.))
         } else { 0.0 };
         if let Some(cy) = &params.cycle {
             if let (Arms::HeavyAtCombo { at, slam_arms }, Ends::After(window)) = (cy.arms, cy.ends) {

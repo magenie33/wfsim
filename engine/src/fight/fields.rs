@@ -514,7 +514,7 @@ pub(super) fn field_tick_seeded(
     }
     if killed {
         gal.bump_on_kill(params, at);
-        arc.body_kill(owner, params, active, at, body_index, target.at);
+        arc.body_kill(owner, params, active, at, body_index, target.at, debuffs);
         return FieldOutcome { killed: true, crit_tier: tier };
     }
     // Status per TICK, from the field's own vector and its own status chance,

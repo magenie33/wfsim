@@ -334,6 +334,7 @@ impl ModEffect {
             GrenadePayload(crate::model::GrenadePayload::Napalm) => "Heat grenades leave an ignition patch".into(),
             GrenadePayload(crate::model::GrenadePayload::Tether { targets, radius_m }) => format!("Tether up to {targets} enemies within {radius_m}m"),
             WeakpointElementWindow(v) => format!("{} Viral, Magnetic and status chance on weak-point kill",pct(v)),
+            NextCastStrengthOnHit(step, cap) => format!("+{} ability strength per hit for the next cast, up to {}", pct(step), pct(cap)),
             DisarmOnHit(v) => format!("{} chance to disarm on secondary fire",pct(v)),
             EnergyOrbPerCold(v) => format!("{} chance of an Energy Orb per Cold stack",pct(v)),
             ConcealOnThreeHits(seconds) => format!("Invisibility for {seconds}s on hitting three enemies"),

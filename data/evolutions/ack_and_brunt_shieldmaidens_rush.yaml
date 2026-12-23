@@ -10,12 +10,9 @@ selection: choose_one
 effects:
   - kind: flat_base_damage
     value: 150.0
-  # see notes: edge_gap_whose_shield
-  #
-  # see notes: personal_shields_break_when
-  - kind: out_of_scope
-    clause: "On Shield Break: +300% Combo Count Chance while Blocking for 11 seconds."
-    reason: nobody_shoots_back
+  - kind: break_block_combo
+    value: 3
+    duration: 11
 
 source:
   url: https://wiki.warframe.com/w/Ack_%26_Brunt_Incarnon_Genesis

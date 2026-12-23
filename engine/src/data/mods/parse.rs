@@ -713,6 +713,7 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
         "weakpoint_element_window" if v.get("trigger")?.as_str()? == "headshot_kill" => {
             ModEffect::WeakpointElementWindow(max("rankMax"))
         }
+        "next_cast_strength_on_hit" => ModEffect::NextCastStrengthOnHit(max("rankMax"), max("cap")),
         "disarm_on_hit" => ModEffect::DisarmOnHit(max("rankMax")),
         "energy_orb_per_cold" => ModEffect::EnergyOrbPerCold(n(v, "chance")?),
         "conceal_on_three_hits" => ModEffect::ConcealOnThreeHits(n(v, "duration")?),

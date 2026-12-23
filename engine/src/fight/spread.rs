@@ -379,7 +379,7 @@ pub(super) fn spread_from_influence(
                     // cloud states (MEASUREMENTS M70), for the same reason, and it
                     // was counted here without firing anything.
                     gal.bump_on_kill(params, t);
-                    arc.body_kill(seat, params, active, t, b, at);
+                    arc.body_kill(seat, params, active, t, b, at, dbf);
                     continue;
                 }
             }
@@ -776,7 +776,7 @@ pub(super) fn spread_hit(
         if by != SpreadBy::Echo {
             arc.kitgun_kill(seat, active, t, inst.target, foe.state.at, inst.headshot && by != SpreadBy::Blast);
         }
-        arc.body_kill(seat, params, active, t, inst.target, foe.state.at);
+        arc.body_kill(seat, params, active, t, inst.target, foe.state.at, &foe.debuffs);
         if by == SpreadBy::FollowThrough && (active.spends_combo || tennokai_heavy) { arc.heavy_kill(active, t); }
         // …AND THE BODY THAT STANDS BACK UP IS A NEW INDIVIDUAL, which the
         // aimed path has said since the engine had statuses and this one did
@@ -2449,7 +2449,7 @@ pub(super) fn fire_syndicate_radial(
     if killed {
         debuffs.trap_mark = None;
         gal.bump_on_kill(params, at);
-        arc.body_kill(seat, params, params, at, index, target.at);
+        arc.body_kill(seat, params, params, at, index, target.at, debuffs);
         debuffs.on_death(at, seat, None, foe);
         return;
     }

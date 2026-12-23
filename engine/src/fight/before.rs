@@ -46,6 +46,7 @@ pub(super) fn before_the_shot(
     bespoke: &mut BespokeState,
     in_flight_count: usize,
     switch_to: Option<super::cycle::SwitchTo>,) -> Flow {
+    arc.evolution.sample_crowd(params, bodies);
     let t = *t_at;
     bespoke.advance_guard(params, incarnon, t);
     if params.bespoke.as_ref().is_some_and(|b| b.energy_orb_per_cold > 0.) {
@@ -146,7 +147,7 @@ pub(super) fn before_the_shot(
             };
             let eff = ammo_efficiency(
                 active.ammo_efficiency_applies,
-                contribs.ammo_efficiency
+                contribs.ammo_efficiency + arc.evolution.efficiency
                     + buff_total(active, crate::model::BuffGrant::AmmoEfficiency, buff_stacks, t)
                     + abil_add_eff,
                 params.arcane.ammo_efficiency,

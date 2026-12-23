@@ -439,7 +439,7 @@ pub(super) fn settle_reload_return(
                 r.note_kills(settled.killed as u32, at, params.drop_is_in_reach(bodies[0].state.at));
                 if settled.killed {
                     gal.bump_on_kill(params, at);
-                    arc.body_kill(owner, params, params, at, 0, bodies[0].state.at);
+                    arc.body_kill(owner, params, params, at, 0, bodies[0].state.at, &bodies[0].debuffs);
                     bodies[0].debuffs.on_death(at, owner, params.acid_shells, &params.foe);
                 } else {
                     let received_sc = bodies[0].debuffs.received_proc_chance(params.status_chance, at);
@@ -546,7 +546,7 @@ pub(super) fn settle_reload_return(
                     r.note_kills(settled.killed as u32, at, params.drop_is_in_reach(body.state.at));
                     if settled.killed {
                         gal.bump_on_kill(params, at);
-                        arc.body_kill(owner, params, params, at, bi, body.state.at);
+                        arc.body_kill(owner, params, params, at, bi, body.state.at, &body.debuffs);
                         body.debuffs.on_death(at, owner, if bi == 0 { params.acid_shells } else { None }, spec.params);
                     } else {
                         let received_sc = body.debuffs.received_proc_chance(explosion.status_chance, at);

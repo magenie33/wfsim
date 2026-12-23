@@ -3,11 +3,31 @@
 //! evolution perk, beside [`super::ModEffect`] for a mod and
 //! [`super::ArcEffect`] for an arcane.
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EnergyDamage {
+    pub value: f64,
+    pub energy: f64,
+    pub duration: f64,
+    pub max_stacks: u32,
+    pub decay: crate::model::BuffDecay,
+}
+
 /// One parsed evolution effect (the loader's vocabulary — kinds with no
 /// single-target damage payload load as `Inert` so the evolution still
 /// resolves and lists).
 #[derive(Debug, Clone, PartialEq)]
 pub enum EvoEffect {
+    CrowdEfficiency(f64, f64, u32),
+    ReserveOnKill(f64, f64),
+    PickupCombo(f64),
+    EnergyDamage(EnergyDamage),
+    ShieldBreakDamage(f64, f64),
+    BreakCrit(f64, f64),
+    SlashKillShields(f64),
+    ToxinKillRegen(u32, f64, f64),
+    BreakBlockCombo(f64, f64),
+    FinisherStun(f64),
+    FinisherResilience(f64, u32),
     HeavySlamSlow(f64, f64, f64),
     AimGlideProjectile(bool),
     AerialReach(f64),
@@ -562,9 +582,7 @@ pub enum EvoEffect {
 pub enum Scope {
     NoMovement,
     NoHolster,
-    InfiniteAmmo,
     NobodyShootsBack,
-    WarframeAbilities,
 }
 
 #[wfsim_gas_macro::metered]
@@ -573,9 +591,7 @@ impl Scope {
         Some(match s {
             "no_movement" => Scope::NoMovement,
             "no_holster" => Scope::NoHolster,
-            "infinite_ammo" => Scope::InfiniteAmmo,
             "nobody_shoots_back" => Scope::NobodyShootsBack,
-            "warframe_abilities" => Scope::WarframeAbilities,
             _ => return None,
         })
     }
@@ -586,9 +602,7 @@ impl Scope {
         match self {
             Scope::NoMovement => "the player does not move or aim by hand here",
             Scope::NoHolster => "this weapon is never holstered during the fight",
-            Scope::InfiniteAmmo => "ammo reserves are unlimited, so nothing runs dry",
-            Scope::NobodyShootsBack => "nothing damages the player in this fight",
-            Scope::WarframeAbilities => "no Warframe ability is cast during the fight",
+            Scope::NobodyShootsBack => "incoming attacks specify blocking directly, without a parry angle",
         }
     }
 }
