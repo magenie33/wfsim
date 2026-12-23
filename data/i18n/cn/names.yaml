@@ -6,15 +6,25 @@ warframes:
   banshee: 恸哭女妖
   banshee_prime: 圣装恸哭女妖
   baruuk: 圣拳武僧
+  baruuk_prime: 圣装圣拳武僧
+  brysko: 幽都暗探
   caliban: 卡利班
+  caliban_prime: 圣装卡利班
   chroma: 怒炎龙骑
   chroma_prime: 圣装怒炎龙骑
+  citrine: 辉光晶灵
+  citrine_prime: 圣装辉光晶灵
+  cyte_09: 九
+  dagath: 无面骑影
+  dante: 缮写士
   ember: 永恒烈焰
   ember_prime: 圣装永恒烈焰
   equinox: 阴阳双子
   equinox_prime: 圣装阴阳双子
   excalibur: 圣剑
+  excalibur_prime: 圣装圣剑
   excalibur_umbra: 暗影圣剑
+  follie: 狂墨
   frost: 冰雪寒霜
   frost_prime: 圣装冰雪寒霜
   gara: 琉璃仕女
@@ -22,19 +32,29 @@ warframes:
   garuda: 迦楼罗
   garuda_prime: 圣装迦楼罗
   gauss: 迅电驰影
+  gauss_prime: 圣装迅电驰影
   grendel: 暴食者
+  grendel_prime: 圣装暴食者
   gyre: 电光舞者
+  gyre_prime: 圣装电光舞者
   harrow: 驱魔使者
   harrow_prime: 圣装驱魔使者
   hildryn: 重装武神
+  hildryn_prime: 圣装重装武神
   hydroid: 惊涛骇浪
   hydroid_prime: 圣装惊涛骇浪
   inaros: 沙海怒涛
   inaros_prime: 圣装沙海怒涛
   ivara: 神弓游侠
   ivara_prime: 圣装神弓游侠
+  jade: 圣天使
   khora: 荒野猎手
+  khora_prime: 圣装荒野猎手
+  koumei: 御命织姬
+  kullervo: 刀锋囚徒
+  kullervo_prime: 圣装刀锋囚徒
   lavos: 无限术士
+  lavos_prime: 圣装无限术士
   limbo: 灵薄狱
   limbo_prime: 圣装灵薄狱
   loki: 邪神洛基
@@ -45,12 +65,14 @@ warframes:
   mesa_prime: 圣装圣枪弥撒
   mirage: 魅影精灵
   mirage_prime: 圣装魅影精灵
+  narin: 舞霜剑姬
   nekros: 御魂主宰
   nekros_prime: 圣装御魂主宰
-  nezha: 哪咤三太子
+  nezha: 哪吒三太子
   nezha_prime: 圣装哪吒三太子
   nidus: 异变之巢
   nidus_prime: 圣装异变之巢
+  nokko: 蘑菇小子
   nova: 超能新星
   nova_prime: 圣装超能新星
   nyx: 冥河夜神
@@ -59,241 +81,143 @@ warframes:
   oberon_prime: 圣装龙王奥伯
   octavia: 吟游歌者
   octavia_prime: 圣装吟游歌者
+  oraxia: 缚影蛛后
+  orion_sirius: 奥里昂&西里斯
   protea: 泊时灵械
+  protea_prime: 圣装泊时灵械
+  qorvex: 辐能堡垒
   revenant: 徘徊夜灵
+  revenant_prime: 圣装徘徊夜灵
   rhino: 狂野犀牛
   rhino_prime: 圣装狂野犀牛
   saryn: 剧毒之触
   saryn_prime: 圣装剧毒之触
   sevagoth: 虚冥鬼影
+  sevagoth_prime: 圣装虚冥鬼影
+  sirius_orion: 西里斯&奥里昂
   styanax: 无畏斗士
+  styanax_prime: 圣装无畏斗士
+  temple: 赤焰狂歌
   titania: 幻蝶仙灵
   titania_prime: 圣装幻蝶仙灵
   trinity: 三位一体
   trinity_prime: 圣装三位一体
+  uriel: 炼狱使徒
   valkyr: 瓦尔基里
   valkyr_prime: 圣装瓦尔基里
   vauban: 工程统帅
   vauban_prime: 圣装工程统帅
   volt: 伏特
   volt_prime: 圣装伏特
+  voruna: 赤影狼母
+  voruna_prime: 圣装赤影狼母
   wisp: 离火幻灵
+  wisp_prime: 圣装离火幻灵
   wukong: 齐天大圣
   wukong_prime: 圣装齐天大圣
   xaku: 虚空残响
+  xaku_prime: 圣装虚空残响
   yareli: 咏浪之灵
+  yareli_prime: 圣装咏浪之灵
   zephyr: 狂啸西风
   zephyr_prime: 圣装狂啸西风
 weapons:
-  ack_and_brunt: 龟背盾斧
-  ack_and_brunt_block: 龟背盾斧
-  ack_and_brunt_block_forward: 龟背盾斧
-  ack_and_brunt_forward: 龟背盾斧
-  ack_and_brunt_heavy: 龟背盾斧
-  ack_and_brunt_heavy_slam: 龟背盾斧
-  ack_and_brunt_slide: 龟背盾斧
-  acrid: 刻薄毒镖
-  afuris: 双持弗里斯手枪
-  akarius: 阿利乌
-  akbolto: 双持角犀
-  akbolto_prime: 圣装双持角犀
-  akbronco: 双持布隆克烈驹
-  akbronco_prime: 圣装双持布隆克烈驹
+  acceltra_prime: 圣装迅发电浆炮
+  afentis_prime: 圣装圣英
+  afentis_prime_throw: 圣装圣英
+  afuris_prime: 圣装盗贼双枪
+  akarius_prime: 圣装阿利乌双枪
+  akbolto_prime: 圣装螺钉双枪
+  akbronco_prime: 圣装野马双枪
   akjagara_prime: 圣装觉醒双枪
-  aklato: 双持拉托
-  aklex: 双持秩序之握
-  aklex_prime: 圣装双持秩序之握
-  akmagnus: 猛犸双枪
-  aksomati: 轻灵索玛双枪
-  akstiletto: 双持西提列托
-  akstiletto_prime: 圣装双持西提列托
-  akvasto: 双持瓦斯托
-  akvasto_prime: 圣装双持瓦斯托
-  akzani: 双持欢喜丸
-  amphis: 安菲斯
-  amphis_block: 安菲斯
-  amphis_block_forward: 安菲斯
-  amphis_forward: 安菲斯
-  amphis_heavy: 安菲斯
-  amphis_heavy_slam: 安菲斯
-  amphis_slide: 安菲斯
-  amprex: 安普斯雷电
-  angstrum: 将军手持短炮
-  angstrum_incarnon: 将军手持短炮 (灵化形态)
-  anku: 侍魂镰
-  anku_block: 侍魂镰
-  anku_block_forward: 侍魂镰
-  anku_forward: 侍魂镰
-  anku_heavy: 侍魂镰
-  anku_heavy_slam: 侍魂镰
-  ankyros: 安奇洛斯拳套
-  ankyros_block: 安奇洛斯拳套
-  ankyros_block_forward: 安奇洛斯拳套
-  ankyros_forward: 安奇洛斯拳套
-  ankyros_heavy: 安奇洛斯拳套
-  ankyros_heavy_slam: 安奇洛斯拳套
-  ankyros_prime: 圣装安奇洛斯拳套
-  ankyros_prime_block: 圣装安奇洛斯拳套
-  ankyros_prime_block_forward: 圣装安奇洛斯拳套
-  ankyros_prime_forward: 圣装安奇洛斯拳套
-  ankyros_prime_heavy: 圣装安奇洛斯拳套
-  ankyros_prime_heavy_slam: 圣装安奇洛斯拳套
-  arca_plasmor: 弧光等离子冲击枪
-  arca_scisco: 弧光探导手枪
-  arca_titron: 弧光蓄电重锤
-  arca_titron_block: 弧光蓄电重锤
-  arca_titron_block_forward: 弧光蓄电重锤
-  arca_titron_forward: 弧光蓄电重锤
-  arca_titron_heavy: 弧光蓄电重锤
-  arca_titron_heavy_slam: 弧光蓄电重锤
-  arca_titron_slide: 弧光蓄电重锤
-  argonak: 阿格那突击步枪
-  argonak_auto: 阿格那突击步枪
-  artax: 冰冻光束
-  artemis_bow: 月神弓
-  artemis_bow_uncharged: 月神弓
-  astilla: 碎晶霰弹枪
-  astilla_prime: 圣装碎晶霰弹枪
-  atterax: 刑罚绞索
-  atterax_block: 刑罚绞索
-  atterax_block_forward: 刑罚绞索
-  atterax_forward: 刑罚绞索
-  atterax_heavy: 刑罚绞索
-  atterax_heavy_slam: 刑罚绞索
-  atterax_slide: 刑罚绞索
-  attica: 阿提卡重弩
-  azima: 日冕
-  azima_alt: 日冕
-  ballistica: 惊惧手弩
-  ballistica_burst: 惊惧手弩
-  ballistica_incarnon: 惊惧手弩 (灵化形态)
-  ballistica_prime: 圣装惊惧手弩
-  ballistica_prime_incarnon: 圣装惊惧手弩 (灵化形态)
-  ballistica_prime_uncharged: 圣装惊惧手弩
-  battacor: 纷争能量枪
-  battacor_charged: 纷争能量枪
-  baza: 苍鹰冲锋枪
-  bo: 破禅武杖
-  bo_block: 破禅武杖
-  bo_block_forward: 破禅武杖
-  bo_forward: 破禅武杖
-  bo_heavy: 破禅武杖
-  bo_heavy_slam: 破禅武杖
-  bo_prime: 圣装破禅武杖
-  bo_prime_block: 圣装破禅武杖
-  bo_prime_block_forward: 圣装破禅武杖
-  bo_prime_forward: 圣装破禅武杖
-  bo_prime_heavy: 圣装破禅武杖
-  bo_prime_heavy_slam: 圣装破禅武杖
-  bo_prime_slide: 圣装破禅武杖
-  bo_slide: 破禅武杖
-  boar: 雄猪霰弹枪
-  boar_incarnon: 雄猪霰弹枪 (灵化形态)
-  boar_prime: 圣装雄猪霰弹枪
-  boar_prime_incarnon: 圣装雄猪霰弹枪 (灵化形态)
-  boltace: 螺钉弧月刀
-  boltace_block: 螺钉弧月刀
-  boltace_block_forward: 螺钉弧月刀
-  boltace_forward: 螺钉弧月刀
-  boltace_heavy: 螺钉弧月刀
-  boltace_heavy_slam: 螺钉弧月刀
-  boltace_slide: 螺钉弧月刀
-  bolto: 角犀
-  boltor: 波尔托骨刺
-  boltor_incarnon: 波尔托骨刺 (灵化形态)
-  boltor_prime: 圣装波尔托骨刺
-  boltor_prime_incarnon: 圣装波尔托骨刺 (灵化形态)
-  braton: 制式步枪
-  braton_incarnon: 制式步枪 (灵化形态)
-  braton_prime: 圣装制式步枪
-  braton_prime_incarnon: 圣装制式步枪 (灵化形态)
-  braton_vandal: 镇暴制式步枪
-  braton_vandal_incarnon: 镇暴制式步枪 (灵化形态)
-  broken_scepter: 破碎的权杖
-  broken_scepter_block: 破碎的权杖
-  broken_scepter_block_forward: 破碎的权杖
-  broken_scepter_forward: 破碎的权杖
-  broken_scepter_heavy: 破碎的权杖
-  broken_scepter_heavy_slam: 破碎的权杖
-  broken_scepter_slide: 破碎的权杖
-  broken_war: 破碎的纷争
-  broken_war_block: 破碎的纷争
-  broken_war_block_forward: 破碎的纷争
-  broken_war_forward: 破碎的纷争
-  broken_war_heavy: 破碎的纷争
-  broken_war_heavy_slam: 破碎的纷争
-  broken_war_slide: 破碎的纷争
-  bronco: 布隆克烈驹
-  bronco_incarnon: 布隆克烈驹 (灵化形态)
-  bronco_prime: 圣装布隆克烈驹
-  bronco_prime_incarnon: 圣装布隆克烈驹 (灵化形态)
-  burst_laser: 爆发激光发射器
-  burston: 伯斯顿步枪
-  burston_incarnon: 伯斯顿步枪 (灵化形态)
-  burston_prime: 圣装伯斯顿步枪
-  burston_prime_incarnon: 圣装伯斯顿步枪 (灵化形态)
-  buzlok: 反击黄鼬
-  buzlok_beacon: 反击黄鼬
-  cadus: 光棍
-  cadus_block: 光棍
-  cadus_block_forward: 光棍
-  cadus_forward: 光棍
-  cadus_heavy: 光棍
-  cadus_heavy_slam: 光棍
-  cadus_slide: 光棍
-  carmine_penta: 绯红五芒星榴弹炮
-  castanas: 分体式处理信标
-  catchmoon_primary: 射月
-  catchmoon_secondary: 射月
-  caustacyst: 腐蚀寄生者
-  caustacyst_block: 腐蚀寄生者
-  caustacyst_block_forward: 腐蚀寄生者
-  caustacyst_forward: 腐蚀寄生者
-  caustacyst_heavy: 腐蚀寄生者
-  caustacyst_heavy_slam: 腐蚀寄生者
-  ceramic_dagger: 精瓷匕首
-  ceramic_dagger_block: 精瓷匕首
-  ceramic_dagger_block_forward: 精瓷匕首
-  ceramic_dagger_forward: 精瓷匕首
-  ceramic_dagger_heavy: 精瓷匕首
-  ceramic_dagger_heavy_slam: 精瓷匕首
-  ceramic_dagger_slide: 精瓷匕首
-  cerata: 蛟鳃刃
-  cerata_block: 蛟鳃刃
-  cerata_block_forward: 蛟鳃刃
-  cerata_charged_throw: 蛟鳃刃
-  cerata_forward: 蛟鳃刃
-  cerata_heavy_slam: 蛟鳃刃
-  cerata_slide: 蛟鳃刃
-  cerata_throw: 蛟鳃刃
-  cernos: 瑟诺斯长弓
-  cernos_prime: 圣装瑟诺斯长弓
-  cernos_prime_uncharged: 圣装瑟诺斯长弓 (速射)
-  cernos_uncharged: 瑟诺斯长弓
-  cestra: 逆转聚能炮
-  cestra_incarnon: 逆转聚能炮 (灵化形态)
-  ceti_lacera: 天仓绝情双剪
-  ceti_lacera_block: 天仓绝情双剪
-  ceti_lacera_block_forward: 天仓绝情双剪
-  ceti_lacera_forward: 天仓绝情双剪
-  ceti_lacera_heavy: 天仓绝情双剪
-  ceti_lacera_heavy_slam: 天仓绝情双剪
-  cobra_and_crane: 眼镜蛇与鹤
-  cobra_and_crane_block: 眼镜蛇与鹤
-  cobra_and_crane_block_forward: 眼镜蛇与鹤
-  cobra_and_crane_forward: 眼镜蛇与鹤
-  cobra_and_crane_heavy: 眼镜蛇与鹤
-  cobra_and_crane_heavy_slam: 眼镜蛇与鹤
-  convectrix: 对流射线发生器
-  convectrix_alt: 对流射线发生器
-  corinth: 科林斯泵动式霰弹枪
-  corinth_airburst: 科林斯泵动式霰弹枪
-  corinth_prime: 圣装科林斯泵动式霰弹枪
-  corinth_prime_airburst: 圣装科林斯泵动式霰弹枪
+  aklex_prime: 圣装雷克斯双枪
+  akmagnus_prime: 圣装麦格努斯双枪
+  aksomati_prime: 圣装轻灵月神双枪
+  akstiletto_prime: 圣装史提托双枪
+  akvasto_prime: 圣装瓦斯托双枪
+  alternox_prime: 圣装电幻步枪
+  alternox_prime_alt: 圣装电幻步枪
+  ankyros_prime: 圣装甲龙双拳
+  ankyros_prime_block: 圣装甲龙双拳
+  ankyros_prime_block_forward: 圣装甲龙双拳
+  ankyros_prime_forward: 圣装甲龙双拳
+  ankyros_prime_heavy: 圣装甲龙双拳
+  ankyros_prime_heavy_slam: 圣装甲龙双拳
+  astilla_prime: 圣装碎裂者
+  athodai_prime: 圣装阿索代
+  athodai_prime_alt: 圣装阿索代
+  balla_one_handed: 轻短刃
+  balla_one_handed_block: 轻短刃
+  balla_one_handed_block_forward: 轻短刃
+  balla_one_handed_forward: 轻短刃
+  balla_one_handed_heavy: 轻短刃
+  balla_one_handed_heavy_slam: 轻短刃
+  balla_one_handed_slide: 轻短刃
+  balla_two_handed: 轻短刃
+  balla_two_handed_block: 轻短刃
+  balla_two_handed_block_forward: 轻短刃
+  balla_two_handed_forward: 轻短刃
+  balla_two_handed_heavy: 轻短刃
+  balla_two_handed_heavy_slam: 轻短刃
+  balla_two_handed_slide: 轻短刃
+  ballistica_prime: 圣装布里斯提卡
+  ballistica_prime_incarnon: 圣装布里斯提卡 (灵化形态)
+  ballistica_prime_uncharged: 圣装布里斯提卡
+  baza_prime: 圣装苍鹰
+  bo_prime: 圣装玻之武杖
+  bo_prime_block: 圣装玻之武杖
+  bo_prime_block_forward: 圣装玻之武杖
+  bo_prime_forward: 圣装玻之武杖
+  bo_prime_heavy: 圣装玻之武杖
+  bo_prime_heavy_slam: 圣装玻之武杖
+  bo_prime_slide: 圣装玻之武杖
+  boar_prime: 圣装野猪
+  boar_prime_incarnon: 圣装野猪 (灵化形态)
+  boltor_prime: 圣装螺钉步枪
+  boltor_prime_incarnon: 圣装螺钉步枪 (灵化形态)
+  braton_prime: 圣装布莱顿
+  braton_prime_incarnon: 圣装布莱顿 (灵化形态)
+  bronco_prime: 圣装野马
+  bronco_prime_incarnon: 圣装野马 (灵化形态)
+  burst_laser_prime: 圣装激光点发
+  burston_prime: 圣装伯斯顿
+  burston_prime_incarnon: 圣装伯斯顿 (灵化形态)
+  cedo_prime: 圣装塞多
+  cedo_prime_alt: 圣装塞多
+  cernos_prime: 圣装西诺斯
+  cernos_prime_uncharged: 圣装西诺斯 (速射)
+  cobra_and_crane_prime: 圣装眼镜蛇 & 鹤
+  cobra_and_crane_prime_block: 圣装眼镜蛇 & 鹤
+  cobra_and_crane_prime_block_forward: 圣装眼镜蛇 & 鹤
+  cobra_and_crane_prime_forward: 圣装眼镜蛇 & 鹤
+  cobra_and_crane_prime_heavy: 圣装眼镜蛇 & 鹤
+  cobra_and_crane_prime_heavy_slam: 圣装眼镜蛇 & 鹤
+  corinth_prime: 圣装科林斯
+  corinth_prime_airburst: 圣装科林斯
+  corufell_prime: 圣装闪劫
+  corufell_prime_block: 圣装闪劫
+  corufell_prime_block_forward: 圣装闪劫
+  corufell_prime_forward: 圣装闪劫
+  corufell_prime_heavy: 圣装闪劫
+  corufell_prime_heavy_slam: 圣装闪劫
   corvas_prime: 圣装黑鸦
   corvas_prime_uncharged: 圣装黑鸦
-  cycron: 循环式电浆手枪
-  cyngas: 复合瓦斯炮
+  cyath_one_handed: 弯刃
+  cyath_one_handed_block: 弯刃
+  cyath_one_handed_block_forward: 弯刃
+  cyath_one_handed_forward: 弯刃
+  cyath_one_handed_heavy: 弯刃
+  cyath_one_handed_heavy_slam: 弯刃
+  cyath_one_handed_slide: 弯刃
+  cyath_two_handed: 弯刃
+  cyath_two_handed_block: 弯刃
+  cyath_two_handed_block_forward: 弯刃
+  cyath_two_handed_forward: 弯刃
+  cyath_two_handed_heavy: 弯刃
+  cyath_two_handed_heavy_slam: 弯刃
+  cyath_two_handed_slide: 弯刃
+  daikyu_prime: 圣装大久和弓
+  daikyu_prime_quick: 圣装大久和弓
   dakra_prime: 圣装达克拉
   dakra_prime_block: 圣装达克拉
   dakra_prime_block_forward: 圣装达克拉
@@ -301,226 +225,146 @@ weapons:
   dakra_prime_heavy: 圣装达克拉
   dakra_prime_heavy_slam: 圣装达克拉
   dakra_prime_slide: 圣装达克拉
-  dark_dagger: 暗影匕首
-  dark_dagger_block: 暗影匕首
-  dark_dagger_block_forward: 暗影匕首
-  dark_dagger_forward: 暗影匕首
-  dark_dagger_heavy: 暗影匕首
-  dark_dagger_heavy_slam: 暗影匕首
-  dark_dagger_slide: 暗影匕首
-  dark_split_sword: 暗影子母剑
-  dark_split_sword_block: 暗影子母剑
-  dark_split_sword_block_forward: 暗影子母剑
-  dark_split_sword_forward: 暗影子母剑
-  dark_split_sword_heavy: 暗影子母剑
-  dark_split_sword_heavy_slam: 暗影子母剑
-  dark_split_sword_slide: 暗影子母剑
-  dark_sword: 暗影长剑
-  dark_sword_block: 暗影长剑
-  dark_sword_block_forward: 暗影长剑
-  dark_sword_forward: 暗影长剑
-  dark_sword_heavy: 暗影长剑
-  dark_sword_heavy_slam: 暗影长剑
-  dark_sword_slide: 暗影长剑
-  deconstructor: 爆能分解
-  deconstructor_prime: 圣装爆能分解
-  dera_vandal: 镇暴德拉
-  dera_vandal_incarnon: 镇暴德拉 (灵化形态)
-  despair: 无妄
-  despair_incarnon: 无妄 (灵化形态)
-  destreza: 护手刺剑
-  destreza_block: 护手刺剑
-  destreza_block_forward: 护手刺剑
-  destreza_forward: 护手刺剑
-  destreza_heavy: 护手刺剑
-  destreza_heavy_slam: 护手刺剑
-  destreza_prime: 圣装护手刺剑
-  destreza_prime_block: 圣装护手刺剑
-  destreza_prime_block_forward: 圣装护手刺剑
-  destreza_prime_forward: 圣装护手刺剑
-  destreza_prime_heavy: 圣装护手刺剑
-  destreza_prime_heavy_slam: 圣装护手刺剑
-  destreza_prime_slide: 圣装护手刺剑
-  destreza_slide: 护手刺剑
-  deth_machine_rifle: 冷酷机枪
-  detron: 迪特隆
-  dex_dakra: 灵敏达克拉
-  dex_dakra_block: 灵敏达克拉
-  dex_dakra_block_forward: 灵敏达克拉
-  dex_dakra_forward: 灵敏达克拉
-  dex_dakra_heavy: 灵敏达克拉
-  dex_dakra_heavy_slam: 灵敏达克拉
-  dex_dakra_slide: 灵敏达克拉
-  dex_furis: 灵敏弗里斯双枪
-  dex_sybaris: 灵敏远古丧钟
-  dex_sybaris_incarnon: 灵敏远古丧钟 (灵化形态)
-  drakgoon: 龙息匣炮
-  drakgoon_uncharged: 龙息匣炮
-  dread: 惊恐
-  dread_incarnon: 惊恐 (灵化形态)
-  dread_uncharged: 惊恐
-  dual_cestra: 双持逆转聚能炮
-  dual_cleavers: 近卫者
-  dual_cleavers_block: 近卫者
-  dual_cleavers_block_forward: 近卫者
-  dual_cleavers_forward: 近卫者
-  dual_cleavers_heavy: 近卫者
-  dual_cleavers_heavy_slam: 近卫者
-  dual_cleavers_slide: 近卫者
-  dual_kamas: 迦摩天双镰
-  dual_kamas_block: 迦摩天双镰
-  dual_kamas_block_forward: 迦摩天双镰
-  dual_kamas_forward: 迦摩天双镰
-  dual_kamas_heavy: 迦摩天双镰
-  dual_kamas_heavy_slam: 迦摩天双镰
-  dual_kamas_prime: 圣装迦摩天双镰
-  dual_kamas_prime_block: 圣装迦摩天双镰
-  dual_kamas_prime_block_forward: 圣装迦摩天双镰
-  dual_kamas_prime_forward: 圣装迦摩天双镰
-  dual_kamas_prime_heavy: 圣装迦摩天双镰
-  dual_kamas_prime_heavy_slam: 圣装迦摩天双镰
-  dual_kamas_prime_slide: 圣装迦摩天双镰
-  dual_kamas_slide: 迦摩天双镰
-  dual_keres: 灾厄双刃
-  dual_keres_block: 灾厄双刃
-  dual_keres_block_forward: 灾厄双刃
-  dual_keres_forward: 灾厄双刃
-  dual_keres_heavy: 灾厄双刃
-  dual_keres_heavy_slam: 灾厄双刃
-  dual_keres_slide: 灾厄双刃
-  dual_skana: 空灵双刀
-  dual_skana_block: 空灵双刀
-  dual_skana_block_forward: 空灵双刀
-  dual_skana_forward: 空灵双刀
-  dual_skana_heavy: 空灵双刀
-  dual_skana_heavy_slam: 空灵双刀
-  dual_skana_slide: 空灵双刀
-  dual_toxocyst: 毒刺双枪
-  dual_toxocyst_incarnon: 毒刺双枪 (灵化形态)
-  dual_zoren: 索伦双斧
-  dual_zoren_block: 索伦双斧
-  dual_zoren_block_forward: 索伦双斧
-  dual_zoren_forward: 索伦双斧
-  dual_zoren_heavy: 索伦双斧
-  dual_zoren_heavy_slam: 索伦双斧
-  dual_zoren_slide: 索伦双斧
-  embolist: 蛇颅
-  endura: 苦行刺剑
-  endura_block: 苦行刺剑
-  endura_block_forward: 苦行刺剑
-  endura_forward: 苦行刺剑
-  endura_heavy: 苦行刺剑
-  endura_heavy_slam: 苦行刺剑
-  endura_slide: 苦行刺剑
-  ether_reaper: 苍穹夜神
-  ether_reaper_block: 苍穹夜神
-  ether_reaper_block_forward: 苍穹夜神
-  ether_reaper_forward: 苍穹夜神
-  ether_reaper_heavy: 苍穹夜神
-  ether_reaper_heavy_slam: 苍穹夜神
-  euphona_prime: 圣装仙乐奏鸣
-  euphona_prime_buckshot: 圣装仙乐奏鸣
-  falcor: 猎鹰回旋刃
-  falcor_block: 猎鹰回旋刃
-  falcor_block_forward: 猎鹰回旋刃
-  falcor_charged_throw: 猎鹰回旋刃
-  falcor_forward: 猎鹰回旋刃
-  falcor_heavy_slam: 猎鹰回旋刃
-  falcor_slide: 猎鹰回旋刃
-  falcor_throw: 猎鹰回旋刃
-  fang: 狼牙双刃
-  fang_block: 狼牙双刃
-  fang_block_forward: 狼牙双刃
-  fang_forward: 狼牙双刃
-  fang_heavy: 狼牙双刃
-  fang_heavy_slam: 狼牙双刃
-  fang_prime: 圣装狼牙双刃
-  fang_prime_block: 圣装狼牙双刃
-  fang_prime_block_forward: 圣装狼牙双刃
-  fang_prime_forward: 圣装狼牙双刃
-  fang_prime_heavy: 圣装狼牙双刃
-  fang_prime_heavy_slam: 圣装狼牙双刃
-  fang_prime_slide: 圣装狼牙双刃
-  fang_slide: 狼牙双刃
-  ferrox: 铁磁式激光矛枪
-  ferrox_thrown: 铁磁式激光矛枪
-  flux_rifle: 热能步枪
-  fragor: 悲悯
-  fragor_block: 悲悯
-  fragor_block_forward: 悲悯
-  fragor_forward: 悲悯
-  fragor_heavy: 悲悯
-  fragor_heavy_slam: 悲悯
-  fragor_prime: 圣装悲悯
-  fragor_prime_block: 圣装悲悯
-  fragor_prime_block_forward: 圣装悲悯
-  fragor_prime_forward: 圣装悲悯
-  fragor_prime_heavy: 圣装悲悯
-  fragor_prime_heavy_slam: 圣装悲悯
-  fragor_prime_slide: 圣装悲悯
-  fragor_slide: 悲悯
-  furax: 寄居蟹手刺
-  furax_block: 寄居蟹手刺
-  furax_block_forward: 寄居蟹手刺
-  furax_forward: 寄居蟹手刺
-  furax_heavy: 寄居蟹手刺
-  furax_heavy_slam: 寄居蟹手刺
-  furax_wraith: 赤晶寄居蟹手刺
-  furax_wraith_block: 赤晶寄居蟹手刺
-  furax_wraith_block_forward: 赤晶寄居蟹手刺
-  furax_wraith_forward: 赤晶寄居蟹手刺
-  furax_wraith_heavy: 赤晶寄居蟹手刺
-  furax_wraith_heavy_slam: 赤晶寄居蟹手刺
-  furis: 弗里斯手枪
-  furis_incarnon: 弗里斯手枪 (灵化形态)
-  fusilai: 琉璃飞刀
-  fusilai_fan: 琉璃飞刀
-  galatine: 加拉丁暗影
-  galatine_block: 加拉丁暗影
-  galatine_block_forward: 加拉丁暗影
-  galatine_forward: 加拉丁暗影
-  galatine_heavy: 加拉丁暗影
-  galatine_heavy_slam: 加拉丁暗影
-  galatine_prime: 圣装加拉丁暗影
-  galatine_prime_block: 圣装加拉丁暗影
-  galatine_prime_block_forward: 圣装加拉丁暗影
-  galatine_prime_forward: 圣装加拉丁暗影
-  galatine_prime_heavy: 圣装加拉丁暗影
-  galatine_prime_heavy_slam: 圣装加拉丁暗影
-  galatine_prime_slide: 圣装加拉丁暗影
-  galatine_slide: 加拉丁暗影
-  gammacor: 射线发生仪
-  gammacor_incarnon: 射线发生仪 (灵化形态)
-  gazal_machete: 加扎尔精英阔刀
-  gazal_machete_block: 加扎尔精英阔刀
-  gazal_machete_block_forward: 加扎尔精英阔刀
-  gazal_machete_forward: 加扎尔精英阔刀
-  gazal_machete_heavy: 加扎尔精英阔刀
-  gazal_machete_heavy_slam: 加扎尔精英阔刀
-  gazal_machete_slide: 加扎尔精英阔刀
-  gaze_primary: 凝视
-  gaze_secondary: 凝视
-  glaive: 回旋刃
-  glaive_block: 回旋刃
-  glaive_block_forward: 回旋刃
-  glaive_charged_throw: 回旋刃
-  glaive_forward: 回旋刃
-  glaive_heavy_slam: 回旋刃
-  glaive_prime: 圣装回旋刃
-  glaive_prime_block: 圣装回旋刃
-  glaive_prime_block_forward: 圣装回旋刃
-  glaive_prime_charged_throw: 圣装回旋刃
-  glaive_prime_forward: 圣装回旋刃
-  glaive_prime_heavy_slam: 圣装回旋刃
-  glaive_prime_slide: 圣装回旋刃
-  glaive_prime_throw: 圣装回旋刃
-  glaive_slide: 回旋刃
-  glaive_throw: 回旋刃
-  glaxion: 急冻冰枪
-  glaxion_vandal: 镇暴急冻冰枪
-  gorgon_wraith: 赤晶蛇发女妖
-  gorgon_wraith_incarnon: 赤晶蛇发女妖 (灵化形态)
-  grakata: 格拉达火舌
+  deconstructor_prime: 圣装分离
+  dehtat_one_handed: 轻刺刃
+  dehtat_one_handed_block: 轻刺刃
+  dehtat_one_handed_block_forward: 轻刺刃
+  dehtat_one_handed_forward: 轻刺刃
+  dehtat_one_handed_heavy: 轻刺刃
+  dehtat_one_handed_heavy_slam: 轻刺刃
+  dehtat_one_handed_slide: 轻刺刃
+  dehtat_two_handed: 轻刺刃
+  dehtat_two_handed_block: 轻刺刃
+  dehtat_two_handed_block_forward: 轻刺刃
+  dehtat_two_handed_forward: 轻刺刃
+  dehtat_two_handed_heavy: 轻刺刃
+  dehtat_two_handed_heavy_slam: 轻刺刃
+  dehtat_two_handed_slide: 轻刺刃
+  destreza_prime: 圣装技巧之剑
+  destreza_prime_block: 圣装技巧之剑
+  destreza_prime_block_forward: 圣装技巧之剑
+  destreza_prime_forward: 圣装技巧之剑
+  destreza_prime_heavy: 圣装技巧之剑
+  destreza_prime_heavy_slam: 圣装技巧之剑
+  destreza_prime_slide: 圣装技巧之剑
+  deth_machine_rifle_prime: 圣装死亡机枪
+  dex_dakra: 灵敏达克拉双剑
+  dex_dakra_block: 灵敏达克拉双剑
+  dex_dakra_block_forward: 灵敏达克拉双剑
+  dex_dakra_forward: 灵敏达克拉双剑
+  dex_dakra_heavy: 灵敏达克拉双剑
+  dex_dakra_heavy_slam: 灵敏达克拉双剑
+  dex_dakra_slide: 灵敏达克拉双剑
+  dex_furis: 灵敏盗贼双枪
+  dex_nikana: 灵敏侍刃
+  dex_nikana_block: 灵敏侍刃
+  dex_nikana_block_forward: 灵敏侍刃
+  dex_nikana_forward: 灵敏侍刃
+  dex_nikana_heavy: 灵敏侍刃
+  dex_nikana_heavy_slam: 灵敏侍刃
+  dex_nikana_slide: 灵敏侍刃
+  dex_pixia: 灵敏妖精
+  dex_sybaris: 灵敏席芭莉丝
+  dex_sybaris_incarnon: 灵敏席芭莉丝 (灵化形态)
+  dokrahm_one_handed: 轻镰刃
+  dokrahm_one_handed_block: 轻镰刃
+  dokrahm_one_handed_block_forward: 轻镰刃
+  dokrahm_one_handed_forward: 轻镰刃
+  dokrahm_one_handed_heavy: 轻镰刃
+  dokrahm_one_handed_heavy_slam: 轻镰刃
+  dokrahm_one_handed_slide: 轻镰刃
+  dokrahm_two_handed: 轻镰刃
+  dokrahm_two_handed_block: 轻镰刃
+  dokrahm_two_handed_block_forward: 轻镰刃
+  dokrahm_two_handed_forward: 轻镰刃
+  dokrahm_two_handed_heavy: 轻镰刃
+  dokrahm_two_handed_heavy_slam: 轻镰刃
+  dokrahm_two_handed_slide: 轻镰刃
+  dual_kamas_prime: 圣装双短柄战镰
+  dual_kamas_prime_block: 圣装双短柄战镰
+  dual_kamas_prime_block_forward: 圣装双短柄战镰
+  dual_kamas_prime_forward: 圣装双短柄战镰
+  dual_kamas_prime_heavy: 圣装双短柄战镰
+  dual_kamas_prime_heavy_slam: 圣装双短柄战镰
+  dual_kamas_prime_slide: 圣装双短柄战镰
+  dual_keres_prime: 圣装凯瑞斯双刀
+  dual_keres_prime_block: 圣装凯瑞斯双刀
+  dual_keres_prime_block_forward: 圣装凯瑞斯双刀
+  dual_keres_prime_forward: 圣装凯瑞斯双刀
+  dual_keres_prime_heavy: 圣装凯瑞斯双刀
+  dual_keres_prime_heavy_slam: 圣装凯瑞斯双刀
+  dual_keres_prime_slide: 圣装凯瑞斯双刀
+  dual_zoren_prime: 圣装佐伦双斧
+  dual_zoren_prime_block: 圣装佐伦双斧
+  dual_zoren_prime_block_forward: 圣装佐伦双斧
+  dual_zoren_prime_forward: 圣装佐伦双斧
+  dual_zoren_prime_heavy: 圣装佐伦双斧
+  dual_zoren_prime_heavy_slam: 圣装佐伦双斧
+  dual_zoren_prime_slide: 圣装佐伦双斧
+  epitaph_prime: 圣装葬铭
+  epitaph_prime_uncharged: 圣装葬铭
+  euphona_prime: 圣装悦音
+  euphona_prime_buckshot: 圣装悦音
+  fang_prime: 圣装狼牙
+  fang_prime_block: 圣装狼牙
+  fang_prime_block_forward: 圣装狼牙
+  fang_prime_forward: 圣装狼牙
+  fang_prime_heavy: 圣装狼牙
+  fang_prime_heavy_slam: 圣装狼牙
+  fang_prime_slide: 圣装狼牙
+  fragor_prime: 圣装重击巨锤
+  fragor_prime_block: 圣装重击巨锤
+  fragor_prime_block_forward: 圣装重击巨锤
+  fragor_prime_forward: 圣装重击巨锤
+  fragor_prime_heavy: 圣装重击巨锤
+  fragor_prime_heavy_slam: 圣装重击巨锤
+  fragor_prime_slide: 圣装重击巨锤
+  fulmin_prime: 圣装雷霆
+  fulmin_prime_semi: 圣装雷霆
+  furax_wraith: 红莲弗拉克斯
+  furax_wraith_block: 红莲弗拉克斯
+  furax_wraith_block_forward: 红莲弗拉克斯
+  furax_wraith_forward: 红莲弗拉克斯
+  furax_wraith_heavy: 红莲弗拉克斯
+  furax_wraith_heavy_slam: 红莲弗拉克斯
+  galariak_prime: 圣装加拉亚
+  galariak_prime_block: 圣装加拉亚
+  galariak_prime_block_forward: 圣装加拉亚
+  galariak_prime_forward: 圣装加拉亚
+  galariak_prime_heavy: 圣装加拉亚
+  galariak_prime_heavy_slam: 圣装加拉亚
+  galatine_prime: 圣装迦伦提恩
+  galatine_prime_block: 圣装迦伦提恩
+  galatine_prime_block_forward: 圣装迦伦提恩
+  galatine_prime_forward: 圣装迦伦提恩
+  galatine_prime_heavy: 圣装迦伦提恩
+  galatine_prime_heavy_slam: 圣装迦伦提恩
+  galatine_prime_slide: 圣装迦伦提恩
+  garuda_prime_talons: 圣装迦楼罗之爪
+  garuda_prime_talons_block: 圣装迦楼罗之爪
+  garuda_prime_talons_block_forward: 圣装迦楼罗之爪
+  garuda_prime_talons_forward: 圣装迦楼罗之爪
+  garuda_prime_talons_heavy: 圣装迦楼罗之爪
+  garuda_prime_talons_heavy_slam: 圣装迦楼罗之爪
+  garuda_prime_talons_slide: 圣装迦楼罗之爪
+  garuda_talons: 迦楼罗之爪
+  garuda_talons_block: 迦楼罗之爪
+  garuda_talons_block_forward: 迦楼罗之爪
+  garuda_talons_forward: 迦楼罗之爪
+  garuda_talons_heavy: 迦楼罗之爪
+  garuda_talons_heavy_slam: 迦楼罗之爪
+  garuda_talons_slide: 迦楼罗之爪
+  glaive_prime: 圣装战刃
+  glaive_prime_block: 圣装战刃
+  glaive_prime_block_forward: 圣装战刃
+  glaive_prime_charged_throw: 圣装战刃
+  glaive_prime_forward: 圣装战刃
+  glaive_prime_heavy_slam: 圣装战刃
+  glaive_prime_slide: 圣装战刃
+  glaive_prime_throw: 圣装战刃
+  gorgon_wraith: 红莲蛇发女妖
+  gorgon_wraith_incarnon: 红莲蛇发女妖 (灵化形态)
+  gotva_prime: 圣装骨葬
   gram_prime: 圣装格拉姆
   gram_prime_block: 圣装格拉姆
   gram_prime_block_forward: 圣装格拉姆
@@ -528,317 +372,152 @@ weapons:
   gram_prime_heavy: 圣装格拉姆
   gram_prime_heavy_slam: 圣装格拉姆
   gram_prime_slide: 圣装格拉姆
-  grattler: 反重力空气枪
-  grinlok: 尖叫小丑
-  guandao: 偃月刀
-  guandao_block: 偃月刀
-  guandao_block_forward: 偃月刀
-  guandao_forward: 偃月刀
-  guandao_heavy: 偃月刀
-  guandao_heavy_slam: 偃月刀
-  guandao_prime: 圣装偃月刀
-  guandao_prime_block: 圣装偃月刀
-  guandao_prime_block_forward: 圣装偃月刀
-  guandao_prime_forward: 圣装偃月刀
-  guandao_prime_heavy: 圣装偃月刀
-  guandao_prime_heavy_slam: 圣装偃月刀
-  guandao_prime_slide: 圣装偃月刀
-  guandao_slide: 偃月刀
-  gunsen: 铁骨军扇
-  gunsen_block: 铁骨军扇
-  gunsen_block_forward: 铁骨军扇
-  gunsen_forward: 铁骨军扇
-  gunsen_heavy: 铁骨军扇
-  gunsen_heavy_slam: 铁骨军扇
-  halikar: 喷射飞锤
-  halikar_block: 喷射飞锤
-  halikar_block_forward: 喷射飞锤
-  halikar_charged_throw: 喷射飞锤
-  halikar_forward: 喷射飞锤
-  halikar_heavy_slam: 喷射飞锤
-  halikar_slide: 喷射飞锤
-  halikar_throw: 喷射飞锤
-  halikar_wraith: 红莲喷射飞锤
-  halikar_wraith_block: 红莲喷射飞锤
-  halikar_wraith_block_forward: 红莲喷射飞锤
-  halikar_wraith_charged_throw: 红莲喷射飞锤
-  halikar_wraith_forward: 红莲喷射飞锤
-  halikar_wraith_heavy_slam: 红莲喷射飞锤
-  halikar_wraith_slide: 红莲喷射飞锤
-  halikar_wraith_throw: 红莲喷射飞锤
-  harpak: 猎魂捕鲸炮
-  harpak_harpoon: 猎魂捕鲸炮
-  hate: 厌弃
-  hate_block: 厌弃
-  hate_block_forward: 厌弃
-  hate_forward: 厌弃
-  hate_heavy: 厌弃
-  hate_heavy_slam: 厌弃
-  hek: 狂神
-  heliocor: 太阳神锤
-  heliocor_block: 太阳神锤
-  heliocor_block_forward: 太阳神锤
-  heliocor_forward: 太阳神锤
-  heliocor_heavy: 太阳神锤
-  heliocor_heavy_slam: 太阳神锤
-  heliocor_slide: 太阳神锤
-  hema: 希玛异变体
-  hikou: 星镖
-  hikou_prime: 圣装星镖
-  hind: 雌鹿半自动步枪
-  hind_semi: 雌鹿半自动步枪
-  hirudo: 血蛭
-  hirudo_block: 血蛭
-  hirudo_block_forward: 血蛭
-  hirudo_forward: 血蛭
-  hirudo_heavy: 血蛭
-  hirudo_heavy_slam: 血蛭
-  hirudo_slide: 血蛭
-  hystrix: 豪猪镖枪
-  hystrix_electric: 豪猪镖枪
-  hystrix_fire: 豪猪镖枪
-  hystrix_ice: 豪猪镖枪
-  ignis: 爆燃喷射器
-  ignis_wraith: 赤晶爆燃喷射器
-  imperator: 皇蟒
-  imperator_vandal: 镇暴皇蟒
-  jat_kittag: 氪金狼牙棒
-  jat_kittag_block: 氪金狼牙棒
-  jat_kittag_block_forward: 氪金狼牙棒
-  jat_kittag_forward: 氪金狼牙棒
-  jat_kittag_heavy: 氪金狼牙棒
-  jat_kittag_heavy_slam: 氪金狼牙棒
-  jat_kittag_slide: 氪金狼牙棒
-  jat_kusar: 爆燃锁镰
-  jat_kusar_block: 爆燃锁镰
-  jat_kusar_block_forward: 爆燃锁镰
-  jat_kusar_forward: 爆燃锁镰
-  jat_kusar_heavy: 爆燃锁镰
-  jat_kusar_heavy_slam: 爆燃锁镰
-  javlok: 爆燃矛枪
-  javlok_throw: 爆燃矛枪
-  kama: 迦摩天战镰
-  kama_block: 迦摩天战镰
-  kama_block_forward: 迦摩天战镰
-  kama_forward: 迦摩天战镰
-  kama_heavy: 迦摩天战镰
-  kama_heavy_slam: 迦摩天战镰
-  kama_slide: 迦摩天战镰
-  karak: 超体步枪
-  karak_wraith: 赤晶超体步枪
-  karyst: 困惑之刃
-  karyst_block: 困惑之刃
-  karyst_block_forward: 困惑之刃
-  karyst_forward: 困惑之刃
-  karyst_heavy: 困惑之刃
-  karyst_heavy_slam: 困惑之刃
-  karyst_prime: 圣装困惑之刃
-  karyst_prime_block: 圣装困惑之刃
-  karyst_prime_block_forward: 圣装困惑之刃
-  karyst_prime_forward: 圣装困惑之刃
-  karyst_prime_heavy: 圣装困惑之刃
-  karyst_prime_heavy_slam: 圣装困惑之刃
-  karyst_prime_slide: 圣装困惑之刃
-  karyst_slide: 困惑之刃
-  kesheg: 禁卫长戟
-  kesheg_block: 禁卫长戟
-  kesheg_block_forward: 禁卫长戟
-  kesheg_forward: 禁卫长戟
-  kesheg_heavy: 禁卫长戟
-  kesheg_heavy_slam: 禁卫长戟
-  kesheg_slide: 禁卫长戟
-  knell: 噩兆
-  knell_prime: 圣装噩兆
-  kogake: 牢笼拳套
-  kogake_block: 牢笼拳套
-  kogake_block_forward: 牢笼拳套
-  kogake_forward: 牢笼拳套
-  kogake_heavy: 牢笼拳套
-  kogake_heavy_slam: 牢笼拳套
-  kogake_prime: 圣装牢笼拳套
-  kogake_prime_block: 圣装牢笼拳套
-  kogake_prime_block_forward: 圣装牢笼拳套
-  kogake_prime_forward: 圣装牢笼拳套
-  kogake_prime_heavy: 圣装牢笼拳套
-  kogake_prime_heavy_slam: 圣装牢笼拳套
-  kogake_prime_slide: 圣装牢笼拳套
-  kogake_slide: 牢笼拳套
-  kohm: 聚能瓦斯炮
-  kohmak: 寇玛热能炮
-  kreska: 克莱斯卡
-  kreska_block: 克莱斯卡
-  kreska_block_forward: 克莱斯卡
-  kreska_forward: 克莱斯卡
-  kreska_heavy: 克莱斯卡
-  kreska_heavy_slam: 克莱斯卡
-  kreska_slide: 克莱斯卡
-  kronen: 弧月刀
-  kronen_block: 弧月刀
-  kronen_block_forward: 弧月刀
-  kronen_forward: 弧月刀
-  kronen_heavy: 弧月刀
-  kronen_heavy_slam: 弧月刀
-  kronen_prime: 圣装弧月刀
-  kronen_prime_block: 圣装弧月刀
-  kronen_prime_block_forward: 圣装弧月刀
-  kronen_prime_forward: 圣装弧月刀
-  kronen_prime_heavy: 圣装弧月刀
-  kronen_prime_heavy_slam: 圣装弧月刀
-  kronen_prime_slide: 圣装弧月刀
-  kronen_slide: 弧月刀
-  kulstar: 集束鱼雷发射器
-  kuva_drakgoon: 赤毒龙息匣炮
-  kuva_drakgoon_uncharged: 赤毒龙息匣炮
-  kuva_grattler: 赤毒反重力空气枪
-  kuva_hek: 赤毒狂神
-  kuva_hek_quad: 赤毒狂神
-  kuva_hind: 赤毒雌鹿半自动步枪
-  kuva_hind_auto: 赤毒雌鹿半自动步枪
-  kuva_hind_semi: 赤毒雌鹿半自动步枪
-  kuva_karak: 赤毒超体步枪
-  kuva_kohm: 赤毒聚能瓦斯炮
-  kuva_kohm_single: 赤毒聚能瓦斯炮
-  kuva_nukor: 赤毒努克微波
-  kuva_ogris: 赤毒奥基手持火箭炮
-  kuva_quartakk: 赤毒夸塔克四管突击步枪
-  kuva_quartakk_auto: 赤毒夸塔克四管突击步枪
-  kuva_seer: 赤毒希尔先知
-  kuva_twin_stubbas: 赤毒双子斯图巴冲锋手枪
-  kuva_zarr: 赤毒煞皇
-  kuva_zarr_barrage: 赤毒煞皇
-  lacera: 绝情双剪
-  lacera_block: 绝情双剪
-  lacera_block_forward: 绝情双剪
-  lacera_forward: 绝情双剪
-  lacera_heavy: 绝情双剪
-  lacera_heavy_slam: 绝情双剪
-  lanka: 兰卡原能加速枪
-  lanka_uncharged: 兰卡原能加速枪
-  lato_vandal: 镇暴拉托
-  lato_vandal_incarnon: 镇暴拉托 (灵化形态)
-  latron: 拉特龙半自动步枪
-  latron_incarnon: 拉特龙半自动步枪 (灵化形态)
-  latron_prime: 圣装拉特龙半自动步枪
-  latron_prime_incarnon: 圣装拉特龙半自动步枪 (灵化形态)
-  latron_wraith: 赤晶拉特龙半自动步枪
-  latron_wraith_incarnon: 赤晶拉特龙半自动步枪 (灵化形态)
-  lecta: 僵直电鞭
-  lecta_block: 僵直电鞭
-  lecta_block_forward: 僵直电鞭
-  lecta_forward: 僵直电鞭
-  lecta_heavy: 僵直电鞭
-  lecta_heavy_slam: 僵直电鞭
-  lecta_slide: 僵直电鞭
-  lenz: 楞次复合弓
-  lesion: 毒伤之颚
-  lesion_block: 毒伤之颚
-  lesion_block_forward: 毒伤之颚
-  lesion_forward: 毒伤之颚
-  lesion_heavy: 毒伤之颚
-  lesion_heavy_slam: 毒伤之颚
-  lesion_slide: 毒伤之颚
-  lex: 秩序之握
-  lex_incarnon: 秩序之握 (灵化形态)
-  lex_prime: 圣装秩序之握
-  lex_prime_incarnon: 圣装秩序之握 (灵化形态)
-  machete: 精英阔刀
-  machete_block: 精英阔刀
-  machete_block_forward: 精英阔刀
-  machete_forward: 精英阔刀
-  machete_heavy: 精英阔刀
-  machete_heavy_slam: 精英阔刀
-  machete_slide: 精英阔刀
-  machete_wraith: 赤晶精英阔刀
-  machete_wraith_block: 赤晶精英阔刀
-  machete_wraith_block_forward: 赤晶精英阔刀
-  machete_wraith_forward: 赤晶精英阔刀
-  machete_wraith_heavy: 赤晶精英阔刀
-  machete_wraith_heavy_slam: 赤晶精英阔刀
-  machete_wraith_slide: 赤晶精英阔刀
-  magistar: 真理权杖
-  magistar_block: 真理权杖
-  magistar_block_forward: 真理权杖
-  magistar_forward: 真理权杖
-  magistar_heavy: 真理权杖
-  magistar_heavy_slam: 真理权杖
-  magistar_slide: 真理权杖
-  magnus: 猛犸手枪
-  magnus_prime: 圣装猛犸手枪
-  marelok: 马洛克
-  mios: 米奥斯鞭刃
-  mios_block: 米奥斯鞭刃
-  mios_block_forward: 米奥斯鞭刃
-  mios_forward: 米奥斯鞭刃
-  mios_heavy: 米奥斯鞭刃
-  mios_heavy_slam: 米奥斯鞭刃
-  mire: 米雷泥沼
-  mire_block: 米雷泥沼
-  mire_block_forward: 米雷泥沼
-  mire_forward: 米雷泥沼
-  mire_heavy: 米雷泥沼
-  mire_heavy_slam: 米雷泥沼
-  mire_slide: 米雷泥沼
-  miter: 米特锯刃发射器
-  miter_held: 米特锯刃发射器
-  miter_incarnon: 米特锯刃发射器 (灵化形态)
-  miter_quick: 米特锯刃发射器
-  mk1_bo: 试用型-破禅武杖
-  mk1_bo_block: 试用型-破禅武杖
-  mk1_bo_block_forward: 试用型-破禅武杖
-  mk1_bo_forward: 试用型-破禅武杖
-  mk1_bo_heavy: 试用型-破禅武杖
-  mk1_bo_heavy_slam: 试用型-破禅武杖
-  mk1_bo_slide: 试用型-破禅武杖
-  mk1_braton: 试用型-制式步枪
-  mk1_braton_incarnon: 试用型-制式步枪 (灵化形态)
-  mk1_furax: 试用型-寄居蟹手刺
-  mk1_furax_block: 试用型-寄居蟹手刺
-  mk1_furax_block_forward: 试用型-寄居蟹手刺
-  mk1_furax_forward: 试用型-寄居蟹手刺
-  mk1_furax_heavy: 试用型-寄居蟹手刺
-  mk1_furax_heavy_slam: 试用型-寄居蟹手刺
-  mk1_furis: 试用型-弗里斯手枪
-  mk1_furis_incarnon: 试用型-弗里斯手枪 (灵化形态)
+  guandao_prime: 圣装关刀
+  guandao_prime_block: 圣装关刀
+  guandao_prime_block_forward: 圣装关刀
+  guandao_prime_forward: 圣装关刀
+  guandao_prime_heavy: 圣装关刀
+  guandao_prime_heavy_slam: 圣装关刀
+  guandao_prime_slide: 圣装关刀
+  gunsen_prime: 圣装军扇
+  gunsen_prime_block: 圣装军扇
+  gunsen_prime_block_forward: 圣装军扇
+  gunsen_prime_forward: 圣装军扇
+  gunsen_prime_heavy: 圣装军扇
+  gunsen_prime_heavy_slam: 圣装军扇
+  halikar_wraith: 红莲哈利卡
+  halikar_wraith_block: 红莲哈利卡
+  halikar_wraith_block_forward: 红莲哈利卡
+  halikar_wraith_charged_throw: 红莲哈利卡
+  halikar_wraith_forward: 红莲哈利卡
+  halikar_wraith_heavy_slam: 红莲哈利卡
+  halikar_wraith_slide: 红莲哈利卡
+  halikar_wraith_throw: 红莲哈利卡
+  helminth_claws: 赫明斯巢体利爪
+  hikou_prime: 圣装飞扬
+  hystrix_prime: 圣装豪猪
+  hystrix_prime_electric: 圣装豪猪
+  hystrix_prime_fire: 圣装豪猪
+  hystrix_prime_ice: 圣装豪猪
+  ignis_wraith: 红莲伊格尼斯
+  karak_wraith: 红莲卡拉克
+  karyst_prime: 圣装凯洛斯特
+  karyst_prime_block: 圣装凯洛斯特
+  karyst_prime_block_forward: 圣装凯洛斯特
+  karyst_prime_forward: 圣装凯洛斯特
+  karyst_prime_heavy: 圣装凯洛斯特
+  karyst_prime_heavy_slam: 圣装凯洛斯特
+  karyst_prime_slide: 圣装凯洛斯特
+  kestrel_prime: 圣装红隼
+  kestrel_prime_block: 圣装红隼
+  kestrel_prime_block_forward: 圣装红隼
+  kestrel_prime_charged_throw: 圣装红隼
+  kestrel_prime_forward: 圣装红隼
+  kestrel_prime_heavy_slam: 圣装红隼
+  kestrel_prime_slide: 圣装红隼
+  kestrel_prime_throw: 圣装红隼
+  knell_prime: 圣装丧钟
+  kogake_prime: 圣装科加基
+  kogake_prime_block: 圣装科加基
+  kogake_prime_block_forward: 圣装科加基
+  kogake_prime_forward: 圣装科加基
+  kogake_prime_heavy: 圣装科加基
+  kogake_prime_heavy_slam: 圣装科加基
+  kogake_prime_slide: 圣装科加基
+  kompressa_prime: 圣装卡帕压力枪
+  kronen_prime: 圣装皇家拐刃
+  kronen_prime_block: 圣装皇家拐刃
+  kronen_prime_block_forward: 圣装皇家拐刃
+  kronen_prime_forward: 圣装皇家拐刃
+  kronen_prime_heavy: 圣装皇家拐刃
+  kronen_prime_heavy_slam: 圣装皇家拐刃
+  kronen_prime_slide: 圣装皇家拐刃
+  kronsh_one_handed: 重弯刃
+  kronsh_one_handed_block: 重弯刃
+  kronsh_one_handed_block_forward: 重弯刃
+  kronsh_one_handed_forward: 重弯刃
+  kronsh_one_handed_heavy: 重弯刃
+  kronsh_one_handed_heavy_slam: 重弯刃
+  kronsh_one_handed_slide: 重弯刃
+  kronsh_two_handed: 重弯刃
+  kronsh_two_handed_block: 重弯刃
+  kronsh_two_handed_block_forward: 重弯刃
+  kronsh_two_handed_forward: 重弯刃
+  kronsh_two_handed_heavy: 重弯刃
+  kronsh_two_handed_heavy_slam: 重弯刃
+  kronsh_two_handed_slide: 重弯刃
+  larkspur_prime: 圣装翠雀
+  larkspur_prime_charged: 圣装翠雀
+  lato_prime: 圣装拉托
+  lato_prime_incarnon: 圣装拉托 (灵化形态)
+  latron_prime: 圣装拉特昂
+  latron_prime_incarnon: 圣装拉特昂 (灵化形态)
+  latron_wraith: 红莲拉特昂
+  latron_wraith_incarnon: 红莲拉特昂 (灵化形态)
+  lex_prime: 圣装雷克斯
+  lex_prime_incarnon: 圣装雷克斯 (灵化形态)
+  machete_wraith: 红莲马谢特砍刀
+  machete_wraith_block: 红莲马谢特砍刀
+  machete_wraith_block_forward: 红莲马谢特砍刀
+  machete_wraith_forward: 红莲马谢特砍刀
+  machete_wraith_heavy: 红莲马谢特砍刀
+  machete_wraith_heavy_slam: 红莲马谢特砍刀
+  machete_wraith_slide: 红莲马谢特砍刀
+  magnus_prime: 圣装麦格努斯
+  masseter_prime: 圣装咀嚼金杖
+  masseter_prime_block: 圣装咀嚼金杖
+  masseter_prime_block_forward: 圣装咀嚼金杖
+  masseter_prime_forward: 圣装咀嚼金杖
+  masseter_prime_heavy: 圣装咀嚼金杖
+  masseter_prime_heavy_slam: 圣装咀嚼金杖
+  masseter_prime_slide: 圣装咀嚼金杖
+  mewan_one_handed: 重长刃
+  mewan_one_handed_block: 重长刃
+  mewan_one_handed_block_forward: 重长刃
+  mewan_one_handed_forward: 重长刃
+  mewan_one_handed_heavy: 重长刃
+  mewan_one_handed_heavy_slam: 重长刃
+  mewan_one_handed_slide: 重长刃
+  mewan_two_handed: 重长刃
+  mewan_two_handed_block: 重长刃
+  mewan_two_handed_block_forward: 重长刃
+  mewan_two_handed_forward: 重长刃
+  mewan_two_handed_heavy: 重长刃
+  mewan_two_handed_heavy_slam: 重长刃
+  mewan_two_handed_slide: 重长刃
+  mk1_bo: 试用型-玻之武杖
+  mk1_bo_block: 试用型-玻之武杖
+  mk1_bo_block_forward: 试用型-玻之武杖
+  mk1_bo_forward: 试用型-玻之武杖
+  mk1_bo_heavy: 试用型-玻之武杖
+  mk1_bo_heavy_slam: 试用型-玻之武杖
+  mk1_bo_slide: 试用型-玻之武杖
+  mk1_braton: 试用型-布莱顿
+  mk1_braton_incarnon: 试用型-布莱顿 (灵化形态)
+  mk1_furax: 试用型-弗拉克斯
+  mk1_furax_block: 试用型-弗拉克斯
+  mk1_furax_block_forward: 试用型-弗拉克斯
+  mk1_furax_forward: 试用型-弗拉克斯
+  mk1_furax_heavy: 试用型-弗拉克斯
+  mk1_furax_heavy_slam: 试用型-弗拉克斯
+  mk1_furis: 试用型-盗贼
+  mk1_furis_incarnon: 试用型-盗贼 (灵化形态)
   mk1_kunai: 试用型-苦无
   mk1_kunai_incarnon: 试用型-苦无 (灵化形态)
-  mk1_paris: 试用型-帕里斯长弓
-  mk1_paris_incarnon: 试用型-帕里斯长弓 (灵化形态)
-  mk1_paris_uncharged: 试用型-帕里斯长弓
-  mk1_strun: 试用型-斯特朗炮
-  mk1_strun_incarnon: 试用型-斯特朗炮 (灵化形态)
-  mutalist_cernos: 异融瑟诺斯长弓
-  mutalist_cernos_uncharged: 异融瑟诺斯长弓
-  mutalist_quanta: 异融光能量子
-  mutalist_quanta_orb: 异融光能量子
+  mk1_paris: 试用型-帕里斯
+  mk1_paris_incarnon: 试用型-帕里斯 (灵化形态)
+  mk1_paris_uncharged: 试用型-帕里斯
+  mk1_strun: 试用型-斯特朗
+  mk1_strun_incarnon: 试用型-斯特朗 (灵化形态)
   nagantaka_prime: 圣装噬蛇弩
   nagantaka_prime_burst: 圣装噬蛇弩
-  nami_skyla: 纳米斯凯拉
-  nami_skyla_block: 纳米斯凯拉
-  nami_skyla_block_forward: 纳米斯凯拉
-  nami_skyla_forward: 纳米斯凯拉
-  nami_skyla_heavy: 纳米斯凯拉
-  nami_skyla_heavy_slam: 纳米斯凯拉
-  nami_skyla_prime: 圣装纳米斯凯拉
-  nami_skyla_prime_block: 圣装纳米斯凯拉
-  nami_skyla_prime_block_forward: 圣装纳米斯凯拉
-  nami_skyla_prime_forward: 圣装纳米斯凯拉
-  nami_skyla_prime_heavy: 圣装纳米斯凯拉
-  nami_skyla_prime_heavy_slam: 圣装纳米斯凯拉
-  nami_skyla_prime_slide: 圣装纳米斯凯拉
-  nami_skyla_slide: 纳米斯凯拉
-  nami_solo: 纳米索隆
-  nami_solo_block: 纳米索隆
-  nami_solo_block_forward: 纳米索隆
-  nami_solo_forward: 纳米索隆
-  nami_solo_heavy: 纳米索隆
-  nami_solo_heavy_slam: 纳米索隆
-  nami_solo_slide: 纳米索隆
-  nikana: 虎之侍刃
-  nikana_block: 虎之侍刃
-  nikana_block_forward: 虎之侍刃
-  nikana_forward: 虎之侍刃
-  nikana_heavy: 虎之侍刃
-  nikana_heavy_slam: 虎之侍刃
+  nami_skyla_prime: 圣装海波斯库拉对剑
+  nami_skyla_prime_block: 圣装海波斯库拉对剑
+  nami_skyla_prime_block_forward: 圣装海波斯库拉对剑
+  nami_skyla_prime_forward: 圣装海波斯库拉对剑
+  nami_skyla_prime_heavy: 圣装海波斯库拉对剑
+  nami_skyla_prime_heavy_slam: 圣装海波斯库拉对剑
+  nami_skyla_prime_slide: 圣装海波斯库拉对剑
   nikana_prime: 圣装侍刃
   nikana_prime_block: 圣装侍刃
   nikana_prime_block_forward: 圣装侍刃
@@ -846,181 +525,117 @@ weapons:
   nikana_prime_heavy: 圣装侍刃
   nikana_prime_heavy_slam: 圣装侍刃
   nikana_prime_slide: 圣装侍刃
-  nikana_slide: 虎之侍刃
-  ninkondi: 翠玉双截棍
-  ninkondi_block: 翠玉双截棍
-  ninkondi_block_forward: 翠玉双截棍
-  ninkondi_forward: 翠玉双截棍
-  ninkondi_heavy: 翠玉双截棍
-  ninkondi_heavy_slam: 翠玉双截棍
-  ninkondi_prime: 圣装翠玉双截棍
-  ninkondi_prime_block: 圣装翠玉双截棍
-  ninkondi_prime_block_forward: 圣装翠玉双截棍
-  ninkondi_prime_forward: 圣装翠玉双截棍
-  ninkondi_prime_heavy: 圣装翠玉双截棍
-  ninkondi_prime_heavy_slam: 圣装翠玉双截棍
-  ninkondi_prime_slide: 圣装翠玉双截棍
-  ninkondi_slide: 翠玉双截棍
-  nukor: 努克微波
-  obex: 惩戒手刺
-  obex_block: 惩戒手刺
-  obex_block_forward: 惩戒手刺
-  obex_forward: 惩戒手刺
-  obex_heavy: 惩戒手刺
-  obex_heavy_slam: 惩戒手刺
-  obex_slide: 惩戒手刺
-  ocucor: 幽浮能量枪
-  ogris: 奥基手持火箭炮
-  ohma: 欧玛电击棍
-  ohma_block: 欧玛电击棍
-  ohma_block_forward: 欧玛电击棍
-  ohma_forward: 欧玛电击棍
-  ohma_heavy: 欧玛电击棍
-  ohma_heavy_slam: 欧玛电击棍
-  ohma_slide: 欧玛电击棍
-  opticor: 热熔镭射炮
-  opticor_quick: 热熔镭射炮
-  opticor_vandal: 镇暴热熔镭射炮
-  opticor_vandal_quick: 镇暴热熔镭射炮
-  orthos: 双尾鲨
-  orthos_block: 双尾鲨
-  orthos_block_forward: 双尾鲨
-  orthos_forward: 双尾鲨
-  orthos_heavy: 双尾鲨
-  orthos_heavy_slam: 双尾鲨
-  orthos_prime: 圣装双尾鲨
-  orthos_prime_block: 圣装双尾鲨
-  orthos_prime_block_forward: 圣装双尾鲨
-  orthos_prime_forward: 圣装双尾鲨
-  orthos_prime_heavy: 圣装双尾鲨
-  orthos_prime_heavy_slam: 圣装双尾鲨
-  orthos_prime_slide: 圣装双尾鲨
-  orthos_slide: 双尾鲨
-  orvius: 神庭轮
-  orvius_block: 神庭轮
-  orvius_block_forward: 神庭轮
-  orvius_charged_throw: 神庭轮
-  orvius_forward: 神庭轮
-  orvius_heavy_slam: 神庭轮
-  orvius_slide: 神庭轮
-  orvius_throw: 神庭轮
-  pandero: 潘德罗
-  pandero_alt: 潘德罗
-  pandero_prime: 圣装潘德罗
-  pandero_prime_alt: 圣装潘德罗
-  pangolin_prime: 圣装鲮鲤
-  pangolin_prime_block: 圣装鲮鲤
-  pangolin_prime_block_forward: 圣装鲮鲤
-  pangolin_prime_forward: 圣装鲮鲤
-  pangolin_prime_heavy: 圣装鲮鲤
-  pangolin_prime_heavy_slam: 圣装鲮鲤
-  pangolin_prime_slide: 圣装鲮鲤
+  ninkondi_prime: 圣装降灵追猎者
+  ninkondi_prime_block: 圣装降灵追猎者
+  ninkondi_prime_block_forward: 圣装降灵追猎者
+  ninkondi_prime_forward: 圣装降灵追猎者
+  ninkondi_prime_heavy: 圣装降灵追猎者
+  ninkondi_prime_heavy_slam: 圣装降灵追猎者
+  ninkondi_prime_slide: 圣装降灵追猎者
+  okina: 三叉刺
+  okina_block: 三叉刺
+  okina_block_forward: 三叉刺
+  okina_forward: 三叉刺
+  okina_heavy: 三叉刺
+  okina_heavy_slam: 三叉刺
+  okina_prime: 圣装三叉刺
+  okina_prime_block: 圣装三叉刺
+  okina_prime_block_forward: 圣装三叉刺
+  okina_prime_forward: 圣装三叉刺
+  okina_prime_heavy: 圣装三叉刺
+  okina_prime_heavy_slam: 圣装三叉刺
+  okina_prime_slide: 圣装三叉刺
+  okina_slide: 三叉刺
+  ooltha_one_handed: 长刃
+  ooltha_one_handed_block: 长刃
+  ooltha_one_handed_block_forward: 长刃
+  ooltha_one_handed_forward: 长刃
+  ooltha_one_handed_heavy: 长刃
+  ooltha_one_handed_heavy_slam: 长刃
+  ooltha_one_handed_slide: 长刃
+  ooltha_two_handed: 长刃
+  ooltha_two_handed_block: 长刃
+  ooltha_two_handed_block_forward: 长刃
+  ooltha_two_handed_forward: 长刃
+  ooltha_two_handed_heavy: 长刃
+  ooltha_two_handed_heavy_slam: 长刃
+  ooltha_two_handed_slide: 长刃
+  orthos_prime: 圣装欧特鲁斯
+  orthos_prime_block: 圣装欧特鲁斯
+  orthos_prime_block_forward: 圣装欧特鲁斯
+  orthos_prime_forward: 圣装欧特鲁斯
+  orthos_prime_heavy: 圣装欧特鲁斯
+  orthos_prime_heavy_slam: 圣装欧特鲁斯
+  orthos_prime_slide: 圣装欧特鲁斯
+  pandero_prime: 圣装手鼓
+  pandero_prime_alt: 圣装手鼓
+  pangolin_prime: 圣装鲮鲤剑
+  pangolin_prime_block: 圣装鲮鲤剑
+  pangolin_prime_block_forward: 圣装鲮鲤剑
+  pangolin_prime_forward: 圣装鲮鲤剑
+  pangolin_prime_heavy: 圣装鲮鲤剑
+  pangolin_prime_heavy_slam: 圣装鲮鲤剑
+  pangolin_prime_slide: 圣装鲮鲤剑
   panthera_prime: 圣装猎豹
   panthera_prime_alt: 圣装猎豹
-  paracesis: 贤者之刃
-  paracesis_block: 贤者之刃
-  paracesis_block_forward: 贤者之刃
-  paracesis_forward: 贤者之刃
-  paracesis_heavy: 贤者之刃
-  paracesis_heavy_slam: 贤者之刃
-  paracesis_slide: 贤者之刃
-  paris: 帕里斯长弓
-  paris_incarnon: 帕里斯长弓 (灵化形态)
-  paris_prime: 圣装帕里斯长弓
-  paris_prime_incarnon: 圣装帕里斯长弓 (灵化形态)
-  paris_prime_uncharged: 圣装帕里斯长弓
-  paris_uncharged: 帕里斯长弓
-  penta: 五芒星榴弹炮
-  phaedra: 月蚀
-  phage: 菲姬噬菌体
-  phantasma: 幻影离子冲击枪
-  phantasma_charged: 幻影离子冲击枪
-  pox: 异变信标
+  paris_prime: 圣装帕里斯
+  paris_prime_incarnon: 圣装帕里斯 (灵化形态)
+  paris_prime_uncharged: 圣装帕里斯
+  perigale_prime: 圣装月面狂风
+  phantasma_prime: 圣装幻离子
+  phantasma_prime_charged: 圣装幻离子
+  plague_keewar_one_handed: 异变重镰刃
+  plague_keewar_one_handed_block: 异变重镰刃
+  plague_keewar_one_handed_block_forward: 异变重镰刃
+  plague_keewar_one_handed_forward: 异变重镰刃
+  plague_keewar_one_handed_heavy: 异变重镰刃
+  plague_keewar_one_handed_heavy_slam: 异变重镰刃
+  plague_keewar_one_handed_slide: 异变重镰刃
+  plague_keewar_two_handed: 异变重镰刃
+  plague_keewar_two_handed_block: 异变重镰刃
+  plague_keewar_two_handed_block_forward: 异变重镰刃
+  plague_keewar_two_handed_forward: 异变重镰刃
+  plague_keewar_two_handed_heavy: 异变重镰刃
+  plague_keewar_two_handed_heavy_slam: 异变重镰刃
+  plague_keewar_two_handed_slide: 异变重镰刃
+  plague_kripath_one_handed: 异变轻刺刃
+  plague_kripath_one_handed_block: 异变轻刺刃
+  plague_kripath_one_handed_block_forward: 异变轻刺刃
+  plague_kripath_one_handed_forward: 异变轻刺刃
+  plague_kripath_one_handed_heavy: 异变轻刺刃
+  plague_kripath_one_handed_heavy_slam: 异变轻刺刃
+  plague_kripath_one_handed_slide: 异变轻刺刃
+  plague_kripath_two_handed: 异变轻刺刃
+  plague_kripath_two_handed_block: 异变轻刺刃
+  plague_kripath_two_handed_block_forward: 异变轻刺刃
+  plague_kripath_two_handed_forward: 异变轻刺刃
+  plague_kripath_two_handed_heavy: 异变轻刺刃
+  plague_kripath_two_handed_heavy_slam: 异变轻刺刃
+  plague_kripath_two_handed_slide: 异变轻刺刃
   prime_laser_rifle: 圣装激光步枪
-  prisma_angstrum: 棱晶将军手持短炮
-  prisma_angstrum_incarnon: 棱晶将军手持短炮 (灵化形态)
-  prisma_burst_laser: 棱晶爆发激光发射器
-  prisma_dual_cleavers: 棱晶近卫者
-  prisma_dual_cleavers_block: 棱晶近卫者
-  prisma_dual_cleavers_block_forward: 棱晶近卫者
-  prisma_dual_cleavers_forward: 棱晶近卫者
-  prisma_dual_cleavers_heavy: 棱晶近卫者
-  prisma_dual_cleavers_heavy_slam: 棱晶近卫者
-  prisma_dual_cleavers_slide: 棱晶近卫者
-  prisma_grakata: 棱晶格拉达火舌
-  prisma_grinlok: 棱晶尖叫小丑
-  prisma_machete: 棱晶精英阔刀
-  prisma_machete_block: 棱晶精英阔刀
-  prisma_machete_block_forward: 棱晶精英阔刀
-  prisma_machete_forward: 棱晶精英阔刀
-  prisma_machete_heavy: 棱晶精英阔刀
-  prisma_machete_heavy_slam: 棱晶精英阔刀
-  prisma_machete_slide: 棱晶精英阔刀
-  prisma_obex: 棱晶惩戒手刺
-  prisma_obex_block: 棱晶惩戒手刺
-  prisma_obex_block_forward: 棱晶惩戒手刺
-  prisma_obex_forward: 棱晶惩戒手刺
-  prisma_obex_heavy: 棱晶惩戒手刺
-  prisma_obex_heavy_slam: 棱晶惩戒手刺
-  prisma_obex_slide: 棱晶惩戒手刺
-  prisma_skana: 棱晶空灵刃
-  prisma_skana_block: 棱晶空灵刃
-  prisma_skana_block_forward: 棱晶空灵刃
-  prisma_skana_forward: 棱晶空灵刃
-  prisma_skana_heavy: 棱晶空灵刃
-  prisma_skana_heavy_slam: 棱晶空灵刃
-  prisma_skana_slide: 棱晶空灵刃
-  prisma_tetra: 棱晶泰特拉
-  prisma_twin_gremlins: 棱晶双子精灵
-  proboscis_cernos: 刺吸瑟诺斯长弓
-  prova: 高压电棒
-  prova_block: 高压电棒
-  prova_block_forward: 高压电棒
-  prova_forward: 高压电棒
-  prova_heavy: 高压电棒
-  prova_heavy_slam: 高压电棒
-  prova_slide: 高压电棒
-  prova_vandal: 镇暴高压电棒
-  prova_vandal_block: 镇暴高压电棒
-  prova_vandal_block_forward: 镇暴高压电棒
-  prova_vandal_forward: 镇暴高压电棒
-  prova_vandal_heavy: 镇暴高压电棒
-  prova_vandal_heavy_slam: 镇暴高压电棒
-  prova_vandal_slide: 镇暴高压电棒
-  pupacyst: 蛹囊寄生者
-  pupacyst_block: 蛹囊寄生者
-  pupacyst_block_forward: 蛹囊寄生者
-  pupacyst_forward: 蛹囊寄生者
-  pupacyst_heavy: 蛹囊寄生者
-  pupacyst_heavy_slam: 蛹囊寄生者
-  pupacyst_slide: 蛹囊寄生者
-  pyrana: 派亚脊刺
-  pyrana_prime: 圣装派亚脊刺
-  quanta: 光能量子
-  quanta_cube: 光能量子
-  quanta_vandal: 镇暴光能量子
-  quanta_vandal_cube: 镇暴光能量子
-  quartakk: 夸塔克四管突击步枪
-  quassus: 威震战扇
-  quassus_block: 威震战扇
-  quassus_block_forward: 威震战扇
-  quassus_forward: 威震战扇
-  quassus_heavy: 威震战扇
-  quassus_heavy_slam: 威震战扇
-  rakta_ballistica: 拉克塔惊惧手弩
-  rakta_ballistica_burst: 拉克塔惊惧手弩
-  rakta_ballistica_incarnon: 拉克塔惊惧手弩 (灵化形态)
-  rakta_cernos: 拉克塔瑟诺斯长弓
-  rakta_cernos_uncharged: 拉克塔瑟诺斯长弓
-  rakta_dark_dagger: 拉克塔暗影匕首
-  rakta_dark_dagger_block: 拉克塔暗影匕首
-  rakta_dark_dagger_block_forward: 拉克塔暗影匕首
-  rakta_dark_dagger_forward: 拉克塔暗影匕首
-  rakta_dark_dagger_heavy: 拉克塔暗影匕首
-  rakta_dark_dagger_heavy_slam: 拉克塔暗影匕首
-  rakta_dark_dagger_slide: 拉克塔暗影匕首
-  rattleguts_primary: 响腹
-  rattleguts_secondary: 响腹
+  prisma_burst_laser: 棱晶·激光点发
+  pyrana_prime: 圣装食人鱼
+  quassus_prime: 圣装威震武扇
+  quassus_prime_block: 圣装威震武扇
+  quassus_prime_block_forward: 圣装威震武扇
+  quassus_prime_forward: 圣装威震武扇
+  quassus_prime_heavy: 圣装威震武扇
+  quassus_prime_heavy_slam: 圣装威震武扇
+  rabvee_one_handed: 重锤刃
+  rabvee_one_handed_block: 重锤刃
+  rabvee_one_handed_block_forward: 重锤刃
+  rabvee_one_handed_forward: 重锤刃
+  rabvee_one_handed_heavy: 重锤刃
+  rabvee_one_handed_heavy_slam: 重锤刃
+  rabvee_one_handed_slide: 重锤刃
+  rabvee_two_handed: 重锤刃
+  rabvee_two_handed_block: 重锤刃
+  rabvee_two_handed_block_forward: 重锤刃
+  rabvee_two_handed_forward: 重锤刃
+  rabvee_two_handed_heavy: 重锤刃
+  rabvee_two_handed_heavy_slam: 重锤刃
+  rabvee_two_handed_slide: 重锤刃
+  rauta_prime: 圣装锐铁
   reaper_prime: 圣装收割者
   reaper_prime_block: 圣装收割者
   reaper_prime_block_forward: 圣装收割者
@@ -1034,232 +649,85 @@ weapons:
   redeemer_prime_heavy: 圣装救赎者
   redeemer_prime_heavy_slam: 圣装救赎者
   redeemer_prime_slide: 圣装救赎者
-  ripkas: 覆海蛟
-  ripkas_block: 覆海蛟
-  ripkas_block_forward: 覆海蛟
-  ripkas_forward: 覆海蛟
-  ripkas_heavy: 覆海蛟
-  ripkas_heavy_slam: 覆海蛟
-  ripkas_slide: 覆海蛟
-  rubico: 绿陶狙击枪
-  rubico_prime: 圣装绿陶狙击枪
-  sancti_castanas: 圣洁分体式处理信标
-  sancti_magistar: 圣洁真理权杖
-  sancti_magistar_block: 圣洁真理权杖
-  sancti_magistar_block_forward: 圣洁真理权杖
-  sancti_magistar_forward: 圣洁真理权杖
-  sancti_magistar_heavy: 圣洁真理权杖
-  sancti_magistar_heavy_slam: 圣洁真理权杖
-  sancti_magistar_slide: 圣洁真理权杖
-  sancti_tigris: 圣洁泰格里斯
-  scindo: 神罚巨斧
-  scindo_block: 神罚巨斧
-  scindo_block_forward: 神罚巨斧
-  scindo_forward: 神罚巨斧
-  scindo_heavy: 神罚巨斧
-  scindo_heavy_slam: 神罚巨斧
-  scindo_prime: 圣装神罚巨斧
-  scindo_prime_block: 圣装神罚巨斧
-  scindo_prime_block_forward: 圣装神罚巨斧
-  scindo_prime_forward: 圣装神罚巨斧
-  scindo_prime_heavy: 圣装神罚巨斧
-  scindo_prime_heavy_slam: 圣装神罚巨斧
-  scindo_prime_slide: 圣装神罚巨斧
-  scindo_slide: 神罚巨斧
-  scoliac: 腐尾蛟
-  scoliac_block: 腐尾蛟
-  scoliac_block_forward: 腐尾蛟
-  scoliac_forward: 腐尾蛟
-  scoliac_heavy: 腐尾蛟
-  scoliac_heavy_slam: 腐尾蛟
-  scoliac_slide: 腐尾蛟
-  scourge: 天罚
-  scourge_prime: 圣装天罚
-  scourge_prime_thrown: 圣装天罚
-  scourge_thrown: 天罚
-  secura_dual_cestra: 瑟古拉双持逆转聚能炮
-  secura_lecta: 瑟古拉僵直电鞭
-  secura_lecta_block: 瑟古拉僵直电鞭
-  secura_lecta_block_forward: 瑟古拉僵直电鞭
-  secura_lecta_forward: 瑟古拉僵直电鞭
-  secura_lecta_heavy: 瑟古拉僵直电鞭
-  secura_lecta_heavy_slam: 瑟古拉僵直电鞭
-  secura_lecta_slide: 瑟古拉僵直电鞭
-  secura_penta: 瑟古拉五芒星榴弹炮
-  seer: 希尔先知
-  serro: 工程支持联接体
-  serro_block: 工程支持联接体
-  serro_block_forward: 工程支持联接体
-  serro_forward: 工程支持联接体
-  serro_heavy: 工程支持联接体
-  serro_heavy_slam: 工程支持联接体
-  serro_slide: 工程支持联接体
-  shaku: 虎骨双节棍
-  shaku_block: 虎骨双节棍
-  shaku_block_forward: 虎骨双节棍
-  shaku_forward: 虎骨双节棍
-  shaku_heavy: 虎骨双节棍
-  shaku_heavy_slam: 虎骨双节棍
-  shaku_slide: 虎骨双节棍
-  sheev: 西弗
-  sheev_block: 西弗
-  sheev_block_forward: 西弗
-  sheev_forward: 西弗
-  sheev_heavy: 西弗
-  sheev_heavy_slam: 西弗
-  sheev_slide: 西弗
-  sibear: 冰原重锤
-  sibear_block: 冰原重锤
-  sibear_block_forward: 冰原重锤
-  sibear_forward: 冰原重锤
-  sibear_heavy: 冰原重锤
-  sibear_heavy_slam: 冰原重锤
-  sibear_slide: 冰原重锤
-  sicarus: 塞卡洛斯
-  sicarus_incarnon: 塞卡洛斯 (灵化形态)
-  sicarus_prime: 圣装赛卡洛斯
-  sicarus_prime_incarnon: 圣装赛卡洛斯 (灵化形态)
-  sigma_and_octantis: 南极星
-  sigma_and_octantis_block: 南极星
-  sigma_and_octantis_block_forward: 南极星
-  sigma_and_octantis_forward: 南极星
-  sigma_and_octantis_heavy: 南极星
-  sigma_and_octantis_heavy_slam: 南极星
-  silva_and_aegis: 希瓦.艾奎斯剑盾
-  silva_and_aegis_block: 希瓦.艾奎斯剑盾
-  silva_and_aegis_block_forward: 希瓦.艾奎斯剑盾
-  silva_and_aegis_forward: 希瓦.艾奎斯剑盾
-  silva_and_aegis_heavy: 希瓦.艾奎斯剑盾
-  silva_and_aegis_heavy_slam: 希瓦.艾奎斯剑盾
-  silva_and_aegis_prime: 圣装希瓦·艾奎斯剑盾
-  silva_and_aegis_prime_block: 圣装希瓦·艾奎斯剑盾
-  silva_and_aegis_prime_block_forward: 圣装希瓦·艾奎斯剑盾
-  silva_and_aegis_prime_forward: 圣装希瓦·艾奎斯剑盾
-  silva_and_aegis_prime_heavy: 圣装希瓦·艾奎斯剑盾
-  silva_and_aegis_prime_heavy_slam: 圣装希瓦·艾奎斯剑盾
-  skana: 空灵刃
-  skana_block: 空灵刃
-  skana_block_forward: 空灵刃
-  skana_forward: 空灵刃
-  skana_heavy: 空灵刃
-  skana_heavy_slam: 空灵刃
-  skana_slide: 空灵刃
-  skiajati: 暗影侍刃
-  skiajati_block: 暗影侍刃
-  skiajati_block_forward: 暗影侍刃
-  skiajati_forward: 暗影侍刃
-  skiajati_heavy: 暗影侍刃
-  skiajati_heavy_slam: 暗影侍刃
-  skiajati_slide: 暗影侍刃
-  snipetron: 特洛恩阳极磁轨枪
-  snipetron_vandal: 镇暴特洛恩阳极磁轨枪
-  sobek: 鳄牙
-  soma: 索玛
-  soma_incarnon: 索玛 (灵化形态)
-  soma_prime: 圣装索玛
-  soma_prime_incarnon: 圣装索玛 (灵化形态)
-  sonicor: 超声冲击枪
-  spectra: 光谱手枪
-  spectra_vandal: 镇暴光谱手枪
-  spira: 小李飞刀
-  spira_prime: 圣装螺旋飞刃
-  staticor: 静电势能发射器
-  staticor_uncharged: 静电势能发射器
-  stinger: 史丁格毒刺
+  rubico_prime: 圣装绝路
+  sagek_prime: 圣装杀格
+  sarofang_prime: 圣装沙罗之牙
+  sarofang_prime_block: 圣装沙罗之牙
+  sarofang_prime_block_forward: 圣装沙罗之牙
+  sarofang_prime_forward: 圣装沙罗之牙
+  sarofang_prime_heavy: 圣装沙罗之牙
+  sarofang_prime_heavy_slam: 圣装沙罗之牙
+  sarofang_prime_slide: 圣装沙罗之牙
+  scindo_prime: 圣装分裂斩斧
+  scindo_prime_block: 圣装分裂斩斧
+  scindo_prime_block_forward: 圣装分裂斩斧
+  scindo_prime_forward: 圣装分裂斩斧
+  scindo_prime_heavy: 圣装分裂斩斧
+  scindo_prime_heavy_slam: 圣装分裂斩斧
+  scindo_prime_slide: 圣装分裂斩斧
+  scourge_prime: 圣装祸根
+  scourge_prime_thrown: 圣装祸根
+  sepfahn_one_handed: 直刃
+  sepfahn_one_handed_block: 直刃
+  sepfahn_one_handed_block_forward: 直刃
+  sepfahn_one_handed_forward: 直刃
+  sepfahn_one_handed_heavy: 直刃
+  sepfahn_one_handed_heavy_slam: 直刃
+  sepfahn_one_handed_slide: 直刃
+  sepfahn_two_handed: 直刃
+  sepfahn_two_handed_block: 直刃
+  sepfahn_two_handed_block_forward: 直刃
+  sepfahn_two_handed_forward: 直刃
+  sepfahn_two_handed_heavy: 直刃
+  sepfahn_two_handed_heavy_slam: 直刃
+  sepfahn_two_handed_slide: 直刃
+  sicarus_prime: 圣装暗杀者
+  sicarus_prime_incarnon: 圣装暗杀者 (灵化形态)
+  silva_and_aegis_prime: 圣装席瓦 & 神盾
+  silva_and_aegis_prime_block: 圣装席瓦 & 神盾
+  silva_and_aegis_prime_block_forward: 圣装席瓦 & 神盾
+  silva_and_aegis_prime_forward: 圣装席瓦 & 神盾
+  silva_and_aegis_prime_heavy: 圣装席瓦 & 神盾
+  silva_and_aegis_prime_heavy_slam: 圣装席瓦 & 神盾
+  skana_prime: 圣装空刃
+  skana_prime_block: 圣装空刃
+  skana_prime_block_forward: 圣装空刃
+  skana_prime_forward: 圣装空刃
+  skana_prime_heavy: 圣装空刃
+  skana_prime_heavy_slam: 圣装空刃
+  skana_prime_slide: 圣装空刃
+  soma_prime: 圣装月神
+  soma_prime_incarnon: 圣装月神 (灵化形态)
+  spira_prime: 圣装旋刃飞刀
+  steflos_prime: 圣装石晶之花
   stradavar_prime: 圣装斯特拉迪瓦
   stradavar_prime_semi: 圣装斯特拉迪瓦
-  strun: 斯特朗炮
-  strun_incarnon: 斯特朗炮 (灵化形态)
-  strun_prime: 圣装斯特朗炮
-  strun_prime_incarnon: 圣装斯特朗炮 (灵化形态)
-  strun_wraith: 赤晶斯特朗炮
-  strun_wraith_incarnon: 赤晶斯特朗炮 (灵化形态)
-  stubba: 斯图巴冲锋手枪
-  stug: 斯塔格
-  stug_incarnon: 斯塔格 (灵化形态)
-  supra: 量子苏普拉
-  supra_vandal: 镇暴量子苏普拉
-  sweeper: 清道夫
-  sweeper_prime: 圣装清道夫
-  sybaris: 远古丧钟
-  sybaris_incarnon: 远古丧钟 (灵化形态)
-  sybaris_prime: 圣装远古丧钟
-  sybaris_prime_incarnon: 圣装远古丧钟 (灵化形态)
-  sydon: 恶龙三叉戟
-  sydon_block: 恶龙三叉戟
-  sydon_block_forward: 恶龙三叉戟
-  sydon_forward: 恶龙三叉戟
-  sydon_heavy: 恶龙三叉戟
-  sydon_heavy_slam: 恶龙三叉戟
-  sydon_slide: 恶龙三叉戟
-  synapse: 焦灼之须
-  synoid_gammacor: 辛诺德射线发生仪
-  synoid_gammacor_incarnon: 辛诺德射线发生仪 (灵化形态)
-  synoid_heliocor: 辛诺德太阳神锤
-  synoid_heliocor_block: 辛诺德太阳神锤
-  synoid_heliocor_block_forward: 辛诺德太阳神锤
-  synoid_heliocor_forward: 辛诺德太阳神锤
-  synoid_heliocor_heavy: 辛诺德太阳神锤
-  synoid_heliocor_heavy_slam: 辛诺德太阳神锤
-  synoid_heliocor_slide: 辛诺德太阳神锤
-  synoid_simulor: 辛诺德重力奇点拟成枪
-  talons: 鹰爪飞镖
-  tekko: 刺蛇
-  tekko_block: 刺蛇
-  tekko_block_forward: 刺蛇
-  tekko_forward: 刺蛇
-  tekko_heavy: 刺蛇
-  tekko_heavy_slam: 刺蛇
-  telos_akbolto: 终极双持角犀
-  telos_boltace: 终极螺钉弧月刀
-  telos_boltace_block: 终极螺钉弧月刀
-  telos_boltace_block_forward: 终极螺钉弧月刀
-  telos_boltace_forward: 终极螺钉弧月刀
-  telos_boltace_heavy: 终极螺钉弧月刀
-  telos_boltace_heavy_slam: 终极螺钉弧月刀
-  telos_boltace_slide: 终极螺钉弧月刀
-  telos_boltor: 终极波尔托骨刺
-  telos_boltor_incarnon: 终极波尔托骨刺 (灵化形态)
-  tenet_agendus: 信条议程
-  tenet_agendus_block: 信条议程
-  tenet_agendus_block_forward: 信条议程
-  tenet_agendus_forward: 信条议程
-  tenet_agendus_heavy: 信条议程
-  tenet_agendus_heavy_slam: 信条议程
-  tenet_arca_plasmor: 信条弧光等离子冲击枪
-  tenet_cycron: 信条循环式电浆手枪
-  tenet_detron: 信条迪特隆
-  tenet_detron_mag_burst: 信条迪特隆
-  tenet_diplos: 信条迪普洛斯
-  tenet_diplos_lock_on: 信条迪普洛斯
-  tenet_envoy: 信条特使
-  tenet_flux_rifle: 信条热能步枪
-  tenet_livia: 信条利维亚
-  tenet_livia_block: 信条利维亚
-  tenet_livia_block_forward: 信条利维亚
-  tenet_livia_forward: 信条利维亚
-  tenet_livia_heavy: 信条利维亚
-  tenet_livia_heavy_slam: 信条利维亚
-  tenet_spirex: 信条螺旋
-  tenet_tetra: 信条泰特拉
-  tenet_tetra_grenade: 信条泰特拉
-  tenora: 泰诺拉
-  tenora_charged: 泰诺拉
-  tenora_prime: 圣装泰诺拉
-  tenora_prime_charged: 圣装泰诺拉
-  tetra: 泰特拉
-  tiberon: 提贝隆枪刺
-  tiberon_prime: 圣装提贝隆枪刺
-  tiberon_prime_auto: 圣装提贝隆枪刺
-  tiberon_prime_semi: 圣装提贝隆枪刺
-  tigris: 泰格里斯
-  tigris_prime: 圣装泰格里斯
-  tipedo: 提佩多军铲
-  tipedo_block: 提佩多军铲
-  tipedo_block_forward: 提佩多军铲
-  tipedo_forward: 提佩多军铲
-  tipedo_heavy: 提佩多军铲
-  tipedo_heavy_slam: 提佩多军铲
+  strun_prime: 圣装斯特朗
+  strun_prime_incarnon: 圣装斯特朗 (灵化形态)
+  strun_wraith: 红莲斯特朗
+  strun_wraith_incarnon: 红莲斯特朗 (灵化形态)
+  sweeper_prime: 圣装扫除者
+  sybaris_prime: 圣装席芭莉丝
+  sybaris_prime_incarnon: 圣装席芭莉丝 (灵化形态)
+  tatsu_prime: 圣装龙辰
+  tatsu_prime_block: 圣装龙辰
+  tatsu_prime_block_forward: 圣装龙辰
+  tatsu_prime_forward: 圣装龙辰
+  tatsu_prime_heavy: 圣装龙辰
+  tatsu_prime_heavy_slam: 圣装龙辰
+  tatsu_prime_slide: 圣装龙辰
+  tekko_prime: 圣装铁钩手甲
+  tekko_prime_block: 圣装铁钩手甲
+  tekko_prime_block_forward: 圣装铁钩手甲
+  tekko_prime_forward: 圣装铁钩手甲
+  tekko_prime_heavy: 圣装铁钩手甲
+  tekko_prime_heavy_slam: 圣装铁钩手甲
+  tenora_prime: 圣装双簧管
+  tenora_prime_charged: 圣装双簧管
+  tiberon_prime: 圣装狂鲨
+  tiberon_prime_auto: 圣装狂鲨
+  tiberon_prime_semi: 圣装狂鲨
+  tigris_prime: 圣装猛虎
   tipedo_prime: 圣装提佩多
   tipedo_prime_block: 圣装提佩多
   tipedo_prime_block_forward: 圣装提佩多
@@ -1267,386 +735,287 @@ weapons:
   tipedo_prime_heavy: 圣装提佩多
   tipedo_prime_heavy_slam: 圣装提佩多
   tipedo_prime_slide: 圣装提佩多
-  tipedo_slide: 提佩多军铲
-  tonbo: 龙涎棍
-  tonbo_block: 龙涎棍
-  tonbo_block_forward: 龙涎棍
-  tonbo_forward: 龙涎棍
-  tonbo_heavy: 龙涎棍
-  tonbo_heavy_slam: 龙涎棍
-  tonbo_slide: 龙涎棍
-  torid: 爆裂生化炮
-  torid_incarnon: 爆裂生化炮 (灵化形态)
-  twin_gremlins: 双子精灵
-  twin_kohmak: 双子寇玛热能炮
-  twin_rogga: 双子罗迦霰弹枪
-  tysis: 泰希斯异形
+  trumna_prime: 圣装灭杀者
+  trumna_prime_grenade: 圣装灭杀者
+  twin_vipers_wraith: 红莲双子蝰蛇
+  vadarya_prime: 圣装瓦德雅
+  valkyr_talons: 瓦尔基里的利爪
+  valkyr_talons_block: 瓦尔基里的利爪
+  valkyr_talons_block_forward: 瓦尔基里的利爪
+  valkyr_talons_forward: 瓦尔基里的利爪
+  valkyr_talons_heavy: 瓦尔基里的利爪
+  valkyr_talons_heavy_slam: 瓦尔基里的利爪
+  valkyr_talons_slide: 瓦尔基里的利爪
   vasto_prime: 圣装瓦斯托
   vasto_prime_incarnon: 圣装瓦斯托 (灵化形态)
-  vaykor_hek: 维寇狂神
-  vaykor_marelok: 维寇马洛克
-  vaykor_sydon: 维寇三叉戟
-  vaykor_sydon_block: 维寇三叉戟
-  vaykor_sydon_block_forward: 维寇三叉戟
-  vaykor_sydon_forward: 维寇三叉戟
-  vaykor_sydon_heavy: 维寇三叉戟
-  vaykor_sydon_heavy_slam: 维寇三叉戟
-  vaykor_sydon_slide: 维寇三叉戟
   vectis_prime: 圣装守望者
   vectis_prime_incarnon: 圣装守望者 (灵化形态)
-  veldt: 荒野步枪
-  velocitus: 威洛斯图
-  velocitus_uncharged: 威洛斯图
-  venka: 钨钢合金爪
-  venka_block: 钨钢合金爪
-  venka_block_forward: 钨钢合金爪
-  venka_forward: 钨钢合金爪
-  venka_heavy: 钨钢合金爪
-  venka_heavy_slam: 钨钢合金爪
-  venka_prime: 圣装钨钢合金爪
-  venka_prime_block: 圣装钨钢合金爪
-  venka_prime_block_forward: 圣装钨钢合金爪
-  venka_prime_forward: 圣装钨钢合金爪
-  venka_prime_heavy: 圣装钨钢合金爪
-  venka_prime_heavy_slam: 圣装钨钢合金爪
-  venka_prime_slide: 圣装钨钢合金爪
-  venka_slide: 钨钢合金爪
+  velox_prime: 圣装逐电
+  venari_prime_claws: 圣装薇娜丽利爪
+  venato_prime: 圣装脉纹
+  venato_prime_block: 圣装脉纹
+  venato_prime_block_forward: 圣装脉纹
+  venato_prime_forward: 圣装脉纹
+  venato_prime_heavy: 圣装脉纹
+  venato_prime_heavy_slam: 圣装脉纹
+  venka_prime: 圣装凯旋之爪
+  venka_prime_block: 圣装凯旋之爪
+  venka_prime_block_forward: 圣装凯旋之爪
+  venka_prime_forward: 圣装凯旋之爪
+  venka_prime_heavy: 圣装凯旋之爪
+  venka_prime_heavy_slam: 圣装凯旋之爪
+  venka_prime_slide: 圣装凯旋之爪
+  verglas_prime: 圣装冰凇
+  vinquibus_melee: 制胜者（近战武器）
+  vinquibus_melee_block: 制胜者（近战武器）
+  vinquibus_melee_block_forward: 制胜者（近战武器）
+  vinquibus_melee_forward: 制胜者（近战武器）
+  vinquibus_melee_heavy: 制胜者（近战武器）
+  vinquibus_melee_heavy_slam: 制胜者（近战武器）
+  vinquibus_melee_slide: 制胜者（近战武器）
   viper_wraith: 红莲蝰蛇
-  volnus: 裂伤战锤
-  volnus_block: 裂伤战锤
-  volnus_block_forward: 裂伤战锤
-  volnus_forward: 裂伤战锤
-  volnus_heavy: 裂伤战锤
-  volnus_heavy_slam: 裂伤战锤
-  volnus_prime: 圣装裂伤战锤
-  volnus_prime_block: 圣装裂伤战锤
-  volnus_prime_block_forward: 圣装裂伤战锤
-  volnus_prime_forward: 圣装裂伤战锤
-  volnus_prime_heavy: 圣装裂伤战锤
-  volnus_prime_heavy_slam: 圣装裂伤战锤
-  volnus_prime_slide: 圣装裂伤战锤
-  volnus_slide: 裂伤战锤
-  vulkar: 伏卡尔狙击枪
-  vulkar_wraith: 赤晶伏卡尔狙击枪
-  vulklok: 电弧步枪
-  war: 纷争
-  war_block: 纷争
-  war_block_forward: 纷争
-  war_forward: 纷争
-  war_heavy: 纷争
-  war_heavy_slam: 纷争
-  zakti: 猛毒镖枪
-  zakti_prime: 圣装猛毒镖枪
-  zarr: 煞皇
-  zarr_barrage: 煞皇
-  zenith: 天涯
-  zenith_auto: 天涯
+  vitrica_prime: 圣装金璃剑
+  vitrica_prime_block: 圣装金璃剑
+  vitrica_prime_block_forward: 圣装金璃剑
+  vitrica_prime_forward: 圣装金璃剑
+  vitrica_prime_heavy: 圣装金璃剑
+  vitrica_prime_heavy_slam: 圣装金璃剑
+  vitrica_prime_slide: 圣装金璃剑
+  volnus_prime: 圣装创伤
+  volnus_prime_block: 圣装创伤
+  volnus_prime_block_forward: 圣装创伤
+  volnus_prime_forward: 圣装创伤
+  volnus_prime_heavy: 圣装创伤
+  volnus_prime_heavy_slam: 圣装创伤
+  volnus_prime_slide: 圣装创伤
+  vulkar_wraith: 红莲金工火神
+  war_prime: 圣装战争之剑
+  war_prime_block: 圣装战争之剑
+  war_prime_block_forward: 圣装战争之剑
+  war_prime_forward: 圣装战争之剑
+  war_prime_heavy: 圣装战争之剑
+  war_prime_heavy_slam: 圣装战争之剑
+  zakti_prime: 圣装毒芽
   zhuge_prime: 圣装诸葛连弩
-  zylok: 宰洛克
-  zylok_incarnon: 宰洛克 (灵化形态)
+  zylok_prime: 圣装席尔火枪
+  zylok_prime_incarnon: 圣装席尔火枪 (灵化形态)
 mods:
-  aero_agility: 空之迅捷
-  aero_periphery: 空之边际
-  amalgam_organ_shatter: 并合分割
-  ammo_stock: 弹仓扩容
-  anemic_agility: 残血敏捷
-  archgun_ace: 反重力枪械专家
-  argon_scope: 氩素准镜
-  atlantis_vulcan: 亚特兰蒂斯火神
-  auger_strike: 螺旋打击
-  augur_pact: 预言者的誓约
-  augur_seeker: 预言者的探求
-  bane_of_corpus: 科普斯克星
-  bane_of_grineer: 克隆尼克星
-  bane_of_infested: 异变体克星
-  blind_justice: 盲目正义
-  blood_rush: 暴击冲动
-  body_count: 清点战场
-  bullet_dance: 枪林刃舞
-  bursting_mass: 质量爆发
-  charged_chamber: 充能弹膛
-  chilling_reload: 冰冷装填
+  aero_agility: 空飞灵巧
+  aero_periphery: 空飞边际
+  amalgam_argonak_metal_auger: 并合氩格纳克合金钻头
+  amalgam_barrel_diffusion: 并合弹头扩散
+  amalgam_daikyu_target_acquired: 并合大久和弓锁定目标
+  amalgam_furax_body_count: 并合弗拉克斯杀伤计数
+  amalgam_javlok_magazine_warp: 并合燃焰标枪弹匣增幅
+  amalgam_organ_shatter: 并合肢解
+  amalgam_ripkas_true_steel: 并合锐卡斯斩铁
+  amalgam_serration: 并合膛线
+  augur_pact: 预言契约
+  augur_seeker: 预言探求
+  bane_of_corpus: 灭亡科普斯
+  bane_of_grineer: 灭亡克隆尼
+  bane_of_infested: 灭亡异变体
+  berserker_fury: 嗜血狂暴
+  carnis_mandible: 肉碾虫巨颚
+  carnis_stinger: 肉碾虫针刺
+  caustic_ammo_chain: 腐蚀弹链
+  caustic_furor: 腐蚀狂怒
+  caustic_ravage: 腐蚀破灭
+  caustic_reach: 腐蚀剑风
+  caustic_scope: 腐蚀瞄具
+  caustic_trigger: 腐蚀扳机
+  clashing_forest: 巨林冲击
   cleanse_corpus: 净化科普斯
   cleanse_grineer: 净化克隆尼
   cleanse_infested: 净化异变体
-  collision_force: 冲突武力
-  comet_blast: 彗星冲击
-  concussion_rounds: 震荡弹
-  condition_overload: 状态超载
-  critical_focus: 暴击专精
-  crushing_ruin: 排山倒海
-  deadly_efficiency: 惊人高效
-  defiled_snapdragon: 污损骁龙
-  dizzying_rounds: 晕眩弹头
-  drifting_contact: 游离触点
-  eleventh_storm: 风起云涌
-  enduring_affliction: 持久痛苦
-  enduring_strike: 耐久打击
+  crack_shot: 精准射手
   expel_corpus: 驱逐科普斯
   expel_grineer: 驱逐克隆尼
   expel_infested: 驱逐异变体
-  fanged_fusillade: 锯齿弹链
-  fast_hands: 灵巧快手
-  fever_strike: 狂热打击
-  flux_overdrive: 热能过载
-  focused_defense: 专注防御
-  frost_jaw: 冰霜下颚
-  gaias_tragedy: 盖亚之黄昏
-  gladiator_might: 角斗士的力量
-  gladiator_rush: 角斗士的迅疾
-  gladiator_vice: 角斗士的恶毒
-  gnashing_payara: 狼鱼噬咬
-  guardian_derision: 高傲卫士
-  hawk_eye: 鹰眼
-  healing_return: 治疗回馈
-  high_noon: 如日中天
-  hollowed_bullets: 空尖弹
-  homing_fang: 利牙追袭
-  hunter_munitions: 猎手的军火
-  hunter_synergy: 猎手的协同
-  hunter_track: 猎手的追踪
-  hunters_bonesaw: 猎手的骨锯
-  hypothermic_shell: 低温子弹
-  ice_storm: 寒冰风暴
-  infected_clip: 污染弹夹
-  kinetic_ricochet: 动能弹射
-  laser_sight: 激光校准
-  lasting_sting: 持续苦痛
-  lethal_momentum: 致死冲力
-  magazine_warp: 弹夹增幅
-  maiming_strike: 重伤打击
-  melee_prowess: 近战技巧
-  motus_setup: 跃动设置
-  nano_applicator: 纳米涂料
-  napalm_grenades: 猛烈发狂
-  pathogen_rounds: 病毒子弹
-  piercing_hit: 穿甲攻击
+  fass_canticle: 混乱颂歌
+  galvanized_acceleration: 镀层致死加速
+  galvanized_aptitude: 镀层步枪才能
+  galvanized_chamber: 镀层分裂膛室
+  galvanized_crosshairs: 镀层液压准心
+  galvanized_diffusion: 镀层弹头扩散
+  galvanized_hell: 镀层地狱弹膛
+  galvanized_savvy: 镀层通晓霰弹枪
+  galvanized_scope: 镀层氩晶瞄具
+  galvanized_shot: 镀层准确射手
+  gladiator_might: 角斗士威猛
+  gladiator_rush: 角斗士猛突
+  gladiator_vice: 角斗士钳制
+  hata_satya: 真实消灭
+  hunter_munitions: 猎人战备
+  hunter_synergy: 猎人协力
+  hunter_track: 猎人追踪
+  jahu_canticle: 形态颂歌
+  jugulus_barbs: 喉骨刃者倒刺
+  jugulus_spines: 喉骨刃者脊刺
+  khra_canticle: 时间颂歌
+  kinbound_gunslinger: 血缚神枪手
+  kinbound_hornet_strike: 血缚黄蜂螫刺
+  leaded_gas: 铅毒之气
+  lohk_canticle: 虚空颂歌
+  motus_impact: 跃动冲击
+  motus_setup: 跃动设局
+  netra_invocation: 衰退神祈
   pistol_pestilence: 异变手枪
-  pressurized_magazine: 弹夹增压
+  primed_ammo_chain: 高阶弹链
   primed_ammo_stock: 高阶霰弹扩充
-  primed_bane_of_corpus: 高阶科普斯克星
-  primed_bane_of_grineer: 高阶克隆尼克星
-  primed_bane_of_infested: 高阶异变体克星
+  primed_bane_of_corpus: 高阶灭亡科普斯
+  primed_bane_of_grineer: 高阶灭亡克隆尼
+  primed_bane_of_infested: 高阶灭亡异变体
+  primed_bane_of_orokin: 高阶灭亡奥罗金
+  primed_bane_of_the_murmur: 高阶灭亡低语者
   primed_chamber: 强效充能弹膛
   primed_charged_shell: 高阶充电弹头
-  primed_cleanse_corpus: 高阶科普斯克星
+  primed_chilling_grasp: 高阶急冻控场
+  primed_cleanse_corpus: 高阶净化科普斯
   primed_cleanse_grineer: 高阶净化克隆尼
   primed_cleanse_infested: 高阶净化异变体
+  primed_cleanse_orokin: 高阶净化奥罗金
+  primed_cleanse_the_murmur: 高阶净化低语者
+  primed_combustion_rounds: 高阶燃烧弹头
+  primed_convulsion: 高阶痉挛
+  primed_counterbalance: 高阶制衡
   primed_cryo_rounds: 高阶低温弹头
+  primed_deadly_efficiency: 高阶惊人高效
+  primed_dual_rounds: 高阶双重弹头
   primed_expel_corpus: 高阶驱逐科普斯
   primed_expel_grineer: 高阶驱逐克隆尼
   primed_expel_infested: 高阶驱逐异变体
-  primed_fast_hands: 高阶灵巧快手
-  primed_fever_strike: 高阶狂热打击
+  primed_expel_orokin: 高阶驱逐奥罗金
+  primed_expel_the_murmur: 高阶驱逐低语者
+  primed_fast_hands: 高阶爆发装填
+  primed_fever_strike: 高阶热病打击
   primed_firestorm: 高阶烈焰风暴
+  primed_fulmination: 高阶猛烈爆发
   primed_fury: 高阶狂暴
   primed_heated_charge: 高阶火焰装填
   primed_heavy_trauma: 高阶重创
+  primed_magazine_warp: 高阶弹夹增幅
   primed_pistol_ammo_mutation: 高阶手枪弹药转换
   primed_pistol_gambit: 高阶手枪精通
   primed_point_blank: 高阶抵近射击
-  primed_pressure_point: 高阶血压点
-  primed_quickdraw: 高阶快速装填
-  primed_ravage: 高阶摧枯拉朽
+  primed_polar_magazine: 高阶极地弹仓
+  primed_pressure_point: 高阶压迫点
+  primed_quickdraw: 高阶持续火力
+  primed_ravage: 高阶破灭
   primed_reach: 高阶剑风
   primed_rifle_ammo_mutation: 高阶步枪弹药转换
-  primed_rubedo_lined_barrel: 高阶赤晶枪管
+  primed_rubedo_lined_barrel: 高阶红晶枪管
   primed_shotgun_ammo_mutation: 高阶霰弹枪弹药转换
   primed_shred: 高阶撕裂
   primed_slip_magazine: 高阶串联弹夹
-  primed_smite_corpus: 高阶惩击科普斯
-  primed_smite_grineer: 高阶惩击克隆尼
-  primed_smite_infested: 高阶惩击异变体
+  primed_smite_corpus: 高阶毁灭科普斯
+  primed_smite_corrupted: 高阶毁灭奥罗金
+  primed_smite_grineer: 高阶毁灭克隆尼
+  primed_smite_infested: 高阶毁灭异变体
+  primed_smite_the_murmur: 高阶毁灭低语者
+  primed_sniper_ammo_mutation: 高阶狙击枪弹药转换
+  primed_stabilizer: 高阶稳定
+  primed_steady_hands: 高阶稳定枪手
+  primed_tactical_pump: 高阶战术上膛
   primed_target_cracker: 高阶弱点专精
-  proton_snap: 质子迸裂
-  quasar_drill: 星体钻刺
-  quickdraw: 快速装弹
-  relentless_combination: 残酷连击
-  repeater_clip: 高速弹夹
-  resolute_focus: 决心专精
-  rubedo_lined_barrel: 赤晶枪管
-  ruinous_extension: 毁灭延伸
-  scorch: 怒焚
-  seeker: 斥候
-  seeking_force: 强力穿透
-  shotgun_savvy: 霰弹精通
-  slip_magazine: 串联弹夹
-  smite_corpus: 惩击科普斯
-  smite_grineer: 惩击克隆尼
-  smite_infested: 惩击异变体
-  sovereign_outcast: 王权放逐
-  spinning_needle: 旋针绞刺
-  spring_loaded_chamber: 弹簧承载式箭头
-  steady_hands: 稳定之手
-  stunning_speed: 惊人神速
-  sure_shot: 精准射手
-  swipe: 横扫
-  synth_charge: 合成蓄能
-  target_acquired: 目标锁定
-  targeting_subsystem: 瞄准辅助
-  tek_gravity: 技术牵引
-  tether_grenades: 束缚榴弹
-  trick_mag: 弹夹扩容
-  vengeful_revenant: 惩戒赤晶
-  venom_teeth: 毒液牙齿
-  vermillion_storm: 赭红风暴
-  vigilante_armaments: 警备官的武装
-  vigilante_fervor: 警备官的热切
-  vigilante_offense: 警备官的攻势
-  vigilante_supplies: 警备官的储备
-  vulcan_blitz: 火神猛袭
-  weeping_wounds: 持久伤口
-  wild_frenzy: 狂野暴怒
-  zodiac_shred: 星座撕裂
+  primed_venomous_clip: 高阶恶毒弹匣
+  proton_jet: 质子喷射
+  proton_snap: 质子猛扑
+  ris_invocation: 光明神祈
+  sacrificial_pressure: 牺牲压迫点
+  sacrificial_steel: 牺牲斩铁
+  saxum_spittle: 重岩者唾液
+  saxum_thorax: 重岩者胸腔
+  sensate_claws: 感知之爪
+  sensate_shell: 感知弹头
+  sentient_barrage: 灵煞猛攻
+  sentient_incision: 灵煞切口
+  sentient_surge: 灵煞涌现
+  smite_corpus: 毁灭科普斯
+  smite_grineer: 毁灭克隆尼
+  smite_infested: 毁灭异变体
+  strafing_slide: 横移滑行
+  strain_infection: 菌株感染
+  synth_charge: 合成充能
+  tek_gravity: 技法引力
+  vigilante_armaments: 私法军备
+  vigilante_fervor: 私法热诚
+  vigilante_offense: 私法进攻
+  vigilante_supplies: 私法补给
+  vome_invocation: 秩序神祈
+  xata_invocation: 真理神祈
+arcanes:
+  exodia_epidemic: 神威·弥漫
+  melee_assimilation: 近战同化
+  primary_debilitate: 主要·衰弱
+  shotgun_chipflip: 霰弹枪逆转
 warframe_mods:
-  abating_link: 耗弱联结
-  accumulating_whipclaw: 蓄势鞭袭
-  adaptation: 适应抗性
-  aero_vantage: 空之俯瞰
-  agility_drift: 敏捷奔流
-  assimilate: 伤害同化
-  augur_accord: 预言者的调和
-  augur_message: 预言者的启示
-  augur_reach: 预言者的远见
-  augur_secrets: 预言者的秘密
-  beguiling_lantern: 迷醉幻梦
-  blinding_reave: 致盲生气收割
-  calm_frenzy: 平和-狂躁
-  chilling_globe: 极寒护罩
-  chromatic_blade: 幻彩剑刃
-  concentrated_arrow: 千钧一箭
-  conductor: 共振指挥
-  counter_pulse: 反制脉冲
-  creeping_terrify: 破胆恐惧
-  cunning_drift: 灵巧奔流
-  duality: 二元一体
-  endurance_drift: 坚毅奔流
-  enveloping_cloud: 云雾缭绕
-  eternal_war: 永恒之战
-  explosive_legerdemain: 多重变奏
-  fleeting_expertise: 飞驰的专业
-  funnel_clouds: 漏斗云
-  gladiator_aegis: 角斗士的壁垒
-  gladiator_finesse: 角斗士的灵敏
-  gladiator_resolve: 角斗士的决心
-  greedy_pull: 贪婪天引
-  hall_of_malevolence: 恶怨殿堂
-  hunter_adrenaline: 猎手的奋勇
-  hysterical_assault: 狂化猛袭
-  ice_wave_impedance: 酷冷阻抗
-  icy_avalanche: 冰结雪崩
-  infiltrate: 无孔不入
-  insatiable: 饕餮异变
-  larva_burst: 卷须爆裂
-  lasting_covenant: 永结契约
-  magnetized_discharge: 磁场释放
-  mecha_pulse: 机械脉冲
-  mending_splinters: 碎刃补天
-  mesas_waltz: 圣枪圆舞
-  mind_freak: 心智掌控
-  narrow_minded: 心智偏狭
-  ore_gaze: 矿化凝视
-  partitioned_mallet: 分裂鼓点
-  path_of_statues: 石像之路
-  peaceful_provocation: 轻声挑拨
-  peculiar_bloom: 奇异绽放
-  peculiar_growth: 奇异增长
-  phoenix_renewal: 凤凰重生
-  piercing_navigator: 穿刺弹道
-  piercing_roar: 刺耳号角
-  pilfering_strangledome: 神偷天罗地网
-  pilfering_swarm: 触角神偷
-  power_drift: 能量奔流
-  primal_rage: 怒发冲冠
+  aero_vantage: 空飞俯瞰
+  augur_accord: 预言协约
+  augur_message: 预言启示
+  augur_reach: 预言通灵
+  augur_secrets: 预言神密
+  carnis_carapace: 肉碾虫壳甲
+  equilibrium_pinnacle_pack: 均衡点
+  gladiator_aegis: 角斗士圣盾
+  gladiator_finesse: 角斗士灵巧
+  gladiator_resolve: 角斗士决心
+  hunter_adrenaline: 猎人肾上腺素
+  jugulus_carapace: 喉骨刃者壳甲
+  maglev: 磁浮
+  mecha_pulse: 机甲脉冲
+  mesas_waltz: 圣枪弥撒的华尔兹
+  motus_signal: 跃动信号
+  parasitic_vitality: 寄生活力
+  peculiar_end: 奇异终局
   primed_continuity: 高阶持久力
   primed_flow: 高阶川流不息
+  primed_redirection: 高阶蓄能重划
   primed_sure_footed: 高阶顶天立地
   primed_vigor: 高阶活力
-  prolonged_paralysis: 持久瘫痪
-  pyroclastic_flow: 焰涌川流
-  radiant_finish: 折光终结
-  razorwing_blitz: 锋翅闪击
-  redirection: 精确偏转
-  reinforcing_stomp: 强固践踏
-  rising_storm: 风暴降临
-  rolling_guard: 翻滚庇护
-  safeguard: 金霞护身
-  savage_silence: 残酷光环
-  seeking_shuriken: 重拾袖箭
-  shield_of_shadows: 幻影之盾
-  shock_trooper: 电击震荡
-  shocking_speed: 雷霆烈风
-  smite_infusion: 重射洗礼
-  speed_drift: 速度奔流
-  stealth_drift: 隐蔽奔流
-  swing_line: 飞悬钩索
-  target_fixation: 目标定位
-  tectonic_fracture: 石壁碎裂
-  teeming_virulence: 破甲突变
-  tek_collateral: 技术衍生
-  titanic_rumbler: 泰坦岩灵
-  transistor_shield: 导体之盾
-  vampire_leech: 能量剥夺
-  venari_bodyguard: 维纳利的护卫
-  vigilante_pursuit: 警备官的追击
-  vigilante_vigor: 警备营的活力
-  vigorous_swap: 活跃切换
-  warding_thurible: 守护香炉
+  proton_pulse: 质子脉动
+  quick_thinking: 随机应变
+  reroot_rampage: 菌丝支援
+  saxum_carapace: 重岩者壳甲
+  strain_consume: 菌株吸收
+  synth_reflex: 合成反射
+  tek_collateral: 技法连带
+  umbral_fiber: 暗影纤维
+  umbral_intensify: 暗影聚精会神
+  umbral_vitality: 暗影生命力
+  vigilante_pursuit: 私法追踪
+  vigilante_vigor: 私法活力
+warframe_arcanes:
+  arcane_excision: 赋能·剔除
+  arcane_transposition: 赋能·移位
 warframe_abilities:
-  artemis_bow: 月神弓
-abilities:
-  shock_trooper: 电击震荡
+  hall_of_mirrors: 鬼影重重
+  sentient_wrath: 灵煞之怒
 auras:
-  brief_respite: 短暂喘息
-  coaction_drift: 协作奔流
-  empowered_blades: 剑刃注能
-  growing_power: 能量增长
-  mecha_empowered: 机械赋能
-  pistol_scavenger: 手枪清道夫
-  power_donation: 能量奉献
-  rifle_scavenger: 步枪清道夫
-  shotgun_scavenger: 霰弹枪清道夫
-  sniper_scavenger: 狙击枪清道夫
-  sprint_boost: 急速冲刺
+  mecha_empowered: 机甲强化
+  sentient_training: 灵煞训练
 companions:
-  helios: 太阳之神
-  helios_prime: 圣装太阳之神
-  prisma_shade: 棱晶幽冥暗影
-  taxon: 复归信标
+  carrier_prime: 圣装搬运者
+  dethcube_prime: 圣装死亡魔方
+  helios_prime: 圣装赫利俄斯
+  helminth_charger: 赫明斯巢体疾冲者
+  nautilus_prime: 圣装鹦鹉螺
+  prisma_shade: 棱晶·阴影
+  shade_prime: 圣装阴影
+  venari_prime: 圣装薇娜丽
+  wyrm_prime: 圣装蛟龙
 companion_mods:
-  ammo_case: 弹药箱
-  arc_coil: 弧光陷阱
-  charm: 好运
-  coolant_leak: 冷气外泄
-  crescent_charge: 月刃冲锋
-  crowd_dispersion: 驱散敌群
-  electro_pulse: 电子脉冲
-  enhanced_vitality: 强化生命力
-  fetch: 衔回猎物
-  ghost: 魅影
-  hastened_deflection: 急速充能
-  howl: 怒吼
-  hunter_command: 猎手的命令
-  hunter_recovery: 猎手的恢复
-  mecha_overdrive: 机械过载
-  mecha_recharge: 机械充能
-  medi_pet_kit: 宠物急救包
-  metal_fiber: 合金纤维
-  mischief: 恶作剧
-  molecular_conversion: 分子转换
-  neutralize: 中和
+  hunter_command: 猎人命令
+  hunter_recovery: 猎人复元
+  mecha_overdrive: 机甲超载
+  mecha_recharge: 机甲充能
   primed_animal_instinct: 高阶动物本能
   primed_pack_leader: 高阶领袖
   primed_regen: 高阶重生
-  proboscis: 触钩
-  retrieve: 寻回
-  sanctuary: 圣域
-  sharpened_claws: 利爪
-  shield_charger: 加速充能
-  spare_parts: 多余部件
-  strain_fever: 菌株狂热
-  synth_deconstruct: 合成拆解
-  tek_assault: 技术侵袭
-  tek_enhance: 技术强化
-  territorial_aggression: 领地侵略
-  vacuum: 真空吸物
+  scan_aquatic_lifeforms: 扫描水生生命体
+  strain_eruption: 菌株爆裂
+  strain_fever: 菌株热毒
+  synth_deconstruct: 合成解构
+  synth_fiber: 合成纤维
+  tek_assault: 技法猛袭
+  tek_enhance: 技法强化

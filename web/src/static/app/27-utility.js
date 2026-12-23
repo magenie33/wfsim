@@ -656,7 +656,7 @@ function dictionaryMatches(text, { index, entries, maxWords }, primaryCols = [0]
 }
 
 function dictionaryLanguage(code) {
-  return { zh: "zh-Hans", tc: "zh-Hant" }[code] || code;
+  return { zh: "zh-Hans", cn: "zh-Hans-CN", tc: "zh-Hant" }[code] || code;
 }
 
 function dictionaryCopyName(name, code) {

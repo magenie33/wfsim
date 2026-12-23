@@ -39,7 +39,7 @@ check("the Dictionary route has a Chinese heading", await evaluate(`
   !document.getElementById("utility-dictionary").hidden
     && document.getElementById("h-utility").textContent === "词典"`));
 check("English search displays one entity with its Chinese heading and every other name",
-  exact.length === 1 && first.title === "赋能·充沛" && first.names.length === 14
+  exact.length === 1 && first.title === "赋能·充沛" && first.names.length === 15
     && first.names.includes("Arcane Energize") && first.names.includes("充沛賦能"), JSON.stringify(first));
 
 const reverse = await lookup("充沛賦能");
@@ -89,8 +89,20 @@ check("client localization dictionary supplies official Focus node names",
 
 const larunda = await lookup("水神中继站");
 check("client localization dictionary supplies updated hub and location names",
-  larunda[0]?.title === "水神中继站" && larunda[0]?.names.includes("Larunda Relay"),
+  larunda[0]?.title === "水神中继站" && larunda[0]?.names.includes("Larunda Relay")
+    && larunda[0]?.names.includes("雅兰达中继站"),
   JSON.stringify(larunda[0]));
+
+const cnKullervo = await lookup("圣装刀锋囚徒");
+check("China server WeGame names resolve to the matching entity with all languages",
+  cnKullervo.some((card) => card.title === "Kullervo Prime" && card.names.includes("圣装刀锋囚徒")),
+  JSON.stringify(cnKullervo));
+
+const cnRauta = await lookup("圣装锐铁");
+check("China server WeGame weapon names find recent Prime weapons",
+  cnRauta[0]?.title === "锐铁 Prime" && cnRauta[0]?.names.includes("Rauta Prime")
+    && cnRauta[0]?.names.includes("圣装锐铁"),
+  JSON.stringify(cnRauta[0]));
 
 found = await lookup("qzxvwunmatchedstring");
 check("unknown input has an empty result", !found.length && await evaluate(`
@@ -101,7 +113,7 @@ await lookup("Corrupted Heavy Gunner");
 check("the full card fits a narrow phone", await evaluate(`
   document.documentElement.scrollWidth <= window.innerWidth
     && document.querySelector("[data-dictionary-share]")?.getBoundingClientRect().right <= window.innerWidth
-    && document.querySelector(".dictionary-card")?.querySelectorAll(".dictionary-translations dt").length === 14`));
+    && document.querySelector(".dictionary-card")?.querySelectorAll(".dictionary-translations dt").length === 15`));
 
 const copied = await evaluate(`(async () => {
   let text;
@@ -137,5 +149,19 @@ if (shared) {
   } finally {
     await recipient.close();
   }
+}
+
+const cnBrowser = await openApp({ base: app.BASE, lang: "cn" });
+try {
+  await cnBrowser.load(route);
+  await lookup("Rauta Prime", cnBrowser);
+  const cnCards = await waitForCards(cnBrowser);
+  check("the cn locale displays China server names as card headings with zh-Hans-CN lang",
+    cnCards[0]?.title === "圣装锐铁" && cnCards[0]?.names.includes("锐铁 Prime")
+      && cnCards[0]?.names.includes("Rauta Prime")
+      && await cnBrowser.evaluate(`document.querySelector("[data-dictionary-entry] h2 [lang]")?.getAttribute("lang") === "zh-Hans-CN"`),
+    JSON.stringify(cnCards[0]));
+} finally {
+  await cnBrowser.close();
 }
 await app.finish("the Dictionary shows one shareable card per entity");

@@ -329,15 +329,16 @@ Statues (`…/ShipDecos/Acolyte*BobbleHead`, "Noggle Statue - Angst" →
 #### China server locale
 
 `data/i18n/cn/locale.yaml` declares `extends: zh`. The overlay stores only
-verified differences. `python3 scripts/cn_i18n.py sync` matches English names
-and dictionary keys, using the WeGame dictionary before DictCY. Shared keys
-require a matching Chinese reference. Weapon forms keep the suffix from
-`zh` when their base name changes.
+verified differences. `python3 scripts/cn_i18n.py sync --dict
+vendor/client-dict/cn-entity-translations.json` joins the WeGame China server
+client entity extract (`warframe.cn-entity-translations`) strictly on
+`internal_name` offline without third-party fallbacks. Weapon forms keep the
+suffix from `zh` when their base name changes.
 
-`sync --dict vendor/cn-dict/dict.cn.json` gives local client names priority.
-The JSON maps `uniqueName` (matched to `internal_name`) or unambiguous English
-names to Chinese names. `python3 scripts/cn_i18n.py check` validates the
-overlay offline and reports coverage.
+`sync --dict <file>` also accepts a JSON object or array mapping `uniqueName`
+or unambiguous English names to Chinese names when supplementing the public
+fallback. `python3 scripts/cn_i18n.py check` validates the overlay offline and
+reports coverage.
 
 ### A card is TWO fields, and we were reading one
 
@@ -600,9 +601,13 @@ the one the game's Navigation shows.
 ### Warframe dictionary
 
 `/utility/dictionary` merges [DE's Public Export](https://origin.warframe.com/PublicExport/index_en.txt.lzma)
-across all 15 client languages with the broader localization strings and named
-records from [Public Export Plus](https://browse.wf/warframe-public-export-plus/),
-plus any fresher first-party client dictionaries in `vendor/client-dict/`.
+across all 15 international client languages with the broader localization
+strings and named records from [Public Export Plus](https://browse.wf/warframe-public-export-plus/),
+supplemented by first-party client dictionaries in `vendor/client-dict/`. The
+16th column (`cn`, `简体中文（国服）`) joins the WeGame China server client
+extract (`vendor/client-dict/cn-entity-translations.json` by `/Lotus/...`
+internal path and `vendor/client-dict/dict.cn.json` by localization key, with
+Relic names formed from the client's era, category and projection template).
 DE's first-party export supplies live localized names for Warframes, abilities,
 weapons, mods, arcanes, relics, companions, resources, blueprints, cosmetics,
 gear, quests and regions joined by `uniqueName`, while client localization
@@ -611,10 +616,11 @@ intrinsics, challenges, codex entries and the client blueprint template. An
 unresolved localization is omitted. Share links use a source-derived identifier
 for the entry.
 
-`python scripts/warframe_dictionary.py --fetch` refreshes both snapshots.
-Without `--fetch` it rebuilds from the local export files. The checked-in
-index carries names and their categories. The site build serves it as a
-content-addressed asset and requires no upstream request.
+`python scripts/warframe_dictionary.py --fetch` refreshes the international
+snapshots before rebuilding. Without `--fetch` it rebuilds from the local
+export and client dictionary files. The checked-in index carries names and
+their categories. The site build serves it as a content-addressed asset and
+requires no upstream request.
 
 ### Official drop tables
 

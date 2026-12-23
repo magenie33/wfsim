@@ -1,6 +1,1 @@
-ui:
-  Kitgun: 组件枪
-  Kitguns: 组件枪
-  Chamber: 弹膛
-  Grip: 握柄
-  Loader: 装弹器
+ui: {}

@@ -84,20 +84,35 @@ def public_names():
     return names, ui
 
 
+def clean(value):
+    if not isinstance(value, str):
+        return ""
+    return " ".join(re.sub(r"<[^<>]+>", "", value).split())
+
+
 def client_names(path):
     if not path:
-        return {}
+        return {}, False
     data = json.loads(path.read_text(encoding="utf-8-sig"))
+    if isinstance(data, dict) and data.get("schema") == "warframe.cn-entity-translations":
+        result = {}
+        for row in data.get("entities", []):
+            key = row.get("path")
+            value = clean(row.get("name_zh_cn", ""))
+            if key and usable(value):
+                result[key] = value
+        return result, True
     if isinstance(data, list):
         entries = ((r.get("uniqueName") or r["en"], r.get("cn") or r["name"]) for r in data)
     else:
         entries = data.items()
     result = {}
     for key, value in entries:
+        value = clean(value)
         if not key or not usable(value) or result.get(key, value) != value:
             raise ValueError(f"invalid or conflicting local entry for {key!r}")
         result[key] = value
-    return result
+    return result, False
 
 
 def form_names(weapons, zh, names):
@@ -105,7 +120,7 @@ def form_names(weapons, zh, names):
         form = zh.get(key, "")
         for base in (row.get("transforms_from"), row.get("transform_group"), row.get("inherits")):
             prefix = zh.get(base)
-            if base == key or base not in names:
+            if base == key or base not in names or names[base] == prefix:
                 continue
             if not form and row["name"] == weapons[base]["name"]:
                 names[key] = names[base]
@@ -115,8 +130,8 @@ def form_names(weapons, zh, names):
                 break
 
 
-def generate(items, zh, local):
-    public, ui = public_names()
+def generate(items, zh, local, client_only=False):
+    public, ui = ({}, {}) if client_only else public_names()
     categories = defaultdict(set)
     for section, table in items.items():
         for row in table.values():
@@ -129,10 +144,11 @@ def generate(items, zh, local):
             token = normalize(row["name"])
             value, reference = public.get(token, (None, None))
             client = local.get(row.get("internal_name"))
-            if len(categories[token]) == 1:
-                client = client or local.get(row["name"])
-            elif not reference or reference != zh[section].get(key):
-                value = None
+            if not client_only:
+                if len(categories[token]) == 1:
+                    client = client or local.get(row["name"])
+                elif not reference or reference != zh[section].get(key):
+                    value = None
             if client or value:
                 names[key] = client or value
         if section == "weapons":
@@ -172,7 +188,8 @@ def main():
     args = parser.parse_args()
     items, zh = catalog(), inherited()
     if args.command == "sync":
-        files = generate(items, zh, client_names(args.dict))
+        local, client_only = client_names(args.dict)
+        files = generate(items, zh, local, client_only=client_only)
         check(files, items, zh)
         CN.mkdir(exist_ok=True)
         for stem, data in files.items():
