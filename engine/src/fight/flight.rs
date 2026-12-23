@@ -16,6 +16,7 @@ use super::*;
 /// read when it lands, which is when the game reads it.
 #[derive(Clone)]
 pub(super) struct Landing {
+    pub(super) marked_body: Option<usize>,
     /// Shared by all impacts from this pull, even without a combat record.
     pub(super) shot_seq: u32,
     pub(super) magazine: u32,
@@ -525,7 +526,7 @@ pub(super) fn land_the_shot(
             .filter(|m| !m.is_projectile)
             .and_then(|m| m.hits.first().map(|h| h.body));
         let recipient = spatial
-            .map_or_else(|| m3d_first_body.unwrap_or(0), |s| s.impact.body);
+            .map_or_else(|| l.marked_body.or(m3d_first_body).unwrap_or(0), |s| s.impact.body);
         if per_target_ramp
             && !g.bodies[recipient].fallen
             && spatial.is_none_or(|s| !s.miss)
@@ -541,7 +542,7 @@ pub(super) fn land_the_shot(
             floor: active.beam_ramp_floor,
             spec: ramp_spec,
         });
-        let params = if spatial.is_some() || m3d_first_body.is_some_and(|b| b != 0) {
+        let params = if spatial.is_some() || recipient != 0 {
             spatial::Recipient::params(firing_params, &mut me.spatial_recipient, recipient)
         } else {
             firing_params
@@ -618,7 +619,7 @@ pub(super) fn land_the_shot(
             chain_layout: if l.base_form && active.beam != firing_params.beam { &None } else { &firing_fixed.chain_layout },
             chain_multishot: cached_chains.map(|(ms, _)| ms),
             ricochet_layout: &firing_fixed.ricochet_layout,
-            aim_off_axis: firing_fixed.aim_off_axis,
+            aim_off_axis: if l.marked_body.is_some() { 0. } else { firing_fixed.aim_off_axis },
             effective_cc: l.effective_cc,
             crit_chance_relative: l.crit_chance_relative,
             flat_crit: l.flat_crit,

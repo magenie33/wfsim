@@ -12,6 +12,8 @@ introduced: "39"
 # see notes: inherited_co_catalog_gives
 co_behavior: additive_with_base_damage
 
+bespoke:
+  fixed_direct_vector: true
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from_2
@@ -38,9 +40,7 @@ attack:
 
 unmodeled:
 - reason: secondary_toggle_reload
-- The snare damages, paralyses for about 6 s and pulls up to 8 enemies within 15 m, the count multiplied by multishot (wiki). The engine applies it to the aimed body only, so the 40 Toxin here is all it pays.
-- Its damage is not affected by mods and does not combine with modded elements (wiki); the engine scales every attack by the build, so a modded build reads high in this mode.
-- Its radius is not affected by Fulmination (wiki); this entry has no radius for it to change anyway.
+- The projectile deals 40 Toxin. The 15 m tether script declares 320 Toxin and 32% status, but its allocation across up to eight enemies, paralysis and pulling are unmodelled.
 
 source:
   url: https://wiki.warframe.com/w/Scyotid

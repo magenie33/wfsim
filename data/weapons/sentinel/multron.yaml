@@ -48,6 +48,7 @@ attack:
   # blast a second and a half later.
   damage: { puncture: 10.0 }
   radial:
+    delay_seconds: 1.5
     extra_hit_reads: even   # see notes: extra_hit_reads
     damage: { blast: 100.0 }
     radius_m: 3.5
@@ -64,8 +65,6 @@ attack:
       uniform: false
       hip_min_deg: 4.0
       hip_max_deg: 10.0
-unmodeled:
-- 'The dart''s 1.5 s explosion delay is not modelled: the blast arrives with the dart, so a short fight gets its damage early.'
 
 source:
   url: https://wiki.warframe.com/w/Multron

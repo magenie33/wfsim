@@ -166,3 +166,110 @@ fn zylok_radial_co_uses_its_own_base_on_the_direct_target_only() {
         }
     }
 }
+
+fn weapon_fight(id: &str, duration: f64) -> FightParams {
+    let base = WeaponBase::from_data(id, false, &[]);
+    let panel = resolve(&base, &[], StackPolicy::Emergent);
+    let mut p = FightParams::from_panel(&panel, &crate::arena::Arena::training(duration), &ArcaneFx::none());
+    p.target_at = Vec2::new(0., 10.);
+    p.body_parts = mono_body(1.);
+    p.spread = None;
+    p
+}
+
+#[test]
+fn sentinel_projectiles_keep_separate_contact_and_followup_clocks() {
+    let mut dart = weapon_fight("multron", 1.4);
+    assert_eq!(run_once(&dart, &mut Rng::new(7)).sources.radial, 0.);
+    dart.duration_seconds = 2.;
+    assert!(run_once(&dart, &mut Rng::new(7)).sources.radial > 0.);
+    for (id, ticks) in [("stinger", 3), ("cryotra", 5)] {
+        let mut p = weapon_fight(id, 6.);
+        p.fire_rate = 0.1;
+        let result = run_once(&p, &mut Rng::new(7));
+        assert_eq!(result.shots, 1, "{id}");
+        assert_eq!(result.field_ticks, ticks, "{id}");
+        assert!(result.procs > 0, "{id}");
+    }
+}
+
+#[test]
+fn sentinel_chain_charge_and_missile_edges() {
+    let beam = weapon_fight("tazicor", 1.).beam.unwrap();
+    assert_eq!(beam.chain_hops, 3);
+    assert_eq!(beam.chain_damage_per_hop, 0.5);
+    let p = weapon_fight("vulcax", 0.9);
+    assert_eq!(p.charge_seconds, Some(1.));
+    assert_eq!(p.bespoke.unwrap().charge_input.unwrap().minimum_ratio, 0.4);
+    for (id, edge) in [("helstrum", 0.75), ("vulcax", 0.5)] {
+        let blast = weapon_fight(id, 1.).radial.unwrap();
+        assert!((blast.falloff_at(blast.radius_m - 1e-6) - edge).abs() < 1e-5);
+    }
+}
+
+#[test]
+fn range_fuse_detonates_without_a_direct_hit() {
+    for spatial in [false, true] {
+        for z in [17., 22.] {
+            let mut p = weapon_fight("sonicor", 0.7);
+            p.target_at = Vec2::new(0., z);
+            if spatial {
+                p.scene_3d = Some(std::sync::Arc::new(super::larkspur_and_tau4504::line_scene(&[(0., z)], None)));
+            }
+            let result = run_once(&p, &mut Rng::new(17));
+            assert_eq!(result.sources.direct, 0., "spatial={spatial} z={z} range={}", p.range_m);
+            assert_eq!(result.sources.radial > 0., z == 17., "spatial={spatial} z={z}");
+        }
+    }
+}
+
+#[test]
+fn marked_volleys_reach_separate_bodies() {
+    for id in ["sepulcrum_lockon", "tenet_diplos_lock_on"] {
+        for spatial in [false, true] {
+            let mut p = weapon_fight(id, 0.75);
+            p.others = two_shots(true, false).others;
+            p.others[0].at = Vec2::new(6., 10.);
+            if spatial {
+                p.scene_3d = Some(std::sync::Arc::new(super::larkspur_and_tau4504::line_scene(&[(0., 10.), (6., 10.)], None)));
+            }
+            let r = run_once(&p, &mut Rng::new(4));
+            let taken = &r.taken.by_body().0;
+            assert!(taken[0] > 0. && taken[1] > 0., "{id} {spatial} {taken:?}");
+        }
+    }
+}
+
+#[test]
+fn pistol_script_cards_show_each_rank() {
+    for (id, step, max) in [("deadly_maneuvers", 100, 3), ("vile_discharge", 5000, 5)] {
+        let card = crate::data::mods::desc_info(id).unwrap();
+        for rank in 0..=max {
+            assert!(card.at(rank).contains(&((rank + 1) * step).to_string()), "{}", card.at(rank));
+        }
+    }
+    assert!(WeaponBase::from_data("tenet_detron_mag_burst", false, &[]).cannot_zoom);
+}
+
+#[test]
+fn snare_keeps_its_direct_toxin_vector() {
+    let base = WeaponBase::from_data("scyotid_snare", false, &[]);
+    let pool = pool_for_weapon("scyotid_snare");
+    let mods: Vec<_> = ["hornet_strike", "heated_charge"].iter()
+        .map(|id| pool.iter().find(|m| m.id == *id).unwrap()).collect();
+    let panel = resolve(&base, &mods, StackPolicy::Emergent);
+    assert_eq!(panel.damage.total(), 40.);
+    assert_eq!(panel.damage.get(DamageType::Toxin), 40.);
+}
+
+#[test]
+fn darts_leave_one_tick_on_exit_and_three_where_they_stop() {
+    let mut p = weapon_fight("coda_tysis", 3.);
+    assert!(p.pins_corpses);
+    p.fire_rate = 0.1;
+    p.punch_through_m = 0.6;
+    assert_eq!(run_once(&p, &mut Rng::new(1)).field_ticks, 1);
+    p.others = two_shots(true, false).others;
+    p.others[0].at = Vec2::new(0., 11.);
+    assert_eq!(run_once(&p, &mut Rng::new(1)).field_ticks, 4);
+}

@@ -46,6 +46,15 @@ attack:
   # Overload's count.
   forced_procs: [toxin]
   damage: { toxin: 15.0 }
+  # Sentinel AcidDart EmbedAttack uses the three-second dart clock.
+  embed:
+    hit:
+      radius_m: 0.0
+      status_chance: 0.20
+      damage: { toxin: 15.0 }
+    body_every_seconds: 1.0
+    body_more_hits: 2
+    hit_takes_co: false
   spread:
     min_deg: 0.0
     max_deg: 0.0
@@ -54,8 +63,6 @@ attack:
       uniform: false
       hip_min_deg: 0.0
       hip_max_deg: 0.0
-unmodeled:
-- The Toxin embed, a second attack dealing damage over 3 s on top of the hit (page), is not modelled; only the hit is carried.
 
 source:
   url: https://wiki.warframe.com/w/Stinger

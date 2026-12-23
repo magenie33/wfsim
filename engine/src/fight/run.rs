@@ -2196,6 +2196,7 @@ pub fn run_once_traced(
             None => (1.0, 0.0),
         };
         let mut landing = Landing {
+            marked_body: None,
             shot_seq: r.shots,
             magazine: me.ammo.refills,
             sampled_sweep: None,
@@ -2358,7 +2359,9 @@ pub fn run_once_traced(
             active.flight_seconds(me.params.gap()) / flight_speed_multiplier
                 + sampled_delay + swing_contact_delay(active, landing.swing.as_ref(), live_rate, tennokai, tennokai_heavy)
         };
-        if spatial || sampled_flight.is_some() || arrival_delay > 0.0 {
+        let volley = active.bespoke.as_ref().and_then(|b| b.marked_volley);
+        if volley.is_some() || spatial || sampled_flight.is_some() || arrival_delay > 0.0 {
+            let mut volley_delay = 0.;
             let swing = landing.swing.clone();
             if let Some(flight) = sampled_flight {
                 let burst = me.ammo.rounds_this_mag.is_multiple_of(active.burst.map_or(1, |b| b.count.max(1)));
@@ -2375,6 +2378,40 @@ pub fn run_once_traced(
                         t: t + dt, n_pellets: 1, orb_pos: at, burst_completed: Some(index + 1 == n_pellets),
                         ..landing.clone()
                     });
+                }
+            } else if let Some(rule) = volley {
+                // Client MaxTargets, LockOnAngle and MaxLockDistance select marks.
+                // The ordinary burst clock supplies the rounds per mark.
+                let eligible: Vec<_> = bodies.iter().map(|b| !b.fallen && b.state.phase == Phase::Physical).collect();
+                let targets: Vec<_> = if let Some(scene) = &me.params.scene_3d {
+                    let path = scene.launch_flight(false, 0., 0., &eligible, None);
+                    let line = path.aim_target.minus(path.camera).normalized().unwrap_or(path.direction);
+                    scene.beam_acquire(path.muzzle, path.camera, line, rule.cone_deg, rule.range_m, &eligible)
+                        .into_iter().map(|h| h.body).collect()
+                } else {
+                    crate::rules::chain::acquired(&body_at, me.params.player_at, me.params.aim_point(), rule.cone_deg, rule.range_m)
+                        .into_iter().map(|i| i as usize).filter(|&i| eligible[i]).collect()
+                };
+                let burst = active.burst.map_or(1, |b| b.count.max(1));
+                for (index, body) in targets.into_iter().take(rule.targets).enumerate() {
+                    if index > 0 && active.ammo_cost > 0. {
+                        if me.ammo.loaded + 1e-9 < spend_this_shot { break; }
+                        me.ammo.loaded -= spend_this_shot;
+                        if active.spends_ammo_pool() { r.ammo_spent += spend_this_shot; }
+                    }
+                    volley_delay = index as f64 * rule.interval_seconds;
+                    let mut shot = Landing {
+                        t: t + volley_delay, marked_body: Some(body), spread: None,
+                        burst_completed: Some(me.ammo.rounds_this_mag.is_multiple_of(burst)),
+                        ..landing.clone()
+                    };
+                    if spatial {
+                        spatial::launch(shot, active, me, &mut r, &bodies, rec, &mut entities);
+                    } else {
+                        let gap = crate::rules::space::gap(me.params.player_at, body_at[body]);
+                        shot.t += active.flight_seconds(gap) / flight_speed_multiplier;
+                        me.in_flight.push_back(shot);
+                    }
                 }
             } else if spatial {
                 spatial::launch(landing, active, me, &mut r, &bodies, rec, &mut entities);
@@ -2411,6 +2448,7 @@ pub fn run_once_traced(
                     &mut me.spool, &me.windows, &mut me.arc, me.rs_armed, &mut me.last_shot_t, &mut me.bespoke,
                 );
             }
+            t += volley_delay;
         } else {
             t = land_the_shot(
                 &landing,

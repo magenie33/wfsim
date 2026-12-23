@@ -1722,8 +1722,12 @@ pub fn resolve_for(
             injected: base.injected_elements.clone(),
         }
     });
-    let (damage, modified_base) =
-        build(&base.base_vector.scale(charge_scale), Some(&mut elem_bonus));
+    let (damage, modified_base) = if base.bespoke.as_ref().is_some_and(|b| b.fixed_direct_vector) {
+        elem_bonus.clear();
+        (base.base_vector, base.base_vector.total())
+    } else {
+        build(&base.base_vector.scale(charge_scale), Some(&mut elem_bonus))
+    };
     // The base attack's own shares are what the vector's bracket already holds,
     // so a reading replaces them rather than adding to them.
     let reads_shift = |reads: Option<[f64; 3]>| {

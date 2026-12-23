@@ -98,7 +98,7 @@ attack:
       falloff_reduction: 0.20
 
 unmodeled:
-- The projectile falls off from 13 m to 26 m to an unpublished amount, so no falloff is applied.
+- The barrel specifies a 13–26 m falloff and a minimum damage of 119. How that floor maps to each grip’s direct damage is unknown.
 
 source:
   url: https://wiki.warframe.com/w/Sporelacer

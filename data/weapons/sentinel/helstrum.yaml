@@ -52,10 +52,7 @@ attack:
     damage: { impact: 6.0, heat: 24.0 }      # 30 at the centre
     radius_m: 3.0
     falloff_start_m: 0.0
-    # THE PAGE PRINTS NO FALLOFF for this explosion, so none is invented — 0.0
-    # is "no reduction stated" and not a measurement. Against one target at the
-    # centre it is the same number either way.
-    falloff_reduction: 0.0
+    falloff_reduction: 0.25   # SwarmerWeaponMissileProjectile
     crit_chance: 0.05
     crit_multiplier: 1.5
     status_chance: 0.30
@@ -69,7 +66,6 @@ attack:
       hip_max_deg: 0.0
 unmodeled:
 - Missile homing is not modelled; projectiles fly straight along their fan rays.
-- The explosion's falloff is not published, so no radial falloff is applied.
 
 source:
   url: https://wiki.warframe.com/w/Helstrum

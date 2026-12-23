@@ -42,6 +42,8 @@ valence:
   min: 0.25
   max: 0.60
 
+bespoke:
+  pierce_embed_once: true
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from
@@ -50,6 +52,7 @@ attack:
     max_deg: 0.0
   trigger: semi_auto
   shot_type: projectile
+  pins_corpses: true
   projectile_speed_mps: 75
   fire_rate: 2.5
   refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
@@ -73,10 +76,6 @@ attack:
     body_every_seconds: 1.0
     body_more_hits: 2
     hit_takes_co: false
-
-unmodeled:
-  - "A dart that pierces an enemy deals it only 1 tick of the damage over time (page); not modelled."
-  - "On a kill the body follows the dart, damaging anyone in its path (page). There is no ragdoll here, so against a crowd the number reads low."
 
 source:
   url: https://wiki.warframe.com/w/Coda_Tysis

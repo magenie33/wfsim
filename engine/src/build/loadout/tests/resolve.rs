@@ -1213,14 +1213,14 @@ fn a_form_that_cannot_zoom_pays_no_aim_gated_bonus() {
     assert!(lex_aim > lex_hip,
         "an Incarnon form that CAN zoom still pays it: {lex_aim} vs {lex_hip}");
 
-    for (normal, burst) in [("pandero","pandero_alt"), ("pandero_prime","pandero_prime_alt")] {
+    for (normal, burst) in [("pandero","pandero_alt"), ("pandero_prime","pandero_prime_alt"), ("tenet_detron","tenet_detron_mag_burst")] {
         assert!(cc(normal, aiming) > cc(normal, &hipfire));
         assert_eq!(cc(burst, aiming), cc(burst, &hipfire));
     }
     let mut flagged: Vec<&str> = crate::data::weapons::all().iter()
         .filter(|w| w.cannot_zoom).map(|w| w.id.as_str()).collect();
     flagged.sort_unstable();
-    assert_eq!(flagged, vec!["corecracker_alt", "glory_on_high", "pandero_alt", "pandero_prime_alt", "peacemaker", "vasto_incarnon", "vasto_prime_incarnon"], "{flagged:?}");
+    assert_eq!(flagged, vec!["corecracker_alt", "glory_on_high", "pandero_alt", "pandero_prime_alt", "peacemaker", "tenet_detron_mag_burst", "vasto_incarnon", "vasto_prime_incarnon"], "{flagged:?}");
 }
 
 /// **A FORM ENTERED BY AIMING IS AIMING**, the other half of the rule above:

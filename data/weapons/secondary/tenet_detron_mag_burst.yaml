@@ -20,6 +20,7 @@ introduced: "30.5"
 # form's answer" is never assumable.
 co_behavior: additive_with_base_damage
 
+cannot_zoom: true
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
   # Cone half-angle from the reticle, degrees — wiki
@@ -64,9 +65,6 @@ attack:
     reduction: 0.3077
   damage: { radiation: 26 }   # 26 a pellet, 10 pellets a round, 6 rounds a pull
 
-unmodeled:
-- Aiming is disabled during the burst, so Acolyte mods do not apply to it; this entry does not apply that limit.
-- The Condition Overload bonus ignores damage falloff (the catalog's notes on this row).
 
 bespoke:
   burst_empties_magazine: true

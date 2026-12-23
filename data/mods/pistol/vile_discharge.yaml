@@ -5,11 +5,11 @@ polarity: madurai
 base_drain: 2
 max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Nightwave/NightwaveEmbolistAugmentMod
-description: "Damage is accumulated up to 30,000. Use Alt-fire to launch an explosive vile sac dealing and resetting the accumulated damage."
+description: "Damage is accumulated up to X. Use Alt-fire to launch an explosive vile sac dealing and resetting the accumulated damage."
 exclusive_to: [embolist]
-lower_ranks_unmodelled: true
 effects:
   - kind: unmodelled
+    rank_values: [5000, 10000, 15000, 20000, 25000, 30000]
     clause: "Damage accumulates into an Alt-Fire explosive sac"
 source:
   url: https://wiki.warframe.com/w/Vile_Discharge

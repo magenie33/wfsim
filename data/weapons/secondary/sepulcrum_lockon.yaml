@@ -24,6 +24,8 @@ gauge_form:
   transmute_in_seconds: 0.0
   transmute_out_seconds: 0.0
 
+bespoke:
+  marked_volley: { targets: 5, range_m: 80, cone_deg: 60, interval_seconds: 0.08 }
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from_2
@@ -62,9 +64,6 @@ attack:
     takes_multishot: true
     takes_blast_radius_mods: true
     damage: { heat: 480 }   # total 480
-
-unmodeled:
-- Lock-on marks several targets and sends a missile at each (wiki); the engine fires at the aimed body only, so against a crowd the number reads low by the number marked.
 
 source:
   url: https://wiki.warframe.com/w/Sepulcrum

@@ -1380,7 +1380,8 @@ pub(super) fn settle_pellet(
         .ballistics
         .filter(|b| active.orb.is_none() && b.explode_on_expiry && !b.explode_on_impact && b.max_life_seconds > 0.0)
         .and_then(|b| active.projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)));
-    let det = match (expiry_only_fuse_m, spatial) {
+    let miss_fuse = expiry_only_fuse_m.or_else(|| active.range_fuse());
+    let det = match (miss_fuse, spatial) {
         (Some(fuse_m), None) if !pellet_lands => {
             let aim = params.aim_point();
             let muz = crate::rules::space::muzzle(params.player_at, aim);
@@ -1730,18 +1731,9 @@ pub(super) fn settle_pellet(
         if direct && !pellet_lands {
             continue;
         }
-        // OUT OF RANGE IS NOT A MISS — the round never got here at all,
-        // so the explosion does not go off either. A missed grenade
-        // lands beside the target and still detonates (the clause
-        // below); one fired past the weapon's reach does not arrive.
-        //
-        // A projectile that FALLS SHORT would really detonate at the
-        // end of its flight, which is a different model and is not
-        // invented here: no weapon in the roster declares both a
-        // `range_m` and a `radial:`, so this is the honest answer
-        // rather than the convenient one.
+        // A range fuse can still put a target inside the blast.
         if !in_range
-            && expiry_only_fuse_m.is_none()
+            && miss_fuse.is_none()
             && rad.is_none_or(|r| r.blast_kind != crate::model::BlastKind::Slam)
         {
             continue;
@@ -3255,6 +3247,30 @@ pub(super) fn settle_pellet(
                     bodies[body_index].debuffs.stunned_until = bodies[body_index].debuffs.stunned_until.max(t + duration);
                 }
                 let mut embed = e;
+                if active.bespoke.as_ref().is_some_and(|b| b.pierce_embed_once) {
+                    if let Some(s) = spatial {
+                        if s.impact.remaining > 0. || active.infinite_body_punch_through {
+                            embed.body_more_hits = 0;
+                        }
+                    } else if active.pierce_with(pierce_live_m).passes_a_body() {
+                        let aim = params.aim_point();
+                        let muzzle = crate::rules::space::muzzle(params.player_at, aim);
+                        let dir = crate::rules::space::Vec2::new(aim.x - muzzle.x, aim.y - muzzle.y);
+                        let path = crate::rules::space::traverse(
+                            muzzle, dir, body_at, active.pierce_with(pierce_live_m), active.projectile_width_m,
+                        );
+                        for &other in struck.iter().skip(1) {
+                            if bodies[other].fallen { continue; }
+                            let mut part = e;
+                            if path.stopped_in != Some(other) { part.body_more_hits = 0; }
+                            entities.push(Entity::Embed(EmbedState::new(
+                                seat, part, other, t, false, bodies[other].state.generation,
+                                pm_mult * cc_mult * sc_mult * combo_multiplier, 1., 0,
+                            )));
+                        }
+                        if path.stopped_in != Some(body_index) { embed.body_more_hits = 0; }
+                    }
+                }
                 if e.hover_seconds.is_some() && throw_factor != 1.0 {
                     embed.hit = e.hit.with_throw_factor(throw_factor);
                     embed.explosion = e.explosion.with_throw_factor(throw_factor);

@@ -1500,10 +1500,15 @@ impl FightParams {
     /// flight"). The gap is an argument because a cycle's two forms share the
     /// outer panel's arena and each flies at its own speed.
     pub fn flight_seconds(&self, gap_m: f64) -> f64 {
+        let gap_m = self.range_fuse().map_or(gap_m, |limit| gap_m.min(limit));
         match self.projectile_speed_mps {
             Some(v) if gap_m > 0.0 => if v > 0.0 { gap_m / v } else { f64::INFINITY },
             _ => 0.0,
         }
+    }
+
+    pub(super) fn range_fuse(&self) -> Option<f64> {
+        self.bespoke.as_ref().filter(|b| b.explode_at_range).map(|_| self.range_m)
     }
 
     pub(super) fn direct_crit_chance(&self, relative: f64, flat: f64) -> f64 {

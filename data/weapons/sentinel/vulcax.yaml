@@ -29,18 +29,12 @@ reload_seconds: 3.0
 # No Condition Overload row, so the ordinary class (absence means ORDINARY).
 co_behavior: additive_with_base_damage
 
+bespoke:
+  charge_input: { minimum_ratio: 0.4, full_seconds: 1.0 }
 attack:
-  # CHARGE, because that is what the page lists and because the TRIGGER is what
-  # mod eligibility reads — filing it as semi-auto to dodge the missing draw
-  # made the app offer Semi-Rifle Cannonade on a weapon the game would refuse
-  # it on, which is a modelling choice leaking into a legality answer.
-  #
-  # `charge_seconds` is OMITTED rather than set to zero: the page publishes no
-  # draw for this weapon, an explicit 0.0 is refused ("a 0.0 charge outside a
-  # bow is just a fire rate"), and omitting it is the one spelling that means
-  # "unknown" instead of "instant". The shot then paces on the listed 1.00/s
-  # alone, which is stated below.
+  # Full draws use ChargeTime. MinChargeRatio 0.4 gates partial releases.
   trigger: charge
+  charge_seconds: 1.0
   shot_type: hit_scan
   fire_rate: 1.0
   multishot: 1.0
@@ -73,8 +67,6 @@ attack:
       uniform: false
       hip_min_deg: 0.0
       hip_max_deg: 0.0
-unmodeled:
-- 'The charge time is not modelled because the page publishes none: mods treat it as a charge weapon, but it fires at the listed 1.00/s. A real draw can only be slower, so the rate is a ceiling.'
 
 source:
   url: https://wiki.warframe.com/w/Vulcax

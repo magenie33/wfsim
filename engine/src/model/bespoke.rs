@@ -473,6 +473,15 @@ pub struct ChargeInput {
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct MarkedVolley {
+    pub targets: usize,
+    pub range_m: f64,
+    pub cone_deg: f64,
+    pub interval_seconds: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ReticleGuidance {
     pub speed_fraction: f64,
     pub delay_seconds: f64,
@@ -617,8 +626,15 @@ pub struct BespokeSpec {
     pub magazine_deployment_seconds: f64,
     pub intercept_radius_m: f64,
     pub aimed_guard: Option<AimedGuard>,
+    pub marked_volley: Option<MarkedVolley>,
     pub charge_input: Option<ChargeInput>,
     pub lightning_chain: Option<LightningChain>,
+    /// A projectile that reaches its range limit detonates there.
+    pub explode_at_range: bool,
+    /// PunchThroughDealsEmbedDamage pays only the first tick on exit.
+    pub pierce_embed_once: bool,
+    /// Keep the direct base vector independent of damage and elemental mods.
+    pub fixed_direct_vector: bool,
     pub airborne_detonation: bool,
     pub corpse_speed_fraction: f64,
     pub corpse_head_rebound: bool,

@@ -978,7 +978,15 @@ pub(super) fn launch<'p>(
                 max_range, pierce, every_body, &eligible,
                 active.ballistics, active.ricochet, &active_attractors,
             );
-            if let Some(lock) = active.lock_on {
+            if let Some(body) = l.marked_body {
+                let mut hit = scene.beam_recipient(body, path.muzzle);
+                hit.seconds = projectile_speed_mps.map_or(0., |speed| hit.travel / speed);
+                path.direction = hit.point.minus(path.muzzle).normalized().unwrap_or(path.direction);
+                path.impacts.clear();
+                path.impacts.push(hit);
+                path.stopped_at = Some(hit.point);
+                path.blast_center = None;
+            } else if let Some(lock) = active.lock_on {
                 lock_shot(&scene, active, lock, &eligible, head, l.t, bodies, me, &mut path);
             }
             let reflected = if projectile_attracted {
@@ -991,6 +999,11 @@ pub(super) fn launch<'p>(
             };
             (path, reflected)
         };
+        if let Some(limit) = active.range_fuse() {
+            // A growing wave can overlap a body beyond the fuse. Only the
+            // explosion reaches past the projectile's maximum direct range.
+            path.impacts.retain(|h| scene.distance_to_body(path.muzzle, h.body) <= limit);
+        }
         acquire_extending_beam(&scene, active, &mut path, range, &eligible);
         if let Some(explosion) = active.impact_explosion.filter(|b| b.dissolves_projectile) {
             let (chance, blast) = (explosion.chance, explosion.part);
@@ -1225,7 +1238,7 @@ pub(super) fn launch<'p>(
             let floor_hit = scene.floor_contact(
                 path.muzzle, path.direction, projectile_speed_mps, active.range_m,
             );
-            if let Some(fuse_m) = expiry_only_fuse_m {
+            if let Some(fuse_m) = expiry_only_fuse_m.or_else(|| active.range_fuse().filter(|_| floor_hit.is_none())) {
                 if floor_hit.is_none_or(|(_, dist, _)| dist >= fuse_m) {
                     if let Some(line) = path.direction.normalized() {
                         let point = path.muzzle.along(line, fuse_m);
