@@ -1,4 +1,4 @@
-# All 686 Warframe weapons in WFSim
+# All 688 Warframe weapons in WFSim
 
 Each links to its page as markdown; drop `.md` for the calculator.
 
@@ -49,7 +49,7 @@ Each links to its page as markdown; drop `.md` for the calculator.
 - [Valkyr Talons](https://wfsim.app/weapons/Valkyr_Talons.md): Claws · Exalted · Mastery Rank 0
 - [Whipclaw](https://wfsim.app/weapons/Whipclaw.md): Exalted Weapon · Exalted · Mastery Rank 0
 
-## Melee (250)
+## Melee (251)
 
 - [Ack & Brunt](https://wfsim.app/weapons/Ack_%26_Brunt.md): Sword And Shield · Melee · Mastery Rank 3
 - [Amanata](https://wfsim.app/weapons/Amanata.md): Polearm · Melee · Mastery Rank 2
@@ -293,6 +293,7 @@ Each links to its page as markdown; drop `.md` for the calculator.
 - [Vericres](https://wfsim.app/weapons/Vericres.md): Warfan · Melee · Mastery Rank 8
 - [Vinquibus (Melee)](https://wfsim.app/weapons/vinquibus_melee.md): Bayonet · Melee · Mastery Rank 14
 - [Vitrica](https://wfsim.app/weapons/Vitrica.md): Heavy Blade · Melee · Mastery Rank 13
+- [Vitrica Prime](https://wfsim.app/weapons/Vitrica_Prime.md): Heavy Blade · Melee · Mastery Rank 17
 - [Volnus](https://wfsim.app/weapons/Volnus.md): Hammer · Melee · Mastery Rank 9
 - [Volnus Prime](https://wfsim.app/weapons/Volnus_Prime.md): Hammer · Melee · Mastery Rank 14
 - [War](https://wfsim.app/weapons/War.md): Heavy Blade · Melee · Mastery Rank 10
@@ -302,7 +303,7 @@ Each links to its page as markdown; drop `.md` for the calculator.
 - [Xoris](https://wfsim.app/weapons/Xoris.md): Glaive · Melee · Mastery Rank 4
 - [Zenistar](https://wfsim.app/weapons/Zenistar.md): Heavy Blade · Melee · Mastery Rank 6
 
-## Primary (203)
+## Primary (204)
 
 - [AX-52](https://wfsim.app/weapons/AX-52.md): Rifle · Primary · Mastery Rank 12
 - [Acceltra](https://wfsim.app/weapons/Acceltra.md): Rifle · Primary · Mastery Rank 8
@@ -442,6 +443,7 @@ Each links to its page as markdown; drop `.md` for the calculator.
 - [Rakta Cernos](https://wfsim.app/weapons/Rakta_Cernos.md): Bow · Primary · Mastery Rank 12
 - [Rattleguts](https://wfsim.app/weapons/rattleguts_primary.md): Rifle · Primary · Mastery Rank 0
 - [Rauta](https://wfsim.app/weapons/Rauta.md): Shotgun · Primary · Mastery Rank 8
+- [Rauta Prime](https://wfsim.app/weapons/Rauta_Prime.md): Shotgun · Primary · Mastery Rank 14
 - [Reconifex](https://wfsim.app/weapons/Reconifex.md): Rifle · Primary · Mastery Rank 14
 - [Rubico](https://wfsim.app/weapons/Rubico.md): Sniper · Primary · Mastery Rank 6
 - [Rubico Prime](https://wfsim.app/weapons/Rubico_Prime.md): Sniper · Primary · Mastery Rank 12

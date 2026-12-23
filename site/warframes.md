@@ -1,4 +1,4 @@
-# All 122 Warframes in WFSim
+# All 123 Warframes in WFSim
 
 - [Ash](https://wfsim.app/warframes/Ash): Health 555, Shield 370 · Abilities: Shuriken, Smoke Screen, Teleport, Blade Storm
 - [Ash Prime](https://wfsim.app/warframes/Ash_Prime): Health 555, Shield 465 · Abilities: Shuriken, Smoke Screen, Teleport, Blade Storm
@@ -53,6 +53,7 @@
 - [Khora Prime](https://wfsim.app/warframes/Khora_Prime): Health 465, Shield 465 · Abilities: Whipclaw, Ensnare, Venari, Strangledome
 - [Koumei](https://wfsim.app/warframes/Koumei): Health 444, Shield 222 · Abilities: Kumihimo, Omikuji, Omamori, Bunraku
 - [Kullervo](https://wfsim.app/warframes/Kullervo): Health 1205, Shield 0 · Abilities: Wrathful Advance, Recompense, Collective Curse, Storm Of Ukko
+- [Kullervo Prime](https://wfsim.app/warframes/Kullervo_Prime): Health 1205, Shield 0 · Abilities: Wrathful Advance, Recompense, Collective Curse, Storm Of Ukko
 - [Lavos](https://wfsim.app/warframes/Lavos): Health 740, Shield 370 · Abilities: Ophidian Bite, Vial Rush, Transmutation Probe, Catalyze
 - [Lavos Prime](https://wfsim.app/warframes/Lavos_Prime): Health 800, Shield 410 · Abilities: Ophidian Bite, Vial Rush, Transmutation Probe, Catalyze
 - [Limbo](https://wfsim.app/warframes/Limbo): Health 370, Shield 280 · Abilities: Banish, Stasis, Rift Surge, Cataclysm
