@@ -8,10 +8,11 @@ const slots = Object.fromEntries(["home-partners", "weapon-partners", "bench-par
   "bench-sponsor", "footer-partners", "support-partners", "ext-home-banner"].map(id => [id, {
   id, hidden: true, innerHTML: "", closest() { return this.hidden; }, querySelector: () => null,
 }]));
-const observed = new Set(), events = [];
+const observed = new Set(), events = [], docListeners = {};
 let notify;
 const context = {
-  document: { hidden: true }, location: { pathname: "/cn/" }, fetch: async () => ({ status: 404 }),
+  document: { hidden: true, addEventListener: (type, fn) => (docListeners[type] ??= []).push(fn) },
+  location: { pathname: "/cn/" }, fetch: async () => ({ status: 404 }),
   addEventListener: noop, setInterval: noop, matchMedia: () => ({ addEventListener: noop }),
   $: id => slots[id], escHtml: String, track: (...args) => events.push(args),
   IntersectionObserver: class {
@@ -71,4 +72,16 @@ assert.equal(slots["support-partners"].innerHTML.includes('data-slot="support"')
 EXT.hooks.homeBanner = () => "";
 context.renderPartners();
 assert.equal(slots["ext-home-banner"].hidden, true);
-console.log("Extension locale, navigation and partner visibility checks passed");
+events.length = 0;
+const fakeTarget = (extOut) => ({ closest: (sel) => sel === "[data-ext-out]" && extOut !== null ? { dataset: { extOut } } : null });
+for (const fn of docListeners.click || []) {
+  fn({ target: fakeTarget("shop_member_month") });
+  fn({ target: fakeTarget("../bad") });
+  fn({ target: fakeTarget(null) });
+}
+for (const fn of docListeners.auxclick || []) {
+  fn({ button: 2, target: fakeTarget("shop_right_click") });
+  fn({ button: 1, target: fakeTarget("shop_patron_year") });
+}
+assert.deepEqual(events, [["door.out", "shop_member_month"], ["door.out", "shop_patron_year"]]);
+console.log("Extension locale, navigation, outbound and partner visibility checks passed");

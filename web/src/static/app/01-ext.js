@@ -63,6 +63,17 @@ function renderExtTopbar(topItems) {
   return links;
 }
 
+/// Outbound clicks from extension markup declare their subject via `data-ext-out`.
+if (typeof document.addEventListener === "function") {
+  const trackExtOut = (e) => {
+    const a = e.target && e.target.closest && e.target.closest("[data-ext-out]");
+    const out = a && a.dataset && a.dataset.extOut;
+    if (out && /^[a-z0-9_]{1,48}$/.test(out)) track("door.out", out);
+  };
+  document.addEventListener("click", trackExtOut);
+  document.addEventListener("auxclick", (e) => { if (e.button === 1) trackExtOut(e); });
+}
+
 /// Once settled, a route starts synchronously as it always has.
 let extSettled = false;
 /// MOUNTED ONCE, BEFORE THE FIRST ROUTE: `route` waits on this, so an

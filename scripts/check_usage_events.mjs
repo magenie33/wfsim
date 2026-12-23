@@ -139,9 +139,10 @@ for (const mod of ["", "build-library", "simulator", "optimizer", "rivens", "riv
 for (const [e, subject] of [
   ["partner.view", "biubiu_home"], ["partner.view", "biubiu_support"], ["partner.view", "biubiu_footer"],
   ["partner.copy", "biubiu_home"], ["partner.click", "biubiu_footer"], ["partner.inquiry", "support"],
+  ["door.out", "shop_member_month"],
 ]) {
   const response = await post({ ...good, e, subject, n: 0 });
-  check(`partner usage event is accepted: ${e} ${subject}`, response.status === 204, `${e}:${subject}`);
+  check(`partner and outbound usage event is accepted: ${e} ${subject}`, response.status === 204, `${e}:${subject}`);
 }
 
 const refused = [

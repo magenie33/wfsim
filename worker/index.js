@@ -728,7 +728,7 @@ export const USAGE_EVENTS = [
   "share.create", "share.entry", "share.open", "board.open", "board.submit", "desktop.download",
   "recommendation.view", "recommendation.ready", "recommendation.click", "recommendation.signin", "recommendation.error",
   "partner.view", "partner.copy", "partner.click", "partner.inquiry",
-  "presets.saved", "door.seen", "door.open", "account.state",
+  "presets.saved", "door.seen", "door.open", "door.out", "account.state",
   "nona.open", "nona.ask", "nona.concise", "road.probe",
 ];
 /// The wire's schema: what the page posts.
