@@ -341,6 +341,11 @@ pub fn meta_json() -> Value {
                         "form": wfsim_engine::data::weapons::spec(m.weapon_id).map(|s| s.form_kind().id()),
                     }))))
                     .collect::<serde_json::Map<_, _>>(),
+                // Pinned scope magnification per mode on multi-zoom snipers.
+                "mode_zooms": wfsim_engine::data::weapons::play_modes(&w.id)
+                    .iter()
+                    .filter_map(|m| m.scope_zoom.map(|z| (m.id.to_string(), json!(z))))
+                    .collect::<serde_json::Map<_, _>>(),
                 // TWO FACTS ABOUT AMMO, and they were one until 2026-08-04.
                 // `has_reserve` is whether there is a pool behind the magazine
                 // at all — false only for a sentinel weapon ("Ammo Max: ∞ /

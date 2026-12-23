@@ -990,42 +990,35 @@ function headlessFiredForm(say, f) {
 }
 
 /// Is this mode a CYCLE — one form filling a gauge the other spends?
-const headlessIsCycleMode = (id) => id === "cycle" || String(id).endsWith("_cycle");
+const headlessIsCycleMode = (id) => id === "cycle" || /(?:^|_)cycle(?:_zoom_\d+)?$/.test(String(id));
+const headlessEarnedForm = (w) => ((w || {}).forms || []).find((x) => !x.is_default && x.gauge_switched) || null;
+const headlessStripZoomMode = (id) => (/^zoom_\d+$/.test(String(id || "")) ? "base" : String(id || "").replace(/_zoom_\d+$/, ""));
 
-/// THE FORM A CYCLE SPENDS — the gauge-fed one.
-const headlessEarnedForm = (w) =>
-  ((w || {}).forms || []).find((x) => !x.is_default && x.gauge_switched) || null;
-
-/// THE FORM A MODE IS ABOUT: the one it fires, and for a cycle the one it fills
-/// the gauge in — `<mode>_cycle`, the bare `cycle` being the arsenal's own.
 function headlessModeForm(w, id) {
   const forms = (w || {}).forms || [];
   const def = forms.find((x) => x.is_default) || forms[0] || null;
   const declared = ((w || {}).declared_modes || {})[id];
   if (declared) return forms.find((x) => x.id === declared.form) || def;
-  // A DETONATED THROW FIRES THE THROW.
-  const fed = id === "cycle" ? "base" : String(id).replace(/_cycle$/, "").replace(/_detonate$/, "");
+  const core = headlessStripZoomMode(id);
+  const fed = core === "cycle" ? "base" : core.replace(/_cycle$/, "").replace(/_detonate$/, "");
   if (fed === "base") return def;
   if (fed === "transformed") return headlessEarnedForm(w);
-  // MORE THAN ONE ALTERNATE — a tapped shot AND an Incarnon form — told apart by the gauge.
   if (fed === "alternate") return forms.find((x) => !x.is_default && !x.gauge_switched) || null;
-  // A MODE ID THAT IS A FORM ID, LAST: the form KIND `base` is a bow's tapped
-  // shot while the `base` MODE is the drawn one.
   return forms.find((x) => x.id === fed) || def;
 }
 
-/// A MODE'S NAME, which is its FORM's: a declared mode carries its own, a cycle
-/// is named after the form it spends, and a stance never renames a mode.
 function headlessBareModeLabel(say, w, id) {
+  const z = ((w || {}).mode_zooms || {})[id];
+  const tag = (s) => (z ? `${s} (${Number(z).toFixed(1)}x)` : s);
   const declared = ((w || {}).declared_modes || {})[id];
-  if (declared) return say.t(declared.name);
+  if (declared) return tag(say.t(declared.name));
   if (headlessIsCycleMode(id)) {
     const f = headlessEarnedForm(w);
-    return f ? headlessTrF(say, "{form} cycle", { form: say.t(f.name) }) : say.t("cycle");
+    return tag(f ? headlessTrF(say, "{form} cycle", { form: say.t(f.name) }) : say.t("cycle"));
   }
   const f = headlessModeForm(w, id);
-  if (f && /_detonate$/.test(id)) return headlessTrF(say, "{form}, detonated", { form: say.t(f.name) });
-  return f ? say.t(f.name) : say.t(id);
+  if (f && /_detonate$/.test(headlessStripZoomMode(id))) return tag(headlessTrF(say, "{form}, detonated", { form: say.t(f.name) }));
+  return tag(f ? say.t(f.name) : say.t(id));
 }
 
 /// …TOLD FROM A SIBLING THAT READS THE SAME: a cycle by the form that fills its
@@ -2938,8 +2931,6 @@ function headlessDefaultScenario(meta, contact, metric) {
     headshot_pct: d.headshot_pct, weakpoint_aim_pct: d.headshot_pct ?? 100,
     miss_pct: 0, scene_3d: { preset: "source_standard" },
     aiming: d.aiming !== false,
-    // THE TOP ZOOM LEVEL unless a level was picked — see `zoomField`.
-    scope_zoom: Number(d.scope_zoom) || 0,
     // WHERE THE TWO OF THEM STAND, metres. Contact by default — as close as
     // two bodies can be, which is what point blank means once they have a size.
     player_at: [...(d.player_at || [0, 0])],
@@ -3167,7 +3158,7 @@ function headlessScenarioOnto(meta, st, contact, metric) {
 function headlessDefaultMode(meta, weapon, want) {
   const ms = (headlessWeaponOf(meta, weapon) || {}).modes || ["base"];
   if (want && ms.includes(want)) return want;
-  return ms.includes("cycle") ? "cycle" : (ms[0] || "base");
+  return ms.find(headlessIsCycleMode) || ms[0] || "base";
 }
 
 /// A BUILD'S VALENCE, cleaned against its weapon. An element the spec does not

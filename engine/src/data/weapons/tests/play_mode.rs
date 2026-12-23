@@ -12,17 +12,71 @@ use super::*;
 fn every_weapon_has_a_base_mode_and_it_is_always_rankable() {
     for w in roster() {
         // THE DERIVED MODES: a mode a form declares (`WeaponSpec::modes`) is
-        // the weapon's own word and is not what this table answers.
-        let multishot: Vec<_> = play_modes(&w.id).into_iter().filter(|m| m.declared.is_none() || m.mode == PlayMode::Cycle).collect();
+        // the weapon's own word and is not what this table answers; multi-zoom
+        // scopes expand one mode per zoom tier (highest first).
+        let zoom_tiers = spec(&w.id)
+            .map(|s| s.scope.iter().filter(|z| z.magnification.is_some()).count())
+            .unwrap_or(0)
+            .max(1);
+        let multishot: Vec<_> = play_modes(&w.id)
+            .into_iter()
+            .filter(|m| m.declared.is_none() || m.mode == PlayMode::Cycle)
+            .collect();
         let base = multishot.iter().find(|m| m.mode == PlayMode::Base);
         let base = base.unwrap_or_else(|| panic!("{}: no base mode", w.id));
         assert!(base.sustainable, "{}: its own arsenal form is not rankable", w.id);
         assert_eq!(
             multishot.iter().filter(|m| m.mode == PlayMode::Base).count(),
-            1,
-            "{}: more than one base mode", w.id
+            zoom_tiers,
+            "{}: base mode count must match zoom tiers", w.id
         );
     }
+}
+
+/// EVERY MULTI-ZOOM SCOPE EXPOSES EACH MAGNIFICATION AS AN EXPLICIT PLAY MODE:
+/// highest zoom first (`zoom_2`, `zoom_1` / `zoom_3`, `zoom_2`, `zoom_1`, and
+/// matching `<mode>_zoom_<n>` ids for alternates, cycles and transformed views).
+#[test]
+fn every_multi_zoom_weapon_exposes_each_magnification_as_a_mode() {
+    for w in roster() {
+        let modes = play_modes(&w.id);
+        let mut ids: Vec<&str> = modes.iter().map(|m| m.id).collect();
+        let n = ids.len();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), n, "{}: duplicate mode ids: {ids:?}", w.id);
+
+        let mags: Vec<f64> = spec(&w.id)
+            .map(|s| s.scope.iter().filter_map(|z| z.magnification).collect())
+            .unwrap_or_default();
+        if mags.len() < 2 {
+            assert!(
+                modes.iter().all(|m| m.scope_zoom.is_none()),
+                "{}: single/no-zoom weapon should not emit scope_zoom modes", w.id
+            );
+            continue;
+        }
+        let base_zooms: Vec<f64> = modes
+            .iter()
+            .filter(|m| m.mode == PlayMode::Base && m.declared.is_none())
+            .filter_map(|m| m.scope_zoom)
+            .collect();
+        let expected: Vec<f64> = mags.iter().copied().rev().collect();
+        assert_eq!(base_zooms, expected, "{}: base zoom modes ordered highest first", w.id);
+    }
+    let komorex: Vec<(&str, Option<f64>)> = play_modes("komorex").iter().map(|m| (m.id, m.scope_zoom)).collect();
+    assert_eq!(komorex, vec![("zoom_2", Some(3.5)), ("zoom_1", Some(2.0))]);
+    let lanka: Vec<(&str, Option<f64>)> = play_modes("lanka").iter().map(|m| (m.id, m.scope_zoom)).collect();
+    assert_eq!(lanka, vec![
+        ("zoom_3", Some(8.0)), ("zoom_2", Some(5.0)), ("zoom_1", Some(3.0)),
+        ("alternate_zoom_3", Some(8.0)), ("alternate_zoom_2", Some(5.0)), ("alternate_zoom_1", Some(3.0)),
+    ]);
+    let vectis_p: Vec<(&str, Option<f64>, bool)> = play_modes("vectis_prime").iter().map(|m| (m.id, m.scope_zoom, m.sustainable)).collect();
+    assert_eq!(vectis_p, vec![
+        ("zoom_2", Some(6.0), true), ("zoom_1", Some(3.5), true),
+        ("cycle_zoom_2", Some(6.0), true), ("cycle_zoom_1", Some(3.5), true),
+        ("transformed_zoom_2", Some(6.0), false), ("transformed_zoom_1", Some(3.5), false),
+    ]);
 }
 
 /// A GAUGE IS WHAT DECIDES IT, and the two shapes are exactly these.
@@ -36,10 +90,17 @@ fn every_weapon_has_a_base_mode_and_it_is_always_rankable() {
 fn a_gauge_gives_a_cycle_and_costs_the_alternate_its_rank() {
     for w in roster() {
         let forms = forms_of(&w.id);
-        let multishot: Vec<_> = play_modes(&w.id).into_iter().filter(|m| m.declared.is_none() || m.mode == PlayMode::Cycle).collect();
+        let zoom_tiers = spec(&w.id)
+            .map(|s| s.scope.iter().filter(|z| z.magnification.is_some()).count())
+            .unwrap_or(0)
+            .max(1);
+        let multishot: Vec<_> = play_modes(&w.id)
+            .into_iter()
+            .filter(|m| m.declared.is_none() || m.mode == PlayMode::Cycle)
+            .collect();
         let alt = forms.iter().find(|f| !f.is_default);
         let Some(alt) = alt else {
-            assert_eq!(multishot.len(), 1, "{}: one form, so one mode", w.id);
+            assert_eq!(multishot.len(), zoom_tiers, "{}: one form, one mode per zoom tier", w.id);
             continue;
         };
         let _ = alt;
@@ -70,9 +131,9 @@ fn a_gauge_gives_a_cycle_and_costs_the_alternate_its_rank() {
         // …AND A THROW THAT CAN BE DETONATED is played both ways.
         let detonated = alts.iter().filter(|f| detonatable(f.weapon_id)).count();
         assert_eq!(
-            multishot.len(), 1 + own_modes + cycles + detonated,
-            "{}: {} forms should give base + one mode each + a cycle per feeder: {:?}",
-            w.id, forms.len(), multishot.iter().map(|m| m.id).collect::<Vec<_>>()
+            multishot.len(), (1 + own_modes + cycles + detonated) * zoom_tiers,
+            "{}: {} forms should give (base + one mode each + a cycle per feeder) x {} zoom tiers: {:?}",
+            w.id, forms.len(), zoom_tiers, multishot.iter().map(|m| m.id).collect::<Vec<_>>()
         );
         assert_eq!(has(PlayMode::Cycle), any_gauged, "{}: cycle iff gauge", w.id);
         assert_eq!(

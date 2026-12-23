@@ -990,13 +990,22 @@ pub(crate) fn played_mode(v: &Value, info: &'static WeaponInfo) -> Result<Played
     });
     let asked = timed_mode.or(asked);
     let is_custom = asked == Some("custom");
+    // Exact mode id first; retired bare ids (`base`, `alternate`, `cycle`,
+    // `transformed`) on multi-zoom snipers fall back to that PlayMode's
+    // highest-zoom default (listed first).
+    let resolved_mode = asked.and_then(|want| {
+        use wfsim_engine::data::weapons::PlayMode;
+        modes.iter().find(|m| m.id == want).or_else(|| match want {
+            "base" => modes.iter().find(|m| m.mode == PlayMode::Base),
+            "alternate" => modes.iter().find(|m| m.mode == PlayMode::Alternate),
+            "cycle" => modes.iter().find(|m| m.mode == PlayMode::Cycle),
+            "transformed" => modes.iter().find(|m| m.mode == PlayMode::Transformed),
+            _ => None,
+        })
+    });
     let form = match asked {
         Some("custom") | None => get_str(v, "form", "default"),
-        Some(want) => modes
-            .iter()
-            .find(|m| m.id == want)
-            .map(|m| m.form())
-            .unwrap_or("default"),
+        Some(_) => resolved_mode.map(|m| m.form()).unwrap_or("default"),
     };
     // The mode NAME, kept beside the form it resolved to. Non-preset unified
     // APLs travel as `custom`; a request naming an unknown mode gets the
@@ -1004,9 +1013,8 @@ pub(crate) fn played_mode(v: &Value, info: &'static WeaponInfo) -> Result<Played
     let mode_id = if is_custom {
         "custom".to_string()
     } else {
-        asked
-            .filter(|want| modes.iter().any(|m| m.id == *want))
-            .map(String::from)
+        resolved_mode
+            .map(|m| m.id.to_string())
             .or_else(|| {
                 // No mode named: say which one the FORM means, so a share link
                 // written before the vocabulary existed still reports honestly.
@@ -1056,7 +1064,7 @@ pub(crate) fn played_mode(v: &Value, info: &'static WeaponInfo) -> Result<Played
     .then(|| {
         modes
             .iter()
-            .find(|m| Some(m.id) == asked && m.other_id.is_some())
+            .find(|m| m.id == mode_id && m.other_id.is_some())
             .map_or(info.id.as_str(), |m| m.weapon_id)
     });
     // The single form to fire: the requested kind if this weapon registers it,
@@ -1075,7 +1083,7 @@ pub(crate) fn played_mode(v: &Value, info: &'static WeaponInfo) -> Result<Played
     } else {
         modes
             .iter()
-            .find(|m| Some(m.id) == asked)
+            .find(|m| m.id == mode_id)
             .map(|m| m.weapon_id)
             .filter(|id| !has_gauge(id))
             .or_else(|| registered.iter().find(|f| f.is_default).map(|f| f.weapon_id))

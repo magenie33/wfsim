@@ -133,7 +133,7 @@ let sim = { enemy: "thrax_centurion", level: 9999, steel_path: true, eximus: nul
   guardian_aura: false, ancient_protector_aura: false,
   headshot_pct: 100, weakpoint_aim_pct: 100, miss_pct: 0,
   scene_3d: { preset: "source_standard" },
-  aiming: true, scope_zoom: 0,
+  aiming: true,
   // THE FIGHT'S GEOMETRY: where the two of them stand, in metres. CONTACT by
   // default (0.5 m, twice a body's radius) — the closest they can be, which is
   // what point blank means once a body has a size, and what both official

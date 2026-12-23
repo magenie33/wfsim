@@ -1148,6 +1148,12 @@ ui:
   "Fire Rate": 射速
   "Fire {base} until the gauge fills, spend it in {other}, come back — and again.": 用{base}打到充能条满，切到{other}把它花掉，再切回来 —— 如此往复。
   "Fired in its {form} for the whole fight.": "整场战斗都用{form}射击。"
+  "Scoped at {zoom}x magnification while aiming; ignored when hip-firing.": "开镜瞄准时锁定在 {zoom}x 倍率；腰射时忽略倍镜加成。"
+  "Primary Fire, never emptied": "主要射击（留弹充能）"
+  "Alternate Fire, never emptied": "次要射击（留弹充能）"
+  "Normal Attack, never emptied": "普通攻击（留弹充能）"
+  "Fired until the next shot would empty the battery, then held while it refills: 0.2 s delay instead of 2.0 s.": "射击至下一发将耗尽电池前停手充能：0.2 秒延迟（打空为 2.0 秒）。"
+  "Fired until the next shot would empty the battery, then held while it refills: 0.4 s delay instead of 1.0 s, without triggering the empty-battery pulse.": "射击至下一发将耗尽电池前停手充能：0.4 秒延迟（打空为 1.0 秒），且不触发空匣冲击波。"
   "First magazine": 第一个弹匣
   "Form": 形态
   "Gain": 提升

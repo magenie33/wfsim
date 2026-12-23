@@ -60,6 +60,10 @@ pub struct WeaponPlayMode {
     /// A MODE THE FORM'S ENTRY DECLARES (`WeaponSpec::modes`), whose rules are
     /// its list. `None` on every mode derived here.
     pub declared: Option<&'static DeclaredMode>,
+    /// Pinned scope magnification while aiming, for a weapon with multiple
+    /// zoom levels (`None` on single-zoom or unscoped weapons; ignored when
+    /// hip-firing).
+    pub scope_zoom: Option<f64>,
 }
 
 /// Every way this weapon can be played, derived from the forms it registers.
@@ -152,6 +156,7 @@ pub fn play_modes(weapon_id: &str) -> Vec<WeaponPlayMode> {
         sustainable: true,
         detonates: false,
         declared: None,
+        scope_zoom: None,
     }];
     for alt in alts().filter(held) {
         out.push(WeaponPlayMode {
@@ -162,6 +167,7 @@ pub fn play_modes(weapon_id: &str) -> Vec<WeaponPlayMode> {
             sustainable: true,
             detonates: false,
             declared: None,
+            scope_zoom: None,
         });
         // …AND A THROW THAT CAN BE DETONATED IS TWO BUILDS: thrown and left to
         // come back, or set off in flight. Same form, one more line on the list.
@@ -174,6 +180,7 @@ pub fn play_modes(weapon_id: &str) -> Vec<WeaponPlayMode> {
                 sustainable: true,
                 detonates: true,
                 declared: None,
+                scope_zoom: None,
             });
         }
     }
@@ -191,6 +198,7 @@ pub fn play_modes(weapon_id: &str) -> Vec<WeaponPlayMode> {
                 sustainable: true,
                 detonates: false,
                 declared: None,
+                scope_zoom: None,
             });
         }
         // …AND A FORM YOU NEVER HOLD GETS NO MODE OF ITS OWN. `Transformed`
@@ -211,10 +219,11 @@ pub fn play_modes(weapon_id: &str) -> Vec<WeaponPlayMode> {
             sustainable: false,
             detonates: false,
             declared: None,
+            scope_zoom: None,
         });
     }
     // …AND THE MODES EACH FORM DECLARES, after the mode that fires that form.
-    out.into_iter()
+    let expanded: Vec<WeaponPlayMode> = out.into_iter()
         .flat_map(|m| {
             let declared = matches!(m.mode, PlayMode::Base | PlayMode::Alternate) && !m.detonates;
             let own = spec(m.weapon_id).filter(|_| declared).map_or(&[][..], |s| &s.modes[..]);
@@ -224,7 +233,55 @@ pub fn play_modes(weapon_id: &str) -> Vec<WeaponPlayMode> {
                 other_id: d.cycle_with.as_deref().or(m.other_id), ..m
             }))
         })
-        .collect()
+        .collect();
+    // …AND SCOPE ZOOM LEVELS, for weapons whose scope has more than one
+    // magnification. Every zoom tier gets an explicit id (`zoom_2`/`zoom_1`,
+    // `cycle_zoom_2`/`cycle_zoom_1`, ...), highest zoom first so default/fallback
+    // resolution lands on the top magnification.
+    let mut with_zoom = Vec::with_capacity(expanded.len());
+    for m in expanded {
+        let mags: Vec<f64> = spec(m.weapon_id)
+            .map(|s| s.scope.iter().filter_map(|z| z.magnification).collect())
+            .unwrap_or_default();
+        if mags.len() < 2 || m.declared.is_some() {
+            with_zoom.push(m);
+            continue;
+        }
+        for (tier, &mag) in mags.iter().enumerate().rev() {
+            if let Some(id) = zoom_mode_id(m.id, tier) {
+                with_zoom.push(WeaponPlayMode { id, scope_zoom: Some(mag), ..m });
+            }
+        }
+    }
+    with_zoom
+}
+
+/// The mode id of scope zoom tier `tier` (`0` = lowest zoom `zoom_1`,
+/// `1` = `zoom_2`, `2` = `zoom_3`).
+pub(super) fn zoom_mode_id(base_id: &str, tier: usize) -> Option<&'static str> {
+    match (base_id, tier) {
+        ("base", 0) => Some("zoom_1"),
+        ("base", 1) => Some("zoom_2"),
+        ("base", 2) => Some("zoom_3"),
+        ("base", 3) => Some("zoom_4"),
+        ("alternate", 0) => Some("alternate_zoom_1"),
+        ("alternate", 1) => Some("alternate_zoom_2"),
+        ("alternate", 2) => Some("alternate_zoom_3"),
+        ("alternate", 3) => Some("alternate_zoom_4"),
+        ("cycle", 0) => Some("cycle_zoom_1"),
+        ("cycle", 1) => Some("cycle_zoom_2"),
+        ("cycle", 2) => Some("cycle_zoom_3"),
+        ("cycle", 3) => Some("cycle_zoom_4"),
+        ("alternate_cycle", 0) => Some("alternate_cycle_zoom_1"),
+        ("alternate_cycle", 1) => Some("alternate_cycle_zoom_2"),
+        ("alternate_cycle", 2) => Some("alternate_cycle_zoom_3"),
+        ("alternate_cycle", 3) => Some("alternate_cycle_zoom_4"),
+        ("transformed", 0) => Some("transformed_zoom_1"),
+        ("transformed", 1) => Some("transformed_zoom_2"),
+        ("transformed", 2) => Some("transformed_zoom_3"),
+        ("transformed", 3) => Some("transformed_zoom_4"),
+        _ => None,
+    }
 }
 
 /// The mode id of a form you can HOLD, and two of them must DIFFER: a mode id

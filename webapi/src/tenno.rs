@@ -203,9 +203,19 @@ pub(crate) fn validate_companion_wielder(v: &Value, info: &WeaponInfo) -> Result
 pub(crate) fn tenno_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::tenno::Tenno {
     let mut t = wielder_from(v, info);
     t.state.aiming = info.sentinel || get_bool(v, "aiming", true);
-    // WHICH ZOOM LEVEL, by magnification; 0 (and anything this scope lacks)
-    // is the top one, which every ruler fights at.
-    t.state.scope_zoom = get_f64(v, "scope_zoom", 0.0).clamp(0.0, 20.0);
+    // Zoom magnification comes from the chosen play mode on multi-zoom snipers;
+    // a legacy `scope_zoom` on the request stays respected when no explicit
+    // zoom mode id is named, and `resolve` ignores scope while hip-firing.
+    let legacy_zoom = get_f64(v, "scope_zoom", 0.0).clamp(0.0, 20.0);
+    let modes = wfsim_engine::data::weapons::play_modes(&info.id);
+    let exact_zoom = v.get("mode").and_then(Value::as_str).and_then(|want| {
+        modes.iter().find(|m| m.id == want).and_then(|m| m.scope_zoom)
+    });
+    t.state.scope_zoom = match exact_zoom {
+        Some(z) => z,
+        None if legacy_zoom > 0.0 => legacy_zoom,
+        None => modes.first().and_then(|m| m.scope_zoom).unwrap_or(0.0),
+    };
     t.state.invisible = get_bool(v, "invisible", t.state.invisible);
     t.state.airborne = get_bool(v, "airborne", t.state.airborne);
     t.state.airborne_detonation_seconds = get_f64(v, "airborne_detonation_seconds", 0.0).clamp(0.0, 10.0);
@@ -561,5 +571,24 @@ mod wielder_tests {
         // Naming the sling in the list still earns +40% cleanly once.
         let (both, both_claws) = summoned(json!([sling, hysteria]), &["sling_strength"]);
         assert!(near(both, 1.0) && near(both_claws, 1.4), "{both} {both_claws}");
+    }
+
+    #[test]
+    fn sniper_zoom_mode_sets_scope_zoom_and_respects_aiming() {
+        let komorex = weapon("komorex");
+        assert!((tenno_from(&json!({"mode": "zoom_2"}), komorex).state.scope_zoom - 3.5).abs() < 1e-9);
+        assert!((tenno_from(&json!({"mode": "zoom_1"}), komorex).state.scope_zoom - 2.0).abs() < 1e-9);
+        // Retired `base` falls back to default top zoom (3.5x) unless legacy scope_zoom overrides.
+        assert!((tenno_from(&json!({"mode": "base"}), komorex).state.scope_zoom - 3.5).abs() < 1e-9);
+        assert!((tenno_from(&json!({"mode": "base", "scope_zoom": 2.0}), komorex).state.scope_zoom - 2.0).abs() < 1e-9);
+        assert!((tenno_from(&json!({"mode": "zoom_1", "scope_zoom": 3.5}), komorex).state.scope_zoom - 2.0).abs() < 1e-9);
+
+        let p35 = crate::panel::panel_json(&json!({"weapon": "komorex", "mode": "zoom_2", "aiming": true, "mods": []}));
+        let p20 = crate::panel::panel_json(&json!({"weapon": "komorex", "mode": "zoom_1", "aiming": true, "mods": []}));
+        let phip = crate::panel::panel_json(&json!({"weapon": "komorex", "mode": "zoom_2", "aiming": false, "mods": []}));
+        let fr = |p: &Value| p["forms"][0]["stats"].as_array().unwrap().iter().find(|s| s["key"] == "fire_rate").unwrap()["final"].as_str().unwrap().trim_end_matches("/s").parse::<f64>().unwrap();
+        let has_radial = |p: &Value| p["forms"][0]["parts"].as_array().unwrap().iter().any(|x| x["id"] == "radial");
+        assert!(fr(&p20) > fr(&p35) * 3.0, "2.0x={} vs 3.5x={}", fr(&p20), fr(&p35));
+        assert!(has_radial(&p35) && !has_radial(&p20) && !has_radial(&phip));
     }
 }

@@ -65,3 +65,38 @@ fn a_battery_rule_is_declared_only_on_a_battery() {
         .collect();
     assert!(wrong.is_empty(), "{wrong:?}");
 }
+
+#[test]
+fn basmu_and_shedu_declare_never_emptied_recharge_modes() {
+    let basmu_ids: Vec<&str> = crate::data::weapons::play_modes("basmu").iter().map(|m| m.id).collect();
+    assert_eq!(basmu_ids, ["base", "base_recharge", "alternate", "alternate_recharge"]);
+    let shedu_ids: Vec<&str> = crate::data::weapons::play_modes("shedu").iter().map(|m| m.id).collect();
+    assert_eq!(shedu_ids, ["base", "base_recharge"]);
+
+    let run = |weapon: &str, mode: &str| {
+        let modes = crate::data::weapons::play_modes(weapon);
+        let m = modes.iter().find(|m| m.id == mode).expect(mode);
+        let base = crate::model::WeaponBase::from_data(m.weapon_id, false, &[]);
+        let panel = crate::build::loadout::resolve(&base, &[], crate::model::StackPolicy::Emergent);
+        let mut p = FightParams::from_panel(&panel, &crate::arena::Arena::training(60.0), &crate::data::arcanes::ArcaneFx::none());
+        p.apl_inserted = m.rules();
+        p.duration_seconds = 60.0;
+        p.foe = frail_target(TargetMode::InfiniteHealth, 0.0, 0.0);
+        monte_carlo(&p, 2, 7)
+    };
+    let basmu_dry = run("basmu", "base");
+    let basmu_short = run("basmu", "base_recharge");
+    assert!(basmu_dry.mean_reloads > 10.0);
+    assert_eq!(basmu_short.mean_reloads, 0.0);
+    assert!(basmu_short.mean_shots > basmu_dry.mean_shots * 1.4,
+        "basmu 0.2s partial vs 2.0s empty delay should raise sustained shots: {} vs {}",
+        basmu_short.mean_shots, basmu_dry.mean_shots);
+
+    let shedu_dry = run("shedu", "base");
+    let shedu_short = run("shedu", "base_recharge");
+    assert!(shedu_dry.mean_reloads > 5.0);
+    assert_eq!(shedu_short.mean_reloads, 0.0);
+    assert!(shedu_short.mean_shots > shedu_dry.mean_shots * 1.05,
+        "shedu 0.4s partial vs 1.0s empty delay should raise sustained shots: {} vs {}",
+        shedu_short.mean_shots, shedu_dry.mean_shots);
+}

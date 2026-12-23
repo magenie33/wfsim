@@ -428,8 +428,9 @@ if (canShare) {
   console.log("  --  sharing is off; the share half of this check is waiting for it");
 }
 
-// Context offers the weapon's levels and the shared highest-zoom setting.
-// All settings offers every level; switching views preserves the scenario.
+// Zoom levels are sniper play modes, not a Scenario setting: Scenario stays
+// purely on aiming on/off, while a sniper's mode selector picks the magnification
+// (ignored when hip-firing).
 const zoom = await evaluate(`(async () => {
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   const open = async (w) => {
@@ -439,31 +440,50 @@ const zoom = await evaluate(`(async () => {
     return document.querySelector('#sim-technique select[data-k="scope_zoom"]');
   };
   const torid = await open('Torid');
-  const sel = await open('Vectis_Prime');
-  if (!sel) return { torid: !!torid, offered: [] };
-  const offered = [...sel.options].map(o => o.textContent.trim() + '=' + o.value);
-  const before = JSON.stringify(snapshotScenario());
-  setScenarioView('all');
-  const all = [...document.querySelector('#sim-technique select[data-k="scope_zoom"]').options].map(o => o.value);
-  setScenarioView('context');
-  const preserved = before === JSON.stringify(snapshotScenario());
-  const dps = async (z) => {
-    const f = theFight(); f.scope_zoom = z; f.runs = 12; f.headshot_pct = 100; f.aiming = true;
-    const r = await api('/api/simulate', { ...f, weapon: document.getElementById('weapon').value,
+  const scenarioPicker = await open('Vectis_Prime');
+  const w = weaponInfo('vectis_prime');
+  const labels = (w.modes || []).map(id => id + '=' + modeLabel(w, id));
+  const dps = async (mode, aiming) => {
+    const f = theFight(); f.runs = 12; f.headshot_pct = 100; f.aiming = aiming;
+    const r = await api('/api/simulate', { ...f, weapon: 'vectis_prime', mode,
       mods: [], build_size: 0 });
     return r && r.dps;
   };
-  const current = document.querySelector('#sim-technique select[data-k="scope_zoom"]');
-  current.value = '3.5'; current.dispatchEvent(new Event('change')); await sleep(600);
-  return { torid: !!torid, offered, all, preserved, stored: sim.scope_zoom, top: await dps(0), low: await dps(3.5) };
+  const komorexPanel = async (mode, aiming) => {
+    const r = await api('/api/panel', { weapon: 'komorex', mode, aiming, mods: [] });
+    const f0 = r && r.forms && r.forms[0];
+    const frRaw = f0 && (f0.stats || []).find(s => s.key === 'fire_rate')?.final;
+    const fr = frRaw ? parseFloat(frRaw) : 0;
+    const hasRadial = !!(f0 && (f0.parts || []).some(p => p.id === 'radial'));
+    return { fr, hasRadial };
+  };
+  return {
+    torid: !!torid,
+    scenarioPicker: !!scenarioPicker,
+    labels,
+    top: await dps('zoom_2', true),
+    low: await dps('zoom_1', true),
+    hipTop: await dps('zoom_2', false),
+    hipLow: await dps('zoom_1', false),
+    k35: await komorexPanel('zoom_2', true),
+    k20: await komorexPanel('zoom_1', true),
+  };
 })()`);
-check("a sniper offers its levels and a shared highest-zoom setting",
-  zoom.offered.join(",") === "Highest zoom=0,3.5x=3.5,6.0x=6", JSON.stringify(zoom.offered));
-check("all settings offers other weapons' zoom levels without rewriting the scenario",
-  zoom.preserved && zoom.all.length > zoom.offered.length && zoom.all.includes('3.5') && zoom.all.includes('6'));
-check("...a weapon without them offers none", zoom.torid === false);
-check("...the pick lands on the fight", zoom.stored === 3.5, String(zoom.stored));
-check("...and the lower level pays its smaller buff", zoom.low < zoom.top,
-  `3.5x ${zoom.low} vs top ${zoom.top}`);
+check("scenario editor no longer carries a scope_zoom picker",
+  zoom.torid === false && zoom.scenarioPicker === false, JSON.stringify(zoom));
+check("a sniper exposes its zoom magnifications as play modes",
+  zoom.labels.some(x => x.startsWith("zoom_2=") && x.includes("6.0x"))
+  && zoom.labels.some(x => x.startsWith("zoom_1=") && x.includes("3.5x"))
+  && zoom.labels.some(x => x.startsWith("cycle_zoom_2=") && x.includes("6.0x"))
+  && zoom.labels.some(x => x.startsWith("cycle_zoom_1=") && x.includes("3.5x")),
+  JSON.stringify(zoom.labels));
+check("the lower zoom mode pays its smaller buff while aiming",
+  zoom.low < zoom.top, `zoom_1 ${zoom.low} vs zoom_2 ${zoom.top}`);
+check("hip-firing ignores scope zoom regardless of zoom mode",
+  Math.abs(zoom.hipTop - zoom.hipLow) < 1e-6 && zoom.hipTop < zoom.low,
+  `hip zoom_2=${zoom.hipTop} zoom_1=${zoom.hipLow} vs aimed low=${zoom.low}`);
+check("Komorex zoom_1 switches to 2.0x fast piercing shot without 3.5x blast",
+  zoom.k20 && zoom.k35 && zoom.k20.fr > zoom.k35.fr * 3 && !zoom.k20.hasRadial && zoom.k35.hasRadial,
+  JSON.stringify({ k20: zoom.k20, k35: zoom.k35 }));
 
 await app.finish("the Tenno is on the field, and the page knows it");

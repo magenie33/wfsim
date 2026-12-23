@@ -135,9 +135,11 @@ function modeExplain(w, id) {
   const out = [];
   const declared = ((w || {}).declared_modes || {})[id];
   const cycle = ((w || {}).mode_kinds || {})[id] === "cycle" || isCycleMode(id);
+  const core = headlessStripZoomMode(id);
+  const zoom = ((w || {}).mode_zooms || {})[id];
   if (declared && !cycle) {
     out.push(tr(declared.about));
-  } else if (id === "base") {
+  } else if (core === "base") {
     // …AND A MELEE WEAPON'S `base` IS A COMBO, whose FORM id is `neutral` and
     // therefore never equals the mode id.
     const lines = swung(def);
@@ -150,26 +152,26 @@ function modeExplain(w, id) {
           { form: firedForm(def) })
         : trF("Fired in its {form} for the whole fight.", { form: firedForm(def) }));
     }
-  } else if (id === "alternate") {
+  } else if (core === "alternate") {
     out.push(trF("Fired in its {form} for the whole fight.", { form: firedForm(alt) }));
-  } else if (id === "transformed") {
+  } else if (core === "transformed") {
     // THE ONE CONSTRAINT THAT IS NOT TRUE OF ITS NEIGHBOURS stays, because it
     // is the only mode here you cannot actually play: it exists so a form's own
     // numbers can be read.
     out.push(trF("Its {form} alone, from the first second — a form that has to be bought and runs out, so this is here to read its numbers rather than to play.",
       { form: firedForm(earned) }));
-  } else if (/_detonate$/.test(id) || (forms.find((x) => x.id === id) || {}).thrown) {
+  } else if (/_detonate$/.test(core) || (forms.find((x) => x.id === core) || {}).thrown) {
     // A THROW, which is worth saying for what happens to the glaive after it
     // strikes: away and back, or set off where the blast is worth most.
     const f = modeForm(w, id) || {};
-    out.push(/_detonate$/.test(id)
+    out.push(/_detonate$/.test(core)
       ? trF("{form}, then detonated in flight where the explosion catches the most enemies: the throw earns the combo counter and the explosion spends it, multiplied by it.", { form: tr(f.name || "") })
       : trF("{form}, left to fly out and back before the next one; nothing explodes.", { form: tr(f.name || "") }));
-  } else if (forms.some((x) => x.id === id)) {
+  } else if (forms.some((x) => x.id === core)) {
     // **A MODE WHOSE ID IS A FORM'S ID**, which is every melee mode and the
     // Kuva Hind's two extra triggers. `renderMode` DROPS an entry with no
     // lines, so a mode with no arm here is a mode that never draws.
-    const f = forms.find((x) => x.id === id) || {};
+    const f = forms.find((x) => x.id === core) || {};
     const lines = swung(f);
     // A GUN WHOSE MODE IS A FORM has no combo to state, so its trigger is what
     // there is to say — this arm may not REQUIRE a combo.
@@ -177,6 +179,10 @@ function modeExplain(w, id) {
       : [trF("Fired in its {form} for the whole fight.", { form: firedForm(f) })]));
   }
   if (cycle && earned) out.push(...modeCycleExplain(w, id, earned));
+  if (zoom) {
+    out.push(trF("Scoped at {zoom}x magnification while aiming; ignored when hip-firing.",
+      { zoom: Number(zoom).toFixed(1) }));
+  }
   return out;
 }
 

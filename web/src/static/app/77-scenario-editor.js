@@ -4,7 +4,7 @@ let scenarioQuery = "", scenarioSearchTimer = 0;
 let scenarioCatalog = null, scenarioCatalogRequest = null, scenarioCatalogError = "";
 const scenarioSearchFolds = new Map();
 const scenarioAll = () => scenarioView === "all" || !!scenarioQuery.trim();
-const scenarioAxisLabel = id => tr(({aiming:"Aiming",headshot_pct:"Headshot %",scope_zoom:"Zoom",gauge_charging_headshots:"Headshots while charging",infinite_ammo:"Infinite ammo",deployment:"Environment"})[id] || prettify(id));
+const scenarioAxisLabel = id => tr(({aiming:"Aiming",headshot_pct:"Headshot %",gauge_charging_headshots:"Headshots while charging",infinite_ammo:"Infinite ammo",deployment:"Environment"})[id] || prettify(id));
 const scenarioEffective = (w,id) => {
   const forced = settledAxis(w,id);
   if (!forced) return "";

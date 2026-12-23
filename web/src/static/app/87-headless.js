@@ -450,8 +450,6 @@ function headlessDefaultScenario(meta, contact, metric) {
     headshot_pct: d.headshot_pct, weakpoint_aim_pct: d.headshot_pct ?? 100,
     miss_pct: 0, scene_3d: { preset: "source_standard" },
     aiming: d.aiming !== false,
-    // THE TOP ZOOM LEVEL unless a level was picked — see `zoomField`.
-    scope_zoom: Number(d.scope_zoom) || 0,
     // WHERE THE TWO OF THEM STAND, metres. Contact by default — as close as
     // two bodies can be, which is what point blank means once they have a size.
     player_at: [...(d.player_at || [0, 0])],
@@ -679,7 +677,7 @@ function headlessScenarioOnto(meta, st, contact, metric) {
 function headlessDefaultMode(meta, weapon, want) {
   const ms = (headlessWeaponOf(meta, weapon) || {}).modes || ["base"];
   if (want && ms.includes(want)) return want;
-  return ms.includes("cycle") ? "cycle" : (ms[0] || "base");
+  return ms.find(headlessIsCycleMode) || ms[0] || "base";
 }
 
 /// A BUILD'S VALENCE, cleaned against its weapon. An element the spec does not

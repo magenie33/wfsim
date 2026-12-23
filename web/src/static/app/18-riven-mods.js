@@ -374,15 +374,6 @@ const setClassRule = (cls, id, v) => {
 };
 // Global inputs remain editable; the engine's settled value is a separate readback.
 const aimField = (w,state) => `<label class="check"><input type="checkbox" data-k="aiming"${state.aiming ? " checked" : ""}> ${escHtml(tr("Aiming"))}${scenarioEffective(w,"aiming")}</label>`;
-const zoomField = (w,state) => {
-  const local = w.zoom_levels || [];
-  if (local.length < 2 && !scenarioAll()) return "";
-  const levels = scenarioAll() ? (META.weapons || []).flatMap(weapon => weapon.zoom_levels || []) : local;
-  const current = state.scope_zoom || 0;
-  return `<label data-search="scope sniper zoom">${escHtml(tr("Zoom"))}<select data-k="scope_zoom" data-num="1"><option value="0"${current === 0 ? " selected" : ""}>${escHtml(tr("Highest zoom"))}</option>`
-    + [...new Set([...levels,...(current ? [current] : [])])].sort((a,b) => a-b).map(value => `<option value="${value}"${value === current ? " selected" : ""}>${value.toFixed(1)}x</option>`).join("")
-    + `</select>${scenarioEffective(w,"scope_zoom")}${local.length < 2 ? `<small class="scenario-effective">${escHtml(tr("Not used by this weapon"))}</small>` : ""}</label>`;
-};
 const headshotField = (w,state) => state.scene_3d
   ? `<label>${escHtml(tr("Weak-point aim %"))}<input type="number" data-k="weakpoint_aim_pct" min="0" max="100" value="${state.weakpoint_aim_pct ?? state.headshot_pct}"></label>
      <label>${escHtml(tr("Miss %"))}<input type="number" data-k="miss_pct" min="0" max="100" value="${state.miss_pct ?? 0}"></label>`

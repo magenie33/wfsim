@@ -93,4 +93,11 @@ battery:
   delay_empty_seconds: 2.0
   delay_partial_seconds: 0.2
 
+modes:
+  - id: base_recharge
+    name: "Primary Fire, never emptied"
+    about: "Fired until the next shot would empty the battery, then held while it refills: 0.2 s delay instead of 2.0 s."
+    rules:
+      - { action: { do: recharge }, when: { if: battery_would_empty } }
+
 # see notes: primary_calibration

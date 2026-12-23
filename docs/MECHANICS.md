@@ -2360,12 +2360,15 @@ bonuses". A scope declares every level, lowest first (`ScopeSpec`), each with
 the one kind it grants — headshot damage, a relative crit chance or multiplier,
 or the Lanka's flat crit chance applied after mods.
 
-**The level is the player's.** *"Sniper Rifles can adjust the magnification of
-their zoom by tapping the alt fire key"*, so the fight carries `scope_zoom` — a
-magnification, 0 for the top level — and `resolve` pays that level's buff
-while aiming. The arena has no field of view, so nothing is traded for the
-magnification; the top level is what every ruler fights at, and a level the
-scope does not have reads as the top one.
+**The level is a play mode.** *"Sniper Rifles can adjust the magnification of
+their zoom by tapping the alt fire key"*, so every multi-zoom scope exposes
+each magnification as an explicit play mode (`data::weapons::play_modes`),
+highest zoom first (`zoom_2`/`zoom_1`, `zoom_3`/`zoom_2`/`zoom_1`, and matching
+`<mode>_zoom_<n>` ids for alternate, cycle and transformed modes). Retired bare
+mode ids on multi-zoom snipers fall back to that mode kind's highest zoom.
+`resolve` applies that mode's zoom buff while `aiming` is true and ignores
+scope bonuses when hip-firing, keeping the scenario setting purely on aiming
+on/off.
 
 **Roster:** every sniper's levels from the wiki's Zoom and Minimum Combo table —
 the Vectis 3x / +30% and 4.5x / +50%, the Vectis Prime 3.5x / +40% and 6x / +60%.

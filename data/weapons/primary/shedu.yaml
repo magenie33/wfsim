@@ -72,6 +72,13 @@ battery:
   delay_empty_seconds: 1.0
   delay_partial_seconds: 0.4
 
+modes:
+  - id: base_recharge
+    name: "Normal Attack, never emptied"
+    about: "Fired until the next shot would empty the battery, then held while it refills: 0.4 s delay instead of 1.0 s, without triggering the empty-battery pulse."
+    rules:
+      - { action: { do: recharge }, when: { if: battery_would_empty } }
+
 # CO IS MULTIPLYING, and the catalog says so in its own row — which I had
 # claimed it did not:
 #
