@@ -157,7 +157,8 @@ try {
     out.frozenRiven = resolved.state.rank === 3 && resolved.state.polarity === 'vazarin';
     renderRivenAll(); out.batchControls = !!document.querySelector('[data-appraise-riven]') && !!document.getElementById('appraise-all');
     const id = [...appraisalSelection][0], ruler = META.benchmarks[0].id;
-    const expectedAppraisal = headlessRivenGainRequest(META, { weapon: presetWeapon(), ruler, card: loadPresetList(RIVENS).find(card => card.id === id).state, rivenId: id });
+    const expectedLeader = await headlessFetchBoardLeader(META, presetWeapon(), ruler, appraisalBoardNow);
+    const expectedAppraisal = headlessRivenGainRequest(META, { weapon: presetWeapon(), ruler, card: loadPresetList(RIVENS).find(card => card.id === id).state, rivenId: id, leader: expectedLeader });
     document.getElementById('appraise-selected').click();
     await until(() => !!rivenAnalysisDialog);
     out.analysisEntry = location.pathname.endsWith('/riven-analyst') && !!document.querySelector('#analysis-card-preview [data-riven-card]');
