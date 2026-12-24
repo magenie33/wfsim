@@ -451,12 +451,11 @@ indexed face and formations above 64 actors or 32 slots per actor use the
 ordinary query.
 
 For independent direct beam rays with infinite body punch-through, the first
-contact on a body and its first upgrade to a head hit supply the retained
-impact. Later hits add one tag each. With a zero metre budget, an already
-retained head only requires an existence query. A retained body hit can use
-the same query when the candidate slots contain no heads. Positive metre
-budgets still accumulate crossings in entry order. Recording, guided and
-secondary paths keep the individual flight records they consume.
+contact on a body fixes its discovery order while each subsequent hitting ray
+adds one tag and unconditionally overwrites the retained impact, matching the
+client's `beam_contact` `HitResult` overwrite semantics. Positive metre budgets
+still accumulate crossings in entry order. Recording, guided and secondary
+paths keep the individual flight records they consume.
 
 ### Projectile walls
 

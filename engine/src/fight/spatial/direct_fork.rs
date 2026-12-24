@@ -2,7 +2,7 @@
 use super::{beam::ForkedDirect, FightParams};
 use crate::{
     model::BeamSpreadMode,
-    scene::{DirectBeam, RayScreen},
+    scene::{DirectBeam, DirectContact, RayScreen},
 };
 
 #[wfsim_gas_macro::metered]
@@ -38,38 +38,39 @@ pub(super) fn supports(
 pub(super) struct DirectFork<'a> {
     beam: DirectBeam<'a>,
     slots: Vec<Option<usize>>,
-    retained: [u64; 2],
-    direct: Vec<ForkedDirect>,
+    pending: Vec<(DirectContact, u32)>,
 }
 
 #[wfsim_gas_macro::metered]
 impl<'a> DirectFork<'a> {
     pub(super) fn new(beam: DirectBeam<'a>, bodies: usize) -> Self {
-        Self { beam, slots: vec![None; bodies], retained: [0; 2], direct: Vec::new() }
+        Self { beam, slots: vec![None; bodies], pending: Vec::new() }
     }
 
     pub(super) fn push_ray(&mut self, deviation: f64, phase: f64, screen: Option<&mut RayScreen>) {
         let mut ray = self.beam.ray(deviation, phase, screen);
-        ray.contacts(self.retained, |body, part, contact| {
+        ray.contacts(|body, contact| {
             if let Some(slot) = self.slots[body] {
-                let direct = &mut self.direct[slot];
-                direct.tags += 1;
-                if direct.impact.part != 1 && part == 1 {
-                    direct.impact = contact.unwrap().impact();
-                    if body < 64 { self.retained[1] |= 1 << body; }
-                }
+                let entry = &mut self.pending[slot];
+                entry.0 = contact;
+                entry.1 += 1;
             } else {
-                self.slots[body] = Some(self.direct.len());
-                self.direct.push(ForkedDirect { impact: contact.unwrap().impact(), tags: 1, seed: None });
-                if body < 64 {
-                    self.retained[0] |= 1 << body;
-                    if part == 1 { self.retained[1] |= 1 << body; }
-                }
+                self.slots[body] = Some(self.pending.len());
+                self.pending.push((contact, 1));
             }
         });
     }
 
-    pub(super) fn into_direct(self) -> Vec<ForkedDirect> { self.direct }
+    pub(super) fn into_direct(self) -> Vec<ForkedDirect> {
+        self.pending
+            .into_iter()
+            .map(|(contact, tags)| ForkedDirect {
+                impact: self.beam.impact(contact),
+                tags,
+                seed: None,
+            })
+            .collect()
+    }
 }
 
 #[cfg(test)]
@@ -161,7 +162,7 @@ mod tests {
     }
 
     #[test]
-    fn direct_fork_preserves_discovery_order_and_first_head_impact() {
+    fn direct_fork_preserves_discovery_order_and_last_impact() {
         let scene = Arc::new(fixture_scene());
         let eligible = [true, true, true, true, false, true, true, true, true];
         let active = FightParams {
@@ -176,6 +177,7 @@ mod tests {
             (head_dev, 0.),
             (0., 0.),
             (head_dev + 0.5, 0.),
+            (0., 0.),
         ];
         for (screened, budget) in [(false, 20.), (true, 20.), (false, 0.), (true, 0.)] {
             let mut old_screen = None;
@@ -219,13 +221,16 @@ mod tests {
                 paths[0].impacts.last().map(|i| (i.body, i.proxy, i.part)),
                 Some((0, 0, 0))
             );
-            let replacement = *paths[2].impacts.iter().find(|i| i.body == 0).unwrap();
-            assert_eq!((replacement.proxy, replacement.part), (1, 1));
-            assert!(replacement.material > 0.8);
+            let head_hit = *paths[2].impacts.iter().find(|i| i.body == 0).unwrap();
+            assert_eq!((head_hit.proxy, head_hit.part), (1, 1));
+            let last_body_hit = *paths[5].impacts.iter().find(|i| i.body == 0).unwrap();
+            assert_eq!((last_body_hit.proxy, last_body_hit.part), (0, 0));
+            let last_head_body3 = *paths[4].impacts.iter().find(|i| i.body == 3).unwrap();
+            assert_eq!(last_head_body3.part, 1);
             if budget > 0. {
-                assert!(replacement.remaining < budget as f32 - replacement.material as f32);
+                assert!(last_body_hit.remaining < budget as f32 - last_body_hit.material as f32);
             } else {
-                assert_eq!(replacement.remaining.to_bits(), 0);
+                assert_eq!(last_body_hit.remaining.to_bits(), 0);
             }
 
             let expected = forked_seeds(
@@ -242,8 +247,9 @@ mod tests {
                 .iter()
                 .map(|entry| (entry.impact.body, entry.tags, entry.impact.part))
                 .collect();
-            assert_eq!(recipients, [(1, 4, 0), (2, 4, 0), (0, 4, 1), (3, 2, 1)]);
-            assert_impact(actual[2].impact, replacement);
+            assert_eq!(recipients, [(1, 5, 0), (2, 5, 0), (0, 5, 0), (3, 2, 1)]);
+            assert_impact(actual[2].impact, last_body_hit);
+            assert_impact(actual[3].impact, last_head_body3);
             for (actual, expected) in actual.iter().zip(expected.direct) {
                 assert_eq!(actual.tags, expected.tags);
                 assert!(actual.seed.is_none());

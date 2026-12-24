@@ -7,7 +7,7 @@ mod attachment;
 mod attractor;
 pub use attractor::{ActiveAttractor, AttractorPart};
 mod beam_direct;
-pub(crate) use beam_direct::DirectBeam;
+pub(crate) use beam_direct::{DirectBeam, DirectContact};
 mod ray_screen;
 pub(crate) use ray_screen::RayScreen;
 mod beam_radius;
@@ -253,7 +253,6 @@ enum PoseSource<'a> {
 struct Body {
     world: Affine,
     proxies: std::sync::Arc<[Prepared]>,
-    head_ray_mask: u32,
     radial_bounds: Option<radial_bounds::RadialBounds>,
     melee_proxies: std::sync::OnceLock<std::sync::Arc<[crate::rules::geometry::EnemyProxyShape]>>,
     melee_contact_r: f64,
@@ -1031,10 +1030,6 @@ impl Scene {
             bodies.push(Body {
                 world: body.world,
                 radial_bounds: radial_bounds::RadialBounds::prepare(&proxies),
-                head_ray_mask: if proxies.len() > 32 { u32::MAX } else {
-                    proxies.iter().enumerate().filter(|(_, p)| p.proxy.ray_enabled && p.proxy.part == 1)
-                        .fold(0, |mask, (slot, _)| mask | (1 << slot))
-                },
                 proxies: proxies.into(),
                 melee_proxies,
                 melee_contact_r,
@@ -1432,11 +1427,11 @@ impl Scene {
         seg_min: [f32; 3],
         seg_max: [f32; 3],
     ) -> Option<BodyHit> {
-        Self::intersect_body_slots::<false, false>(body, index, ray, inv_dir, zero_dir, soa, seg_min, seg_max, 0)
+        Self::intersect_body_slots::<false>(body, index, ray, inv_dir, zero_dir, soa, seg_min, seg_max, 0)
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn intersect_body_slots<const MASKED: bool, const ANY: bool>(
+    fn intersect_body_slots<const MASKED: bool>(
         body: &Body, index: usize, ray: Ray, inv_dir: [f64; 3], zero_dir: [bool; 3],
         soa: Option<&SceneSoA>, seg_min: [f32; 3], seg_max: [f32; 3], mut mask: u32,
     ) -> Option<BodyHit> {
@@ -1561,11 +1556,7 @@ impl Scene {
             };
             let local_origin = p.collider.inverse.point(origin);
             let local_direction = p.collider.inverse.direction(ray.direction);
-            if ANY {
-                if let Some(a) = shape.intersect(local_origin, local_direction).filter(|&a| a < ray.maximum) {
-                    return Some(BodyHit { body: index, proxy: slot, part: p.proxy.part, enter: a, exit: a });
-                }
-            } else if let Some((a, b)) = shape.interval(local_origin, local_direction) {
+            if let Some((a, b)) = shape.interval(local_origin, local_direction) {
                 if a < enter {
                     enter = a;
                     proxy = slot;
@@ -1592,15 +1583,6 @@ impl Scene {
         bodies: &[Body], bounds: &[BoundsNode], soa: Option<&SceneSoA>, ray: Ray,
         screen: Option<ray_screen::Candidates<'_>>, accepts: impl Fn(usize) -> bool,
         mut hit: impl FnMut(BodyHit),
-    ) {
-        Self::visit_ray::<false>(bodies, bounds, soa, ray, screen, [0; 2], accepts, |_, h| hit(h.unwrap()));
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn visit_ray<const TAGS: bool>(
-        bodies: &[Body], bounds: &[BoundsNode], soa: Option<&SceneSoA>, ray: Ray,
-        screen: Option<ray_screen::Candidates<'_>>, retained: [u64; 2], accepts: impl Fn(usize) -> bool,
-        mut hit: impl FnMut(usize, Option<BodyHit>),
     ) {
         let zero_dir = std::array::from_fn(|i| ray.direction.0[i].abs() < 1e-15);
         let inv_dir = std::array::from_fn(|i| if zero_dir[i] { 0.0 } else { 1.0 / ray.direction.0[i] });
@@ -1634,25 +1616,16 @@ impl Scene {
             if !accepts(index) {
                 return;
             }
-            let b = &bodies[index];
-            let tag_only = TAGS && index < 64 && ((retained[1] >> index) & 1 != 0 ||
-                ((retained[0] >> index) & 1 != 0 && slots.unwrap_or(u32::MAX) & b.head_ray_mask == 0));
-            let contact = match (slots, tag_only) {
-                (Some(mask), true) => Self::intersect_body_slots::<true, true>(
-                    b, index, ray, inv_dir, zero_dir, soa, seg_min, seg_max, mask,
-                ),
-                (None, true) => Self::intersect_body_slots::<false, true>(
-                    b, index, ray, inv_dir, zero_dir, soa, seg_min, seg_max, 0,
-                ),
-                (Some(mask), false) => Self::intersect_body_slots::<true, false>(
+            let contact = match slots {
+                Some(mask) => Self::intersect_body_slots::<true>(
                     &bodies[index], index, ray, inv_dir, zero_dir, soa, seg_min, seg_max, mask,
                 ),
-                (None, false) => Self::intersect_body_fast(
+                None => Self::intersect_body_fast(
                     &bodies[index], index, ray, inv_dir, zero_dir, soa, seg_min, seg_max,
                 ),
             };
             if let Some(contact) = contact {
-                hit(index, (!tag_only).then_some(contact));
+                hit(contact);
             }
         };
 

@@ -759,7 +759,7 @@ fn pose_updates_match_fresh_bounds_aim_and_contact_order() {
 }
 
 #[test]
-fn transient_pose_preserves_tagged_contacts_across_traversal_limits() {
+fn transient_pose_preserves_screened_contacts_across_traversal_limits() {
     for n in [1usize, 7, 8, 64, 65] {
         let mut input = scene(1, 9, false).input;
         input.enemies.truncate(n);
@@ -775,22 +775,18 @@ fn transient_pose_preserves_tagged_contacts_across_traversal_limits() {
         for width in [-0.01, -0.0, 0.15] {
             for max in [1e6, 1e6 + 1., f64::INFINITY] {
                 let ray = Ray::plain(full.camera(), dir, max, width);
-                for retained in [[0, 0], [u64::MAX, 0], [0, u64::MAX]] {
-                    let contacts = |s: &Scene| {
-                        let mut out = Vec::new();
-                        Scene::visit_ray::<true>(
-                            &s.bodies, &s.bounds, Some(&s.soa), ray, None, retained,
-                            |i| i == 0 || i % 2 == 1,
-                            |i, h| out.push((i, h.map(|v| {
-                                (v.proxy, v.part, v.enter.to_bits(), v.exit.to_bits())
-                            }))),
-                        );
-                        out
-                    };
-                    let expected = contacts(&full);
-                    if width > 0. && retained == [0, 0] { assert!(!expected.is_empty()); }
-                    assert_eq!(contacts(&posed), expected, "n={n} max={max} w={width}");
-                }
+                let contacts = |s: &Scene| {
+                    let mut out = Vec::new();
+                    Scene::visit_screened(
+                        &s.bodies, &s.bounds, Some(&s.soa), ray, None,
+                        |i| i == 0 || i % 2 == 1,
+                        |v| out.push((v.body, v.proxy, v.part, v.enter.to_bits(), v.exit.to_bits())),
+                    );
+                    out
+                };
+                let expected = contacts(&full);
+                if width > 0. { assert!(!expected.is_empty()); }
+                assert_eq!(contacts(&posed), expected, "n={n} max={max} w={width}");
             }
         }
     }

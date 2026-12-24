@@ -181,6 +181,13 @@ impl<'a> DirectBeam<'a> {
         }
     }
 
+    pub(crate) fn impact(&self, contact: DirectContact) -> Impact {
+        let point = contact.ray.origin.along(contact.ray.direction, contact.hit.enter);
+        let exit = contact.ray.origin.along(contact.ray.direction, contact.hit.exit);
+        let seconds = self.speed.map_or(0., |v| contact.hit.enter / v);
+        self.scene.direct_impact(contact.hit, point, exit, seconds, contact.remaining)
+    }
+
     pub(crate) fn ray<'b, 'c>(
         &'b mut self,
         deviation: f64,
@@ -208,29 +215,16 @@ pub(crate) struct DirectBeamRay<'b, 'a, 'c> {
     candidates: Option<Candidates<'c>>,
 }
 
-pub(crate) struct DirectContact<'a> {
-    scene: &'a Scene,
+#[derive(Clone, Copy)]
+pub(crate) struct DirectContact {
     hit: BodyHit,
     ray: Ray,
-    speed: Option<f64>,
     remaining: f32,
 }
 
 #[wfsim_gas_macro::metered]
-impl DirectContact<'_> {
-    pub(crate) fn impact(self) -> Impact {
-        let point = self.ray.origin.along(self.ray.direction, self.hit.enter);
-        let exit = self.ray.origin.along(self.ray.direction, self.hit.exit);
-        let seconds = self.speed.map_or(0., |v| self.hit.enter / v);
-        self.scene.direct_impact(self.hit, point, exit, seconds, self.remaining)
-    }
-}
-
-#[wfsim_gas_macro::metered]
 impl DirectBeamRay<'_, '_, '_> {
-    pub(crate) fn contacts(
-        &mut self, retained: [u64; 2], mut deliver: impl FnMut(usize, u8, Option<DirectContact<'_>>),
-    ) {
+    pub(crate) fn contacts(&mut self, mut deliver: impl FnMut(usize, DirectContact)) {
         let beam = &mut *self.beam;
         let ray = self.ray;
         let scene = beam.scene;
@@ -238,16 +232,8 @@ impl DirectBeamRay<'_, '_, '_> {
         hits.clear();
         let zero_budget = beam.maximum.to_bits() == 0;
         let eligible = |i: usize| beam.eligible.get(i) == Some(&true);
-        if zero_budget && retained[0] != 0 && scene.body_count() <= 64 {
-            Scene::visit_ray::<true>(&scene.bodies, &scene.bounds, Some(&scene.soa), ray,
-                self.candidates.take(), retained, eligible, |i, hit| match hit {
-                    Some(hit) => hits.push(hit),
-                    None => deliver(i, 0, None),
-                });
-        } else {
-            Scene::visit_screened(&scene.bodies, &scene.bounds, Some(&scene.soa), ray,
-                self.candidates.take(), eligible, |hit| hits.push(hit));
-        }
+        Scene::visit_screened(&scene.bodies, &scene.bounds, Some(&scene.soa), ray,
+            self.candidates.take(), eligible, |hit| hits.push(hit));
         hits.sort_unstable_by(BodyHit::cmp_entry);
         let mut accumulated = 0.0;
         for &hit in hits.iter() {
@@ -257,7 +243,7 @@ impl DirectBeamRay<'_, '_, '_> {
                 let to = ray.origin.along(ray.direction, hit.exit);
                 Scene::direct_crossing(hit.body, from, to, beam.maximum, &mut accumulated, true).0
             };
-            deliver(hit.body, hit.part, Some(DirectContact { scene, hit, ray, speed: beam.speed, remaining }));
+            deliver(hit.body, DirectContact { hit, ray, remaining });
         }
     }
 }

@@ -138,7 +138,7 @@ fn fanout_refills_after_node_splash_and_uses_3d_range_and_body_order() {
 }
 
 #[test]
-fn forked_beams_count_each_ray_once_and_keep_first_head_from_a_distinct_ray() {
+fn forked_beams_count_each_ray_once_and_keep_last_hit() {
     let scene = scene();
     let eligible = [true; 9];
     let mut first = scene.launch_flight(false, 0., 0., &eligible, None);
@@ -149,7 +149,7 @@ fn forked_beams_count_each_ray_once_and_keep_first_head_from_a_distinct_ray() {
     let mut empty = first.clone();
     empty.impacts.clear();
     let mut third = first.clone();
-    third.impacts = vec![head, body, other];
+    third.impacts = vec![head, Impact { travel: 4., ..body }, other];
     let mut fourth = first.clone();
     fourth.impacts = vec![Impact { travel: 3., ..head }];
     let active = FightParams {
@@ -158,12 +158,21 @@ fn forked_beams_count_each_ray_once_and_keep_first_head_from_a_distinct_ray() {
         }),
         ..FightParams::default()
     };
-    let mut paths = [first, empty, third, fourth];
+
+    // Ending on a head ray retains that final head hit.
+    let mut paths = [first.clone(), empty.clone(), third.clone(), fourth.clone()];
     let out = forked_seeds(&scene, &mut paths, &active, &eligible, &eligible, 0, &mut RadiusCache::default());
     let tags: Vec<_> = out.direct.iter().map(|d| (d.impact.body, d.tags, d.impact.part)).collect();
     assert_eq!(tags, [(0, 3, 1), (1, 2, 0)]);
-    assert_eq!(out.direct[0].impact.travel, head.travel);
+    assert_eq!(out.direct[0].impact.travel, 3.);
     assert!(out.indirect.is_empty());
+
+    // Ending on a body ray overwrites any earlier head hit (matching native beam_contact).
+    let mut paths = [first, empty, fourth, third];
+    let out = forked_seeds(&scene, &mut paths, &active, &eligible, &eligible, 0, &mut RadiusCache::default());
+    let tags: Vec<_> = out.direct.iter().map(|d| (d.impact.body, d.tags, d.impact.part)).collect();
+    assert_eq!(tags, [(0, 3, 0), (1, 2, 0)]);
+    assert_eq!(out.direct[0].impact.travel, 4.);
 }
 
 #[test]
