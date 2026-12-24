@@ -1276,6 +1276,17 @@ the copy in). It writes:
   staged `entity_board_orders` slices (`board_order_refill_slice`, default
   `1,000`) in `zone, order_base, id` order until ready work reaches
   `board_order_refill_high` (default `1,000,000`) or no admitting orders remain;
+- automatic cross-scenario coverage fill (`boardCoverageFill` in
+  `scripts/factoryd.mjs`, `createBoardCoverageFill` in
+  `worker/board_autofill.js`): when `board_autofill_on` is `1`, scans
+  `state_board_rank_winners` in bounded index pages and schedules missing
+  measurements (`force_recalculation = false`) as bounded Zone `02` orders for
+  base benchmarks (`board_autofill_top_base`, default `3` rivenless and `3`
+  riven per weapon) and Zone `03` orders for same-family variant scenarios
+  (`board_autofill_top_family`, default `2` each, full weak-point aim variants
+  first), prioritizing missing partitions and weapon popularity, capped by
+  `board_autofill_max_open` (default `2,000`) and `board_autofill_queue_ceiling`
+  (default `1,500,000`) so Zones `00` and `01` are never preempted;
 - settled task detail expires after seven days (`KEPT_MS`), across engines and
   producers. `scripts/pg_task_archive.py` compresses bounded batches into private
   R2 and verifies every object and manifest by full readback before calling

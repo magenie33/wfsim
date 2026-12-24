@@ -1109,6 +1109,17 @@ startup, engine release changes and periodic safety checks so open
 `board_order` and `board_review` tasks pinned to retired engines advance to the
 served engine and orphaned stale-engine rows with no live consumers are
 withdrawn through `factory_restate`.
+`worker/board_autofill.js` (`boardCoverageFill` in `scripts/factoryd.mjs`)
+reads ruler families (`base` and `cell`) from `worker/board_order_catalog.js`
+and `state_board_rank_winners` by `board_rank_winner_floor`, automatically
+discovering newly added benchmarks and ladder rungs. It schedules missing
+measurements as bounded `autofill-*` `entity_board_orders` waves in Zone `02`
+(top builds across all base benchmarks) and Zone `03` (each family's top builds
+across its sibling scenario variants, full weak-point aim first), ordered by
+missing partition, rank, rivenless-first and 30-day weapon popularity, gated by
+`board_autofill_on`, `board_autofill_max_open`, `board_autofill_batch`,
+`board_autofill_top_base`, `board_autofill_top_family` and
+`board_autofill_queue_ceiling`.
 `scripts/check_board_orders.mjs` verifies these invariants on PGlite.
 
 

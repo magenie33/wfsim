@@ -25,6 +25,14 @@ import {
   createStaleEngineRollover,
   admitBoardOrderSlice,
 } from "../worker/board_orders.js";
+import {
+  AUTOFILL_BASE_ZONE,
+  AUTOFILL_FAMILY_ZONE,
+  classifyRulers,
+  buildAutofillWaves,
+  createBoardCoverageFill,
+  countOpenAutofillItems,
+} from "../worker/board_autofill.js";
 
 function fullMods(prefix = "serration") {
   return [
@@ -681,7 +689,297 @@ export async function boardOrderCases(db) {
     assert.equal((await db.get("SELECT required_engine FROM state_compute_scheduling WHERE id = ?", reviewQ)).required_engine, "eng-next");
   }
 
-  console.log("board orders: planner, popularity sort, zone merge, in-zone reorder, cross-zone move, lossless cancel rollback, 2-witness rescore overwrite, dual-watermark refill and stale-engine rollover pass");
+  // 11. Scientific cross-scenario coverage auto-fill (Zone 02 base cross-fill +
+  //     Zone 03 same-family variant fill): verifies catalog family metadata,
+  //     graceful no_rank_index fallback, wfsim_factoryd grants, missing-partition
+  //     boost, rank-1-rivenless-first & popularity & aim-tier ordering, same-family
+  //     isolation, deduplication against measured & Zone 01 items, anti-preemption
+  //     against Zones 00/01, buffer cap, idle zero-DB cooldown, and automatic
+  //     discovery of newly added benchmarks and ladder rungs.
+  {
+    const autoNow = baseNow + 360_000;
+    const realTopology = classifyRulers(BOARD_ORDER_CATALOG);
+    assert.ok(realTopology.baseRulers.length >= 4, "catalog must expose all base benchmarks");
+    assert.ok(realTopology.baseRulers[0].primary === true, "primary base benchmark must lead");
+    assert.ok(realTopology.variantsByBase.get("standard_single_target").length >= 11, "single-target family variants must be classified");
+    const sstVariants = realTopology.variantsByBase.get("standard_single_target");
+    for (let i = 1; i < sstVariants.length; i++) {
+      assert.ok(sstVariants[i - 1].aimTier <= sstVariants[i].aimTier, "family variants must sort full-aim before half/body aim");
+    }
+
+    const mkAutoDials = (over = {}) => ({
+      board_autofill_on: 1,
+      board_autofill_max_open: 20,
+      board_autofill_batch: 10,
+      board_autofill_top_base: 2,
+      board_autofill_top_family: 1,
+      board_autofill_queue_ceiling: 1_500_000,
+      ...over,
+    });
+
+    // Without state_board_rank_winners installed, auto-fill skips cleanly.
+    const noRankFill = createBoardCoverageFill({ recheckMs: 60_000 });
+    const noRankRes = await noRankFill.step(env, { engine: "eng-auto", now: autoNow, dials: mkAutoDials() });
+    assert.equal(noRankRes.mode, "no_rank_index");
+    assert.equal(noRankRes.created, 0);
+
+    // Install production rank winner/partition tables and re-apply factoryd grants.
+    await db.exec(`
+      CREATE TABLE IF NOT EXISTS state_board_rank_partitions (
+        weapon TEXT COLLATE "C" NOT NULL,
+        ruler TEXT COLLATE "C" NOT NULL,
+        complete BOOLEAN NOT NULL DEFAULT true,
+        PRIMARY KEY (weapon, ruler)
+      );
+      CREATE TABLE IF NOT EXISTS state_board_rank_winners (
+        weapon TEXT COLLATE "C" NOT NULL,
+        ruler TEXT COLLATE "C" NOT NULL,
+        identity TEXT COLLATE "C" NOT NULL,
+        mode TEXT COLLATE "C" NOT NULL,
+        mode_order BIGINT NOT NULL DEFAULT 0,
+        shape TEXT COLLATE "C" NOT NULL,
+        floor TEXT COLLATE "C" NOT NULL,
+        def BOOLEAN NOT NULL DEFAULT false,
+        score DOUBLE PRECISION NOT NULL,
+        riven BOOLEAN NOT NULL,
+        page TEXT COLLATE "C" NOT NULL DEFAULT '{}',
+        PRIMARY KEY (weapon, ruler, shape)
+      );
+      CREATE INDEX IF NOT EXISTS board_rank_winner_floor ON state_board_rank_winners (weapon, ruler, floor, score DESC);
+    `);
+    const grantsSql = readFileSync(new URL("../deploy/factoryd_grants.sql", import.meta.url), "utf8");
+    await db.exec(grantsSql.replace(/GRANT CONNECT ON DATABASE wfsim TO wfsim_factoryd;\s*/g, ""));
+
+    const miniCatalog = {
+      main_slots: 8,
+      stance_mods: [],
+      rulers: [
+        { id: "standard_single_target", name: "SST", base: "standard_single_target", cell: [], primary: true, allows_exilus: true, requires_full_mods: true, requires_full_evolutions: true, requires_full_arcanes: true },
+        { id: "standard_single_target__aimed_half", name: "SST Half", base: "standard_single_target", cell: [["shooting", "aimed_half"]], primary: false, allows_exilus: true, requires_full_mods: true, requires_full_evolutions: true, requires_full_arcanes: true },
+        { id: "standard_single_target__aimed_body", name: "SST Body", base: "standard_single_target", cell: [["shooting", "aimed_body"]], primary: false, allows_exilus: true, requires_full_mods: true, requires_full_evolutions: true, requires_full_arcanes: true },
+        { id: "standard_single_target__sp200", name: "SST SP200", base: "standard_single_target", cell: [["scene", "sp200"]], primary: false, allows_exilus: true, requires_full_mods: true, requires_full_evolutions: true, requires_full_arcanes: true },
+        { id: "standard_multi_target", name: "SMT", base: "standard_multi_target", cell: [], primary: false, allows_exilus: true, requires_full_mods: true, requires_full_evolutions: true, requires_full_arcanes: true },
+        { id: "standard_multi_target__sp200", name: "SMT SP200", base: "standard_multi_target", cell: [["scene", "sp200"]], primary: false, allows_exilus: true, requires_full_mods: true, requires_full_evolutions: true, requires_full_arcanes: true },
+        { id: "standard_multi_target__aimed_body", name: "SMT Body", base: "standard_multi_target", cell: [["shooting", "aimed_body"]], primary: false, allows_exilus: true, requires_full_mods: true, requires_full_evolutions: true, requires_full_arcanes: true },
+      ],
+      weapons: [
+        { id: "torid", name: "Torid", weapon_class: "primary", tags: ["incarnon"], modes: ["base", "cycle"], evolution_tiers: 4, arcane_seats: 1, board_calibrated: true },
+        { id: "braton_prime", name: "Braton Prime", weapon_class: "primary", tags: ["incarnon"], modes: ["base", "cycle"], evolution_tiers: 4, arcane_seats: 1, board_calibrated: true },
+        { id: "rauta_prime", name: "Rauta Prime", weapon_class: "primary", tags: [], modes: ["base"], evolution_tiers: 0, arcane_seats: 1, board_calibrated: true },
+      ],
+    };
+
+    // Popularity: torid (5000) > braton_prime (900) > rauta_prime (50).
+    await db.run("INSERT INTO record_daily_usage_summaries (day, event, subject, market, visitors, points, sampled) VALUES ('2026-11-26', 'tested', 'torid', 'all', 5000, 5000, 5000) ON CONFLICT (day, event, subject, market) DO UPDATE SET visitors = 5000");
+    await db.run("INSERT INTO record_daily_usage_summaries (day, event, subject, market, visitors, points, sampled) VALUES ('2026-11-26', 'tested', 'braton_prime', 'all', 900, 900, 900) ON CONFLICT (day, event, subject, market) DO UPDATE SET visitors = 900");
+    await db.run("INSERT INTO record_daily_usage_summaries (day, event, subject, market, visitors, points, sampled) VALUES ('2026-11-26', 'tested', 'rauta_prime', 'all', 50, 50, 50) ON CONFLICT (day, event, subject, market) DO UPDATE SET visitors = 50");
+
+    // Seed builds: rivenless #1 and #2 for torid, riven #1 for torid, rivenless #1 for braton_prime,
+    // rivenless #1 for rauta_prime (missing SMT partition), plus a distinct SMT winner for torid.
+    const autoBuilds = [
+      ["80000000000000000000000000000001", { weapon: "torid", mods: fullMods("serration"), evolutions: ["e1", "e2", "e3", "e4"], arcanes: ["primary_crux"] }],
+      ["80000000000000000000000000000002", { weapon: "torid", mods: fullMods("heavy_caliber"), evolutions: ["e1", "e2", "e3", "e4"], arcanes: ["primary_deadhead"] }],
+      ["80000000000000000000000000000003", { weapon: "torid", mods: fullMods("galvanized_chamber"), evolutions: ["e1", "e2", "e3", "e4"], arcanes: ["primary_merciless"], riven_pos: ["multishot", "critical_damage"] }],
+      ["80000000000000000000000000000004", { weapon: "torid", mods: fullMods("primed_shred"), evolutions: ["e1", "e2", "e3", "e4"], arcanes: ["primary_crux"] }],
+      ["80000000000000000000000000000005", { weapon: "braton_prime", mods: fullMods("serration"), evolutions: ["e1", "e2", "e3", "e4"], arcanes: ["primary_crux"] }],
+      ["80000000000000000000000000000006", { weapon: "rauta_prime", mods: fullMods("primed_point_blank"), arcanes: ["shotgun_vendetta"] }],
+    ];
+    for (const [id, rec] of autoBuilds) {
+      await db.run("INSERT INTO entity_weapon_builds (id, at, record) VALUES (?, '2026-11-26', ?)", id, JSON.stringify(rec));
+    }
+
+    // Existing partitions: torid and braton_prime already have SMT partition; rauta_prime does NOT!
+    for (const [w, r] of [
+      ["torid", "standard_single_target"], ["torid", "standard_multi_target"],
+      ["braton_prime", "standard_single_target"], ["braton_prime", "standard_multi_target"],
+      ["rauta_prime", "standard_single_target"],
+    ]) {
+      await db.run("INSERT INTO state_board_rank_partitions (weapon, ruler) VALUES (?, ?) ON CONFLICT DO NOTHING", w, r);
+    }
+
+    // Seed winners in state_board_rank_winners.
+    const insertWinner = async (weapon, ruler, identity, mode, riven, score, shape) => {
+      await db.run(
+        `INSERT INTO state_board_rank_winners (weapon, ruler, identity, mode, shape, floor, score, riven)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        weapon, ruler, identity, mode, shape, JSON.stringify([weapon, mode, riven]), score, riven,
+      );
+      await db.run(
+        `INSERT INTO state_board_measurement_selection (identity, ruler, mode, measured_by, score, metric, cost_seconds, started_at, finished_at)
+         VALUES (?, ?, ?, 'verified:eng-auto', ?, 'kills_per_minute', 1.0, '2026-11-26', '2026-11-26') ON CONFLICT DO NOTHING`,
+        identity, ruler, mode, score,
+      );
+    };
+    await insertWinner("torid", "standard_single_target", "80000000000000000000000000000001", "cycle", false, 50.0, "s1");
+    await insertWinner("torid", "standard_single_target", "80000000000000000000000000000002", "cycle", false, 48.0, "s2");
+    await insertWinner("torid", "standard_single_target", "80000000000000000000000000000003", "cycle", true, 80.0, "s3");
+    await insertWinner("torid", "standard_multi_target", "80000000000000000000000000000004", "cycle", false, 140.0, "s4");
+    await insertWinner("braton_prime", "standard_single_target", "80000000000000000000000000000005", "cycle", false, 35.0, "s5");
+    await insertWinner("rauta_prime", "standard_single_target", "80000000000000000000000000000006", "base", false, 28.0, "s6");
+
+    // Pre-existing Zone 01 order already asks for torid #1 on standard_multi_target (must be deduped!).
+    const z1Pre = await createBoardOrder(env, {
+      order_id: "order-autofill-z01-pre",
+      zone: 1,
+      why: "existing z01 order",
+      engine: "eng-auto",
+      admit_limit: 10,
+      specification: { policy: "missing", builds: "explicit", build_ids: ["80000000000000000000000000000001"], rulers: ["standard_multi_target"], modes: ["cycle"] },
+    }, autoNow);
+    assert.equal(z1Pre.ok, true);
+    assert.equal(z1Pre.admitted, 1);
+
+    const fill = createBoardCoverageFill({
+      catalog: miniCatalog,
+      maxFloorsPerQuery: 32,
+      maxPagesPerStep: 4,
+      recheckMs: 600_000,
+    });
+
+    // Disabled dial produces zero work.
+    const disabledRes = await fill.step(env, { engine: "eng-auto", now: autoNow, dials: mkAutoDials({ board_autofill_on: 0 }) });
+    assert.equal(disabledRes.mode, "disabled");
+    assert.equal(disabledRes.created, 0);
+
+    // Run Wave 1 (Zone 02 base #1 rivenless) under deployed wfsim_factoryd role!
+    let w1;
+    await db.exec("SET ROLE wfsim_factoryd");
+    try {
+      w1 = await fill.step(env, { engine: "eng-auto", now: autoNow + 1_000, dials: mkAutoDials() });
+    } finally {
+      await db.exec("RESET ROLE");
+    }
+    assert.equal(w1.mode, "created", `Wave 1 should create a Zone 02 order: ${JSON.stringify(w1)}`);
+    assert.equal(w1.zone, AUTOFILL_BASE_ZONE);
+    const w1Items = await db.all(
+      "SELECT ordinal, identity, ruler, mode, force_recalculation FROM relation_board_order_items WHERE order_id = ? ORDER BY ordinal",
+      w1.order_id,
+    );
+    // Expected in Wave 1 (#1 rivenless base cross-fill):
+    // 1. rauta_prime (800...06) -> standard_multi_target FIRST because missing_partition = true!
+    // 2. torid SMT winner (800...04) -> standard_single_target (pop 500)
+    // 3. braton_prime (800...05) -> standard_multi_target (pop 200)
+    // Excluded: torid SST #1 (800...01) -> standard_multi_target (already queued in Zone 01!)
+    assert.equal(w1Items.length, 3, `Expected 3 base r1 rivenless items (deduping z01), got ${JSON.stringify(w1Items)}`);
+    assert.equal(w1Items[0].identity, "80000000000000000000000000000006", "missing partition (rauta_prime) must be boosted first");
+    assert.equal(w1Items[0].ruler, "standard_multi_target");
+    assert.equal(w1Items[1].identity, "80000000000000000000000000000004", "higher popularity (torid) must precede braton_prime");
+    assert.equal(w1Items[1].ruler, "standard_single_target");
+    assert.equal(w1Items[2].identity, "80000000000000000000000000000005");
+    assert.equal(w1Items[2].ruler, "standard_multi_target");
+    assert.ok(w1Items.every((x) => !x.force_recalculation), "auto-fill must never force recalculation");
+
+    // Anti-preemption: Zones 00/01 MUST always dispatch ahead of Zone 02 auto-fill!
+    await db.run("SELECT factory_build_phase_page(1000)");
+    const z1First = await facts().nextPack(env, { device: "dev-auto-1", owner: "own-auto-1", net: "net-auto-1", lanes: 4 }, "eng-auto", {
+      n: 20, lease_ms: 60_000, producer: "board_order",
+    }, autoNow + 2_000);
+    assert.ok(z1First && z1First.questions.length >= 2);
+    assert.ok(Number(z1First.questions[0].zone) < AUTOFILL_BASE_ZONE, `Zone 00/01 must dispatch before Zone 02 auto-fill (got zone ${z1First.questions[0].zone})`);
+    for (let i = 1; i < z1First.questions.length; i++) {
+      assert.ok(Number(z1First.questions[i - 1].zone) <= Number(z1First.questions[i].zone), "dispatch order must remain monotonically non-decreasing by zone");
+    }
+
+    // Advance remaining waves under wfsim_factoryd until complete (raising buffer cap to allow all waves).
+    const createdWaves = [w1];
+    await db.exec("SET ROLE wfsim_factoryd");
+    try {
+      for (let i = 0; i < 20; i++) {
+        const r = await fill.step(env, { engine: "eng-auto", now: autoNow + 5_000 + i * 1_000, dials: mkAutoDials({ board_autofill_max_open: 200 }) });
+        if (r.mode === "created") createdWaves.push(r);
+        if (r.mode === "complete" || r.mode === "idle") break;
+      }
+    } finally {
+      await db.exec("RESET ROLE");
+    }
+
+    // Verify Zone 02 waves all preceded Zone 03 waves, and Zone 03 aim tiers came in 0 -> 1 -> 2 order!
+    const z2Waves = createdWaves.filter((w) => w.zone === AUTOFILL_BASE_ZONE);
+    const z3Waves = createdWaves.filter((w) => w.zone === AUTOFILL_FAMILY_ZONE);
+    assert.ok(z2Waves.length >= 2, `Expected Zone 02 rivenless + riven + rank2 waves: ${JSON.stringify(z2Waves)}`);
+    assert.ok(z3Waves.length >= 3, `Expected Zone 03 aim-tier 0, 1, 2 waves: ${JSON.stringify(z3Waves)}`);
+    const lastZ2Idx = createdWaves.findLastIndex((w) => w.zone === AUTOFILL_BASE_ZONE);
+    const firstZ3Idx = createdWaves.findIndex((w) => w.zone === AUTOFILL_FAMILY_ZONE);
+    assert.ok(lastZ2Idx < firstZ3Idx, "All Zone 02 base waves must precede Zone 03 family waves");
+
+    // Verify same-family isolation in Zone 03:
+    // torid's SST winner (800...01) must only fill standard_single_target__*, NEVER standard_multi_target__*!
+    // torid's SMT winner (800...04) must only fill standard_multi_target__*, NEVER standard_single_target__*!
+    const z3Rows = await db.all(
+      `SELECT o.id AS order_id, o.order_base, i.identity, i.ruler, i.mode
+       FROM entity_board_orders o
+       JOIN relation_board_order_items i ON i.order_id = o.id
+       WHERE o.zone = ? AND o.id LIKE 'autofill-%'
+       ORDER BY o.order_base ASC, i.ordinal ASC`,
+      AUTOFILL_FAMILY_ZONE,
+    );
+    const sstBuildZ3 = z3Rows.filter((r) => r.identity === "80000000000000000000000000000001").map((r) => r.ruler);
+    const smtBuildZ3 = z3Rows.filter((r) => r.identity === "80000000000000000000000000000004").map((r) => r.ruler);
+    assert.deepEqual(sstBuildZ3, [
+      "standard_single_target__sp200",
+      "standard_single_target__aimed_half",
+      "standard_single_target__aimed_body",
+    ], `SST winner must fill SST variants in aim-tier order 0 -> 1 -> 2, got ${JSON.stringify(sstBuildZ3)}`);
+    assert.deepEqual(smtBuildZ3, [
+      "standard_multi_target__sp200",
+      "standard_multi_target__aimed_body",
+    ], `SMT winner must fill only SMT variants in aim-tier order 0 -> 2, got ${JSON.stringify(smtBuildZ3)}`);
+
+    // Idle after complete sweep must perform ZERO DB queries.
+    let autoDbTouched = false;
+    const autoGuardDb = Object.create(db);
+    autoGuardDb.prepare = () => { autoDbTouched = true; throw new Error("idle auto-fill must not touch DB"); };
+    const autoIdle = await fill.step({ ...env, LIBRARY: autoGuardDb }, { engine: "eng-auto", now: autoNow + 60_000, dials: mkAutoDials() });
+    assert.equal(autoIdle.mode, "idle");
+    assert.equal(autoDbTouched, false);
+
+    // Buffer cap: when open auto-fill items >= board_autofill_max_open, pause cleanly.
+    const openNow = await countOpenAutofillItems(db);
+    assert.ok(openNow > 0);
+    fill.changed("eng-auto");
+    const capRes = await fill.step(env, { engine: "eng-auto", now: autoNow + 65_000, dials: mkAutoDials({ board_autofill_max_open: openNow }) });
+    assert.equal(capRes.mode, "buffer_full");
+    assert.equal(capRes.created, 0);
+
+    // Future scenario auto-discovery: add a brand-new base benchmark ("acolyte") and
+    // a new ladder rung ("standard_single_target__sp500") to the catalog and verify
+    // auto-fill immediately discovers and schedules both without code changes.
+    const futureCatalog = {
+      ...miniCatalog,
+      rulers: [
+        ...miniCatalog.rulers,
+        { id: "standard_single_target__sp500", name: "SST SP500", base: "standard_single_target", cell: [["scene", "sp500"]], primary: false, allows_exilus: true, requires_full_mods: true, requires_full_evolutions: true, requires_full_arcanes: true },
+        { id: "acolyte", name: "Acolyte", base: "acolyte", cell: [], primary: false, allows_exilus: true, requires_full_mods: true, requires_full_evolutions: true, requires_full_arcanes: true },
+        { id: "acolyte__sp500", name: "Acolyte SP500", base: "acolyte", cell: [["scene", "sp500"]], primary: false, allows_exilus: true, requires_full_mods: true, requires_full_evolutions: true, requires_full_arcanes: true },
+      ],
+    };
+    const futureFill = createBoardCoverageFill({ catalog: futureCatalog, maxFloorsPerQuery: 32, maxPagesPerStep: 4, recheckMs: 600_000 });
+    const futureCreated = [];
+    await db.exec("SET ROLE wfsim_factoryd");
+    try {
+      for (let i = 0; i < 20; i++) {
+        const r = await futureFill.step(env, { engine: "eng-auto", now: autoNow + 120_000 + i * 1_000, dials: mkAutoDials({ board_autofill_max_open: 500 }) });
+        if (r.mode === "created") futureCreated.push(r);
+        if (r.mode === "complete" || r.mode === "idle") break;
+      }
+    } finally {
+      await db.exec("RESET ROLE");
+    }
+    const futureOrderIds = futureCreated.map((w) => w.order_id);
+    const futureItems = futureOrderIds.length ? await db.all(
+      `SELECT o.zone, i.identity, i.ruler FROM entity_board_orders o JOIN relation_board_order_items i ON i.order_id = o.id
+       WHERE o.id IN (SELECT value FROM jsonb_array_elements_text((?1::text)::jsonb))`,
+      JSON.stringify(futureOrderIds),
+    ) : [];
+    assert.ok(futureItems.some((x) => x.zone === AUTOFILL_BASE_ZONE && x.ruler === "acolyte" && x.identity === "80000000000000000000000000000001"),
+      "newly added base benchmark (acolyte) must be auto-discovered in Zone 02");
+    assert.ok(futureItems.some((x) => x.zone === AUTOFILL_FAMILY_ZONE && x.ruler === "standard_single_target__sp500" && x.identity === "80000000000000000000000000000001"),
+      "newly added ladder rung (standard_single_target__sp500) must be auto-discovered in Zone 03");
+    // Ensure waves helper stays deterministic across repeated calls.
+    assert.equal(buildAutofillWaves({ topBase: 3, topFamily: 2, baseRulers: realTopology.baseRulers, variantsByBase: realTopology.variantsByBase }).length, 16);
+  }
+
+  console.log("board orders: planner, popularity sort, zone merge, in-zone reorder, cross-zone move, lossless cancel rollback, 2-witness rescore overwrite, dual-watermark refill, stale-engine rollover and cross-scenario auto-fill pass");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

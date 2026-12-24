@@ -31,7 +31,13 @@ GRANT SELECT, INSERT ON entity_calculation_reports TO wfsim_factoryd;
 GRANT SELECT, INSERT, UPDATE, DELETE ON state_public_computation_summaries, relation_computation_witnesses, relation_measurement_witnesses TO wfsim_factoryd;
 
 GRANT SELECT,INSERT,UPDATE ON entity_measurement_reviews TO wfsim_factoryd;
-GRANT SELECT,UPDATE ON entity_board_orders,relation_board_order_items TO wfsim_factoryd;
+GRANT SELECT,INSERT,UPDATE ON entity_board_orders,relation_board_order_items TO wfsim_factoryd;
+GRANT SELECT ON record_daily_usage_summaries TO wfsim_factoryd;
+DO $autofill$ BEGIN
+ IF to_regclass('state_board_rank_winners') IS NOT NULL THEN
+  EXECUTE 'grant select on state_board_rank_winners,state_board_rank_partitions to wfsim_factoryd';
+ END IF;
+END $autofill$;
 GRANT SELECT ON board_facts TO wfsim_factoryd;
 GRANT SELECT, UPDATE ON entity_family_search_requests TO wfsim_factoryd;
 GRANT SELECT, INSERT ON record_build_submissions TO wfsim_factoryd;
@@ -57,7 +63,8 @@ GRANT SELECT,INSERT,DELETE ON entity_calculation_reports,relation_calculation_re
 GRANT SELECT,INSERT,UPDATE,DELETE ON state_calculation_report_selection TO wfsim_factoryd;
 GRANT SELECT ON state_current_calculation_reports TO wfsim_factoryd;
 GRANT USAGE,SELECT ON SEQUENCE entity_compute_tasks_id_seq,entity_compute_results_id_seq,
-  record_compute_result_selections_id_seq,entity_calculation_reports_id_seq,compute_queue_position TO wfsim_factoryd;
+  record_compute_result_selections_id_seq,entity_calculation_reports_id_seq TO wfsim_factoryd;
+GRANT USAGE,SELECT,UPDATE ON SEQUENCE compute_queue_position TO wfsim_factoryd;
 GRANT SELECT ON entity_build_workflow_scopes,entity_build_workflows,entity_build_workflow_expansions,record_build_workflow_triggers TO wfsim_factoryd;
 GRANT SELECT,UPDATE ON state_build_workflows,state_build_workflow_nodes TO wfsim_factoryd;
 GRANT EXECUTE ON FUNCTION build_workflow_repair(text,text,text,text) TO wfsim_factoryd;

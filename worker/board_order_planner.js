@@ -29,6 +29,11 @@ async function sha256Hex32(text) {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
 }
 
+export async function simulateComputationId(canonRecord, ruler, mode) {
+  const body = `simulate\n{"mode":${JSON.stringify(mode)},"record":${canonRecord},"ruler":${JSON.stringify(ruler)}}`;
+  return sha256Hex32(body);
+}
+
 export function catalogSummary(catalog = BOARD_ORDER_CATALOG) {
   const tagCounts = { beam: 0, continuous: 0, incarnon: 0, adversary: 0, aoe: 0 };
   const classCounts = {};
@@ -128,7 +133,7 @@ function matchesRiven(record, rivenFilter) {
   return rivenFilter === "with_riven" ? hasRiven : !hasRiven;
 }
 
-function admitsBuildForRuler(record, weaponMeta, rulerMeta, stanceMods, mainSlots) {
+export function admitsBuildForRuler(record, weaponMeta, rulerMeta, stanceMods, mainSlots) {
   if (!weaponMeta || !weaponMeta.board_calibrated) return false;
   const mods = Array.isArray(record.mods) ? record.mods : [];
   const mainCount = mods.filter((id) => typeof id === "string" && !stanceMods.has(id.split("@")[0])).length;
@@ -142,7 +147,7 @@ function admitsBuildForRuler(record, weaponMeta, rulerMeta, stanceMods, mainSlot
   return true;
 }
 
-async function readWeaponPopularity(db) {
+export async function readWeaponPopularity(db) {
   const anchor = await db.prepare(
     `SELECT COALESCE(
        (SELECT MAX(day) FROM record_daily_usage_summaries WHERE event = 'visitors' AND subject = 'all'),
@@ -355,10 +360,7 @@ export async function planBoardOrder(db, rawSpec, { engine = "", catalog = BOARD
   const HASH_BATCH = 512;
   for (let i = 0; i < deduped.length; i += HASH_BATCH) {
     const slice = deduped.slice(i, i + HASH_BATCH);
-    const ids = await Promise.all(slice.map((c) => {
-      const body = `simulate\n{"mode":${JSON.stringify(c.mode)},"record":${canonRecords.get(c.identity)},"ruler":${JSON.stringify(c.ruler)}}`;
-      return sha256Hex32(body);
-    }));
+    const ids = await Promise.all(slice.map((c) => simulateComputationId(canonRecords.get(c.identity), c.ruler, c.mode)));
     for (let j = 0; j < slice.length; j++) {
       const c = slice[j];
       items[i + j] = {

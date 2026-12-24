@@ -261,7 +261,7 @@ CREATE INDEX IF NOT EXISTS board_order_items_by_state ON relation_board_order_it
 CREATE INDEX IF NOT EXISTS board_order_items_by_computation ON relation_board_order_items (computation, state);
 DO $board_orders_grants$ BEGIN
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='wfsim_factoryd') THEN
-    GRANT SELECT, UPDATE ON entity_board_orders, relation_board_order_items TO wfsim_factoryd;
+    GRANT SELECT, INSERT, UPDATE ON entity_board_orders, relation_board_order_items TO wfsim_factoryd;
   END IF;
 END $board_orders_grants$;
 

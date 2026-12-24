@@ -492,6 +492,8 @@ pub fn board_order_catalog_json() -> Value {
             json!({
                 "id": b.id,
                 "name": b.name,
+                "base": b.base,
+                "cell": b.cell,
                 "primary": b.primary,
                 "allows_exilus": R::allows_exilus(&b.build.exilus),
                 "requires_full_mods": R::requires_full(&b.build.mods),

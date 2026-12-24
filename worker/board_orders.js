@@ -330,7 +330,7 @@ export async function countReadyInPool(db, now = Date.now()) {
 
 // Every unavailable open row occurs in at least one of these sets. Counting
 // duplicates and historical rows widens the bounds without overstating ready stock.
-async function readyBounds(db) {
+export async function readyBounds(db) {
   try {
     const row = await db.prepare(`WITH stock AS MATERIALIZED (${zoneTotalsSql})
       SELECT stock.zones,
@@ -598,53 +598,55 @@ export function createStaleEngineRollover({
   };
 }
 
-export async function createBoardOrder(env, body = {}, now = Date.now(), options = {}) {
+export async function materializeBoardOrder(env, {
+  order_id,
+  why,
+  policy = "missing",
+  zone = 0,
+  placement = "tail",
+  engine = null,
+  specification = {},
+  items = [],
+  admit_limit = DEFAULT_ADMIT_SLICE,
+} = {}, now = Date.now()) {
   const db = env.LIBRARY, at = iso(now);
-  const zone = validateZone(body.zone ?? 0);
-  const why = validateReason(body.why);
-  const placement = body.placement === "head" ? "head" : "tail";
-  const engine = await resolveEngine(env, body.engine || options.engine);
-
-  const planned = await planBoardOrder(db, body.specification || body, {
-    engine,
-    catalog: options.catalog || BOARD_ORDER_CATALOG,
-    previewLimit: 10,
-  });
-  if (!planned.items.length) {
-    return { ok: false, reason: "empty_order", summary: planned.summary };
-  }
-
-  const orderId = body.order_id ? String(body.order_id).trim() : defaultOrderId(planned.specification, zone, now);
+  const validZone = validateZone(zone);
+  const validWhy = validateReason(why);
+  const validPlacement = placement === "head" ? "head" : "tail";
+  const targetEngine = await resolveEngine(env, engine);
+  const orderId = String(order_id || "").trim();
   if (!ORDER_ID.test(orderId)) throw new Error("bad_order_id");
+  if (!Array.isArray(items) || !items.length) return { ok: false, reason: "empty_order" };
+
   const existing = await db.prepare("SELECT id FROM entity_board_orders WHERE id = ?1::text").bind(orderId).first();
   if (existing) return { ok: false, reason: "duplicate_order_id" };
 
-  const orderBase = await allocateZoneOrderBase(db, zone, planned.items.length, placement);
+  const orderBase = await allocateZoneOrderBase(db, validZone, items.length, validPlacement);
   await db.prepare(
     `INSERT INTO entity_board_orders
        (id, why, policy, zone, order_base, engine, specification, total_items, admitted_items, state, created_at, updated_at)
      VALUES (?1::text, ?2::text, ?3::text, ?4::bigint, ?5::bigint, ?6::text, ?7::text, ?8::bigint, 0, 'admitting', ?9::text, ?9::text)`
   ).bind(
     orderId,
-    why,
-    planned.specification.policy,
-    zone,
+    validWhy,
+    policy,
+    validZone,
     orderBase,
-    engine,
-    JSON.stringify(planned.specification),
-    planned.items.length,
+    targetEngine,
+    JSON.stringify(specification),
+    items.length,
     at,
   ).run();
 
   const INSERT_SLICE = 1_000;
-  for (let i = 0; i < planned.items.length; i += INSERT_SLICE) {
-    const chunk = planned.items.slice(i, i + INSERT_SLICE).map(({ ordinal, computation, identity, ruler, mode, force_recalculation }) => ({
-      ordinal,
+  for (let i = 0; i < items.length; i += INSERT_SLICE) {
+    const chunk = items.slice(i, i + INSERT_SLICE).map(({ ordinal, computation, identity, ruler, mode, force_recalculation }, idx) => ({
+      ordinal: ordinal ?? (i + idx + 1),
       computation,
       identity,
       ruler,
       mode,
-      force_recalculation,
+      force_recalculation: !!force_recalculation,
     }));
     await db.prepare(
       `INSERT INTO relation_board_order_items (order_id, ordinal, computation, identity, ruler, mode, force_recalculation, state)
@@ -657,17 +659,51 @@ export async function createBoardOrder(env, body = {}, now = Date.now(), options
 
   const initialAdmit = await admitBoardOrderSlice(env, {
     order_id: orderId,
-    limit: body.admit_limit ?? DEFAULT_ADMIT_SLICE,
+    limit: admit_limit,
   }, now);
 
   return {
     ok: true,
     order_id: orderId,
-    zone,
+    zone: validZone,
     order_base: orderBase,
-    engine,
-    summary: planned.summary,
+    engine: targetEngine,
     ...initialAdmit,
+  };
+}
+
+export async function createBoardOrder(env, body = {}, now = Date.now(), options = {}) {
+  const zone = validateZone(body.zone ?? 0);
+  const why = validateReason(body.why);
+  const placement = body.placement === "head" ? "head" : "tail";
+  const engine = await resolveEngine(env, body.engine || options.engine);
+
+  const planned = await planBoardOrder(env.LIBRARY, body.specification || body, {
+    engine,
+    catalog: options.catalog || BOARD_ORDER_CATALOG,
+    previewLimit: 10,
+  });
+  if (!planned.items.length) {
+    return { ok: false, reason: "empty_order", summary: planned.summary };
+  }
+
+  const orderId = body.order_id ? String(body.order_id).trim() : defaultOrderId(planned.specification, zone, now);
+  const materialized = await materializeBoardOrder(env, {
+    order_id: orderId,
+    why,
+    policy: planned.specification.policy,
+    zone,
+    placement,
+    engine,
+    specification: planned.specification,
+    items: planned.items,
+    admit_limit: body.admit_limit ?? DEFAULT_ADMIT_SLICE,
+  }, now);
+  if (!materialized.ok) return materialized;
+
+  return {
+    ...materialized,
+    summary: planned.summary,
   };
 }
 

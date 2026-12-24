@@ -34,7 +34,7 @@ assert "BEGIN" not in sql and "DROP" not in sql
 assert "statistics_consumer_pages" not in sql
 with tarfile.open(fileobj=io.BytesIO(module.bundle("c0ffee")), mode="r:gz") as archive:
     names = archive.getnames()
-    for name in ["scripts/factoryd.mjs", "scripts/factory_capacity.mjs", "scripts/sigv4.mjs", "worker/contribution.js", "worker/build_admission.js", "worker/statistics_open.js",
+    for name in ["scripts/factoryd.mjs", "scripts/factory_capacity.mjs", "scripts/sigv4.mjs", "worker/contribution.js", "worker/build_admission.js", "worker/board_autofill.js", "worker/statistics_open.js",
                  "worker/statistics_provider.js", "worker/pg/statistics_projection.sql", "scripts/statistics_schema.mjs", "deploy/statistics_grants.sql", "COMMIT",
                  *[f"worker/task_{part}.js" for part in ("contract", "ledger", "dispatch", "usage", "verification", "delivery", "credit", "observation", "inventory")]]:
         assert name in names, name
