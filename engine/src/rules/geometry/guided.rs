@@ -13,17 +13,20 @@ pub struct Guided {
 }
 
 #[wfsim_gas_macro::metered]
+#[inline]
 fn length(v: [f32; 3]) -> f32 {
-    libm::sqrtf((v[0] * v[0] + v[1] * v[1]) + v[2] * v[2])
+    ((v[0] * v[0] + v[1] * v[1]) + v[2] * v[2]).sqrt()
 }
 
 #[wfsim_gas_macro::metered]
+#[inline]
 fn angles(direction: [f32; 3]) -> [f32; 3] {
     let point = [direction[0], direction[1], direction[2], 0.];
     rotation::basis_to_euler(rotation::look_at([0.; 4], point, [0., 1., 0., 0.]))
 }
 
 #[wfsim_gas_macro::metered]
+#[inline]
 pub(super) fn unit(vector: [f32; 3]) -> Option<[f32; 3]> {
     let threshold = f32::from_bits(0x358637bd);
     let norm = length(vector);
@@ -74,6 +77,7 @@ impl Guided {
     }
 
     /// Default clock/state, no gravity, and open-field movement; collision callbacks remain separate.
+    #[inline]
     pub fn step_with_world(
         &mut self,
         target: Option<[f32; 3]>,
@@ -92,9 +96,10 @@ impl Guided {
         );
         let square = (direction[0] * direction[0] + direction[1] * direction[1])
             + direction[2] * direction[2];
-        let desired = (square > f32::from_bits(0x2b8cbccc)).then(|| angles(direction));
-        let current = rotation::quaternion_to_euler(self.orientation);
-        let euler = rotation::steer_euler(
+        let desired = (square > f32::from_bits(0x2b8cbccc))
+            .then(|| rotation::direction_yaw_pitch(direction));
+        let current = rotation::quaternion_to_yaw_pitch(self.orientation);
+        let [yaw, pitch] = rotation::steer_yaw_pitch(
             current,
             desired,
             &mut self.angular_velocity,
@@ -102,7 +107,7 @@ impl Guided {
             target.is_some(),
             seconds,
         );
-        let forward = rotation::euler_direction(euler);
+        let forward = rotation::euler_direction([yaw, pitch, 0.]);
         let speed = (seconds * acceleration + length(self.velocity)).min(maximum);
         self.velocity = forward.map(|v| speed * v);
         let distance = speed * seconds;
@@ -124,7 +129,7 @@ impl Guided {
         let Some(local) = unit(local) else {
             return displacement;
         };
-        let mut euler = angles(direction);
+        let [dir_yaw, dir_pitch] = rotation::direction_yaw_pitch(direction);
         let target_bank = (local[0] * -1000.).clamp(-70., 70.);
         (self.bank, self.angular_velocity[2]) = rotation::damp_value(
             self.bank,
@@ -133,8 +138,7 @@ impl Guided {
             turning,
             seconds,
         );
-        euler[2] = self.bank;
-        self.orientation = rotation::euler_to_quaternion(euler);
+        self.orientation = rotation::euler_to_quaternion([dir_yaw, dir_pitch, self.bank]);
         displacement
     }
 }

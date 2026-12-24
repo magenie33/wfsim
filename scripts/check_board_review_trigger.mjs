@@ -137,4 +137,36 @@ for (const weapon of ["felarx", "kuva_nukor"]) {
   context.loadBoardRulers = async () => { context.ENGINE_ID = "new"; };
   await start();
   assert.equal(sims.length, 24, "an engine change cancels queued replays");
+
+  // Incumbent verification shards through simulateFleet as idle background work
+  // and yields to interactive reader work instead of blocking a reader lane.
+  const fleetCalls = [];
+  let yields = 0;
+  const fleetContext = {
+    structuredClone, ENGINE_ID: "e2", BOARD: { [weapon]: [{ benchmark: ruler, mode: "base", mods: ["stale"], score: 50 }] },
+    boardReviewEnabled: () => true, benchList: () => [{ id: ruler, scenario: { metric: "kpm" } }],
+    loadBoardRulers: async () => {}, boardReviewTrackers: new Map(),
+    boardReviewRecord: (w, row) => ({ weapon: w, mods: row.mods }),
+    boardReviewCanonical: x => x, rowHasRiven: () => false, isRivenId: () => false,
+    metricOf: id => ({ id }), metricValue: (_, result) => result.score, matchingBoardReview: async () => null,
+    saveBoardReviewTrackers: async () => {}, renderBoardReviewNote() {}, scheduleUserTasks() {},
+    scheduleBoardReviews() {}, timeoutSignal() {},
+    async yieldToInteractive() { yields += 1; },
+    async simulateFleet(req, onProgress, opts) {
+      fleetCalls.push({ req, onProgress, opts });
+      return { ok: true, score: 50 };
+    },
+    async api(path, body) {
+      assert.equal(path, "/api/board/order", "incumbent replay must not block a single lane via raw api('/api/simulate')");
+      return { ok: true, identity: "0".repeat(32), request: { ...body.record, runs: 1000 } };
+    },
+  };
+  const runSweep = runInNewContext(fn + text.slice(text.indexOf("async function acceptBoardReview("),
+    text.indexOf("async function saveBoardReviewTrackers(")) + "\nscheduleIncumbentBoardSweep", fleetContext);
+  await runSweep(weapon, ruler);
+  assert.equal(fleetCalls.length, 1, "incumbent sweep runs through simulateFleet");
+  assert.equal(fleetCalls[0].opts?.background, true);
+  assert.equal(fleetCalls[0].opts?.idle, true);
+  assert.equal(typeof fleetCalls[0].opts?.live, "function");
+  assert.ok(yields >= 2, "incumbent sweep yields to interactive reader work before ordering and replaying");
 }

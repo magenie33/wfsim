@@ -2415,6 +2415,65 @@ impl Scene {
         remaining_range: f64,
         eligible: &[bool],
     ) -> Option<Impact> {
+        let s = &self.soa;
+        let [qx, qy, qz, qw] = orientation;
+        let twice_y = qy + qy;
+        let twice_z = qz + qz;
+        let center = [
+            displacement[0] * f32::from_bits(0x3f99999a) + start[0],
+            displacement[1] * f32::from_bits(0x3f99999a) + start[1],
+            displacement[2] * f32::from_bits(0x3f99999a) + start[2],
+        ];
+        // Combined AABB covering start and all three contact ray endpoints, padded
+        // beyond f32 direction/length rounding so no reachable body is ever culled.
+        let eps = 1e-4_f32
+            * (1.0 + displacement[0].abs() + displacement[1].abs() + displacement[2].abs());
+        let pad = [
+            (radius * ((1. - twice_y * qy) - twice_z * qz)).abs() + eps,
+            (radius * (qx * twice_y + twice_z * qw)).abs() + eps,
+            (radius * (qx * twice_z - twice_y * qw)).abs() + eps,
+        ];
+        let lo = [
+            start[0].min(center[0] - pad[0]),
+            start[1].min(center[1] - pad[1]),
+            start[2].min(center[2] - pad[2]),
+        ];
+        let hi = [
+            start[0].max(center[0] + pad[0]),
+            start[1].max(center[1] + pad[1]),
+            start[2].max(center[2] + pad[2]),
+        ];
+        if remaining_range >= 0.0
+            && (hi[0] < s.scene_low[0]
+                || lo[0] > s.scene_high[0]
+                || hi[1] < s.scene_low[1]
+                || lo[1] > s.scene_high[1]
+                || hi[2] < s.scene_low[2]
+                || lo[2] > s.scene_high[2])
+        {
+            return None;
+        }
+        let candidate_mask = if remaining_range >= 0.0 && self.bodies.len() <= 64 {
+            let mut mask = 0u64;
+            for i in 0..self.bodies.len() {
+                if eligible.get(i) == Some(&true)
+                    && !(hi[0] < s.actor_min_x[i]
+                        || lo[0] > s.actor_max_x[i]
+                        || hi[1] < s.actor_min_y[i]
+                        || lo[1] > s.actor_max_y[i]
+                        || hi[2] < s.actor_min_z[i]
+                        || lo[2] > s.actor_max_z[i])
+                {
+                    mask |= 1u64 << i;
+                }
+            }
+            if mask == 0 {
+                return None;
+            }
+            Some(mask)
+        } else {
+            None
+        };
         let origin = Vec3(start.map(f64::from));
         for endpoint in glaive::query_ends(start, displacement, orientation, radius, false) {
             let delta = Vec3(endpoint.map(f64::from)).minus(origin);
@@ -2424,9 +2483,40 @@ impl Scene {
             let line = Vec3(line.0.map(|v| f64::from(v as f32)));
             let limit = f64::from(delta.length() as f32).min(remaining_range);
             // The posed-body adapter supplies distance order and an opposing normal.
-            let hit = self.first_hit(origin, line, limit, 0., |body| {
-                eligible.get(body) == Some(&true)
-            });
+            let hit = if let Some(mut bits) = candidate_mask.filter(|_| limit.is_finite() && limit <= 1.0e6) {
+                let ray = Ray::plain(origin, line, limit, 0.);
+                let zero_dir = std::array::from_fn(|i| line.0[i].abs() < 1e-15);
+                let inv_dir = std::array::from_fn(|i| if zero_dir[i] { 0.0 } else { 1.0 / line.0[i] });
+                let end = origin.along(line, limit.max(0.0));
+                let seg_min = std::array::from_fn(|i| pad_down_4ulp(origin.0[i].min(end.0[i])));
+                let seg_max = std::array::from_fn(|i| pad_up_4ulp(origin.0[i].max(end.0[i])));
+                let mut best: Option<BodyHit> = None;
+                while bits != 0 {
+                    let i = bits.trailing_zeros() as usize;
+                    bits &= bits - 1;
+                    if seg_max[0] < s.actor_min_x[i]
+                        || seg_min[0] > s.actor_max_x[i]
+                        || seg_max[1] < s.actor_min_y[i]
+                        || seg_min[1] > s.actor_max_y[i]
+                        || seg_max[2] < s.actor_min_z[i]
+                        || seg_min[2] > s.actor_max_z[i]
+                    {
+                        continue;
+                    }
+                    if let Some(contact) = Self::intersect_body_fast(
+                        &self.bodies[i], i, ray, inv_dir, zero_dir, Some(s), seg_min, seg_max,
+                    ) {
+                        if best.as_ref().is_none_or(|current| contact.cmp_entry(current).is_lt()) {
+                            best = Some(contact);
+                        }
+                    }
+                }
+                best
+            } else {
+                self.first_hit(origin, line, limit, 0., |body| {
+                    eligible.get(body) == Some(&true)
+                })
+            };
             let normal = line.0.map(|v| -v as f32);
             if let Some(BodyHit { body, proxy, part, enter, exit }) =
                 glaive::impact_record(displacement, hit.is_some(), hit.map(|hit| (hit, true, normal)))

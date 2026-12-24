@@ -55,8 +55,37 @@ async function checkPairedFleet(source) {
   assert.equal(compare({ v: 13, runs }, { v: 6.5, runs: baseline }).se, 0);
 }
 
+async function checkBusyLaneDoesNotSteal(source) {
+  let now = 1_000_000, busyCalls = 0, yields = 0;
+  const busyLane = { busy: 1, dead: false, async send() {
+    busyCalls += 1;
+    throw new Error("a busy lane stole work while a sibling lane was active");
+  } };
+  const freeLane = { busy: 0, dead: false, async send(message) {
+    if (message.kind === "merge") return message.shards.flat();
+    // Advance clock past the 1500 ms stalled-pool fallback while this shard is in flight.
+    now += 2000;
+    await new Promise(resolve => setTimeout(resolve, 35));
+    return Array.from({ length: message.count }, (_, i) => message.from + i + 1);
+  } };
+  const scope = vm.createContext({
+    WASM: true, performance, setTimeout,
+    Date: { now: () => now },
+    lanes: () => [busyLane, freeLane],
+    poolSize: () => 2,
+    freeLane: () => freeLane,
+    yieldToInteractive: async () => { yields += 1; },
+  });
+  const fleet = source.slice(source.indexOf("async function simulateFleet("), source.indexOf("/// STOP EVERY WASM CALL"));
+  const result = await vm.runInContext(fleet + "\nsimulateFleet({ runs: 6 }, null, { background: true, idle: true })", scope);
+  assert.equal(busyCalls, 0, "a busy lane must not steal shards while sibling lanes are making progress");
+  assert.deepEqual(Array.from(result), [1, 2, 3, 4, 5, 6]);
+  assert.ok(yields > 0, "idle background fleet runs yield to interactive reader work");
+}
+
 export async function checkComputeRanges(source = read()) {
   await checkPairedFleet(source);
+  await checkBusyLaneDoesNotSteal(source);
   const defaults = fixture(source);
   equal(defaults.computeRange("solo"), { min: 0, max: 50 }, "Solo defaults to 0–50");
   equal(defaults.computeRange("together"), { min: 0, max: 50 }, "Together defaults to 0–50");

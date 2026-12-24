@@ -165,6 +165,44 @@ async function scheduling() {
   assert.equal(frozen.run("gainScan.key === gainKey()"), false);
   await frozen.scan(0);
   assert.deepEqual(rolls, [1, 1, 2, 2]);
+
+  // A busy lane must not pull a candidate off the shared cursor while a sibling
+  // lane is free or actively measuring candidates.
+  const busyState = fixture("akarius_prime", [null]);
+  let busyPulled = 0;
+  const busyLane = { busy: 1, dead: false };
+  const idleLane = { busy: 0, dead: false };
+  const busyCtx = vm.createContext({
+    state: busyState, taskClone: plain, USER_TASK_TYPES: new Map(), userTaskSources: new Map(),
+    localStorage: { getItem: () => null }, tr: String, escHtml: String, setTimeout, clearTimeout,
+    META: null, scheduleUserTasks() {}, $: () => ({ value: busyState.weapon }), scenarioList: () => [], presetId: (p) => p.id, activeScenario: "test",
+    theFight: (over) => ({ ...busyState.fight, ...over }), slotModId: (id) => id, rivenPayload: () => [],
+    arcanes: [], arcaneRanks: [], valence: {}, assembly: null, everyRank: () => busyState.ranks,
+    pickerPrefs: { dir: "desc" }, metricOf: () => ({ per_minute: false }),
+    WASM: true, poolSize: () => 2, foregroundHeld: 0, yieldToForeground: async () => {},
+    freeLane: () => idleLane, lanes: async () => [busyLane, idleLane],
+    api: () => list([row("a", ["a"]), row("b", ["b"]), row("c", ["c"])]),
+    simulateFleet: () => score(4),
+    laneSimulate: async (lane) => {
+      if (lane === busyLane) { busyPulled += 1; throw new Error("busy lane stole a quick-calc candidate"); }
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return score(5);
+    },
+  });
+  vm.runInContext(`const { slots, mode, evos: evoSel } = state;
+    function buildPayload() { return { weapon: state.weapon, mods: slots.filter(Boolean),
+      evolutions: Object.values(evoSel), mode, rivens: [] }; }`, busyCtx);
+  const store = source("53-task-store");
+  vm.runInContext(store.slice(store.indexOf("class UserTransientTask")), busyCtx);
+  for (const name of sources) vm.runInContext(source(name), busyCtx);
+  const tasks = source("59-simulation-tasks");
+  vm.runInContext(tasks.slice(tasks.indexOf("const quickTask ="), tasks.indexOf("let simulationReport =")), busyCtx);
+  await vm.runInContext(`scanGains({ kind: "mods", idx: 0 })`, busyCtx);
+  vm.runInContext("if (calcPainter) { clearTimeout(calcPainter); calcPainter = null; }", busyCtx);
+  assert.equal(busyPulled, 0, "busy lane must not steal a quick-calc candidate while sibling lanes work");
+  assert.equal(vm.runInContext("gainScan.done", busyCtx), 3);
+  assert.ok(vm.runInContext("!!gainScan.key", busyCtx), "quick calc finishes cleanly without stalling on a busy lane");
+
   console.log("PASS exact inputs, fan-out, refusal, counts, holes, recovery, cancellation and stale callbacks");
 }
 

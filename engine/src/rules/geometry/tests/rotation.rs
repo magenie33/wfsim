@@ -62,3 +62,58 @@ fn nonfinite_angles_do_not_index_the_finite_atan_table() {
         0xc016cbe4
     );
 }
+
+#[test]
+fn yaw_pitch_helpers_match_full_euler_bit_for_bit() {
+    for dir in [
+        [0., 0., 1.],
+        [0., 0., -1.],
+        [0., 1., 0.],
+        [0., -1., 0.],
+        [1., 0., 0.],
+        [-1., 0., 0.],
+        [-0., -0., 1.],
+        [0.37, -0.82, 0.43],
+        [-0.91, 0.41, -0.05],
+        [0.0001, 0.9999, 0.0001],
+        [-0.0001, -0.9999, -0.0001],
+    ] {
+        let full = basis_to_euler(look_at([0.; 4], [dir[0], dir[1], dir[2], 0.], [0., 1., 0., 0.]));
+        let yp = direction_yaw_pitch(dir);
+        assert_eq!(yp[0].to_bits(), full[0].to_bits(), "yaw mismatch for {dir:?}");
+        assert_eq!(yp[1].to_bits(), full[1].to_bits(), "pitch mismatch for {dir:?}");
+    }
+    for euler in [
+        [0., 0., 0.],
+        [179.5, 45.0, -30.0],
+        [-179.5, -89.9, 65.0],
+        [12.3, -4.5, 70.0],
+        [-123.4, 88.0, -70.0],
+    ] {
+        let q = euler_to_quaternion(euler);
+        let full = quaternion_to_euler(q);
+        let yp = quaternion_to_yaw_pitch(q);
+        assert_eq!(yp[0].to_bits(), full[0].to_bits(), "q yaw mismatch for {euler:?}");
+        assert_eq!(yp[1].to_bits(), full[1].to_bits(), "q pitch mismatch for {euler:?}");
+        for retained in [false, true] {
+            for desired in [None, Some([170.0, -35.0, 22.0]), Some([-175.0, 80.0, -10.0])] {
+                let mut v_full = [3.5_f32, -2.1, 1.7];
+                let mut v_yp = v_full;
+                let s_full = steer_euler(full, desired, &mut v_full, 0.08, retained, 1. / 64.);
+                let s_yp = steer_yaw_pitch(
+                    yp,
+                    desired.map(|d| [d[0], d[1]]),
+                    &mut v_yp,
+                    0.08,
+                    retained,
+                    1. / 64.,
+                );
+                assert_eq!(s_yp[0].to_bits(), s_full[0].to_bits());
+                assert_eq!(s_yp[1].to_bits(), s_full[1].to_bits());
+                assert_eq!(v_yp[0].to_bits(), v_full[0].to_bits());
+                assert_eq!(v_yp[1].to_bits(), v_full[1].to_bits());
+                assert_eq!(v_yp[2].to_bits(), v_full[2].to_bits());
+            }
+        }
+    }
+}

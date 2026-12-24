@@ -194,6 +194,17 @@ const yieldToForeground = async (live) => {
     await new Promise((r) => setTimeout(r, 25));
   }
 };
+const readerInteractiveBusy = () => foregroundHeld > 0
+  || (typeof optIsLive === "function" && optIsLive())
+  || (typeof scanIsLive === "function" && scanIsLive())
+  || (typeof shapleyIsLive === "function" && shapleyIsLive());
+/// Silent housekeeping (incumbent board sweeps) yields to both foreground runs
+/// and active reader-requested scans so it never contends for a lane.
+const yieldToInteractive = async (live) => {
+  while (readerInteractiveBusy() && (!live || live())) {
+    await new Promise((r) => setTimeout(r, 25));
+  }
+};
 
 /// THE READER'S OWN CALLS IN FLIGHT, counted on the lane rather than listed by
 /// feature: every call on the pool is the reader's unless the community's work
@@ -794,7 +805,12 @@ async function simulateFleet(body, onProgress, opts) {
   if (!WASM) return api("/api/simulate", body, onProgress, opts);
   const runs = Math.max(1, Number(body.runs) || 1);
   // A single engagement is atomic and needs no additional fleet.
-  if (runs === 1) return ask(() => api("/api/simulate", body, onProgress, opts), false);
+  if (runs === 1) {
+    if (opts?.idle && typeof yieldToInteractive === "function") await yieldToInteractive(() => !cancelled());
+    else if (opts?.background && typeof yieldToForeground === "function") await yieldToForeground(() => !cancelled());
+    if (cancelled()) return { ok: false, cancelled: true };
+    return ask(() => api("/api/simulate", body, onProgress, opts), false);
+  }
   const ls = await lanes(Math.min(poolSize(), runs));
   // Every run is covered exactly once; lane count never changes the run count.
   const total = runs;
@@ -832,6 +848,7 @@ async function simulateFleet(body, onProgress, opts) {
   const parts = [];
   let failed = null;
   let stopped = false;
+  let inFlight = 0;
 
   const runners = [];
   const runLane = async (lane, k) => {
@@ -844,23 +861,32 @@ async function simulateFleet(body, onProgress, opts) {
       // …AND BACKGROUND WORK WAITS FOR THE FOREGROUND FIRST. Between pieces
       // only: the piece already running is a quarter second, so a person's Run
       // waits for that rather than for the scan.
-      if (opts && opts.background) await yieldToForeground();
-      if (stopped || failed || cancelled() || cursor >= runs) return;
+      const keepGoing = () => !stopped && !failed && !cancelled() && cursor < runs;
+      if (opts?.idle && typeof yieldToInteractive === "function") await yieldToInteractive(keepGoing);
+      else if (opts?.background && typeof yieldToForeground === "function") await yieldToForeground(keepGoing);
+      if (!keepGoing()) return;
+      if (lane.dead && typeof laneAt === "function") { lane = laneAt(k); ls[k] = lane; }
       // A LANE DOES NOT CLAIM WORK IT CANNOT START. Claiming first and then
       // queueing behind whatever the lane is already holding takes a run out of
       // the pool that nobody else may take, which is the static split's fault
       // reappearing one level up: with one lane occupied, the whole simulation
       // waited for it again.
       //
-      // BOUNDED, because a pool where every lane is busy must still make
-      // progress — after this a claim is made anyway, and slow beats never.
-      const until = Date.now() + 1500;
-      // …AND IT STOPS WAITING THE MOMENT THERE IS NOTHING LEFT TO CLAIM, or the
-      // pool holds an answer hostage to a lane with no work to do.
-      while (lane.busy > 0 && Date.now() < until && cursor < runs && !stopped && !failed && !cancelled()) {
+      // A busy lane never steals work while sibling lanes are actively running
+      // shards or idle. Only when zero shards are in flight and every lane is
+      // busy does the bounded wait expire so the pool still makes progress.
+      let stuckSince = Date.now();
+      while (lane.busy > 0 && keepGoing()) {
+        if (inFlight > 0 || ls.some((other) => other && !other.dead && other.busy === 0)) {
+          stuckSince = Date.now();
+        } else if (Date.now() - stuckSince >= 1500) {
+          break;
+        }
         await new Promise((r) => setTimeout(r, 25));
       }
-      if (stopped || failed || cancelled() || cursor >= runs) return;
+      if (!keepGoing()) return;
+      if (opts?.idle && typeof yieldToInteractive === "function" && typeof readerInteractiveBusy === "function" && readerInteractiveBusy()) continue;
+      if (opts?.background && typeof foregroundHeld === "number" && foregroundHeld > 0) continue;
       const left = runs - cursor;
       // …AND NEVER SO BIG THAT THE TAIL IS ONE CHUNK. A piece is capped at an
       // even share of what is LEFT, so the last round is short whatever the
@@ -879,9 +905,15 @@ async function simulateFleet(body, onProgress, opts) {
       // same name. Without the retry one reclaimed worker fails the whole
       // simulation, and for the quick calc this call is the baseline every
       // candidate is measured against.
-      const r = await ask((fresh) => (fresh ? freeLane() : lane).send({ kind: "shard", body, from, count, prepared: true },
-        (d) => { live.set(k, d); tick(); }, false, () => !cancelled() && !failed && !stopped));
-      live.set(k, 0);
+      inFlight += 1;
+      let r;
+      try {
+        r = await ask((fresh) => (fresh ? freeLane() : lane).send({ kind: "shard", body, from, count, prepared: true },
+          (d) => { live.set(k, d); tick(); }, false, () => !cancelled() && !failed && !stopped));
+      } finally {
+        inFlight -= 1;
+        live.set(k, 0);
+      }
       // A CANCELLED PIECE CANCELS THE SIMULATION — there is no answer to merge
       // from a fraction of the runs, and the reader asked for it to stop.
       if (r && r.cancelled) { if (!failed) stopped = true; return; }
@@ -905,6 +937,9 @@ async function simulateFleet(body, onProgress, opts) {
   // reporting, so the bar completes here rather than sitting at 97% while the
   // last piece is added up.
   if (onProgress) onProgress(total, total);
+  if (opts?.idle && typeof yieldToInteractive === "function") await yieldToInteractive(() => !cancelled());
+  else if (opts?.background && typeof yieldToForeground === "function") await yieldToForeground(() => !cancelled());
+  if (cancelled()) return { ok: false, cancelled: true };
   // NOT `ls[0]`, WHICH MAY BE THE LANE THAT DIED. Every run is in and the merge
   // is arithmetic over sums — losing it to a corpse throws away the whole
   // simulation at the last step, and `freeLane` never hands back one.
