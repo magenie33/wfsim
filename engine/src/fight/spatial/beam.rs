@@ -156,15 +156,12 @@ pub(super) fn forked_seeds(
     for (ray, path) in paths.iter().enumerate() {
         for hit in &path.impacts {
             if let Some((slot, last_ray)) = &mut direct_slot[hit.body] {
-                if *last_ray == ray {
-                    continue;
-                }
-                *last_ray = ray;
                 let direct = &mut out.direct[*slot];
-                direct.tags += 1;
-                if direct.impact.part != 1 && hit.part == 1 {
-                    direct.impact = *hit;
+                if *last_ray != ray {
+                    *last_ray = ray;
+                    direct.tags += 1;
                 }
+                direct.impact = *hit;
             } else {
                 taken[hit.body] = true;
                 direct_slot[hit.body] = Some((out.direct.len(), ray));
