@@ -318,18 +318,38 @@ async function scanGains(axis, repaint) {
   // after each await, which is what bounds an interrupted scan to one
   // outstanding sim per lane rather than the whole queue.
   const pending = [...work.values()];
-  let cursor = 0;
-  if (pending.length) await Promise.all((await gainLanes()).map(async (lane) => {
+  let cursor = 0, inFlight = 0;
+  const scanPool = pending.length ? await gainLanes() : [];
+  if (pending.length) await Promise.all(scanPool.map(async (lane) => {
     for (;;) {
       if (!live()) return;
       // A PERSON'S SIMULATE GOES FIRST. Checked before the candidate is taken,
       // so the scan gives up the machine between candidates rather than holding
       // a lane through one.
       await yieldToForeground(live);
-      if (!live()) return;
+      if (!live() || cursor >= pending.length) return;
+      // Do not pull a candidate onto a lane occupied by another call while
+      // sibling lanes are free or actively scanning, or that one candidate
+      // holds the whole scan hostage at (N-1)/N.
+      if (lane.busy > 0) {
+        let stuckSince = Date.now();
+        while (lane.busy > 0 && live() && cursor < pending.length && !(typeof foregroundHeld === "number" && foregroundHeld > 0)) {
+          if (inFlight > 0 || scanPool.some((other) => other && !other.dead && other.busy === 0)) {
+            stuckSince = Date.now();
+          } else if (Date.now() - stuckSince >= 1500) {
+            break;
+          }
+          await new Promise((r) => setTimeout(r, 25));
+        }
+        if (!live() || cursor >= pending.length) return;
+        if (typeof foregroundHeld === "number" && foregroundHeld > 0) continue;
+      }
       const c = pending[cursor++];
       if (!c) return;
-      if (!await measure(lane, c)) return;
+      inFlight += 1;
+      let ok;
+      try { ok = await measure(lane, c); } finally { inFlight -= 1; }
+      if (!ok) return;
     }
   }));
   if (!live()) return;

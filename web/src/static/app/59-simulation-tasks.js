@@ -405,10 +405,16 @@ async function verifyIncumbents(weapon, ruler, engine, bench, opts) {
   for (const { row, mode, record, clean } of incumbentCandidates(weapon, ruler, engine, opts)) {
     if (!enabled()) return;
     try {
+      if (typeof yieldToInteractive === "function") await yieldToInteractive(enabled);
+      if (!enabled()) return;
       const ordered = await api("/api/board/order", { record, ruler, mode });
       if (!enabled()) return;
       if (!ordered?.ok || !ordered.request || !/^[a-f0-9]{32}$/.test(ordered.identity || "")) continue;
-      const result = await api("/api/simulate", ordered.request);
+      if (typeof yieldToInteractive === "function") await yieldToInteractive(enabled);
+      if (!enabled()) return;
+      const result = typeof simulateFleet === "function"
+        ? await simulateFleet(ordered.request, null, { background: true, idle: true, live: enabled })
+        : await api("/api/simulate", ordered.request);
       if (!enabled()) return;
       if (!result || result.ok === false || result.cancelled) continue;
       const measured = metricValue(metric, result);

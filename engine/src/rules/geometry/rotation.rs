@@ -2,6 +2,7 @@
 //! Angular steering state and deterministic binary32/binary64 rotation helpers.
 
 #[wfsim_gas_macro::metered]
+#[inline]
 pub fn wrap_degrees(value: f32) -> f32 {
     if !value.is_finite() {
         return value;
@@ -29,6 +30,21 @@ pub fn wrap_degrees(value: f32) -> f32 {
 }
 
 #[wfsim_gas_macro::metered]
+#[inline]
+pub(super) fn canonical_yaw_pitch(mut yaw: f32, mut pitch: f32) -> [f32; 2] {
+    pitch = wrap_degrees(pitch);
+    if pitch > 90. {
+        yaw -= 180.;
+        pitch = 180. - pitch;
+    } else if pitch < -90. {
+        yaw += 180.;
+        pitch = -180. - pitch;
+    }
+    [wrap_degrees(yaw), pitch]
+}
+
+#[wfsim_gas_macro::metered]
+#[inline]
 pub fn canonical_euler(mut angles: [f32; 3]) -> [f32; 3] {
     angles[1] = wrap_degrees(angles[1]);
     if angles[1] > 90. {
@@ -48,6 +64,7 @@ pub fn canonical_euler(mut angles: [f32; 3]) -> [f32; 3] {
 /// Desired Euler is supplied by the look-at stage. None denotes its
 /// direction-squared <= float32(1e-12) branch, independently of target retention.
 #[wfsim_gas_macro::metered]
+#[inline]
 pub fn steer_euler(
     mut current: [f32; 3],
     desired: Option<[f32; 3]>,
@@ -75,6 +92,35 @@ pub fn steer_euler(
 }
 
 #[wfsim_gas_macro::metered]
+#[inline]
+pub(super) fn steer_yaw_pitch(
+    mut current: [f32; 2],
+    desired: Option<[f32; 2]>,
+    velocity: &mut [f32; 3],
+    turning: f32,
+    retained: bool,
+    seconds: f32,
+) -> [f32; 2] {
+    let Some(mut desired) = desired else {
+        *velocity = [0.; 3];
+        return canonical_yaw_pitch(current[0], current[1]);
+    };
+    if desired[0] - current[0] > 180. {
+        desired[0] -= 360.;
+    }
+    if desired[0] - current[0] < -180. {
+        desired[0] += 360.;
+    }
+    let duration = if retained { turning } else { turning * 5. };
+    for i in 0..2 {
+        (current[i], velocity[i]) =
+            damp_value(current[i], desired[i], velocity[i], duration, seconds);
+    }
+    canonical_yaw_pitch(current[0], current[1])
+}
+
+#[wfsim_gas_macro::metered]
+#[inline]
 pub fn damp_value(
     current: f32,
     target: f32,
@@ -96,6 +142,7 @@ pub fn damp_value(
 
 /// Binary32 range reduction and polynomial sine/cosine approximation.
 #[wfsim_gas_macro::metered]
+#[inline]
 pub fn sin_cos(angle: f32) -> (f32, f32) {
     let turns = (angle * f32::from_bits(0x3e22f983)).round_ties_even();
     let reduced = angle - turns * f32::from_bits(0x40c90fdb);
@@ -129,6 +176,7 @@ pub fn sin_cos(angle: f32) -> (f32, f32) {
 }
 
 #[wfsim_gas_macro::metered]
+#[inline]
 pub fn euler_to_quaternion([yaw, pitch, roll]: [f32; 3]) -> [f32; 4] {
     let factor = f32::from_bits(0x3c0efa35);
     let (sp, cp) = sin_cos(pitch * factor);
@@ -143,6 +191,7 @@ pub fn euler_to_quaternion([yaw, pitch, roll]: [f32; 3]) -> [f32; 4] {
 }
 
 #[wfsim_gas_macro::metered]
+#[inline]
 pub fn euler_direction([yaw, pitch, _]: [f32; 3]) -> [f32; 3] {
     let factor = f32::from_bits(0x3c8efa35);
     let (sy, cy) = sin_cos(yaw * factor);
@@ -177,6 +226,7 @@ pub fn euler_to_basis([yaw, pitch, roll]: [f32; 3]) -> [f32; 16] {
 }
 
 #[wfsim_gas_macro::metered]
+#[inline]
 pub fn quaternion_direction([x, y, z, w]: [f32; 4]) -> [f32; 4] {
     [
         (y * w + y * w) + (x * z + x * z),
@@ -188,6 +238,7 @@ pub fn quaternion_direction([x, y, z, w]: [f32; 4]) -> [f32; 4] {
 
 /// Binary32 finite, unit-domain arcsine polynomial with split-root branch.
 #[wfsim_gas_macro::metered]
+#[inline]
 pub fn asin(value: f32) -> f32 {
     let absolute = value.abs();
     if absolute.to_bits() >> 23 < 0x71 {
@@ -223,6 +274,7 @@ pub fn asin(value: f32) -> f32 {
 
 /// Binary32/binary64 finite-input table reduction and arctangent polynomial.
 #[wfsim_gas_macro::metered]
+#[inline]
 pub fn atan2(y: f32, x: f32) -> f32 {
     let sign = y.to_bits() & 0x80000000;
     if x.is_nan() {
@@ -287,6 +339,46 @@ pub fn atan2(y: f32, x: f32) -> f32 {
 }
 
 #[wfsim_gas_macro::metered]
+#[inline]
+pub(super) fn quaternion_to_yaw_pitch([x, y, z, w]: [f32; 4]) -> [f32; 2] {
+    let degrees = f32::from_bits(0x42652ee0);
+    let yaw_denominator = z * z - (y * y + x * x) + w * w;
+    let threshold = f32::from_bits(0x358637bd);
+    let yaw_numerator = y * w + x * z;
+    canonical_yaw_pitch(
+        atan2(
+            yaw_numerator + yaw_numerator,
+            if yaw_denominator.abs() > threshold {
+                yaw_denominator
+            } else {
+                0.
+            },
+        ) * degrees,
+        asin(((x * w - y * z) * 2.).clamp(-1., 1.)) * degrees,
+    )
+}
+
+#[wfsim_gas_macro::metered]
+#[inline]
+pub(super) fn direction_yaw_pitch(direction: [f32; 3]) -> [f32; 2] {
+    let forward = basis_unit(direction);
+    let degrees = f32::from_bits(0x42652ee0);
+    let threshold = f32::from_bits(0x358637bd);
+    canonical_yaw_pitch(
+        atan2(
+            forward[0],
+            if forward[2].abs() > threshold {
+                forward[2]
+            } else {
+                0.
+            },
+        ) * degrees,
+        asin((-forward[1]).clamp(-1., 1.)) * degrees,
+    )
+}
+
+#[wfsim_gas_macro::metered]
+#[inline]
 pub fn quaternion_to_euler([x, y, z, w]: [f32; 4]) -> [f32; 3] {
     let degrees = f32::from_bits(0x42652ee0);
     let roll_denominator = ((y * y - x * x) - z * z) + w * w;
@@ -316,6 +408,7 @@ pub fn quaternion_to_euler([x, y, z, w]: [f32; 4]) -> [f32; 3] {
 }
 
 #[wfsim_gas_macro::metered]
+#[inline]
 pub fn basis_to_euler(basis: [f32; 16]) -> [f32; 3] {
     let degrees = f32::from_bits(0x42652ee0);
     let threshold = f32::from_bits(0x358637bd);
@@ -342,16 +435,19 @@ pub fn basis_to_euler(basis: [f32; 16]) -> [f32; 3] {
 
 /// Reciprocal square root used by deterministic steering helpers.
 #[wfsim_gas_macro::metered]
+#[inline]
 pub fn reciprocal_sqrt(value: f32) -> f32 {
     1. / value.sqrt()
 }
 
 #[wfsim_gas_macro::metered]
+#[inline]
 fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
     (a[0] * b[0] + a[1] * b[1]) + a[2] * b[2]
 }
 
 #[wfsim_gas_macro::metered]
+#[inline]
 pub fn cross(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
     [
         a[1] * b[2] - a[2] * b[1],
@@ -361,6 +457,7 @@ pub fn cross(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
 }
 
 #[wfsim_gas_macro::metered]
+#[inline]
 fn basis_unit(vector: [f32; 3]) -> [f32; 3] {
     let square = dot(vector, vector);
     let reciprocal = reciprocal_sqrt(square);
@@ -369,6 +466,7 @@ fn basis_unit(vector: [f32; 3]) -> [f32; 3] {
 }
 
 #[wfsim_gas_macro::metered]
+#[inline]
 pub fn look_at(eye: [f32; 4], target: [f32; 4], up: [f32; 4]) -> [f32; 16] {
     let forward = basis_unit(std::array::from_fn(|i| target[i] - eye[i]));
     let mut up = [up[0], up[1], up[2]];
