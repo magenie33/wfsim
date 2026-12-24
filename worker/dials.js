@@ -110,7 +110,7 @@ export const DIALS = {
     says: "the most staged board-order items admitted in one automatic refill pass" },
   board_autofill_on: { default: 1, min: 0, max: 1, unit: "switch",
     says: "1 automatically backfills top builds across base benchmarks (zone 02) and same-family scenario variants (zone 03); 0 pauses auto-fill" },
-  board_autofill_max_open: { default: 2_000, min: 100, max: 50_000, unit: "questions",
+  board_autofill_max_open: { default: 2_000, min: 100, max: 1_000_000, unit: "questions",
     says: "maximum open auto-fill items across zones 02 and 03 before pausing new waves" },
   board_autofill_batch: { default: 500, min: 50, max: 2_500, unit: "questions",
     says: "the most missing scenario items created in one auto-fill wave order" },
