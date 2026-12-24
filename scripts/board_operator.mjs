@@ -41,12 +41,12 @@ export async function openRankInventoryOperator(binary,{policyBinary,policySha,d
   const call=async(op,items)=>{
    if(op==='standard_riven')return (policy||native).call(op,items);
    if(op==='describe'&&current){
-    const primary=await native.call(op,items);
+    const preferred=await current.call(op,items);
     const missing=[];
-    for(let i=0;i<primary.length;i++)if(primary[i]?.candidate===null)missing.push(i);
-    if(!missing.length)return primary;
-    const fallback=await current.call(op,missing.map(i=>items[i]));
-    const merged=primary.slice();
+    for(let i=0;i<preferred.length;i++)if(preferred[i]?.candidate===null)missing.push(i);
+    if(!missing.length)return preferred;
+    const fallback=await native.call(op,missing.map(i=>items[i]));
+    const merged=preferred.slice();
     for(let i=0;i<missing.length;i++)if(fallback[i]?.candidate!==null)merged[missing[i]]=fallback[i];
     return merged;
    }

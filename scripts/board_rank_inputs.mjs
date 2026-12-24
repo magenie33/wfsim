@@ -3,14 +3,15 @@
 import {rankMeasurementKey} from './board_rank_keys.mjs';
 import {createHash} from 'node:crypto';
 
-export async function cachedRankInputs(sql,part,inputs){
+export async function cachedRankInputs(sql,part,inputs,describeNative=part.native){
+ const nativeKey=describeNative||part.native;
  const keys=inputs.map(({identity,record})=>({identity,sha:createHash('sha256').update(JSON.stringify(record)).digest('hex')}));
  return sql.unsafe(`SELECT k.identity,coalesce(s.live,false) live,k.sha record_sha256,
-  coalesce(d.descriptor,CASE WHEN s.record_sha256=k.sha THEN nullif(s.descriptor,'null'::jsonb) END) descriptor
+  coalesce(d.descriptor,CASE WHEN $4=$5 AND s.record_sha256=k.sha THEN nullif(s.descriptor,'null'::jsonb) END) descriptor
   FROM jsonb_to_recordset($1::text::jsonb) k(identity text,sha text)
   LEFT JOIN state_board_rank_sources s ON (s.weapon,s.ruler,s.identity)=($2,$3,k.identity)
   LEFT JOIN state_board_rank_descriptions d ON (d.native,d.identity,d.record_sha256)=($4,k.identity,k.sha)`,
-  [JSON.stringify(keys),part.weapon,part.ruler,part.native]);
+  [JSON.stringify(keys),part.weapon,part.ruler,nativeKey,part.native]);
 }
 
 function versions(source,ruler){
@@ -30,8 +31,9 @@ function versions(source,ruler){
  return {build,modes,reviews};
 }
 
-export async function storeRankInputs(tx,part,sources,live){
+export async function storeRankInputs(tx,part,sources,live,describeNative=part.native){
  if(!sources.length)return;
+ const nativeKey=describeNative||part.native;
  const items=sources.map(s=>({identity:s.identity,record_sha256:s.record_sha256,descriptor:s.descriptor,
   input_sha256:s.input_sha256,...versions(s,part.ruler)}));
  const body=JSON.stringify(items),targets=[part.weapon,part.ruler,body];
@@ -41,7 +43,7 @@ export async function storeRankInputs(tx,part,sources,live){
   SELECT $1,x.identity,x.record_sha256,x.descriptor FROM jsonb_to_recordset($2::text::jsonb)
     x(identity text,record_sha256 text,descriptor jsonb) WHERE NOT EXISTS(SELECT 1 FROM state_board_rank_descriptions e
      WHERE (e.native,e.identity,e.record_sha256)=($1,x.identity,x.record_sha256)) ORDER BY x.identity
-  ON CONFLICT(native,identity,record_sha256) DO NOTHING`,[part.native,body]);
+  ON CONFLICT(native,identity,record_sha256) DO NOTHING`,[nativeKey,body]);
  await tx.unsafe(`INSERT INTO state_board_rank_sources(weapon,ruler,identity,record_sha256,descriptor,input_sha256,live)
   SELECT $1,$2,x.identity,x.record_sha256,'null'::jsonb,x.input_sha256,$4 FROM jsonb_to_recordset($3::text::jsonb)
     x(identity text,record_sha256 text,input_sha256 text)
@@ -53,7 +55,7 @@ export async function storeRankInputs(tx,part,sources,live){
   JOIN state_board_rank_descriptions d ON (d.native,d.identity,d.record_sha256)=($4,x.identity,x.record_sha256)
    AND d.descriptor=x.descriptor
   ON CONFLICT(identity,ruler,weapon) DO UPDATE SET description=excluded.description,build_version=excluded.build_version,
-    modes=excluded.modes,reviews=excluded.reviews RETURNING identity`,[...targets,part.native]);
+    modes=excluded.modes,reviews=excluded.reviews RETURNING identity`,[...targets,nativeKey]);
  if(written.length!==sources.length)throw Error('immutable Native description disagrees with prepared source');
  await tx.unsafe(`DELETE FROM state_board_rank_legacy_dependencies WHERE weapon=$1 AND ruler=$2
    AND identity IN(SELECT x->>'identity' FROM jsonb_array_elements($3::text::jsonb) x)`,targets);

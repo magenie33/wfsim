@@ -170,7 +170,7 @@ export async function prepareRankIdentity(sql,native,part,identity) {
  for(let attempt=0;attempt<3;attempt++){
   const [before]=await sql.unsafe('SELECT record FROM entity_weapon_builds WHERE id=$1',[identity]);
   const record=before?JSON.parse(before.record):null;
-  const cached=await cachedRankInputs(sql,part,[{identity,record}]);
+  const cached=await cachedRankInputs(sql,part,[{identity,record}],native.describeAdapter||part.native);
   const described=await prepareRankSources(native,{weapon:part.weapon,ruler:part.ruler,inputs:[{identity,record,facts:[]}],cached});
   const descriptor=described.sources[0];
   const captured=await sql.begin('isolation level repeatable read read only',async tx=>{
@@ -211,7 +211,7 @@ export async function prepareRankIdentities(sql,native,part,identities) {
   const beforeRows=await sql.unsafe(`SELECT id,record FROM entity_weapon_builds WHERE id IN(SELECT jsonb_array_elements_text(($1::text)::jsonb))`,[JSON.stringify(identities)]);
   const beforeMap=new Map(beforeRows.map(row=>[row.id,JSON.parse(row.record)]));
   const baseInputs=identities.map(identity=>({identity,record:beforeMap.get(identity)??null,facts:[]}));
-  const cached=await cachedRankInputs(sql,part,baseInputs);
+  const cached=await cachedRankInputs(sql,part,baseInputs,native.describeAdapter||part.native);
   const described=await prepareRankSources(native,{weapon:part.weapon,ruler:part.ruler,inputs:baseInputs,cached});
   const byId=new Map(described.sources.map(src=>[src.identity,src]));
   const captured=await sql.begin('isolation level repeatable read read only',async tx=>{
@@ -300,7 +300,7 @@ export async function applyRankDirtyBatch(sql,claims,part,prepared,{publishWindo
   }
   if(!active.length)return {status:'superseded',count:superseded.length};
   const activeIds=new Set(active.map(({claim})=>claim.identity));
-  const activePrepared={sources:prepared.sources.filter(s=>activeIds.has(s.identity)),rows:prepared.rows.filter(r=>activeIds.has(r.identity))};
+  const activePrepared={sources:prepared.sources.filter(s=>activeIds.has(s.identity)),rows:prepared.rows.filter(r=>activeIds.has(r.identity)),describeNative:prepared.describeNative};
   const updated=await applyRankSources(tx,part,activePrepared,{live:true});
   await tx.unsafe(`UPDATE state_board_rank_dirty d SET applied_version=x.version,lease=NULL,lease_until=NULL,available_at=NULL,error=NULL
    FROM jsonb_to_recordset(($3::text)::jsonb)x(identity text,version bigint)

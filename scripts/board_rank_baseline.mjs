@@ -136,7 +136,7 @@ export async function prepareRankBaselinePage(sql,native,part,{work,verified=new
  if(page.done&&(page.rows.at(-1)?.kind!=='complete'||Number(page.rows.at(-1).total)!==Number(part.total)))
   throw new BoardRankQualificationError('baseline terminal receipt is missing');
  const all=sources.map(row=>({identity:row.source.id,record:JSON.parse(row.source.record),facts:row.facts}));
- const cached=await cachedRankInputs(sql,part,all);
+ const cached=await cachedRankInputs(sql,part,all,native.describeAdapter||part.native);
  const live=new Set(cached.filter(r=>r.live).map(r=>r.identity));
  const pending=sources.filter(row=>!live.has(row.source.id)),inputs=all.filter(row=>!live.has(row.identity));
  const prepared=await prepareRankSources(native,{weapon:part.weapon,ruler:part.ruler,inputs,cached});

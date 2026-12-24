@@ -64,7 +64,7 @@ import {createInterface} from 'node:readline';
 console.log(JSON.stringify({v:1,ready:true,max_items:256,operators:['describe','render','floor'],rulers:[]}));
 for await (const line of createInterface({input:process.stdin})) {
  const req=JSON.parse(line);
- const items=req.items.map(it=>it.id==='old'?{id:it.id,candidate:'old-id'}:{id:it.id,candidate:null});
+ const items=req.items.map(it=>it.id==='old'?{id:it.id,candidate:'old-id'}:it.id==='renamed'?{id:it.id,candidate:'renamed-id',modes:['base']}:{id:it.id,candidate:null});
  console.log(JSON.stringify({ok:true,items}));
 }`);
   const curBin=shim('cur.mjs',`
@@ -73,7 +73,7 @@ console.log(JSON.stringify({v:1,ready:true,max_items:256,operators:['describe','
 for await (const line of createInterface({input:process.stdin})) {
  const req=JSON.parse(line);
  const items=req.op==='standard_riven'?req.items.map(()=>({eligible:true}))
-  :req.items.map(it=>it.id==='new'?{id:it.id,candidate:'new-id'}:{id:it.id,candidate:null});
+  :req.items.map(it=>it.id==='new'?{id:it.id,candidate:'new-id'}:it.id==='renamed'?{id:it.id,candidate:'renamed-id',modes:['zoom_2','zoom_1']}:{id:it.id,candidate:null});
  console.log(JSON.stringify({ok:true,items}));
 }`);
   await assert.rejects(()=>openRankInventoryOperator(oldBin.path,{policyBinary:curBin.path,policySha:curBin.sha,describeBinary:curBin.path,describeSha:'bad'}),/pin the ranking describe fallback binary/);
@@ -83,10 +83,26 @@ for await (const line of createInterface({input:process.stdin})) {
    assert.equal(op.adapter,oldBin.sha);
    assert.equal(op.policyAdapter,curBin.sha);
    assert.equal(op.describeAdapter,curBin.sha);
-   const merged=await op.call('describe',[{id:'old',record:{}},{id:'new',record:{}},{id:'bad',record:{}}]);
-   assert.deepEqual(merged,[{id:'old',candidate:'old-id'},{id:'new',candidate:'new-id'},{id:'bad',candidate:null}]);
+   const merged=await op.call('describe',[{id:'old',record:{}},{id:'new',record:{}},{id:'renamed',record:{}},{id:'bad',record:{}}]);
+   assert.deepEqual(merged,[
+    {id:'old',candidate:'old-id'},
+    {id:'new',candidate:'new-id'},
+    {id:'renamed',candidate:'renamed-id',modes:['zoom_2','zoom_1']},
+    {id:'bad',candidate:null},
+   ]);
    assert.deepEqual(await op.call('standard_riven',[{}]),[{eligible:true}]);
   }finally{await op.close();}
+  const {cachedRankInputs,storeRankInputs}=await import('./board_rank_inputs.mjs');
+  const seenSql=[];
+  const mockSql={unsafe:async(q,params)=>{seenSql.push({q,params});return q.includes('RETURNING identity')?[{identity:'id-1'}]:[];}};
+  const part={weapon:'perigale_prime',ruler:'standard_single_target',native:oldBin.sha};
+  await cachedRankInputs(mockSql,part,[{identity:'id-1',record:{weapon:'perigale_prime'}}],curBin.sha);
+  assert.equal(seenSql[0].params[3],curBin.sha,'cachedRankInputs must key descriptions on describeNative');
+  assert.equal(seenSql[0].params[4],oldBin.sha,'cachedRankInputs must guard inline descriptor fallback against stale part.native');
+  seenSql.length=0;
+  await storeRankInputs(mockSql,part,[{identity:'id-1',record_sha256:'abc',descriptor:{modes:['zoom_2']},input_sha256:'def',dependencies:[]}],true,curBin.sha);
+  assert.equal(seenSql[1].params[0],curBin.sha,'storeRankInputs insert must key descriptions on describeNative');
+  assert.equal(seenSql[3].params[3],curBin.sha,'storeRankInputs join must key descriptions on describeNative');
  }finally{rmSync(scratch,{recursive:true,force:true});}
  console.log('ok: production stages bound the complete native request; stopped pipe and SIGKILL settle, close and retain successful values');
 }finally {

@@ -69,7 +69,7 @@ export async function prepareRankSources(native,{weapon,ruler,inputs,cached=[]})
   }
  }
  if(Buffer.byteLength(JSON.stringify(rows))>MAX_BYTES)throw new BoardRankQualificationError('rank destination exceeds its page budget');
- return {sources,rows};
+ return {sources,rows,describeNative:native.describeAdapter||null};
 }
 
 export async function createRankPartition(sql,{weapon,ruler,source,native,cut}) {
@@ -104,7 +104,7 @@ export async function applyRankSources(tx,part,prepared,{live=false,cursor=null,
  const keys=JSON.stringify([...keep]);
  const old=await tx.unsafe(`SELECT DISTINCT shape FROM state_board_rank_rows WHERE weapon=$1 AND ruler=$2
   AND identity IN(SELECT jsonb_array_elements_text(($3::text)::jsonb))`,[part.weapon,part.ruler,keys]);
- await storeRankInputs(tx,part,sources,live);
+ await storeRankInputs(tx,part,sources,live,prepared.describeNative||part.native);
  await tx.unsafe(`DELETE FROM state_board_rank_rows WHERE weapon=$1 AND ruler=$2 AND identity IN(SELECT jsonb_array_elements_text(($3::text)::jsonb))`,[part.weapon,part.ruler,keys]);
  await tx.unsafe(`INSERT INTO state_board_rank_rows SELECT $1,$2,x.identity,x.mode,x.mode_order,x.shape,x.floor,x.def,x.score,x.riven,x.page
   FROM jsonb_to_recordset(($3::text)::jsonb)x(identity text,mode text,mode_order bigint,shape text,floor text,def boolean,score double precision,riven boolean,page text)`,
