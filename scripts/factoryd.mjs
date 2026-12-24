@@ -21,7 +21,7 @@ import { putObject } from "./sigv4.mjs";
 import { iso } from "../worker/instant.js";
 import { KEPT_MS } from "../worker/tasks.js";
 import { BOARD_KINDS } from "../worker/board_kinds.js";
-import { createBoardOrderRefill } from "../worker/board_orders.js";
+import { createBoardOrderRefill, createStaleEngineRollover } from "../worker/board_orders.js";
 import { recoverBoardTasks } from "../worker/board_tasks.js";
 import { DEMAND_KEY, DEMAND_CACHE, queueDemandOf, queueFleetOf, tallyOf, tallyBase, scorePace, TALLY_KEY, TALLY_CACHE, TALLY_BASE_MS } from "../worker/contribution.js";
 import { capacity, backgroundLane, paceCache, claimDaemon } from "./factory_capacity.mjs";
@@ -245,8 +245,9 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   const failed = new Map();
   const written = { open: true, urgent: true }, edge = { stale: 0, uncached: 0 };
   const boardOrderRefill = createBoardOrderRefill();
-  let unconfiguredSaid = false, tallyAt = 0, tallyKept = null, forgotAt = 0, admittedAt = 0, boardOrderRefillAt = 0;
-  let refillMode = null, refillLoggedAt = 0;
+  const engineRollover = createStaleEngineRollover();
+  let unconfiguredSaid = false, tallyAt = 0, tallyKept = null, forgotAt = 0, admittedAt = 0, boardOrderRefillAt = 0, engineRolloverAt = 0;
+  let refillMode = null, refillLoggedAt = 0, rolloverMode = null;
   let pruneCursor = { factAt: "", factId: "", withdrawnAt: "", withdrawnId: "" };
   // Only the signal clock and wave probe share this writer.
   const writeSignal = async (snap) => {
@@ -285,7 +286,21 @@ export async function run({ once = false, opened = null, servedNow = served, tar
     return signalFlight;
   };
   const jobs = {
-    release: async () => {const next=await servedNow();if(next.engine!==release.engine)statistics.changed();release=next;forgetDials();},
+    release: async () => {const next=await servedNow();if(next.engine!==release.engine){statistics.changed();engineRollover.changed(next.engine);}release=next;forgetDials();},
+    engineRollover: async () => {
+      if (!release.engine) return false;
+      const now = Date.now();
+      const state = engineRollover.state();
+      if (state.engine === release.engine && !state.sweeping && now < state.nextSweepAt) return false;
+      if (now - engineRolloverAt < budget.interval("engineRollover", SETTLE_MS) - SETTLE_MS / 2) return false;
+      engineRolloverAt = now;
+      const result = await engineRollover.step(backgroundEnv, { engine: release.engine, now });
+      if (result.advanced > 0 || result.withdrawn > 0 || result.mode !== rolloverMode) {
+        log("engineRollover", JSON.stringify(result));
+        rolloverMode = result.mode;
+      }
+      return result.advanced > 0 || result.withdrawn > 0 || result.sweeping;
+    },
     admission: async () => {
       if (!release.engine) return false;
       const now = Date.now();
@@ -475,7 +490,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
     },
   };
   if (once) {
-    for (const name of ["signal","statistics", "snapshot", "fair", "workflowAdmission", "settle", "delivery", "contribution", "shadow", "admission", "boardOrderRefill", "queueMaintenance", "queueCosts", "queueFleet", "demand", "tally", "forget", "past", "prune", "moot"]) await tick(name, jobs[name]);
+    for (const name of ["signal","statistics", "snapshot", "fair", "workflowAdmission", "settle", "delivery", "contribution", "shadow", "admission", "engineRollover", "boardOrderRefill", "queueMaintenance", "queueCosts", "queueFleet", "demand", "tally", "forget", "past", "prune", "moot"]) await tick(name, jobs[name]);
     statistics.stop();
     await close();
     const bad = [...failed].filter(([, n]) => n > 0).map(([k]) => k);
@@ -488,7 +503,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   const every = (ms, name) => {
     clock.add(name,ms,async()=>{
       if (stopping) return;
-      await (["statistics","admission", "boardOrderRefill", "queueMaintenance", "queueCosts", "queueFleet", "tally", "forget", "past", "prune", "moot", "shadow"].includes(name)
+      await (["statistics","admission", "engineRollover", "boardOrderRefill", "queueMaintenance", "queueCosts", "queueFleet", "tally", "forget", "past", "prune", "moot", "shadow"].includes(name)
         ? background(() => stopping ? undefined : tick(name, jobs[name])) : tick(name, jobs[name])
       );
     });
@@ -497,6 +512,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   every(STATISTICS_PUMP_MS,'statistics');
   every(RELEASE_MS, "release"); every(SNAPSHOT_MS, "signal"); every(SNAPSHOT_MS, "snapshot"); every(FAIR_MS, "fair"); every(SETTLE_MS, "settle"); every(FAIR_MS,"queueMaintenance"); every(DEMAND_MS,"queueCosts"); every(DEMAND_MS,"queueFleet"); every(DEMAND_MS, "demand"); every(STATS_TICK_MS, "tally"); every(STATS_TICK_MS, "forget"); every(PAST_MS, "past"); every(PRUNE_MS, "prune"); every(PAST_MS, "moot");
   every(SETTLE_MS, "admission");
+  every(SETTLE_MS, "engineRollover");
   every(SETTLE_MS, "boardOrderRefill");
   every(SETTLE_MS,"workflowAdmission");
   every(SETTLE_MS,"delivery");every(SETTLE_MS,"contribution");every(FAIR_MS,"shadow");

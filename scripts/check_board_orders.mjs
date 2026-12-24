@@ -22,6 +22,7 @@ import {
   inspectQueueAndOrders,
   countReadyInPool,
   createBoardOrderRefill,
+  createStaleEngineRollover,
   admitBoardOrderSlice,
 } from "../worker/board_orders.js";
 
@@ -562,7 +563,125 @@ export async function boardOrderCases(db) {
     assert.equal(cancelledRow?.cut_id, "cut-refill-role");
   }
 
-  console.log("board orders: planner, popularity sort, zone merge, in-zone reorder, cross-zone move, lossless cancel rollback, 2-witness rescore overwrite and dual-watermark refill pass");
+  // 10. Stale required_engine rollover on engine release: open board_order and
+  //     board_review tasks pinned to retired engines advance to the served engine
+  //     under wfsim_factoryd privileges, orphaned stale-engine rows with zero live
+  //     consumers are withdrawn via factory_restate, non-board live pins stay
+  //     untouched, pagination visits all rows without gaps, and idle ticks skip DB.
+  {
+    const rollNow = baseNow + 180_000;
+    const rollBuilds = [
+      ["70000000000000000000000000000001", { weapon: "torid", mods: fullMods("critical_delay"), evolutions: ["evo1", "evo2", "evo3", "evo4"], arcanes: ["primary_merciless"] }],
+      ["70000000000000000000000000000002", { weapon: "torid", mods: fullMods("hammer_shot"), evolutions: ["evo1", "evo2", "evo3", "evo4"], arcanes: ["primary_merciless"] }],
+      ["70000000000000000000000000000003", { weapon: "torid", mods: fullMods("vile_precision"), evolutions: ["evo1", "evo2", "evo3", "evo4"], arcanes: ["primary_merciless"] }],
+    ];
+    for (const [id, rec] of rollBuilds) {
+      await db.run("INSERT INTO entity_weapon_builds (id, at, record) VALUES (?, '2026-11-20', ?)", id, JSON.stringify(rec));
+      await db.run(
+        "INSERT INTO state_board_measurement_selection (identity, ruler, mode, measured_by, score, metric, cost_seconds, started_at, finished_at) VALUES (?, 'standard_single_target', 'cycle', 'verified:eng-old', 100.0, 'kills_per_minute', 1.0, '2026-11-20', '2026-11-20')",
+        id,
+      );
+    }
+
+    const oldOrd = await createBoardOrder(env, {
+      order_id: "order-rollover-old",
+      zone: 1,
+      why: "rescore pinned to eng-old",
+      engine: "eng-old",
+      admit_limit: 10,
+      specification: { policy: "rescore_all", build_ids: rollBuilds.map(([id]) => id), rulers: ["standard_single_target"], modes: ["cycle"] },
+    }, rollNow);
+    assert.equal(oldOrd.ok, true);
+    assert.equal(oldOrd.admitted, 3);
+
+    const ordQs = await db.all(
+      "SELECT i.ordinal, i.computation, s.required_engine, s.producer FROM relation_board_order_items i JOIN state_compute_scheduling s ON s.id = i.computation WHERE i.order_id = 'order-rollover-old' ORDER BY i.ordinal",
+    );
+    assert.equal(ordQs.length, 3);
+    assert.ok(ordQs.every((r) => r.required_engine === "eng-old"), "rescore order starts pinned to eng-old");
+
+    // Turn ordinal 2 into an orphaned stale-engine row (zero live consumers).
+    const orphanQ = ordQs[1].computation;
+    await db.run("UPDATE relation_task_consumers SET state = 'withdrawn' WHERE question = ?", orphanQ);
+    // Turn ordinal 3 into a Zone 0 board_review row pinned to eng-old.
+    const reviewQ = ordQs[2].computation;
+    await db.run("UPDATE state_compute_scheduling SET producer = 'board_review', zone = 0 WHERE id = ?", reviewQ);
+
+    // Seed a non-board live task pinned to eng-old (must stay untouched).
+    const userQ = await facts().demand(env, {
+      producer: "user_calculation",
+      ref: "user-rollover-keep",
+      verb: "simulate",
+      request: { record: rollBuilds[0][1], ruler: "demolisher", mode: "cycle" },
+      due_in_ms: 3_600_000,
+      force: true,
+      payload: { request_id: "user-rollover-keep" },
+    }, "eng-old", rollNow);
+    assert.equal((await db.get("SELECT required_engine FROM state_compute_scheduling WHERE id = ?", userQ)).required_engine, "eng-old");
+
+    // Pre-rollover, rebuild dispatch phases after section 9's order cut so we
+    // exercise the production factory_phase_candidates path, and confirm stale
+    // eng-old board_order tasks cannot dispatch to eng-current.
+    await db.run("SELECT factory_build_phase_page(1000)");
+    const prePick = await facts().nextPack(env, { device: "dev-roll-1", owner: "own-roll-1", net: "net-roll-1", lanes: 4 }, "eng-current", {
+      n: 20, lease_ms: 60_000, producer: "board_order",
+    }, rollNow);
+    assert.ok(!prePick || !prePick.questions.some((q) => q.question === ordQs[0].computation),
+      "stale eng-old board_order row must not dispatch to eng-current before rollover");
+
+    // Execute paginated rollover under the deployed wfsim_factoryd role.
+    const rollover = createStaleEngineRollover({ pageSize: 2, settleDelayMs: 120_000, recheckMs: 900_000 });
+    let totalAdvanced = 0, totalWithdrawn = 0, steps = 0;
+    await db.exec("SET ROLE wfsim_factoryd");
+    try {
+      while (steps < 40) {
+        const res = await rollover.step(env, { engine: "eng-current", now: rollNow + steps * 1_000 });
+        totalAdvanced += res.advanced;
+        totalWithdrawn += res.withdrawn;
+        steps++;
+        if (!res.sweeping) break;
+      }
+    } finally {
+      await db.exec("RESET ROLE");
+    }
+    assert.ok(steps >= 2, `pagination must span multiple pages with pageSize=2 (took ${steps})`);
+    assert.ok(totalAdvanced >= 2, `must advance live board_order and board_review rows (got ${totalAdvanced})`);
+    assert.equal(totalWithdrawn, 1, "must withdraw the orphaned stale-engine row");
+
+    assert.equal((await db.get("SELECT required_engine FROM state_compute_scheduling WHERE id = ?", ordQs[0].computation)).required_engine, "eng-current");
+    assert.equal((await db.get("SELECT required_engine FROM state_compute_scheduling WHERE id = ?", reviewQ)).required_engine, "eng-current");
+    assert.equal((await db.get("SELECT state FROM state_compute_scheduling WHERE id = ?", orphanQ)).state, "withdrawn");
+    assert.equal(Number((await db.get("SELECT count(*)::bigint AS n FROM state_compute_dispatch_phases WHERE question = ?", orphanQ)).n), 0,
+      "withdrawn orphan must leave state_compute_dispatch_phases");
+    assert.equal((await db.get("SELECT required_engine FROM state_compute_scheduling WHERE id = ?", userQ)).required_engine, "eng-old",
+      "non-board live task must keep its required_engine");
+
+    // Unblocked board_order row is immediately dispatchable to eng-current.
+    const postPick = await facts().nextPack(env, { device: "dev-roll-2", owner: "own-roll-2", net: "net-roll-2", lanes: 4 }, "eng-current", {
+      n: 20, lease_ms: 60_000, producer: "board_order",
+    }, rollNow + 30_000);
+    assert.ok(postPick && postPick.questions.some((q) => q.question === ordQs[0].computation),
+      "unblocked board_order row must be dispatchable to eng-current after rollover");
+
+    // Steady-state idle makes zero DB calls until settleDelayMs.
+    let dbTouched = false;
+    const guardDb = Object.create(db);
+    guardDb.prepare = () => { dbTouched = true; throw new Error("idle rollover must not query DB"); };
+    const idleRes = await rollover.step({ ...env, LIBRARY: guardDb }, { engine: "eng-current", now: rollNow + 60_000 });
+    assert.equal(idleRes.mode, "idle");
+    assert.equal(dbTouched, false);
+
+    // Engine release change immediately triggers a fresh sweep.
+    const nextRes = await rollover.step(env, { engine: "eng-next", now: rollNow + 65_000 });
+    assert.notEqual(nextRes.mode, "idle", "engine change must start a fresh sweep immediately");
+    while (rollover.state().sweeping) {
+      await rollover.step(env, { engine: "eng-next", now: rollNow + 66_000 });
+    }
+    assert.equal((await db.get("SELECT required_engine FROM state_compute_scheduling WHERE id = ?", ordQs[0].computation)).required_engine, "eng-next");
+    assert.equal((await db.get("SELECT required_engine FROM state_compute_scheduling WHERE id = ?", reviewQ)).required_engine, "eng-next");
+  }
+
+  console.log("board orders: planner, popularity sort, zone merge, in-zone reorder, cross-zone move, lossless cancel rollback, 2-witness rescore overwrite, dual-watermark refill and stale-engine rollover pass");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

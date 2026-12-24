@@ -1104,6 +1104,11 @@ under the canonical `simulate` computation ID and overwrite
 `state_board_measurement_selection` in place after independent witness
 agreement. `scripts/board_order.mjs` and `/api/board/orders/*` expose `preview`,
 `create`, `admit`, `list`, `reorder`, `rezone`, `sync`, `why` and `cancel`.
+`wfsim-factoryd` sweeps `state_compute_dispatch_phases` in bounded pages on
+startup, engine release changes and periodic safety checks so open
+`board_order` and `board_review` tasks pinned to retired engines advance to the
+served engine and orphaned stale-engine rows with no live consumers are
+withdrawn through `factory_restate`.
 `scripts/check_board_orders.mjs` verifies these invariants on PGlite.
 
 

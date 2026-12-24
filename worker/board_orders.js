@@ -432,6 +432,172 @@ export function createBoardOrderRefill() {
   };
 }
 
+export const STALE_ENGINE_ROLLOVER_PAGE = 1_000;
+export const STALE_ENGINE_ROLLOVER_SETTLE_MS = 2 * 60_000;
+export const STALE_ENGINE_ROLLOVER_RECHECK_MS = 15 * 60_000;
+
+/// Advance one bounded PK page of `state_compute_dispatch_phases` so open
+/// `board_order` and `board_review` tasks pinned to a retired `required_engine`
+/// roll forward to `engine`, and orphaned stale-engine open rows without live
+/// consumers are restated cleanly.
+export async function rolloverStaleEnginePage(db, engine, { after = "", limit = STALE_ENGINE_ROLLOVER_PAGE } = {}) {
+  const targetEngine = typeof engine === "string" ? engine.trim() : "";
+  if (!targetEngine) return { scanned: 0, advanced: 0, withdrawn: 0, next_after: "", done: true };
+  const pageLimit = Math.max(1, Math.min(2_000, Math.trunc(Number(limit) || STALE_ENGINE_ROLLOVER_PAGE)));
+  const cursor = typeof after === "string" ? after : "";
+
+  let row;
+  try {
+    row = await db.prepare(
+      `WITH slice AS MATERIALIZED (
+         SELECT DISTINCT ON (p.question) p.question
+         FROM state_compute_dispatch_phases p
+         WHERE p.question > ?1::text
+         ORDER BY p.question ASC
+         LIMIT ?3::bigint
+       ),
+       stale AS (
+         SELECT s.id, s.producer,
+                EXISTS (
+                  SELECT 1 FROM relation_task_consumers c
+                  WHERE c.question = s.id AND c.state = 'live'
+                ) AS has_live
+         FROM slice
+         JOIN state_compute_scheduling s ON s.id = slice.question
+         WHERE s.state = 'open'
+           AND s.required_engine IS NOT NULL
+           AND s.required_engine <> ?2::text
+       )
+       SELECT
+         (SELECT max(question) FROM slice) AS last_id,
+         (SELECT count(*)::bigint FROM slice) AS scanned,
+         coalesce((SELECT jsonb_agg(id ORDER BY id) FROM stale WHERE has_live AND producer IN ('board_order', 'board_review')), '[]'::jsonb)::text AS advance_ids,
+         coalesce((SELECT jsonb_agg(id ORDER BY id) FROM stale WHERE NOT has_live), '[]'::jsonb)::text AS orphan_ids`
+    ).bind(cursor, targetEngine, pageLimit).first();
+  } catch (error) {
+    if (error?.code === "42P01") return { scanned: 0, advanced: 0, withdrawn: 0, next_after: "", done: true };
+    throw error;
+  }
+
+  const scanned = Number(row?.scanned || 0);
+  const lastId = row?.last_id || "";
+  const advanceIds = JSON.parse(row?.advance_ids || "[]");
+  const orphanIds = JSON.parse(row?.orphan_ids || "[]");
+
+  let advanced = 0;
+  if (advanceIds.length) {
+    const upd = await db.prepare(
+      `WITH pick AS (
+         SELECT s.id FROM state_compute_scheduling s
+         WHERE s.id IN (SELECT jsonb_array_elements_text((?1::text)::jsonb))
+           AND s.state = 'open'
+           AND s.producer IN ('board_order', 'board_review')
+           AND s.required_engine IS NOT NULL
+           AND s.required_engine <> ?2::text
+           AND EXISTS (SELECT 1 FROM relation_task_consumers c WHERE c.question = s.id AND c.state = 'live')
+         ORDER BY s.id ASC
+         FOR UPDATE OF s SKIP LOCKED
+       ),
+       done AS (
+         UPDATE state_compute_scheduling s
+         SET required_engine = ?2::text
+         FROM pick
+         WHERE s.id = pick.id
+         RETURNING 1
+       )
+       SELECT count(*)::bigint AS n FROM done`
+    ).bind(JSON.stringify(advanceIds), targetEngine).first();
+    advanced = Number(upd?.n || 0);
+  }
+
+  let withdrawn = 0;
+  if (orphanIds.length) {
+    const res = await db.prepare(
+      `WITH pick AS (
+         SELECT s.id FROM state_compute_scheduling s
+         WHERE s.id IN (SELECT jsonb_array_elements_text((?1::text)::jsonb))
+           AND s.state = 'open'
+           AND s.required_engine IS NOT NULL
+           AND s.required_engine <> ?2::text
+           AND NOT EXISTS (SELECT 1 FROM relation_task_consumers c WHERE c.question = s.id AND c.state = 'live')
+         ORDER BY s.id ASC
+         FOR UPDATE OF s SKIP LOCKED
+       ),
+       done AS (
+         SELECT factory_restate(id) FROM pick
+       )
+       SELECT count(*)::bigint AS n FROM done`
+    ).bind(JSON.stringify(orphanIds), targetEngine).first();
+    withdrawn = Number(res?.n || 0);
+  }
+
+  const done = scanned < pageLimit || !lastId;
+  return { scanned, advanced, withdrawn, next_after: done ? "" : lastId, done };
+}
+
+/// Cursor-driven controller for `wfsim-factoryd` that sweeps stale
+/// `required_engine` open tasks on startup, immediately after an engine
+/// release change, once after edge caches settle, and periodically thereafter.
+export function createStaleEngineRollover({
+  pageSize = STALE_ENGINE_ROLLOVER_PAGE,
+  settleDelayMs = STALE_ENGINE_ROLLOVER_SETTLE_MS,
+  recheckMs = STALE_ENGINE_ROLLOVER_RECHECK_MS,
+} = {}) {
+  let engine = "";
+  let sweeping = false;
+  let cursor = "";
+  let nextSweepAt = 0;
+  let followUpPending = false;
+  let sweepTouched = false;
+
+  const startSweep = (nextEngine, now, followUp) => {
+    engine = nextEngine;
+    sweeping = true;
+    cursor = "";
+    nextSweepAt = now;
+    followUpPending = followUp;
+    sweepTouched = false;
+  };
+
+  return {
+    state: () => ({ engine, sweeping, cursor, nextSweepAt }),
+    changed: (nextEngine, now = Date.now()) => {
+      const target = typeof nextEngine === "string" ? nextEngine.trim() : "";
+      if (target && target !== engine) startSweep(target, now, true);
+    },
+    step: async (env, { engine: servedEngine = null, now = Date.now(), limit = pageSize } = {}) => {
+      const target = typeof servedEngine === "string" ? servedEngine.trim() : "";
+      if (!target) {
+        sweeping = false;
+        return { mode: "unconfigured", engine: "", sweeping, scanned: 0, advanced: 0, withdrawn: 0, done: true };
+      }
+      if (target !== engine) {
+        startSweep(target, now, true);
+      } else if (!sweeping) {
+        if (now < nextSweepAt) {
+          return { mode: "idle", engine, sweeping: false, scanned: 0, advanced: 0, withdrawn: 0, done: true };
+        }
+        startSweep(target, now, false);
+      }
+
+      const page = await rolloverStaleEnginePage(env.LIBRARY, target, { after: cursor, limit });
+      if (page.advanced > 0 || page.withdrawn > 0) sweepTouched = true;
+      if (page.done) {
+        sweeping = false;
+        cursor = "";
+        const needsFollowUp = followUpPending || sweepTouched;
+        followUpPending = false;
+        sweepTouched = false;
+        nextSweepAt = now + (needsFollowUp ? settleDelayMs : recheckMs);
+      } else {
+        cursor = page.next_after;
+      }
+      const mode = (page.advanced > 0 || page.withdrawn > 0) ? "rolled" : page.done ? "clean" : "scanning";
+      return { mode, engine: target, sweeping, ...page };
+    },
+  };
+}
+
 export async function createBoardOrder(env, body = {}, now = Date.now(), options = {}) {
   const db = env.LIBRARY, at = iso(now);
   const zone = validateZone(body.zone ?? 0);
