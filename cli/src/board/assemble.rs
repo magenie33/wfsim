@@ -51,7 +51,7 @@ fn roster() -> Vec<Ruler> {
         .iter()
         .map(|b| Ruler { id: b.id.clone(), dir: b.cell_dir().unwrap_or_default() })
         .collect();
-    assert!(out.len() <= 64, "a build's admission is a bit a ruler: {} rulers", out.len());
+    assert!(out.len() <= 128, "a build's admission is a bit a ruler: {} rulers", out.len());
     out
 }
 
@@ -65,7 +65,7 @@ struct Built {
     /// Each mode it is played in — `board_rows::row_requests`'s set, without
     /// building the fights this pass never runs.
     modes: Vec<&'static str>,
-    admit: u64,
+    admit: u128,
 }
 
 /// `None` is a record refused at the legal half.
@@ -101,11 +101,11 @@ fn derive(raw: &RawValue, rulers: &[Ruler]) -> Option<Built> {
             return None;
         }
     };
-    let mut admit = 0u64;
+    let mut admit = 0u128;
     if has_standard_riven(&v) {
         for (r, ruler) in rulers.iter().enumerate() {
             match admitted(&rec, &ruler.id, &v) {
-                Ok(()) => admit |= 1 << r,
+                Ok(()) => admit |= 1u128 << r,
                 Err(e) => refusal(&rec, weapon, Some(&ruler.id), &e),
             }
         }
@@ -445,7 +445,7 @@ fn assemble(lib: &Library, facts: &Facts, r: usize, bench: &str, weapon: &str) -
     let mut absent = 0;
     for &i in lib.by_weapon.get(weapon).map(Vec::as_slice).unwrap_or(&[]) {
         let Some(b) = lib.records[i].as_ref() else { continue };
-        if b.admit & (1 << r) == 0 {
+        if b.admit & (1u128 << r) == 0 {
             continue;
         }
         scored_ids.insert(b.identity.clone());

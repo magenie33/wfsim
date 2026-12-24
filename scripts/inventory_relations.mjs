@@ -5,7 +5,7 @@ import { canon } from '../worker/task_contract.js';
 const schema = `
   CREATE TABLE IF NOT EXISTS entity_catalog_sources(seq INTEGER PRIMARY KEY,id TEXT NOT NULL UNIQUE,candidate TEXT,body TEXT NOT NULL);
   CREATE INDEX IF NOT EXISTS rel_sources_candidate ON entity_catalog_sources(candidate,seq);
-  CREATE TABLE IF NOT EXISTS entity_catalog_candidates(id TEXT PRIMARY KEY,bucket TEXT NOT NULL,admit INTEGER NOT NULL,default_id TEXT,body TEXT NOT NULL) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS entity_catalog_candidates(id TEXT PRIMARY KEY,bucket TEXT NOT NULL,admit TEXT NOT NULL,default_id TEXT,body TEXT NOT NULL) WITHOUT ROWID;
   CREATE INDEX IF NOT EXISTS rel_candidates_default ON entity_catalog_candidates(default_id,id);
   CREATE TABLE IF NOT EXISTS state_catalog_measurements(identity TEXT NOT NULL,ruler TEXT NOT NULL,mode TEXT NOT NULL,score REAL NOT NULL,
     scene TEXT NOT NULL,bucket TEXT,at TEXT NOT NULL,retired INTEGER NOT NULL,gate_ruler TEXT NOT NULL,PRIMARY KEY(identity,ruler,mode)) WITHOUT ROWID;
@@ -22,21 +22,23 @@ const schema = `
   CREATE TABLE IF NOT EXISTS state_catalog_jobs(id TEXT PRIMARY KEY) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS state_catalog_contract(id INTEGER PRIMARY KEY CHECK(id=1),body TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS state_catalog_publication_sources(id TEXT PRIMARY KEY,seq INTEGER NOT NULL UNIQUE,candidate TEXT NOT NULL,
-    weapon TEXT NOT NULL,admit INTEGER NOT NULL,modes TEXT NOT NULL) WITHOUT ROWID;
+    weapon TEXT NOT NULL,admit TEXT NOT NULL,modes TEXT NOT NULL) WITHOUT ROWID;
   CREATE INDEX IF NOT EXISTS rel_publication_sources_rows ON state_catalog_publication_sources(weapon,candidate,seq);
   CREATE INDEX IF NOT EXISTS rel_publication_sources_candidate ON state_catalog_publication_sources(candidate,weapon);
   CREATE TABLE IF NOT EXISTS state_catalog_publication_measurements(identity TEXT NOT NULL,ruler TEXT NOT NULL,mode TEXT NOT NULL,
     at TEXT NOT NULL,retired INTEGER NOT NULL,body TEXT NOT NULL,PRIMARY KEY(identity,ruler,mode)) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS state_catalog_publication_dirty(weapon TEXT PRIMARY KEY) WITHOUT ROWID;
 `;
-const mask = hex => BigInt.asIntN(64, BigInt(`0x${hex}`));
-const bit = target => BigInt.asIntN(64, 1n << BigInt(target));
+const mask = hex => BigInt(`0x${hex}`);
+const bit = target => 1n << BigInt(target);
+const admitHex = value => BigInt.asUintN(128, value).toString(16).padStart(32, '0');
+const admitArgs = target => [target >> 2, ['13579bdf', '2367abef', '4567cdef', '89abcdef'][target & 3], target >> 2];
 const allowed = (hex, target) => (mask(hex) & bit(target)) !== 0n;
 
 export class InventoryRelations {
   constructor(catalog, contract) {
     if (contract.v !== 1 || !Number.isFinite(contract.entry_share) || contract.entry_share <= 0
-        || !Array.isArray(contract.rulers) || !contract.rulers.length || contract.rulers.length > 64
+        || !Array.isArray(contract.rulers) || !contract.rulers.length || contract.rulers.length > 128
         || new Set(contract.rulers.map(r => r.id)).size !== contract.rulers.length) throw Error('invalid relational engine contract');
     this.catalog = catalog; this.db = catalog.db; this.contract = contract;
     this.rulers = new Map(contract.rulers.map((r, i) => [r.id, { ...r, target: i }]));
@@ -69,7 +71,7 @@ export class InventoryRelations {
     }
     const next = first ? { bucket:first.bucket,default:first.default,
       ...(first.record_ref ? { record_ref:first.record_ref } : { record:first.record }),
-      admit: BigInt.asUintN(64, admit).toString(16).padStart(16, '0') } : null;
+      admit: admitHex(admit) } : null;
     // Owner aliases do not invalidate their canonical calculation when its inputs agree.
     const body = next ? canon(next) : null;
     if (body === old || body === null && old === undefined) return;
@@ -77,7 +79,7 @@ export class InventoryRelations {
     if (next) {
       this.q(`INSERT INTO entity_catalog_candidates VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
         bucket=excluded.bucket,admit=excluded.admit,default_id=excluded.default_id,body=excluded.body`)
-        .run(id, canon(next.bucket), admit, next.default, body);
+        .run(id, canon(next.bucket), next.admit, next.default, body);
       this.q("UPDATE state_catalog_measurements SET bucket=? WHERE identity=?").run(canon(next.bucket), id);
     } else {
       this.q("DELETE FROM entity_catalog_candidates WHERE id=?").run(id);
@@ -111,7 +113,7 @@ export class InventoryRelations {
         if (!row.deleted && row.record != null && d.candidate && d.publication) {
           const seq = this.q('SELECT seq FROM entity_catalog_sources WHERE id=?').get(row.id).seq;
           this.q('INSERT INTO state_catalog_publication_sources VALUES(?,?,?,?,?,?)')
-            .run(row.id, seq, d.candidate, d.bucket[0], mask(d.admit), canon(d.publication_modes));
+            .run(row.id, seq, d.candidate, d.bucket[0], String(d.admit).toLowerCase(), canon(d.publication_modes));
           this.publicationDirty(d.bucket[0]);
         }
         if (d.candidate) candidates.add(d.candidate);
@@ -181,8 +183,8 @@ export class InventoryRelations {
           const args = [g.bucket, g.ruler, g.mode, target];
           const previous = this.q("SELECT score FROM state_catalog_leaders WHERE bucket=? AND ruler=? AND mode=? AND target=?").get(...args)?.score ?? null;
           const score = this.q(`SELECT f.score FROM state_catalog_measurements f JOIN entity_catalog_candidates c ON c.id=f.identity
-            WHERE f.bucket=? AND f.gate_ruler=? AND f.mode=? AND f.retired=0 AND (c.admit & ?)<>0
-            ORDER BY f.score DESC,f.identity DESC LIMIT 1`).get(g.bucket, g.ruler, g.mode, bit(target))?.score ?? null;
+            WHERE f.bucket=? AND f.gate_ruler=? AND f.mode=? AND f.retired=0 AND length(c.admit)>? AND instr(?,substr(c.admit,length(c.admit)-?,1))>0
+            ORDER BY f.score DESC,f.identity DESC LIMIT 1`).get(g.bucket, g.ruler, g.mode, ...admitArgs(target))?.score ?? null;
           if (score === previous) continue;
           this.q("INSERT OR REPLACE INTO state_catalog_leaders VALUES(?,?,?,?,?)").run(...args, score);
           const cutoff = value => value != null && value > 0 ? value * this.contract.entry_share : -Infinity;
@@ -209,7 +211,7 @@ export class InventoryRelations {
       .all(g.bucket, g.ruler, g.mode, g.low, g.high, g.after_score, g.after_id, limit);
     this.transaction(() => {
       for (const row of rows) {
-        if (this.q("SELECT 1 FROM entity_catalog_candidates WHERE id=? AND (admit & ?)<>0").get(row.identity, bit(g.target))) this.dirty(row.identity);
+        if (this.q("SELECT 1 FROM entity_catalog_candidates WHERE id=? AND length(admit)>? AND instr(?,substr(admit,length(admit)-?,1))>0").get(row.identity, ...admitArgs(g.target))) this.dirty(row.identity);
       }
       const key = [g.bucket, g.ruler, g.mode, g.target];
       if (rows.length < limit) this.q("DELETE FROM state_catalog_ranges WHERE bucket=? AND ruler=? AND mode=? AND target=?").run(...key);
@@ -238,8 +240,8 @@ export class InventoryRelations {
     for (let target = 0; target < this.contract.rulers.length; target++) {
       if (!allowed(candidate.admit, target)) continue;
       const ruler = this.contract.rulers[target];
-      const present = candidate.default != null && !!this.q("SELECT 1 FROM entity_catalog_candidates WHERE id=? AND (admit & ?)<>0")
-        .get(candidate.default, bit(target));
+      const present = candidate.default != null && !!this.q("SELECT 1 FROM entity_catalog_candidates WHERE id=? AND length(admit)>? AND instr(?,substr(admit,length(admit)-?,1))>0")
+        .get(candidate.default, ...admitArgs(target));
       targets.push(target); requests.push({ share: this.share(id, target, ruler.scene), owed,
         default_present: present, default_share: present ? this.share(candidate.default, target, ruler.scene) : null });
     }

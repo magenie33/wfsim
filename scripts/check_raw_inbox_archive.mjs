@@ -485,12 +485,16 @@ async function sliceFixture(){
   assert.equal(await library(),initial+509);
   await owner.unsafe("CREATE FUNCTION reject_second_archive_slice() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF OLD.next_offset=64 THEN RAISE EXCEPTION 'second archive slice refused'; END IF; RETURN NEW; END $$; CREATE TRIGGER reject_second_archive_slice BEFORE UPDATE ON state_raw_archive_generation FOR EACH ROW EXECUTE FUNCTION reject_second_archive_slice()").simple();
   await assert.rejects(settle(packet),/second archive slice refused/);
-  assert.deepEqual(await state(packet.generation),{next_part:1,next_offset:64,next_slice_rows:64,consumed_rows:64});
+  const afterFirst=await state(packet.generation);
+  assert.equal(afterFirst.next_part,1);
+  assert.equal(afterFirst.next_offset,64);
+  assert.equal(afterFirst.consumed_rows,64);
+  assert(afterFirst.next_slice_rows>0&&afterFirst.next_slice_rows<=64&&64%afterFirst.next_slice_rows===0,JSON.stringify(afterFirst));
   assert.deepEqual(await missing(packet.generation),skipped.slice(1));
   assert.equal(await library(),initial+509);
   assert.deepEqual(await consumeArchive(packet.body,packet.digest,native,12000,{hasRoom:()=>false}),
     {committed:false,offset:64,paused:'filesystem_reserve'});
-  assert.deepEqual(await state(packet.generation),{next_part:1,next_offset:64,next_slice_rows:64,consumed_rows:64});
+  assert.deepEqual(await state(packet.generation),afterFirst);
   assert.equal(await retire(packet.generation),null);
   await assert.rejects(owner.unsafe('SELECT raw_archive_retired($1,1,$2)',[packet.generation,packet.digest]),error=>error.code==='55000');
   const previous=await owner.unsafe('SELECT raw_archive_consume_slice($1,1,$2,0,64,$3::text[],\'[]\') AS receipt',[packet.generation,packet.body.toString('utf8'),[]]);

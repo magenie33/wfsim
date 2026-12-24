@@ -1,0 +1,124 @@
+ui:
+  Conditions: 條件
+  Timed on-kill buffs trigger normally.: 限時擊殺增益正常觸發。
+  "Timed on-kill buffs do not trigger; persistent, magazine, and on-hit effects still apply.": 限時擊殺增益不會觸發；持久型、彈匣型與命中觸發類效果仍正常生效。
+  Lv 9999 SP · 100% weak-point aim · Standard conditions: 9999 級 鋼鐵之路 · 100% 瞄準弱點 · 標準條件
+  Lv 9999 SP · 100% weak-point aim · Boss conditions: 9999 級 鋼鐵之路 · 100% 瞄準弱點 · 攻堅條件
+  Lv 9999 SP · 50% weak-point aim · Standard conditions: 9999 級 鋼鐵之路 · 50% 瞄準弱點 · 標準條件
+  Lv 9999 SP · 50% weak-point aim · Boss conditions: 9999 級 鋼鐵之路 · 50% 瞄準弱點 · 攻堅條件
+  Lv 9999 SP · 0% weak-point aim · Standard conditions: 9999 級 鋼鐵之路 · 0% 瞄準弱點 · 標準條件
+  Lv 9999 SP · 0% weak-point aim · Boss conditions: 9999 級 鋼鐵之路 · 0% 瞄準弱點 · 攻堅條件
+  Lv 1000 Icebind · 100% weak-point aim · Standard conditions: 1000 級 Icebind · 100% 瞄準弱點 · 標準條件
+  Lv 1000 Icebind · 100% weak-point aim · Boss conditions: 1000 級 Icebind · 100% 瞄準弱點 · 攻堅條件
+  Lv 1000 Icebind · 50% weak-point aim · Standard conditions: 1000 級 Icebind · 50% 瞄準弱點 · 標準條件
+  Lv 1000 Icebind · 50% weak-point aim · Boss conditions: 1000 級 Icebind · 50% 瞄準弱點 · 攻堅條件
+  Lv 1000 Icebind · 0% weak-point aim · Standard conditions: 1000 級 Icebind · 0% 瞄準弱點 · 標準條件
+  Lv 1000 Icebind · 0% weak-point aim · Boss conditions: 1000 級 Icebind · 0% 瞄準弱點 · 攻堅條件
+  Lv 500 Archimedea · 100% weak-point aim · Standard conditions: 500 級 Archimedea · 100% 瞄準弱點 · 標準條件
+  Lv 500 Archimedea · 100% weak-point aim · Boss conditions: 500 級 Archimedea · 100% 瞄準弱點 · 攻堅條件
+  Lv 500 Archimedea · 50% weak-point aim · Standard conditions: 500 級 Archimedea · 50% 瞄準弱點 · 標準條件
+  Lv 500 Archimedea · 50% weak-point aim · Boss conditions: 500 級 Archimedea · 50% 瞄準弱點 · 攻堅條件
+  Lv 500 Archimedea · 0% weak-point aim · Standard conditions: 500 級 Archimedea · 0% 瞄準弱點 · 標準條件
+  Lv 500 Archimedea · 0% weak-point aim · Boss conditions: 500 級 Archimedea · 0% 瞄準弱點 · 攻堅條件
+  Lv 200 SP · 100% weak-point aim · Standard conditions: 200 級 鋼鐵之路 · 100% 瞄準弱點 · 標準條件
+  Lv 200 SP · 100% weak-point aim · Boss conditions: 200 級 鋼鐵之路 · 100% 瞄準弱點 · 攻堅條件
+  Lv 200 SP · 50% weak-point aim · Standard conditions: 200 級 鋼鐵之路 · 50% 瞄準弱點 · 標準條件
+  Lv 200 SP · 50% weak-point aim · Boss conditions: 200 級 鋼鐵之路 · 50% 瞄準弱點 · 攻堅條件
+  Lv 200 SP · 0% weak-point aim · Standard conditions: 200 級 鋼鐵之路 · 0% 瞄準弱點 · 標準條件
+  Lv 200 SP · 0% weak-point aim · Boss conditions: 200 級 鋼鐵之路 · 0% 瞄準弱點 · 攻堅條件
+  Demolisher · one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · Standard conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 9999 鋼鐵 · 四人血量 · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · Boss conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 9999 鋼鐵 · 四人血量 · 100% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 9999 SP · 50% weak-point aim · Standard conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 9999 鋼鐵 · 四人血量 · 50% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 9999 SP · 50% weak-point aim · Boss conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 9999 鋼鐵 · 四人血量 · 50% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 9999 SP · 0% weak-point aim · Standard conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 9999 鋼鐵 · 四人血量 · 0% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 9999 SP · 0% weak-point aim · Boss conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 9999 鋼鐵 · 四人血量 · 0% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 1000 Icebind · 100% weak-point aim · Standard conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 1000 級 Icebind · 四人血量 · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 1000 Icebind · 100% weak-point aim · Boss conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 1000 級 Icebind · 四人血量 · 100% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 1000 Icebind · 50% weak-point aim · Standard conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 1000 級 Icebind · 四人血量 · 50% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 1000 Icebind · 50% weak-point aim · Boss conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 1000 級 Icebind · 四人血量 · 50% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 1000 Icebind · 0% weak-point aim · Standard conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 1000 級 Icebind · 四人血量 · 0% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 1000 Icebind · 0% weak-point aim · Boss conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 1000 級 Icebind · 四人血量 · 0% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 500 Archimedea · 100% weak-point aim · Standard conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 500 級 Archimedea · 四人血量 · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 500 Archimedea · 100% weak-point aim · Boss conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 500 級 Archimedea · 四人血量 · 100% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 500 Archimedea · 50% weak-point aim · Standard conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 500 級 Archimedea · 四人血量 · 50% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 500 Archimedea · 50% weak-point aim · Boss conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 500 級 Archimedea · 四人血量 · 50% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 500 Archimedea · 0% weak-point aim · Standard conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 500 級 Archimedea · 四人血量 · 0% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 500 Archimedea · 0% weak-point aim · Boss conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 500 級 Archimedea · 四人血量 · 0% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 200 SP · 100% weak-point aim · Standard conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 200 鋼鐵 · 四人血量 · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 200 SP · 100% weak-point aim · Boss conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 200 鋼鐵 · 四人血量 · 100% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 200 SP · 50% weak-point aim · Standard conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 200 鋼鐵 · 四人血量 · 50% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 200 SP · 50% weak-point aim · Boss conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 200 鋼鐵 · 四人血量 · 50% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 200 SP · 0% weak-point aim · Standard conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 200 鋼鐵 · 四人血量 · 0% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Demolisher · one target · Demolisher Devourer Lv 200 SP · 0% weak-point aim · Boss conditions · 4-player health · 180 s · KPM: 爆破使 · 單體 · 爆破型吞噬者 200 鋼鐵 · 四人血量 · 0% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 9999 鋼鐵 · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · Boss conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 9999 鋼鐵 · 100% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 50% weak-point aim · Standard conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 9999 鋼鐵 · 50% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 50% weak-point aim · Boss conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 9999 鋼鐵 · 50% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 0% weak-point aim · Standard conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 9999 鋼鐵 · 0% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 0% weak-point aim · Boss conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 9999 鋼鐵 · 0% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 1000 Icebind · 100% weak-point aim · Standard conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 1000 級 Icebind · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 1000 Icebind · 100% weak-point aim · Boss conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 1000 級 Icebind · 100% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 1000 Icebind · 50% weak-point aim · Standard conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 1000 級 Icebind · 50% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 1000 Icebind · 50% weak-point aim · Boss conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 1000 級 Icebind · 50% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 1000 Icebind · 0% weak-point aim · Standard conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 1000 級 Icebind · 0% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 1000 Icebind · 0% weak-point aim · Boss conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 1000 級 Icebind · 0% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 500 Archimedea · 100% weak-point aim · Standard conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 500 級 Archimedea · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 500 Archimedea · 100% weak-point aim · Boss conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 500 級 Archimedea · 100% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 500 Archimedea · 50% weak-point aim · Standard conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 500 級 Archimedea · 50% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 500 Archimedea · 50% weak-point aim · Boss conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 500 級 Archimedea · 50% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 500 Archimedea · 0% weak-point aim · Standard conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 500 級 Archimedea · 0% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 500 Archimedea · 0% weak-point aim · Boss conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 500 級 Archimedea · 0% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 200 SP · 100% weak-point aim · Standard conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 200 鋼鐵 · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 200 SP · 100% weak-point aim · Boss conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 200 鋼鐵 · 100% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 200 SP · 50% weak-point aim · Standard conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 200 鋼鐵 · 50% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 200 SP · 50% weak-point aim · Boss conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 200 鋼鐵 · 50% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 200 SP · 0% weak-point aim · Standard conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 200 鋼鐵 · 0% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Heavy Gunner · one target · Eximus Corrupted Heavy Gunner Lv 200 SP · 0% weak-point aim · Boss conditions · 180 s · KPM: 重型機槍手 · 單體 · 卓越者墮落重型機槍手 200 鋼鐵 · 0% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 9999 級 鋼鐵之路 · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 100% weak-point aim · Boss conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 9999 級 鋼鐵之路 · 100% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 50% weak-point aim · Standard conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 9999 級 鋼鐵之路 · 50% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 50% weak-point aim · Boss conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 9999 級 鋼鐵之路 · 50% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 0% weak-point aim · Standard conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 9999 級 鋼鐵之路 · 0% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 0% weak-point aim · Boss conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 9999 級 鋼鐵之路 · 0% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 1000 Icebind · 100% weak-point aim · Standard conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 1000 級 Icebind · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 1000 Icebind · 100% weak-point aim · Boss conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 1000 級 Icebind · 100% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 1000 Icebind · 50% weak-point aim · Standard conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 1000 級 Icebind · 50% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 1000 Icebind · 50% weak-point aim · Boss conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 1000 級 Icebind · 50% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 1000 Icebind · 0% weak-point aim · Standard conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 1000 級 Icebind · 0% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 1000 Icebind · 0% weak-point aim · Boss conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 1000 級 Icebind · 0% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 500 Archimedea · 100% weak-point aim · Standard conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 500 級 Archimedea · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 500 Archimedea · 100% weak-point aim · Boss conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 500 級 Archimedea · 100% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 500 Archimedea · 50% weak-point aim · Standard conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 500 級 Archimedea · 50% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 500 Archimedea · 50% weak-point aim · Boss conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 500 級 Archimedea · 50% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 500 Archimedea · 0% weak-point aim · Standard conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 500 級 Archimedea · 0% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 500 Archimedea · 0% weak-point aim · Boss conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 500 級 Archimedea · 0% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 200 SP · 100% weak-point aim · Standard conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 200 級 鋼鐵之路 · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 200 SP · 100% weak-point aim · Boss conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 200 級 鋼鐵之路 · 100% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 200 SP · 50% weak-point aim · Standard conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 200 級 鋼鐵之路 · 50% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 200 SP · 50% weak-point aim · Boss conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 200 級 鋼鐵之路 · 50% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 200 SP · 0% weak-point aim · Standard conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 200 級 鋼鐵之路 · 0% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Multi Target · 5x5 at 3 m · Thrax Centurion Lv 200 SP · 0% weak-point aim · Boss conditions · 180 s · KPM: 標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 200 級 鋼鐵之路 · 0% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 9999 鋼鐵 · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 9999 SP · 100% weak-point aim · Boss conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 9999 鋼鐵 · 100% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 9999 SP · 50% weak-point aim · Standard conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 9999 鋼鐵 · 50% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 9999 SP · 50% weak-point aim · Boss conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 9999 鋼鐵 · 50% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 9999 SP · 0% weak-point aim · Standard conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 9999 鋼鐵 · 0% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 9999 SP · 0% weak-point aim · Boss conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 9999 鋼鐵 · 0% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 1000 Icebind · 100% weak-point aim · Standard conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 1000 級 Icebind · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 1000 Icebind · 100% weak-point aim · Boss conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 1000 級 Icebind · 100% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 1000 Icebind · 50% weak-point aim · Standard conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 1000 級 Icebind · 50% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 1000 Icebind · 50% weak-point aim · Boss conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 1000 級 Icebind · 50% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 1000 Icebind · 0% weak-point aim · Standard conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 1000 級 Icebind · 0% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 1000 Icebind · 0% weak-point aim · Boss conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 1000 級 Icebind · 0% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 500 Archimedea · 100% weak-point aim · Standard conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 500 級 Archimedea · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 500 Archimedea · 100% weak-point aim · Boss conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 500 級 Archimedea · 100% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 500 Archimedea · 50% weak-point aim · Standard conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 500 級 Archimedea · 50% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 500 Archimedea · 50% weak-point aim · Boss conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 500 級 Archimedea · 50% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 500 Archimedea · 0% weak-point aim · Standard conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 500 級 Archimedea · 0% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 500 Archimedea · 0% weak-point aim · Boss conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 500 級 Archimedea · 0% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 200 SP · 100% weak-point aim · Standard conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 200 鋼鐵 · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 200 SP · 100% weak-point aim · Boss conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 200 鋼鐵 · 100% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 200 SP · 50% weak-point aim · Standard conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 200 鋼鐵 · 50% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 200 SP · 50% weak-point aim · Boss conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 200 鋼鐵 · 50% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 200 SP · 0% weak-point aim · Standard conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 200 鋼鐵 · 0% 瞄準弱點 · 標準條件 · 180 秒 · KPM
+  Standard Single Target · Thrax Centurion Lv 200 SP · 0% weak-point aim · Boss conditions · 180 s · KPM: 標準單體 · 兇魂百夫長 200 鋼鐵 · 0% 瞄準弱點 · 攻堅條件 · 180 秒 · KPM

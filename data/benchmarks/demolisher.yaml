@@ -34,7 +34,7 @@
 # A third unnamed difference between them would be a bug, not a ruler.
 id: demolisher
 
-name: "Demolisher · one target · Demolisher Devourer {scene} · {shooting} · 4-player health · 180 s · KPM"
+name: "Demolisher · one target · Demolisher Devourer {scene} · {shooting} · {conditions} · 4-player health · 180 s · KPM"
 
 standard: "One specific fight players run, measured as it is rather than as a stand-in for most play: a Demolisher a full squad meets, taken apart by one weapon."
 
@@ -46,6 +46,7 @@ rules:
   - "ONE WEAPON FIRES. A four-player squad is a harder TARGET here, not three more guns — this fight has one shooter — so what is ranked is how much of that Demolisher your weapon alone takes off."
   - "One target: damage that reaches other enemies counts for nothing here."
   - "{shooting} A weapon's forced targeting and stance still apply."
+  - "{conditions}"
   - "Radiation cannot proc on this unit: the type is dropped from the draw, and every other type on the build gets likelier for it."
   - "It can never be Frozen, so Cold climbs to its cap and stays there. An Impact proc lands and counts as a status type, and does not stagger it."
   - "The score is kills per minute, counting the fraction of the current target already gone. Removing 3% of one Demolisher in 180 seconds scores 0.03 and still ranks."
@@ -66,7 +67,7 @@ build:
   exilus: optional
   valence: full
 
-ladder: [scene, shooting]
+ladder: [scene, shooting, conditions]
 scenario: &standard_fight
   # THE FIRST OF THE TWO CHANGED TERMS.
   enemy: demolisher_devourer
@@ -124,6 +125,7 @@ scenario: &standard_fight
   # THE FIGHT'S OWN STAT BONUSES — empty. A board row is a statement about the
   # WEAPON, so the fight hands it nothing its build did not earn.
   extra_stats: {}
+  buff_triggers_off: []
   # NO `frame`: the wielder's floor is pinned by a test
   # (`the_default_tenno_is_the_floor_of_every_released_frame`), so naming it
   # here would only make every override box arrive ticked for a reader.

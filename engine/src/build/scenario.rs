@@ -298,6 +298,7 @@ pub const SCENARIO_AXES: &[ScenarioAxis] = &[
         requires: FREE,
     },
     ScenarioAxis { id: "landscape", kind: AxisKind::Flag, group: Group::Engagement, requires: FREE },
+    ScenarioAxis { id: "buff_triggers_off", kind: AxisKind::Structured, group: Group::Engagement, requires: FREE },
     ScenarioAxis {
         id: "infinite_ammo",
         kind: AxisKind::Flag,

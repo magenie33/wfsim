@@ -2924,7 +2924,7 @@ states every field in which its fight differs. A file spans axes by
 `ladder: [...]`, and `all()` expands it into one cell per combination of one
 rung per axis: the base keeps the file's id, so no stored score, link or record
 moves, and every other cell appends `__<tag>` per axis it moves
-(`standard_single_target__icebind1000`). The target stays the file's in every
+(`standard_single_target__icebind1000`). The `conditions` axis (`data/benchmarks/axes/conditions.yaml`) adds `Boss conditions` (`__boss`, disabling timed on-kill buffs via `buff_triggers_off` while keeping persistent, magazine, and on-hit effects) alongside `Standard conditions` (`buff_triggers_off: []`). The target stays the file's in every
 scene, a theoretical one where the game would not spawn it.
 
 **A CELL IS AN ORDINARY RULER.** It has its own facts under `(identity, ruler,

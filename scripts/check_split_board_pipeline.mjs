@@ -132,9 +132,10 @@ try {
  assert.equal(board.consumer.state().acknowledged,id2);assert.equal(enqueued,2);
  // Exhaust only the work database, then commit another source cut and publish it through the separate board database.
  const pages=inventory.catalog.db.prepare('PRAGMA page_count').get().page_count;
+ const pageSize=inventory.catalog.db.prepare('PRAGMA page_size').get().page_size;
  inventory.catalog.db.prepare('PRAGMA max_page_count='+(pages+4)).get();
  inventory.catalog.db.exec('CREATE TABLE own_limit_probe(body BLOB)');
- assert.throws(()=>inventory.catalog.db.exec('INSERT INTO own_limit_probe VALUES(zeroblob(1048576))'),/full/i);
+ assert.throws(()=>inventory.catalog.db.exec(`INSERT INTO own_limit_probe VALUES(zeroblob(${Math.max(1048576,(pages+8)*pageSize)}))`),/full/i);
  const thirdPath=join(root,'third.ndjson');writeFileSync(thirdPath,JSON.stringify({kind:'facts',row:{...changed,score:400}})+'\n');
  let third;do{third=await prepareBoardCut(inputs,records,{bootstrap:false,delta:thirdPath,receipt:{...cut.receipt,epoch:'three',snapshot:'third'}},native.call);}while(third.pending);
  await assert.rejects(async()=>{for(let tries=0;;tries++){assert(tries<1000);if(!(await board.step(localOperate,{budgetMs:20,
