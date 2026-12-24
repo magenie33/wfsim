@@ -6,12 +6,13 @@ import { jsonArrayRows } from './json_array_stream.mjs';
 import { outputWriter, fileHash, syncDirectory } from './inventory_publication_io.mjs';
 
 const LIMIT = 256;
+const admitArgs = target => [target >> 2, ['13579bdf', '2367abef', '4567cdef', '89abcdef'][target & 3], target >> 2];
 export const PUBLICATION_ROWS_SQL = `SELECT f.identity,f.mode fact_mode,f.body fact,s.seq source,s.id owner,d.body descriptor,
         CAST(m.key AS INTEGER) mode_order,m.value mode
       FROM state_catalog_publication_sources s INDEXED BY rel_publication_sources_rows
       CROSS JOIN state_catalog_publication_measurements f INDEXED BY rel_publication_facts_rows
       JOIN entity_catalog_sources d ON d.id=s.id JOIN json_each(s.modes) m ON json_extract(m.value,'$.id')=f.mode
-      WHERE s.weapon=? AND (s.admit & ?)<>0 AND f.ruler=? AND f.retired=0 AND f.identity=s.candidate
+      WHERE s.weapon=? AND length(s.admit)>? AND instr(?,substr(s.admit,length(s.admit)-?,1))>0 AND f.ruler=? AND f.retired=0 AND f.identity=s.candidate
         AND s.candidate>=? AND (s.candidate,f.mode,s.seq,CAST(m.key AS INTEGER))>(?,?,?,?)
       ORDER BY s.candidate,f.mode,s.seq,CAST(m.key AS INTEGER) LIMIT ?`;
 const schema = `
@@ -120,12 +121,12 @@ export class InventoryPublication {
     let target = state.target;
     while (target < rulers.length && rulers[target].scene !== file.dir) target++;
     if (target === rulers.length) { this.save(file, { ...state, phase: 'max', cursor: 0 }); return; }
-    const bit = BigInt.asIntN(64, 1n << BigInt(target));
-    const empty = this.q(`SELECT 1 FROM state_catalog_publication_sources WHERE weapon=? AND (admit & ?)<>0 AND json_array_length(modes)=0 LIMIT 1`)
-      .get(file.weapon, bit);
+    const admit = admitArgs(target);
+    const empty = this.q(`SELECT 1 FROM state_catalog_publication_sources WHERE weapon=? AND length(admit)>? AND instr(?,substr(admit,length(admit)-?,1))>0 AND json_array_length(modes)=0 LIMIT 1`)
+      .get(file.weapon, ...admit);
     if (empty) throw Error('admitted publication source has no mode');
     const page = this.q(PUBLICATION_ROWS_SQL)
-      .all(file.weapon, bit, rulers[target].id, state.input[0], ...state.input, LIMIT);
+      .all(file.weapon, ...admit, rulers[target].id, state.input[0], ...state.input, LIMIT);
     const pending = page.filter(row => !this.q('SELECT 1 FROM state_board_publication_rows WHERE ruler=? AND identity=? AND mode=?')
       .get(target, row.identity, JSON.parse(row.mode).mode));
     const seen = new Set(), unique = pending.filter(row => {

@@ -1781,3 +1781,107 @@ mod ability_buff_strengths {
         ));
     }
 }
+
+#[cfg(test)]
+mod boss_conditions_axis {
+    use serde_json::json;
+    use wfsim_engine::board::benchmarks;
+    use wfsim_engine::data::buff_events::{is_denied, BuffLifetime};
+
+    #[test]
+    fn standard_rulers_keep_existing_computation_fingerprint() {
+        for id in ["standard_single_target", "standard_multi_target", "demolisher", "heavy_gunner"] {
+            let ruler = benchmarks::get(id).unwrap_or_else(|| panic!("missing {id}"));
+            let scenario = serde_json::to_value(&ruler.scenario).unwrap();
+            let mut with_empty = benchmarks::scenario_for(&scenario, "braton_prime");
+            with_empty["weapon"] = json!("braton_prime");
+            with_empty["mode"] = json!("base");
+            with_empty["mods"] = json!(["serration"]);
+            let mut without_field = with_empty.clone();
+            without_field.as_object_mut().unwrap().remove("buff_triggers_off");
+            let a = crate::computation::normalize("simulation", &with_empty).unwrap();
+            let b = crate::computation::normalize("simulation", &without_field).unwrap();
+            assert_eq!(a, b, "{id}: adding buff_triggers_off: [] must not move canonical fingerprint");
+        }
+    }
+
+    #[test]
+    fn boss_conditions_denies_timed_on_kill_buffs_and_keeps_persistent_and_on_hit() {
+        let std_r = benchmarks::get("standard_single_target").expect("standard_single_target");
+        let boss_r = benchmarks::get("standard_single_target__boss").expect("standard_single_target__boss");
+
+        let make_req = |ruler: &benchmarks::Benchmark, weapon: &str, mods: serde_json::Value, arcane: &str| {
+            let scenario = serde_json::to_value(&ruler.scenario).unwrap();
+            let mut req = benchmarks::scenario_for(&scenario, weapon);
+            req["weapon"] = json!(weapon);
+            req["mode"] = json!("base");
+            req["mods"] = mods;
+            req["arcane"] = json!(arcane);
+            req["runs"] = json!(2);
+            req["duration"] = json!(30);
+            req
+        };
+
+        // 1. Timed kill/headshot-kill buffs (Galvanized Chamber + Primary Deadhead)
+        //    are denied in Boss conditions, lowering KPM vs Standard conditions.
+        let std_kill = make_req(
+            std_r,
+            "braton_prime",
+            json!(["galvanized_chamber", "vital_sense", "critical_delay", "serration"]),
+            "primary_deadhead",
+        );
+        let boss_kill = make_req(
+            boss_r,
+            "braton_prime",
+            json!(["galvanized_chamber", "vital_sense", "critical_delay", "serration"]),
+            "primary_deadhead",
+        );
+        let boss_parsed = super::parse_fight(&boss_kill).expect("boss parses");
+        let denied = &boss_parsed.denied_buff_triggers;
+        for trig in ["kill", "headshot_kill", "melee_kill", "airborne_kill", "cold_kill"] {
+            assert!(is_denied(denied, Some(trig), BuffLifetime::Timed), "{trig}:timed denied");
+            assert!(!is_denied(denied, Some(trig), BuffLifetime::Persistent), "{trig}:persistent kept");
+            assert!(!is_denied(denied, Some(trig), BuffLifetime::Magazine), "{trig}:magazine kept");
+            assert!(!is_denied(denied, Some(trig), BuffLifetime::Instant), "{trig}:instant kept");
+        }
+        assert!(!is_denied(denied, Some("weakpoint_hit"), BuffLifetime::Timed), "on-weakpoint-hit kept");
+        assert!(!is_denied(denied, Some("headshot"), BuffLifetime::Timed), "on-headshot kept");
+        assert!(!is_denied(denied, Some("hit"), BuffLifetime::Timed), "on-hit kept");
+
+        // 2. Weak-point-hit timed buff (Primary Crux) produces identical score in both.
+        let std_crux = make_req(
+            std_r,
+            "braton_prime",
+            json!(["split_chamber", "vital_sense", "critical_delay", "serration"]),
+            "primary_crux",
+        );
+        let boss_crux = make_req(
+            boss_r,
+            "braton_prime",
+            json!(["split_chamber", "vital_sense", "critical_delay", "serration"]),
+            "primary_crux",
+        );
+        let s_crux = crate::simulate::simulate_json(&std_crux);
+        let b_crux = crate::simulate::simulate_json(&boss_crux);
+        assert_eq!(s_crux["ok"], true);
+        assert_eq!(b_crux["ok"], true);
+        assert_eq!(s_crux["score"], b_crux["score"], "on-weakpoint-hit arcane is unaffected by boss conditions");
+
+        // 3. Timed on-kill arcane (Primary Deadhead) drops cleanly on a fast-kill fight.
+        let mut std_fast = std_kill.clone();
+        let mut boss_fast = boss_kill.clone();
+        std_fast["level"] = json!(30);
+        std_fast["steel_path"] = json!(false);
+        boss_fast["level"] = json!(30);
+        boss_fast["steel_path"] = json!(false);
+        let s_fast = crate::simulate::simulate_json(&std_fast);
+        let b_fast = crate::simulate::simulate_json(&boss_fast);
+        assert_eq!(s_fast["ok"], true);
+        assert_eq!(b_fast["ok"], true);
+        assert!(
+            s_fast["score"].as_f64().unwrap() > b_fast["score"].as_f64().unwrap(),
+            "Galvanized Chamber + Primary Deadhead must score higher under standard ({}) than boss ({})",
+            s_fast["score"], b_fast["score"]
+        );
+    }
+}

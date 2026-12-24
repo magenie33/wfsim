@@ -10,7 +10,7 @@
 # on it, and nothing in `build:` restricts a mod for that.
 id: heavy_gunner
 
-name: "Heavy Gunner · one target · Eximus Corrupted Heavy Gunner {scene} · {shooting} · 180 s · KPM"
+name: "Heavy Gunner · one target · Eximus Corrupted Heavy Gunner {scene} · {shooting} · {conditions} · 180 s · KPM"
 
 standard: "One specific fight players run, measured as it is rather than as a stand-in for most play: the Eximus Corrupted Heavy Gunner of the Void Fissures, taken apart by one weapon."
 
@@ -21,6 +21,7 @@ rules:
   - "Which Eximus it is changes nothing here: no Eximus aura is applied, and no type that shields itself from weapons is used."
   - "One target: damage that reaches other enemies counts for nothing here."
   - "{shooting} A weapon's forced targeting and stance still apply."
+  - "{conditions}"
   - "The score is kills per minute, counting the fraction of the current target already gone. Removing 3% of one Heavy Gunner in 180 seconds scores 0.03 and still ranks."
   - "Every main slot is filled, every evolution tier the entry has is taken, every arcane seat it has is filled. The Exilus slot is optional: a row may wear one and a row without one is not a lesser build, so the two sit on the same board and the better number wins."
   - "The stance slot is optional too, and it is not a discount but a GRANT: a stance hands the weapon 10 mod capacity on a matching polarity, 5 on a bare slot and 4 on the wrong colour. A row without one is not a lesser build; it is a build that spent the capacity elsewhere."
@@ -38,7 +39,7 @@ build:
   exilus: optional
   valence: full
 
-ladder: [scene, shooting]
+ladder: [scene, shooting, conditions]
 scenario: &standard_fight
   enemy: corrupted_heavy_gunner
   # STATED, not left to the default — which is the same answer today
@@ -68,6 +69,7 @@ scenario: &standard_fight
   solo_weapon: false
   wf_energy_pct: 1.0
   extra_stats: {}
+  buff_triggers_off: []
 
 source:
   url: https://wiki.warframe.com/w/Corrupted_Heavy_Gunner

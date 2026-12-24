@@ -41,7 +41,7 @@ fn describe(item: &Value, rulers: &[Ruler]) -> Result<Value, String> {
     let mut publication = serde_json::to_value(publication_row(&b,"",0.0,String::new(),String::new())).map_err(|e|e.to_string())?;
     publication.as_object_mut().expect("row object").retain(|key,value| canonical.get(key) != Some(value));
     Ok(json!({"id":id,"candidate":b.identity,"bucket":[b.weapon,b.riven.is_some()],
-        "admit":format!("{:016x}",b.admit),"modes":b.modes.iter().map(|m| if m.is_empty() {"base"} else {m}).collect::<Vec<_>>(),
+        "admit":format!("{:032x}",b.admit),"modes":b.modes.iter().map(|m| if m.is_empty() {"base"} else {m}).collect::<Vec<_>>(),
         "default":wfsim_engine::board::builds::default_corner(&b.v),"record":canonical,
         "publication":publication,
         "publication_modes":b.modes.iter().enumerate().map(|(i,m)|json!({"id":if m.is_empty(){"base"}else{m},"mode":m,"ordinal":i})).collect::<Vec<_>>()}))

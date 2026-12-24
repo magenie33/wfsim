@@ -195,11 +195,24 @@ impl Axis {
             if r.set.is_empty() {
                 return Err(format!("`{t}` sets no field"));
             }
-            for k in r.set.keys() {
+            for (k, v) in &r.set {
                 let k = k.as_str().unwrap_or("");
                 // `squad_size` is read by `parse_fight` and is not a page control.
                 if k != "squad_size" && !SCENARIO_AXES.iter().any(|a| a.id == k) {
                     return Err(format!("`{t}` sets `{k}`, which is not a field of the fight"));
+                }
+                if k == "buff_triggers_off" {
+                    let Some(list) = v.as_sequence() else {
+                        return Err(format!("`{t}` sets `buff_triggers_off` to a non-list"));
+                    };
+                    for item in list {
+                        let Some(s) = item.as_str() else {
+                            return Err(format!("`{t}` has a non-string entry in `buff_triggers_off`"));
+                        };
+                        if !crate::data::buff_events::valid_switch(s) {
+                            return Err(format!("`{t}` has unknown `buff_triggers_off` switch `{s}`"));
+                        }
+                    }
                 }
             }
         }
@@ -721,7 +734,7 @@ scene_selection:
     #[test]
     fn the_standard_single_target_benchmark_is_what_we_published() {
         let b = get("standard_single_target").expect("data/benchmarks/standard_single_target.yaml");
-        assert_eq!(b.name, "Standard Single Target · Thrax Centurion Lv 9999 SP · 100% weak-point aim · 180 s · KPM");
+        assert_eq!(b.name, "Standard Single Target · Thrax Centurion Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM");
         let s = |k: &str| b.scenario.get(k).cloned();
         assert_eq!(s("enemy").and_then(|v| v.as_str().map(String::from)).as_deref(), Some("thrax_centurion"));
         assert_eq!(s("level").and_then(|v| v.as_u64()), Some(9999));
@@ -761,6 +774,7 @@ scene_selection:
         // docs/BUFFS.md says, and pinning them would assert stacks the fight
         // never handed out.
         assert!(s("buffs").is_none(), "each buff opens where docs/BUFFS.md says");
+        assert_eq!(s("buff_triggers_off").and_then(|v| v.as_sequence().map(|a| a.len())), Some(0));
     }
 
     /// A RULER'S PROSE QUOTES ITS OWN NUMBERS.
@@ -944,17 +958,21 @@ scene_selection:
         let rulers = all();
         let scenes = &axes().iter().find(|a| a.id == "scene").expect("scene axis").values;
         let shooting = &axes().iter().find(|a| a.id == "shooting").expect("shooting axis").values;
+        let conditions = &axes().iter().find(|a| a.id == "conditions").expect("conditions axis").values;
         assert_eq!(scenes.len(), 4);
         assert_eq!(shooting.iter().map(|r| r.set.get("headshot_pct").unwrap().as_u64().unwrap()).collect::<Vec<_>>(),
             [100, 50, 0]);
-        assert_eq!(rulers.len(), 4 * 4 * 3);
+        assert_eq!(conditions.len(), 2);
+        assert_eq!(conditions[0].set.get("buff_triggers_off").and_then(|v| v.as_sequence()).map(|a| a.len()), Some(0));
+        assert_eq!(conditions[1].tag, "boss");
+        assert_eq!(rulers.len(), 4 * 4 * 3 * 2);
         for base in rulers.iter().filter(|b| b.id == b.base) {
             for (i, scene) in scenes.iter().enumerate() {
                 let old_id = if i == 0 { base.id.clone() } else { format!("{}__{}", base.id, scene.tag) };
                 let original = get(&old_id).expect("existing ruler id retained");
                 for (j, shot) in shooting.iter().enumerate() {
-                    let id = if j == 0 { old_id.clone() } else { format!("{old_id}__{}", shot.tag) };
-                    let cell = get(&id).expect("every scene has every shooting rung");
+                    let shot_id = if j == 0 { old_id.clone() } else { format!("{old_id}__{}", shot.tag) };
+                    let shot_cell = get(&shot_id).expect("every scene has every shooting rung");
                     let mut expected = scenario_for_display(&original.scenario);
                     for (k, v) in &shot.set {
                         expected.as_mapping_mut().unwrap().insert(k.clone(), v.clone());
@@ -966,12 +984,36 @@ scene_selection:
                             }
                         }
                     }
-                    assert_eq!(scenario_for_display(&cell.scenario), expected, "{id}: only shooting conditions change");
-                    assert_eq!(cell.scenario.get("aiming").and_then(|v| v.as_bool()), Some(true));
-                    assert!(cell.rules.iter().any(|r| r.shown().contains(&shot.long)), "{id}: its own rules");
+                    assert_eq!(scenario_for_display(&shot_cell.scenario), expected, "{shot_id}: only shooting conditions change");
+                    assert_eq!(shot_cell.scenario.get("aiming").and_then(|v| v.as_bool()), Some(true));
+                    assert!(shot_cell.rules.iter().any(|r| r.shown().contains(&shot.long)), "{shot_id}: its own rules");
+
+                    for (k, cond) in conditions.iter().enumerate() {
+                        let cid = if k == 0 { shot_id.clone() } else { format!("{shot_id}__{}", cond.tag) };
+                        let cell = get(&cid).expect("every scene+shooting cell has every condition rung");
+                        let mut expected_c = scenario_for_display(&shot_cell.scenario);
+                        for (fk, fv) in &cond.set {
+                            expected_c.as_mapping_mut().unwrap().insert(fk.clone(), fv.clone());
+                            if let Some(scenes) = expected_c.as_mapping_mut().unwrap().get_mut("scenes")
+                                .and_then(serde_norway::Value::as_mapping_mut)
+                            {
+                                for scene in scenes.values_mut() {
+                                    scene.as_mapping_mut().unwrap().insert(fk.clone(), fv.clone());
+                                }
+                            }
+                        }
+                        assert_eq!(scenario_for_display(&cell.scenario), expected_c, "{cid}: only condition fields change");
+                        assert!(cell.rules.iter().any(|r| r.shown().contains(&cond.long)), "{cid}: its own rules");
+                    }
                 }
             }
         }
+
+        let bad = |text: &str| serde_norway::from_str::<Axis>(text).expect("parses").check().expect_err("refused");
+        assert!(bad("id: conditions\nvalues: [{tag: boss, set: {buff_triggers_off: [\"kill:bogus\"]}, short: a, long: b}]")
+            .contains("unknown `buff_triggers_off` switch"));
+        assert!(bad("id: conditions\nvalues: [{tag: boss, set: {buff_triggers_off: \"kill:timed\"}, short: a, long: b}]")
+            .contains("non-list"));
     }
 
     /// A TEST HAS ONE CORE, AND NOT NAMING IT IS A MISTAKE.

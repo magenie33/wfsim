@@ -86,8 +86,8 @@ struct Cohort {
     fact_rows: usize,
     queue_rows: usize,
     owners: Vec<(Arc<str>, usize)>,
-    earning: HashMap<String, u64>,
-    queued: HashMap<String, HashMap<String, u64>>,
+    earning: HashMap<String, u128>,
+    queued: HashMap<String, HashMap<String, u128>>,
 }
 
 #[derive(Default)]
@@ -481,7 +481,7 @@ impl State {
             let b = board.lib.records[*slot].as_ref().as_ref().unwrap();
             write_json(out, &self.header(board, source_owner))?;
             for (r, ruler) in board.rulers.iter().enumerate() {
-                let bit = 1u64 << r;
+                let bit = 1u128 << r;
                 if b.admit & bit == 0 {
                     continue;
                 }
@@ -522,9 +522,9 @@ impl State {
         let queue_rows = queue.rows;
         let (queue, owed) = queue.into_parts()?;
         let by_ruler: HashMap<_, _> = board.rulers.iter().enumerate().map(|(i, r)| (r.id.as_str(), i)).collect();
-        let mut queued: HashMap<String, HashMap<String, u64>> = HashMap::new();
+        let mut queued: HashMap<String, HashMap<String, u128>> = HashMap::new();
         for (ruler, rows) in queue {
-            let bit = 1u64 << by_ruler[ruler.as_str()];
+            let bit = 1u128 << by_ruler[ruler.as_str()];
             for (id, mode) in rows {
                 *queued.entry(id).or_default().entry(mode).or_default() |= bit;
             }
@@ -542,7 +542,7 @@ impl State {
             };
             owners.push((owner.clone(), slot));
             if let std::collections::hash_map::Entry::Vacant(e) = earning.entry(b.identity.clone()) {
-                e.insert(0u64);
+                e.insert(0u128);
                 if let Some(def) = wfsim_engine::board::builds::default_corner(&b.v) {
                     corner.insert(b.identity.clone(), def);
                 }
@@ -553,7 +553,7 @@ impl State {
             let mut who = HashMap::new();
             for (_, slot) in &owners {
                 let b = board.lib.records[*slot].as_ref().as_ref().unwrap();
-                if b.admit & (1 << r) != 0 {
+                if b.admit & (1u128 << r) != 0 {
                     who.entry(b.identity.clone())
                         .or_insert_with(|| Who { weapon: b.weapon.clone(), riven: b.riven.is_some() });
                 }
@@ -562,7 +562,7 @@ impl State {
             let scene = wfsim_engine::board::benchmarks::get(&ruler.id).and_then(|b| b.cell_dir());
             park_under_entry_line(&mut pending, scene.as_deref(), &cross, &who, &owed, &corner);
             for (id, _) in pending {
-                *earning.get_mut(&id).unwrap() |= 1 << r;
+                *earning.get_mut(&id).unwrap() |= 1u128 << r;
             }
         }
         progress(

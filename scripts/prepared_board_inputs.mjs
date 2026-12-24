@@ -11,7 +11,7 @@ const schema = `
     source_count INTEGER NOT NULL DEFAULT 0 CHECK(source_count>=0));
   CREATE TABLE IF NOT EXISTS entity_prepared_board_versions(id INTEGER PRIMARY KEY,kind TEXT NOT NULL,key TEXT NOT NULL,
     first_cut INTEGER NOT NULL,last_cut INTEGER,body BLOB,sha TEXT NOT NULL,source_order INTEGER,
-    identity TEXT,candidate TEXT,weapon TEXT,admit INTEGER,modes TEXT,ruler TEXT,mode TEXT,
+    identity TEXT,candidate TEXT,weapon TEXT,admit TEXT,modes TEXT,ruler TEXT,mode TEXT,
     score REAL,at TEXT,retired INTEGER,gate_ruler TEXT,scene TEXT,publication INTEGER NOT NULL DEFAULT 0);
   CREATE UNIQUE INDEX IF NOT EXISTS prepared_board_current ON entity_prepared_board_versions(kind,key) WHERE last_cut IS NULL;
   CREATE INDEX IF NOT EXISTS prepared_board_key ON entity_prepared_board_versions(kind,key,first_cut DESC);
@@ -35,10 +35,10 @@ const unpack = (body,sha) => {
   if(sha && hash(text)!==sha)throw Error('prepared input body changed');
   return JSON.parse(text);
 };
-const mask = value => value == null ? null : BigInt.asIntN(64,BigInt('0x' + value));
+const mask = value => value == null ? null : String(value).toLowerCase();
 const keys = new Set(['source','fact','reset','work']);
 const versionColumns = `id,kind,key,first_cut,last_cut,body,sha,source_order,identity,candidate,weapon,
-  CASE WHEN admit IS NULL THEN NULL ELSE printf('%016llx',admit) END admit,modes,ruler,mode,score,at,retired,gate_ruler,scene,publication`;
+  admit,modes,ruler,mode,score,at,retired,gate_ruler,scene,publication`;
 export const PREPARED_SOURCE_ORDER_SQL=`SELECT source_order FROM entity_prepared_board_versions INDEXED BY prepared_board_source_order
   WHERE kind='source' AND source_order>=0 ORDER BY source_order DESC LIMIT 1`;
 

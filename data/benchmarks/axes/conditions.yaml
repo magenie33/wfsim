@@ -1,0 +1,13 @@
+# Buff-trigger conditions a ruler spanning this axis is measured under.
+# The FIRST rung is each spanning ruler's base cell, keeping every existing
+# ruler id and canonical computation fingerprint unchanged.
+id: conditions
+values:
+  - tag: standard
+    set: {buff_triggers_off: []}
+    short: Standard conditions
+    long: "Timed on-kill buffs trigger normally."
+  - tag: boss
+    set: {buff_triggers_off: ["kill:timed", "headshot_kill:timed", "melee_kill:timed", "airborne_kill:timed", "cold_kill:timed"]}
+    short: Boss conditions
+    long: "Timed on-kill buffs do not trigger; persistent, magazine, and on-hit effects still apply."

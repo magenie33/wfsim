@@ -3,14 +3,16 @@
 import {createHash} from 'node:crypto';
 import {canon} from '../worker/task_contract.js';
 
-const bit=target=>BigInt.asIntN(64,1n<<BigInt(target));
-const mask=hex=>BigInt.asIntN(64,BigInt('0x'+hex));
+const bit=target=>1n<<BigInt(target);
+const mask=hex=>BigInt('0x'+hex);
+const admitHex=v=>BigInt.asUintN(128,v).toString(16).padStart(32,'0');
+const admitArgs=target=>[target>>2,['13579bdf','2367abef','4567cdef','89abcdef'][target&3],target>>2];
 export class PreparedMembershipAudit {
  constructor(db) {
   this.db=db;
   db.exec(`CREATE TABLE IF NOT EXISTS state_work_member_cursor(id INTEGER PRIMARY KEY CHECK(id=1),body TEXT NOT NULL);
    CREATE TABLE IF NOT EXISTS state_work_member_dirty(id TEXT PRIMARY KEY,source INTEGER NOT NULL DEFAULT 0,fact INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID;
-   CREATE TABLE IF NOT EXISTS state_work_member_candidates(id TEXT PRIMARY KEY,bucket TEXT NOT NULL,admit INTEGER NOT NULL,
+   CREATE TABLE IF NOT EXISTS state_work_member_candidates(id TEXT PRIMARY KEY,bucket TEXT NOT NULL,admit TEXT NOT NULL,
     default_id TEXT,modes TEXT NOT NULL,record_ref TEXT NOT NULL) WITHOUT ROWID;
    CREATE TABLE IF NOT EXISTS state_work_member_scores(identity TEXT,ruler TEXT,mode TEXT,score REAL,scene TEXT,bucket TEXT,retired INTEGER,gate_ruler TEXT,
     PRIMARY KEY(identity,ruler,mode)) WITHOUT ROWID;
@@ -62,12 +64,12 @@ export class PreparedMembershipAudit {
       for(const alias of aliases) {
        const value=reader.value('source',alias.key,target.id).value;first??=value;admit|=mask(value.admit);
        if(canon(value.bucket)!==canon(first.bucket)||value.default!==first.default)throw Error('membership audit candidate dependencies differ');
-       for(const mode of value.modes)modes[mode]=BigInt.asUintN(64,mask(modes[mode]||'0')|mask(value.admit)).toString(16);
+       for(const mode of value.modes)modes[mode]=(mask(modes[mode]||'0')|mask(value.admit)).toString(16);
       }
       after=aliases.at(-1).source_order;
      }
      if(first)this.q('INSERT OR REPLACE INTO state_work_member_candidates VALUES(?,?,?,?,?,?)')
-      .run(id,canon(first.bucket),admit,first.default,canon(modes),first.record_ref);
+      .run(id,canon(first.bucket),admitHex(admit),first.default,canon(modes),first.record_ref);
      else this.q('DELETE FROM state_work_member_candidates WHERE id=?').run(id);
      this.q('UPDATE state_work_member_scores SET bucket=? WHERE identity=?').run(first?canon(first.bucket):null,id);
     }
@@ -99,8 +101,8 @@ export class PreparedMembershipAudit {
    this.transaction(()=>{
     for(const group of page)for(let target=0;target<contract.rulers.length;target++) {
      const score=this.q(`SELECT f.score FROM state_work_member_scores f JOIN state_work_member_candidates c ON c.id=f.identity
-      WHERE f.bucket=? AND f.gate_ruler=? AND f.mode=? AND f.retired=0 AND (c.admit & ?)<>0 ORDER BY f.score DESC,f.identity DESC LIMIT 1`)
-      .get(group.bucket,group.gate_ruler,group.mode,bit(target))?.score??null;
+      WHERE f.bucket=? AND f.gate_ruler=? AND f.mode=? AND f.retired=0 AND length(c.admit)>? AND instr(?,substr(c.admit,length(c.admit)-?,1))>0 ORDER BY f.score DESC,f.identity DESC LIMIT 1`)
+      .get(group.bucket,group.gate_ruler,group.mode,...admitArgs(target))?.score??null;
      this.q('INSERT INTO state_work_member_leaders VALUES(?,?,?,?,?)').run(group.bucket,group.gate_ruler,group.mode,target,score);
     }
     if(page.length){const last=page.at(-1);state={...state,after:[last.bucket,last.gate_ruler,last.mode]};}
@@ -123,7 +125,7 @@ export class PreparedMembershipAudit {
    WHERE o.owner=? AND b.build_id=? AND r.name=? AND mo.name=?`);
   let candidates=0,members=0;
   for(let after='';;) {
-   check();const page=this.q("SELECT id,bucket,printf('%016llx',admit) admit,default_id,modes,record_ref FROM state_work_member_candidates WHERE id>? ORDER BY id LIMIT 16").all(after);
+   check();const page=this.q("SELECT id,bucket,admit,default_id,modes,record_ref FROM state_work_member_candidates WHERE id>? ORDER BY id LIMIT 16").all(after);
    if(!page.length)break;
    const requests=[],held=[];
    for(const candidate of page) {
@@ -132,7 +134,7 @@ export class PreparedMembershipAudit {
      throw Error('membership audit canonical candidate differs');
     const owed=!!this.q('SELECT 1 FROM state_work_audit_queue WHERE identity=? LIMIT 1').get(candidate.id),targets=[];
     for(let target=0;target<index.contract.rulers.length;target++)if((mask(candidate.admit)&bit(target))!==0n) {
-     const present=candidate.default_id!=null&&!!this.q('SELECT 1 FROM state_work_member_candidates WHERE id=? AND (admit & ?)<>0').get(candidate.default_id,bit(target));
+     const present=candidate.default_id!=null&&!!this.q('SELECT 1 FROM state_work_member_candidates WHERE id=? AND length(admit)>? AND instr(?,substr(admit,length(admit)-?,1))>0').get(candidate.default_id,...admitArgs(target));
      targets.push({target,request:requests.length});const ruler=index.contract.rulers[target];
      requests.push({share:this.share(candidate.id,target,ruler.scene),owed,default_present:present,
       default_share:present?this.share(candidate.default_id,target,ruler.scene):null});
