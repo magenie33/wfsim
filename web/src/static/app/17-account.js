@@ -791,7 +791,7 @@ function contributorsPage() {
   return `<div class="settings solo"><div class="set-main"><h1 class="page">${aT("Contributors")}</h1>
     <p class="set-note">${aT("The volunteers whose devices compute WFSim's free features together. Everything they compute is free for every player, and WFSim never makes money from it.")}</p>
     ${contributorsYouHtml()}
-    <div class="block"><div class="bh"><span class="oseg">${tab("week", "Weekly ranking")} ${tab("recent", "Monthly ranking")} ${tab("all", "All-time ranking")}</span></div><div class="bb"><div id="rank-window">${periodWindowHtml()}</div>${list == null ? ""
+    <div class="block"><div class="bh" style="flex-wrap:wrap"><span class="oseg">${tab("week", "Weekly ranking")} ${tab("recent", "Monthly ranking")} ${tab("all", "All-time ranking")}</span><span class="sub"><a class="ghost-btn btn-sm" href="https://stats.wfsim.app" target="_blank" rel="noopener">${aT("Historical statistics")} ↗</a></span></div><div class="bb"><div id="rank-window">${periodWindowHtml()}</div>${list == null ? ""
       : rows ? `<ol class="rank-list">${head}${rows}</ol><div id="rank-more"></div>` : `<p class="set-note" style="margin:0">${aT("Nobody yet.")}</p>`}</div></div>
     <div id="rank-totals">${contributorsTotalsHtml()}</div>
     <p class="set-note">${aT("Points count verified compute and nothing else. A membership adds none.")}

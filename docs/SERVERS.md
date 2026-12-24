@@ -36,7 +36,7 @@ Asked in this order; the first answer that settles it wins.
 | role | where | runs | why there |
 | --- | --- | --- | --- |
 | edge | Cloudflare | the website fallback, the worker (the door, the factory's API, accounts), the board in R2 behind `cdn.wfsim.app`, the MCP worker, the edge worker; `wfsim-cloud` for money | placed API, shared data and fallback delivery |
-| website | configured website host | nginx, the checked static release, same-origin API forwarding and certificate renewal | a direct website entrance; the data core and placed API remain together |
+| website | configured website host | nginx, the checked static release, same-origin API forwarding, certificate renewal and the read-only `wfsim-dcstat` statistics service (`stats.wfsim.app`) | a direct website entrance; the data core and placed API remain together |
 | data core | netcup, Manassas | Postgres, `wfsim-factoryd` over its unix socket, the database tunnel, verified task archives and database backups | the library, and the settler that writes it every second |
 | board server | Tencent, mainland | `wfsim-live` (docs/BOARD.md §"The live board"), `wfsim-pg-tunnel` | background: it pulls the facts that moved and pushes the files that did, so a lost push is sent on the next cycle; the data core's disk has none to spare |
 | China door | Tencent, Hong Kong | the QQ bot (`wfsim-bot`, its Chrome kept current by `update-chrome.timer`), the complete website entrance at `cn.wfsim.app` and its anonymous board relay (docs/DISTRIBUTION.md §"The relay") | a checked website mirror and API road for mainland readers, beside the bot's fixed address |
@@ -153,6 +153,14 @@ The private include's body allowance covers the backend's upload limits;
 and NEL policies because the website host negotiates its own transport.
 
 The certificate is renewed with certbot's webroot at `/srv/wfsim/acme`.
+
+The website host also runs `wfsim-dcstat.service` as an unprivileged read-only
+process on loopback (`127.0.0.1:40111`) behind `/etc/nginx/sites-available/stats.wfsim.app`,
+serving the pinned audited `Sim.DCStat` build at `https://stats.wfsim.app` on a
+separate origin with no database access and no host-only session cookie sharing.
+It samples only `https://cdn.wfsim.app/stats/contributors.json` hourly with
+engine polling disabled (`DC_ENGINE_ENABLED=0`) and stores its state in
+`/var/lib/wfsim-dcstat`.
 `wrangler.acme.jsonc` routes only HTTP validation paths while DNS still points at
 the edge. Its `WEBSITE_ACME_ORIGIN` is the website host's reachable HTTP hostname.
 After DNS changes, nginx serves the same validation files directly.
