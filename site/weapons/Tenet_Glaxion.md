@@ -14,10 +14,10 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 | Ruler | Fight | Mode | Score | Build | Measured |
 | --- | --- | --- | ---: | --- | --- |
-| Standard Single Target | Thrax Centurion Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 12.4970 | Malignant Force, Primary Acuity, Galvanized Aptitude, Hammer Shot, Rifle Elementalist, Vile Acceleration, Vital Sense, Radiated Reload, Vigilante Supplies, Primary Debilitate | 2026-10-24 02:06 UTC · 5c64c380e5f2 |
-| Standard Multi Target | 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 81.7522 | Malignant Force, Rime Rounds, Hellfire, Thermite Rounds, Galvanized Chamber, Heavy Caliber, Primed Shred, Rifle Elementalist, Sinister Reach, Primary Crux | 2026-10-24 01:59 UTC · 5c64c380e5f2 |
-| Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 1.0860 | Malignant Force, Rime Rounds, Hellfire, Thermite Rounds, Galvanized Chamber, Heavy Caliber, Primed Shred, Rifle Elementalist, Sinister Reach, Primary Crux | 2026-10-24 02:06 UTC · 5c64c380e5f2 |
-| Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 6.7903 | Malignant Force, Heavy Caliber, Primary Acuity, Galvanized Aptitude, Rifle Elementalist, Vile Acceleration, Vital Sense, Radiated Reload, Vigilante Supplies, Primary Debilitate | 2026-10-24 10:20 UTC · dac6ecbaf97e |
+| Standard Single Target | Thrax Centurion Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 12.4970 | Malignant Force, Primary Acuity, Galvanized Aptitude, Hammer Shot, Rifle Elementalist, Vile Acceleration, Vital Sense, Radiated Reload, Vigilante Supplies, Primary Debilitate | 2026-10-24 02:06 UTC · 5c64c380e5f2 |
+| Standard Multi Target | 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 81.7522 | Malignant Force, Rime Rounds, Hellfire, Thermite Rounds, Galvanized Chamber, Heavy Caliber, Primed Shred, Rifle Elementalist, Sinister Reach, Primary Crux | 2026-10-24 01:59 UTC · 5c64c380e5f2 |
+| Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · Standard conditions · 4-player health · 180 s · KPM | base | 1.0860 | Malignant Force, Rime Rounds, Hellfire, Thermite Rounds, Galvanized Chamber, Heavy Caliber, Primed Shred, Rifle Elementalist, Sinister Reach, Primary Crux | 2026-10-24 02:06 UTC · 5c64c380e5f2 |
+| Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 6.7903 | Malignant Force, Heavy Caliber, Primary Acuity, Galvanized Aptitude, Rifle Elementalist, Vile Acceleration, Vital Sense, Radiated Reload, Vigilante Supplies, Primary Debilitate | 2026-10-24 10:20 UTC · dac6ecbaf97e |
 
 ## In WFSim
 

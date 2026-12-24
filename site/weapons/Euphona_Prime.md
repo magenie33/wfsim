@@ -14,10 +14,10 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 | Ruler | Fight | Mode | Score | Build | Measured |
 | --- | --- | --- | ---: | --- | --- |
-| Standard Single Target | Thrax Centurion Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 1.2792 | Primed Heated Charge, Pistol Acuity, Hornet Strike, Magnum Force, Primed Target Cracker, Primed Pistol Gambit, Anemic Agility, Magnetic Might, Secondary Deadhead | 2026-10-24 06:07 UTC · dac6ecbaf97e |
-| Standard Multi Target | 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 1.2792 | Primed Heated Charge, Pistol Acuity, Hornet Strike, Magnum Force, Primed Target Cracker, Primed Pistol Gambit, Anemic Agility, Magnetic Might, Secondary Deadhead | 2026-10-24 05:45 UTC · dac6ecbaf97e |
-| Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | alternate | 0.09534 | Primed Convulsion, Pathogen Rounds, Primed Heated Charge, Pistol Acuity, Hornet Strike, Primed Target Cracker, Galvanized Crosshairs, Pressurized Magazine, Secondary Deadhead | 2026-10-24 05:45 UTC · dac6ecbaf97e |
-| Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | alternate | 0.4670 | Primed Heated Charge, Pistol Acuity, Hornet Strike, Magnum Force, Primed Target Cracker, Primed Pistol Gambit, Anemic Agility, Magnetic Might, Secondary Deadhead | 2026-10-24 05:45 UTC · dac6ecbaf97e |
+| Standard Single Target | Thrax Centurion Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 1.2792 | Primed Heated Charge, Pistol Acuity, Hornet Strike, Magnum Force, Primed Target Cracker, Primed Pistol Gambit, Anemic Agility, Magnetic Might, Secondary Deadhead | 2026-10-24 06:07 UTC · dac6ecbaf97e |
+| Standard Multi Target | 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 1.2792 | Primed Heated Charge, Pistol Acuity, Hornet Strike, Magnum Force, Primed Target Cracker, Primed Pistol Gambit, Anemic Agility, Magnetic Might, Secondary Deadhead | 2026-10-24 05:45 UTC · dac6ecbaf97e |
+| Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · Standard conditions · 4-player health · 180 s · KPM | alternate | 0.09534 | Primed Convulsion, Pathogen Rounds, Primed Heated Charge, Pistol Acuity, Hornet Strike, Primed Target Cracker, Galvanized Crosshairs, Pressurized Magazine, Secondary Deadhead | 2026-10-24 05:45 UTC · dac6ecbaf97e |
+| Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | alternate | 0.4670 | Primed Heated Charge, Pistol Acuity, Hornet Strike, Magnum Force, Primed Target Cracker, Primed Pistol Gambit, Anemic Agility, Magnetic Might, Secondary Deadhead | 2026-10-24 05:45 UTC · dac6ecbaf97e |
 
 ## In WFSim
 

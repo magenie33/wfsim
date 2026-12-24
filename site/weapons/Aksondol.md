@@ -14,10 +14,10 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 | Ruler | Fight | Mode | Score | Build | Measured |
 | --- | --- | --- | ---: | --- | --- |
-| Standard Single Target | Thrax Centurion Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 10.1827 | Frostbite, Pistol Pestilence, Scorch, Galvanized Diffusion, Galvanized Shot, Lethal Torrent, Pistol Elementalist, Magnetic Might, Eject Magazine, Secondary Fortifier | 2026-10-24 05:37 UTC · dac6ecbaf97e |
-| Standard Multi Target | 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 22.4615 | Primed Convulsion, Pistol Pestilence, Pistol Acuity, Primed Target Cracker, Galvanized Shot, Primed Quickdraw, Semi-Pistol Cannonade, Magnetic Might, Eject Magazine, Secondary Deadhead | 2026-10-24 05:34 UTC · dac6ecbaf97e |
-| Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 1.2328 | Ice Storm, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Primed Target Cracker, Galvanized Shot, Lethal Torrent, Pistol Elementalist, Cascadia Flare | 2026-10-24 05:34 UTC · dac6ecbaf97e |
-| Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 4.4626 | Ice Storm, Pistol Pestilence, Scorch, Galvanized Diffusion, Galvanized Shot, Lethal Torrent, Pistol Elementalist, Magnetic Might, Cascadia Flare | 2026-10-24 05:34 UTC · dac6ecbaf97e |
+| Standard Single Target | Thrax Centurion Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 10.1827 | Frostbite, Pistol Pestilence, Scorch, Galvanized Diffusion, Galvanized Shot, Lethal Torrent, Pistol Elementalist, Magnetic Might, Eject Magazine, Secondary Fortifier | 2026-10-24 05:37 UTC · dac6ecbaf97e |
+| Standard Multi Target | 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 22.4615 | Primed Convulsion, Pistol Pestilence, Pistol Acuity, Primed Target Cracker, Galvanized Shot, Primed Quickdraw, Semi-Pistol Cannonade, Magnetic Might, Eject Magazine, Secondary Deadhead | 2026-10-24 05:34 UTC · dac6ecbaf97e |
+| Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · Standard conditions · 4-player health · 180 s · KPM | base | 1.2328 | Ice Storm, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Primed Target Cracker, Galvanized Shot, Lethal Torrent, Pistol Elementalist, Cascadia Flare | 2026-10-24 05:34 UTC · dac6ecbaf97e |
+| Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 4.4626 | Ice Storm, Pistol Pestilence, Scorch, Galvanized Diffusion, Galvanized Shot, Lethal Torrent, Pistol Elementalist, Magnetic Might, Cascadia Flare | 2026-10-24 05:34 UTC · dac6ecbaf97e |
 
 ## In WFSim
 

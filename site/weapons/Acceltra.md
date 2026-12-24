@@ -14,10 +14,10 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 | Ruler | Fight | Mode | Score | Build | Measured |
 | --- | --- | --- | ---: | --- | --- |
-| Standard Single Target | Thrax Centurion Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 7.7586 | Primed Cryo Rounds, Malignant Force, Heavy Caliber, Primary Acuity, Serration, Galvanized Scope, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Compression | 2026-11-03 19:25 UTC · 51a5068e9d8b |
-| Standard Multi Target | 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 7.7586 | Primed Cryo Rounds, Malignant Force, Heavy Caliber, Primary Acuity, Serration, Galvanized Scope, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Compression | 2026-11-03 19:25 UTC · 51a5068e9d8b |
-| Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.7333 | Primed Cryo Rounds, Malignant Force, Heavy Caliber, Primary Acuity, Serration, Galvanized Scope, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Compression | 2026-11-03 19:25 UTC · 51a5068e9d8b |
-| Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 3.9438 | Primed Cryo Rounds, Malignant Force, Heavy Caliber, Primary Acuity, Serration, Galvanized Scope, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Compression | 2026-11-03 19:25 UTC · 51a5068e9d8b |
+| Standard Single Target | Thrax Centurion Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 7.7586 | Primed Cryo Rounds, Malignant Force, Heavy Caliber, Primary Acuity, Serration, Galvanized Scope, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Compression | 2026-11-03 19:25 UTC · 51a5068e9d8b |
+| Standard Multi Target | 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 7.7586 | Primed Cryo Rounds, Malignant Force, Heavy Caliber, Primary Acuity, Serration, Galvanized Scope, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Compression | 2026-11-03 19:25 UTC · 51a5068e9d8b |
+| Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · Standard conditions · 4-player health · 180 s · KPM | base | 0.7333 | Primed Cryo Rounds, Malignant Force, Heavy Caliber, Primary Acuity, Serration, Galvanized Scope, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Compression | 2026-11-03 19:25 UTC · 51a5068e9d8b |
+| Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 3.9438 | Primed Cryo Rounds, Malignant Force, Heavy Caliber, Primary Acuity, Serration, Galvanized Scope, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Compression | 2026-11-03 19:25 UTC · 51a5068e9d8b |
 
 ## In WFSim
 

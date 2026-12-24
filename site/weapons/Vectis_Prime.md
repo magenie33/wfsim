@@ -14,10 +14,10 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 | Ruler | Fight | Mode | Score | Build | Measured |
 | --- | --- | --- | ---: | --- | --- |
-| Standard Single Target | Thrax Centurion Lv 9999 SP · 100% weak-point aim · 180 s · KPM | cycle | 66.7137 | Primed Cryo Rounds, Malignant Force, Hellfire, Galvanized Chamber, Galvanized Scope, Speed Trigger, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Deadhead | 2026-10-24 02:36 UTC · db272037fe1d |
-| Standard Multi Target | 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 100% weak-point aim · 180 s · KPM | cycle | 214.0985 | Primed Cryo Rounds, Malignant Force, Hellfire, Galvanized Chamber, Galvanized Scope, Speed Trigger, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Deadhead | 2026-10-24 03:47 UTC · db272037fe1d |
-| Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | cycle | 11.2221 | Primed Cryo Rounds, Malignant Force, Thermite Rounds, Amalgam Serration, Primary Acuity, Speed Trigger, Vile Acceleration, Vital Sense, Primed Stabilizer, Primary Deadhead | 2026-10-26 15:40 UTC · 14c617506965 |
-| Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | cycle | 44.3502 | Primed Cryo Rounds, Malignant Force, Hellfire, Galvanized Chamber, Galvanized Scope, Speed Trigger, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Deadhead | 2026-10-24 02:45 UTC · db272037fe1d |
+| Standard Single Target | Thrax Centurion Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | cycle | 66.7137 | Primed Cryo Rounds, Malignant Force, Hellfire, Galvanized Chamber, Galvanized Scope, Speed Trigger, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Deadhead | 2026-10-24 02:36 UTC · db272037fe1d |
+| Standard Multi Target | 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | cycle | 214.0985 | Primed Cryo Rounds, Malignant Force, Hellfire, Galvanized Chamber, Galvanized Scope, Speed Trigger, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Deadhead | 2026-10-24 03:47 UTC · db272037fe1d |
+| Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · Standard conditions · 4-player health · 180 s · KPM | cycle | 11.2221 | Primed Cryo Rounds, Malignant Force, Thermite Rounds, Amalgam Serration, Primary Acuity, Speed Trigger, Vile Acceleration, Vital Sense, Primed Stabilizer, Primary Deadhead | 2026-10-26 15:40 UTC · 14c617506965 |
+| Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | cycle | 44.3502 | Primed Cryo Rounds, Malignant Force, Hellfire, Galvanized Chamber, Galvanized Scope, Speed Trigger, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Deadhead | 2026-10-24 02:45 UTC · db272037fe1d |
 
 ## In WFSim
 

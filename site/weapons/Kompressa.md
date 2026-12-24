@@ -14,10 +14,10 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 | Ruler | Fight | Mode | Score | Build | Measured |
 | --- | --- | --- | ---: | --- | --- |
-| Standard Single Target | Thrax Centurion Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 3.2983 | Frostbite, Jolt, Primed Heated Charge, Scorch, Pistol Acuity, Hornet Strike, Pistol Elementalist, Pressurized Magazine, Primed Steady Hands, Secondary Fortifier | 2026-11-03 09:49 UTC · 4393e1730621 |
-| Standard Multi Target | 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 3.2983 | Frostbite, Jolt, Primed Heated Charge, Scorch, Pistol Acuity, Hornet Strike, Pistol Elementalist, Pressurized Magazine, Primed Steady Hands, Secondary Fortifier | 2026-11-03 09:38 UTC · 4393e1730621 |
-| Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.09402 | Frostbite, Jolt, Primed Heated Charge, Scorch, Pistol Acuity, Hornet Strike, Pistol Elementalist, Pressurized Magazine, Primed Steady Hands, Secondary Fortifier | 2026-11-03 09:38 UTC · 4393e1730621 |
-| Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 0.7504 | Frostbite, Jolt, Primed Heated Charge, Scorch, Pistol Acuity, Hornet Strike, Pistol Elementalist, Pressurized Magazine, Primed Steady Hands, Secondary Fortifier | 2026-11-03 09:38 UTC · 4393e1730621 |
+| Standard Single Target | Thrax Centurion Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 3.2983 | Frostbite, Jolt, Primed Heated Charge, Scorch, Pistol Acuity, Hornet Strike, Pistol Elementalist, Pressurized Magazine, Primed Steady Hands, Secondary Fortifier | 2026-11-03 09:49 UTC · 4393e1730621 |
+| Standard Multi Target | 5x5 at 3 m · Thrax Centurion Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 3.2983 | Frostbite, Jolt, Primed Heated Charge, Scorch, Pistol Acuity, Hornet Strike, Pistol Elementalist, Pressurized Magazine, Primed Steady Hands, Secondary Fortifier | 2026-11-03 09:38 UTC · 4393e1730621 |
+| Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · Standard conditions · 4-player health · 180 s · KPM | base | 0.09402 | Frostbite, Jolt, Primed Heated Charge, Scorch, Pistol Acuity, Hornet Strike, Pistol Elementalist, Pressurized Magazine, Primed Steady Hands, Secondary Fortifier | 2026-11-03 09:38 UTC · 4393e1730621 |
+| Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 0.7504 | Frostbite, Jolt, Primed Heated Charge, Scorch, Pistol Acuity, Hornet Strike, Pistol Elementalist, Pressurized Magazine, Primed Steady Hands, Secondary Fortifier | 2026-11-03 09:38 UTC · 4393e1730621 |
 
 ## In WFSim
 
