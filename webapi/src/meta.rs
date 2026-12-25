@@ -1011,6 +1011,7 @@ pub fn meta_json() -> Value {
             "id": a.id,
             "name": a.name,
             "squad_stacking": a.squad_stacking,
+            "market_slug": wfsim_engine::data::market::aura_slug(&a.id),
         })).collect::<Vec<_>>(),
         "shards": wfsim_engine::data::shards::all().iter().map(|d| json!({
             "id": d.id,
@@ -1037,6 +1038,7 @@ pub fn meta_json() -> Value {
             "id": f.id,
             "name": f.name,
             "image": assets().warframes.get(&f.id),
+            "market_slug": wfsim_engine::data::market::warframe_slug(&f.id),
             // A PASSIVE THAT WOULD MOVE THIS WEAPON'S NUMBERS AND IS NOT RUN: the
             // weapon page lists it among what its numbers leave out.
             "weapon_passive_unmodelled": (f.passive_unmodelled == Some(wfsim_engine::data::warframes::PassiveReach::Weapon))
@@ -1047,6 +1049,7 @@ pub fn meta_json() -> Value {
             "id": c.id,
             "name": c.name,
             "kind": c.kind,
+            "market_slug": wfsim_engine::data::market::companion_slug(&c.id),
             "groups": wfsim_engine::data::companions::host_groups(c),
             "precept_limits": wfsim_engine::data::companions::host_precept_limits(c),
             "weapons": wfsim_engine::data::companions::carrier_weapons(c),

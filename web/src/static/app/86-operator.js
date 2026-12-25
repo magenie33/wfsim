@@ -4,6 +4,21 @@
 // unlocked at max rank) and its Tektolyst Artifact. A Warframe build LINKS to
 // one by its `id`, so a Focus choice is made once and every frame reads it.
 const OPS = "operators";
+const itemMarketLink = (x) =>
+  marketLink(x && x.market_slug && marketItemUrl(x.market_slug), tr("price on warframe.market"));
+if ($("market-on")) {
+  $("market-on").addEventListener("change", () => {
+    if (document.body.classList.contains("on-warframe") && typeof wf !== "undefined" && wf) {
+      renderWarframe();
+      if (typeof wfExWeaponId !== "undefined" && wfExWeaponId && typeof wfExState !== "undefined" && wfExState) {
+        const ex = wfExaltedWeapons(wf.frame).find((x) => x.id === wfExWeaponId);
+        if (ex) renderWfExaltedBody(ex);
+      }
+    }
+    if (document.body.classList.contains("on-companion") && typeof comp !== "undefined" && comp) renderCompanion();
+    if (document.body.classList.contains("on-operator") && typeof op !== "undefined" && op) renderOpArtifact();
+  });
+}
 let op = null;
 let opActive = "";
 let opUserEdited = false;
@@ -162,7 +177,7 @@ function opCardEl(kind, i) {
   }
   el.className = `slot filled${kind === "mod" ? "" : " arc"} rar-${m.rarity}`;
   el.innerHTML = imgTag(IMG(m.image), "mod")
-    + `<div class="info"><div class="mn">${wl(m.name, wikiUrl(m.name_en || m.name))}${kind === "mod" ? " " + opSchoolChip(m.school) : ""}</div>`
+    + `<div class="info"><div class="mn">${wl(m.name, wikiUrl(m.name_en || m.name))}${itemMarketLink(m)}${kind === "mod" ? " " + opSchoolChip(m.school) : ""}</div>`
     + `${effLines((kind === "mod" && opPanel[m.id] ? opPanel[m.id].lines : m.effects).map(escHtml))}`
     + `${kind === "mod" ? opBonusNote(m) : ""}</div>`
     + `<button class="dots" title="options">⋯</button>`;
@@ -221,7 +236,7 @@ function renderOpMenu(kind, idx, query) {
   menu.innerHTML = hits.length ? hits.map((x) => {
     const placed = kind === "mod" && x.id !== cur && op.artifact.mods.includes(x.id);
     return `<div class="opt ${x.id === cur ? "cur" : placed ? "placed" : ""} rar-${x.rarity}" data-id="${x.id}">`
-      + `${imgTag(IMG(x.image), "mod")}<div class="info"><div class="mn">${escHtml(x.name)}${kind === "mod" ? " " + opSchoolChip(x.school) : ""}</div>`
+      + `${imgTag(IMG(x.image), "mod")}<div class="info"><div class="mn">${wl(x.name, wikiUrl(x.name_en || x.name))}${itemMarketLink(x)}${kind === "mod" ? " " + opSchoolChip(x.school) : ""}</div>`
       + `${effLines(x.effects.map(escHtml))}</div></div>`;
   }).join("") : `<div class="opt dis">${escHtml(tr("no matches"))}</div>`;
   menu.querySelectorAll(".opt[data-id]").forEach((o) => o.addEventListener("click", () => {
@@ -371,7 +386,7 @@ function renderWarframe() {
   const img = $("wf-img");
   img.hidden = !f.image;
   if (f.image) img.src = IMG(f.image);
-  $("wf-name").textContent = f.name;
+  $("wf-name").innerHTML = wl(f.name, f.url || wikiUrl(f.name_en || f.name)) + itemMarketLink(f);
   $("wf-tags").innerHTML = [["Health", f.health], ["Shield", f.shield], ["Armor", f.armor], ["Energy", f.energy], ["Sprint", f.sprint]]
     .map(([k, v]) => `<span class="tag">${escHtml(tr(k))} ${wfNum(v)}</span>`).join("");
   const passive = (I18N && (I18N.warframe_passives || {})[f.id]) || f.passive;

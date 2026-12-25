@@ -152,6 +152,14 @@ def main():
     mods = resolve(internal_names("data/mods/**/*.yaml"), by_ref, "mods", errors)
     weapons = resolve(internal_names("data/weapons/**/*.yaml"), by_ref, "weapons", errors)
     arcanes = resolve(internal_names("data/arcanes/**/*.yaml"), by_ref, "arcanes", errors)
+    warframes = resolve(internal_names("data/warframes/*.yaml"), by_ref, "warframes", errors)
+    warframe_mods = resolve(internal_names("data/warframe_mods/*.yaml"), by_ref, "warframe_mods", errors)
+    auras = resolve(internal_names("data/auras/*.yaml"), by_ref, "auras", errors)
+    warframe_arcanes = resolve(internal_names("data/warframe_arcanes/*.yaml"), by_ref, "warframe_arcanes", errors)
+    companions = resolve(internal_names("data/companions/*.yaml"), by_ref, "companions", errors)
+    companion_mods = resolve(internal_names("data/companion_mods/*.yaml"), by_ref, "companion_mods", errors)
+    artifact_mods = resolve(internal_names("data/artifact_mods/*.yaml"), by_ref, "artifact_mods", errors)
+    artifact_arcanes = resolve(internal_names("data/artifact_arcanes/*.yaml"), by_ref, "artifact_arcanes", errors)
 
     # AN ADVERSARY WEAPON IS AUCTIONED, NOT SOLD, because the valence bonus it
     # came out of its Lich with is part of what is being traded — the same
@@ -197,13 +205,21 @@ def main():
             stats[ident] = sorted(slugs)[0]
 
     w_total = len(internal_names("data/weapons/**/*.yaml"))
-    print(f"mods           {len(mods):4} / {len(internal_names('data/mods/**/*.yaml'))}")
-    print(f"weapons        {len(weapons):4} / {w_total}")
-    print(f"arcanes        {len(arcanes):4} / {len(internal_names('data/arcanes/**/*.yaml'))}")
-    print(f"lich_weapons   {len(lich):4}")
-    print(f"sister_weapons {len(sister):4}")
-    print(f"riven_families {len(families):4}")
-    print(f"riven_stats    {len(stats):4} / {len(ours)}")
+    print(f"mods             {len(mods):4} / {len(internal_names('data/mods/**/*.yaml'))}")
+    print(f"weapons          {len(weapons):4} / {w_total}")
+    print(f"arcanes          {len(arcanes):4} / {len(internal_names('data/arcanes/**/*.yaml'))}")
+    print(f"warframes        {len(warframes):4} / {len(internal_names('data/warframes/*.yaml'))}")
+    print(f"warframe_mods    {len(warframe_mods):4} / {len(internal_names('data/warframe_mods/*.yaml'))}")
+    print(f"auras            {len(auras):4} / {len(internal_names('data/auras/*.yaml'))}")
+    print(f"warframe_arcanes {len(warframe_arcanes):4} / {len(internal_names('data/warframe_arcanes/*.yaml'))}")
+    print(f"companions       {len(companions):4} / {len(internal_names('data/companions/*.yaml'))}")
+    print(f"companion_mods   {len(companion_mods):4} / {len(internal_names('data/companion_mods/*.yaml'))}")
+    print(f"artifact_mods    {len(artifact_mods):4} / {len(internal_names('data/artifact_mods/*.yaml'))}")
+    print(f"artifact_arcanes {len(artifact_arcanes):4} / {len(internal_names('data/artifact_arcanes/*.yaml'))}")
+    print(f"lich_weapons     {len(lich):4}")
+    print(f"sister_weapons   {len(sister):4}")
+    print(f"riven_families   {len(families):4}")
+    print(f"riven_stats      {len(stats):4} / {len(ours)}")
     for e in errors:
         print(f"  ERROR {e}")
     if errors:
@@ -248,13 +264,22 @@ def main():
         + table("mods", mods) + "\n"
         + table("weapons", weapons) + "\n"
         + table("arcanes", arcanes) + "\n"
+        + table("warframes", warframes) + "\n"
+        + table("warframe_mods", warframe_mods) + "\n"
+        + table("auras", auras) + "\n"
+        + table("warframe_arcanes", warframe_arcanes) + "\n"
+        + table("companions", companions) + "\n"
+        + table("companion_mods", companion_mods) + "\n"
+        + table("artifact_mods", artifact_mods) + "\n"
+        + table("artifact_arcanes", artifact_arcanes) + "\n"
         + table("lich_weapons", lich) + "\n"
         + table("sister_weapons", sister) + "\n"
         + table("riven_families", families) + "\n"
         + table("riven_stats", stats)
     )
     if "--write" in sys.argv:
-        OUT.write_text(text, encoding="utf-8", newline="\n")
+        with OUT.open("w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
         print(f"wrote {OUT}")
     else:
         print("(--write to commit it)")

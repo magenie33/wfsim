@@ -27,9 +27,13 @@ mods:
   accelerated_blast: accelerated_blast
   accelerated_isotope: accelerated_isotope
   acid_shells: acid_shells
+  adhesive_blast: adhesive_blast
   aerial_ace: aerial_ace
+  aero_agility: aero_agility
   aero_periphery: aero_periphery
   agile_aim: agile_aim
+  air_recon: air_recon
+  amanata_pressure: amanata_pressure
   amars_contempt: amars_contempt
   ambush_optics: ambush_optics
   ammo_chain: ammo_chain
@@ -38,6 +42,8 @@ mods:
   anemic_agility: anemic_agility
   archgun_ace: archgun_ace
   argon_scope: argon_scope
+  arrow_mutation: arrow_mutation
+  assassin_posture: assassin_posture
   astral_twilight: astral_twilight
   atlantis_vulcan: atlantis_vulcan
   atomic_fallout: atomic_fallout
@@ -45,6 +51,8 @@ mods:
   augur_pact: augur_pact
   augur_seeker: augur_seeker
   automatic_trigger: automatic_trigger
+  avenging_truth: avenging_truth
+  balanced_posture: balanced_posture
   ballista_measure: ballista_measure
   bane_of_corpus: bane_of_corpus
   bane_of_grineer: bane_of_grineer
@@ -52,23 +60,32 @@ mods:
   bane_of_orokin: bane_of_orokin
   bane_of_the_murmur: bane_of_the_murmur
   barrel_diffusion: barrel_diffusion
+  bell_ringer: bell_ringer
   berserker_fury: berserker_fury
   bhisaj_bal: bhisaj_bal
   biotic_rounds: biotic_rounds
+  bite: bite
+  blade_of_truth: blade_of_truth
   bladed_rounds: bladed_rounds
   blaze: blaze
   bleeding_willow: bleeding_willow
   blind_justice: blind_justice
   blood_rush: blood_rush
+  bloodthirst: bloodthirst
   blunderbuss: blunderbuss
   body_count: body_count
   bore: bore
+  boreals_contempt: boreals_contempt
   brain_storm: brain_storm
   breach_loader: breach_loader
+  bright_purity: bright_purity
   broad_eye: broad_eye
   brutal_tide: brutal_tide
+  brute_conditioning: brute_conditioning
   bullet_dance: bullet_dance
   burdened_magazine: burdened_magazine
+  burning_claws: burning_claws
+  burning_hate: burning_hate
   burning_wasp: burning_wasp
   bursting_mass: bursting_mass
   butchers_revelry: butchers_revelry
@@ -77,10 +94,17 @@ mods:
   carnis_stinger: carnis_stinger
   carving_mantis: carving_mantis
   catalyzer_link: catalyzer_link
+  caustic_ammo_chain: caustic_ammo_chain
+  caustic_furor: caustic_furor
+  caustic_ravage: caustic_ravage
+  caustic_reach: caustic_reach
+  caustic_scope: caustic_scope
+  caustic_trigger: caustic_trigger
   cautious_shot: cautious_shot
   charged_bullets: charged_bullets
   charged_chamber: charged_chamber
   charged_shell: charged_shell
+  chilling_claws: chilling_claws
   chilling_grasp: chilling_grasp
   chilling_reload: chilling_reload
   clashing_forest: clashing_forest
@@ -99,6 +123,7 @@ mods:
   combustion_beam: combustion_beam
   combustion_rounds: combustion_rounds
   comet_blast: comet_blast
+  concealed_explosives: concealed_explosives
   concussion_rounds: concussion_rounds
   condition_overload: condition_overload
   conditions_perfection: conditions_perfection
@@ -109,6 +134,8 @@ mods:
   convulsion: convulsion
   corrupt_charge: corrupt_charge
   counterbalance: counterbalance
+  covert_lethality: covert_lethality
+  crack_shot: crack_shot
   crash_course: crash_course
   creeping_bullseye: creeping_bullseye
   crimson_dervish: crimson_dervish
@@ -120,15 +147,19 @@ mods:
   crossing_snakes: crossing_snakes
   crushing_ruin: crushing_ruin
   cryo_rounds: cryo_rounds
+  cull_the_weak: cull_the_weak
   cyclone_kraken: cyclone_kraken
   damzav_vati: damzav_vati
   deadly_efficiency: deadly_efficiency
   deadly_maneuvers: deadly_maneuvers
   deadly_sequence: deadly_sequence
+  death_sender: death_sender
   decisive_judgement: decisive_judgement
   deep_freeze: deep_freeze
   defiled_snapdragon: defiled_snapdragon
+  depleted_reload: depleted_reload
   directed_convergence: directed_convergence
+  disabling_conditioning: disabling_conditioning
   disarming_purity: disarming_purity
   disciplines_merit: disciplines_merit
   dispatch_overdrive: dispatch_overdrive
@@ -144,12 +175,17 @@ mods:
   efficient_beams: efficient_beams
   eject_magazine: eject_magazine
   electrified_barrel: electrified_barrel
+  electromagnetic_shielding: electromagnetic_shielding
   eleventh_storm: eleventh_storm
+  elusive_posture: elusive_posture
   embedded_catalyzer: embedded_catalyzer
   enduring_affliction: enduring_affliction
   enduring_strike: enduring_strike
+  energizing_shot: energizing_shot
   energy_channel: energy_channel
   entropy_burst: entropy_burst
+  entropy_detonation: entropy_detonation
+  entropy_flight: entropy_flight
   entropy_spike: entropy_spike
   eroding_blight: eroding_blight
   eximus_advantage: eximus_advantage
@@ -158,6 +194,7 @@ mods:
   expel_infested: expel_infested
   expel_orokin: expel_orokin
   expel_the_murmur: expel_the_murmur
+  exploitation: exploitation
   exposing_harpoon: exposing_harpoon
   fanged_fusillade: fanged_fusillade
   fass_canticle: fass_canticle
@@ -165,12 +202,15 @@ mods:
   fatal_acceleration: fatal_acceleration
   fever_strike: fever_strike
   final_harbinger: final_harbinger
+  final_mercy: final_mercy
   finishing_touch: finishing_touch
   firestorm: firestorm
   flailing_branch: flailing_branch
+  flame_gland: flame_gland
   flechette: flechette
   flux_overdrive: flux_overdrive
   focus_energy: focus_energy
+  focus_fire: focus_fire
   focus_radon: focus_radon
   focused_acceleration: focused_acceleration
   focused_defense: focused_defense
@@ -178,7 +218,9 @@ mods:
   four_riders: four_riders
   fracturing_wind: fracturing_wind
   frail_momentum: frail_momentum
+  frenzied_posture: frenzied_posture
   frigid_blast: frigid_blast
+  frost_jaw: frost_jaw
   frostbite: frostbite
   full_contact: full_contact
   fulmination: fulmination
@@ -200,6 +242,7 @@ mods:
   gladiator_might: gladiator_might
   gladiator_rush: gladiator_rush
   gladiator_vice: gladiator_vice
+  gleaming_blight: gleaming_blight
   gleaming_talon: gleaming_talon
   gnashing_payara: gnashing_payara
   grim_fury: grim_fury
@@ -209,6 +252,7 @@ mods:
   gunslinger: gunslinger
   hammer_shot: hammer_shot
   harkonar_scope: harkonar_scope
+  harrowing_spire: harrowing_spire
   hata_satya: hata_satya
   hawk_eye: hawk_eye
   healing_return: healing_return
@@ -226,11 +270,14 @@ mods:
   homing_fang: homing_fang
   hornet_strike: hornet_strike
   hunter_munitions: hunter_munitions
+  hunter_synergy: hunter_synergy
   hunter_track: hunter_track
+  hunters_bonesaw: hunters_bonesaw
   hush: hush
   hydraulic_crosshairs: hydraulic_crosshairs
   hypothermic_shell: hypothermic_shell
   ice_storm: ice_storm
+  immunity_resistance: immunity_resistance
   incendiary_coat: incendiary_coat
   infected_clip: infected_clip
   internal_bleeding: internal_bleeding
@@ -240,6 +287,7 @@ mods:
   jolt: jolt
   jugulus_barbs: jugulus_barbs
   jugulus_spines: jugulus_spines
+  justice_blades: justice_blades
   khra_canticle: khra_canticle
   killing_blow: killing_blow
   kinetic_ricochet: kinetic_ricochet
@@ -257,8 +305,10 @@ mods:
   magazine_warp: magazine_warp
   magma_chamber: magma_chamber
   magnetic_capacity: magnetic_capacity
+  magnetic_claws: magnetic_claws
   magnetic_rush: magnetic_rush
   magnetic_strafe: magnetic_strafe
+  magnetic_strike: magnetic_strike
   magnetic_welt: magnetic_welt
   magnetized_cycle: magnetized_cycle
   magnum_force: magnum_force
@@ -269,8 +319,10 @@ mods:
   mark_of_the_beast: mark_of_the_beast
   marked_target: marked_target
   masters_edge: masters_edge
+  maul: maul
   melee_elementalist: melee_elementalist
   melee_prowess: melee_prowess
+  mending_shot: mending_shot
   merciless_gunfight: merciless_gunfight
   metal_auger: metal_auger
   metamorphic_magazine: metamorphic_magazine
@@ -287,9 +339,12 @@ mods:
   netra_invocation: netra_invocation
   neutralizing_justice: neutralizing_justice
   nightwatch_napalm: nightwatch_napalm
+  niras_contempt: niras_contempt
+  no_return: no_return
   north_wind: north_wind
   opportunitys_reach: opportunitys_reach
   organ_shatter: organ_shatter
+  overkill: overkill
   overpressured_rounds: overpressured_rounds
   overview: overview
   pain_points: pain_points
@@ -297,6 +352,7 @@ mods:
   parry: parry
   pathogen_rounds: pathogen_rounds
   perpetual_agony: perpetual_agony
+  persistent_posture: persistent_posture
   photon_overcharge: photon_overcharge
   piercing_caliber: piercing_caliber
   piercing_hit: piercing_hit
@@ -305,11 +361,13 @@ mods:
   pistol_elementalist: pistol_elementalist
   pistol_gambit: pistol_gambit
   pistol_pestilence: pistol_pestilence
+  point_attraction: point_attraction
   point_blank: point_blank
   point_strike: point_strike
   pointed_wind: pointed_wind
   polar_magazine: polar_magazine
   power_throw: power_throw
+  precision_conditioning: precision_conditioning
   precision_strike: precision_strike
   pressure_point: pressure_point
   pressurized_magazine: pressurized_magazine
@@ -364,11 +422,13 @@ mods:
   primed_smite_grineer: primed_smite_grineer
   primed_smite_infested: primed_smite_infested
   primed_smite_the_murmur: primed_smite_the_murmur
+  primed_sniper_ammo_mutation: primed_sniper_ammo_mutation
   primed_stabilizer: primed_stabilizer
   primed_steady_hands: primed_steady_hands
   primed_tactical_pump: primed_tactical_pump
   primed_target_cracker: primed_target_cracker
   primed_venomous_clip: primed_venomous_clip
+  protector_posture: protector_posture
   proton_jet: proton_jet
   proton_snap: proton_snap
   prototype_shock_coils: prototype_shock_coils
@@ -379,6 +439,7 @@ mods:
   quickdraw: quickdraw
   quickening: quickening
   radiated_reload: radiated_reload
+  radon_claws: radon_claws
   range_advantage: range_advantage
   ravage: ravage
   razor_shot: razor_shot
@@ -395,6 +456,7 @@ mods:
   rifle_ammo_mutation: rifle_ammo_mutation
   rifle_aptitude: rifle_aptitude
   rifle_elementalist: rifle_elementalist
+  rift_strike: rift_strike
   rime_rounds: rime_rounds
   ris_invocation: ris_invocation
   rubedo_lined_barrel: rubedo_lined_barrel
@@ -415,11 +477,20 @@ mods:
   semi_pistol_cannonade: semi_pistol_cannonade
   semi_rifle_cannonade: semi_rifle_cannonade
   semi_shotgun_cannonade: semi_shotgun_cannonade
+  sensate_barrel: sensate_barrel
+  sensate_claws: sensate_claws
+  sensate_rounds: sensate_rounds
+  sensate_shell: sensate_shell
+  sensate_shot: sensate_shot
+  sensate_strike: sensate_strike
   sentient_barrage: sentient_barrage
+  sentient_incision: sentient_incision
   sentient_surge: sentient_surge
+  sepsis_claws: sepsis_claws
   sequence_burn: sequence_burn
   serration: serration
   sharpened_bullets: sharpened_bullets
+  sharpshooter: sharpshooter
   shattering_impact: shattering_impact
   shattering_justice: shattering_justice
   shattering_storm: shattering_storm
@@ -428,6 +499,8 @@ mods:
   shell_shock: shell_shock
   shimmering_blight: shimmering_blight
   shivering_contagion: shivering_contagion
+  shock_collar: shock_collar
+  shocking_claws: shocking_claws
   shocking_touch: shocking_touch
   shotgun_ammo_mutation: shotgun_ammo_mutation
   shotgun_barrage: shotgun_barrage
@@ -449,6 +522,7 @@ mods:
   smite_orokin: smite_orokin
   smite_the_murmur: smite_the_murmur
   snap_shot: snap_shot
+  sniper_ammo_mutation: sniper_ammo_mutation
   soft_hands: soft_hands
   sovereign_outcast: sovereign_outcast
   spectral_serration: spectral_serration
@@ -461,13 +535,16 @@ mods:
   spring_loaded_blade: spring_loaded_blade
   spring_loaded_broadhead: spring_loaded_broadhead
   spring_loaded_chamber: spring_loaded_chamber
+  spry_sights: spry_sights
   stabilizer: stabilizer
   stalking_fan: stalking_fan
+  static_discharge: static_discharge
   steady_hands: steady_hands
   stinging_thorn: stinging_thorn
   stinging_truth: stinging_truth
   stockpiled_blight: stockpiled_blight
   stormbringer: stormbringer
+  strafing_slide: strafing_slide
   strain_infection: strain_infection
   stunning_speed: stunning_speed
   sundering_strike: sundering_strike
@@ -475,13 +552,16 @@ mods:
   suppress: suppress
   sure_shot: sure_shot
   sweeping_serration: sweeping_serration
+  swipe: swipe
   swirling_tiger: swirling_tiger
   swooping_falcon: swooping_falcon
   synth_charge: synth_charge
   tactical_pump: tactical_pump
   tactical_reload: tactical_reload
+  tainted_clip: tainted_clip
   tainted_mag: tainted_mag
   tainted_shell: tainted_shell
+  target_acquired: target_acquired
   target_cracker: target_cracker
   targeting_subsystem: targeting_subsystem
   tek_gravity: tek_gravity
@@ -490,7 +570,9 @@ mods:
   tether_grenades: tether_grenades
   thermagnetic_shells: thermagnetic_shells
   thermite_rounds: thermite_rounds
+  thunderbolt: thunderbolt
   toxic_barrage: toxic_barrage
+  toxic_blight: toxic_blight
   toxic_sequence: toxic_sequence
   tranquil_cleave: tranquil_cleave
   trick_mag: trick_mag
@@ -502,6 +584,7 @@ mods:
   unseen_dread: unseen_dread
   velox_conclusion: velox_conclusion
   vengeful_revenant: vengeful_revenant
+  venom_teeth: venom_teeth
   venomous_clip: venomous_clip
   vermillion_storm: vermillion_storm
   vicious_frost: vicious_frost
@@ -523,6 +606,7 @@ mods:
   voltaic_strike: voltaic_strike
   vome_invocation: vome_invocation
   votive_onslaught: votive_onslaught
+  vulcan_blitz: vulcan_blitz
   vulpine_mask: vulpine_mask
   weeping_wounds: weeping_wounds
   whirlwind: whirlwind
@@ -668,6 +752,7 @@ weapons:
   rakta_cernos: rakta_cernos
   rakta_dark_dagger: rakta_dark_dagger
   rauta: rauta_set
+  rauta_prime: rauta_prime_set
   reaper_prime: reaper_prime_set
   reconifex: reconifex_set
   redeemer_prime: redeemer_prime_set
@@ -694,6 +779,7 @@ weapons:
   sporothrix: sporothrix_set
   stahlta: stahlta_set
   steflos: steflos_set
+  steflos_prime: steflos_prime_set
   stradavar_prime: stradavar_prime_set
   stropha: stropha_set
   strun_prime: strun_prime_set
@@ -729,6 +815,7 @@ weapons:
   vericres: vericres
   vesper_77: vesper_77_set
   viper_wraith: viper_wraith
+  vitrica_prime: vitrica_prime_set
   volnus_prime: volnus_prime_set
   vulkar_wraith: vulkar_wraith
   wolf_sledge: wolf_sledge_set
@@ -744,18 +831,38 @@ arcanes:
   cascadia_flare: cascadia_flare
   cascadia_overcharge: cascadia_overcharge
   conjunction_voltage: conjunction_voltage
+  exodia_brave: exodia_brave
+  exodia_contagion: exodia_contagion
+  exodia_epidemic: exodia_epidemic
+  exodia_force: exodia_force
+  exodia_hunt: exodia_hunt
+  exodia_might: exodia_might
+  exodia_triumph: exodia_triumph
+  exodia_valor: exodia_valor
   fractalized_reset: fractalized_reset
   longbow_sharpshot: longbow_sharpshot
   melee_afflictions: melee_afflictions
   melee_animosity: melee_animosity
   melee_assimilation: melee_assimilation
   melee_careen: melee_careen
+  melee_crescendo: melee_crescendo
   melee_doughty: melee_doughty
+  melee_duplicate: melee_duplicate
+  melee_exposure: melee_exposure
+  melee_fortification: melee_fortification
+  melee_influence: melee_influence
+  melee_retaliation: melee_retaliation
+  melee_scourge: melee_scourge
   melee_vortex: melee_vortex
+  pax_bolt: pax_bolt
+  pax_charge: pax_charge
+  pax_seeker: pax_seeker
+  pax_soar: pax_soar
   primary_blight: primary_blight
   primary_bulwark: primary_bulwark
   primary_compression: primary_compression
   primary_crux: primary_crux
+  primary_darkshot: primary_darkshot
   primary_deadhead: primary_deadhead
   primary_debilitate: primary_debilitate
   primary_dexterity: primary_dexterity
@@ -765,7 +872,12 @@ arcanes:
   primary_obstruct: primary_obstruct
   primary_overcharge: primary_overcharge
   primary_plated_round: primary_plated_round
+  residual_boils: residual_boils
+  residual_malodor: residual_malodor
+  residual_shock: residual_shock
+  residual_viremia: residual_viremia
   secondary_cryogenic: secondary_cryogenic
+  secondary_dauntless: secondary_dauntless
   secondary_deadhead: secondary_deadhead
   secondary_dexterity: secondary_dexterity
   secondary_encumber: secondary_encumber
@@ -777,7 +889,699 @@ arcanes:
   secondary_outburst: secondary_outburst
   secondary_shiver: secondary_shiver
   secondary_surge: secondary_surge
+  secondary_targe: secondary_targe
+  shotgun_chipflip: shotgun_chipflip
   shotgun_vendetta: shotgun_vendetta
+
+warframes:
+  ash_prime: ash_prime_set
+  atlas_prime: atlas_prime_set
+  banshee_prime: banshee_prime_set
+  baruuk_prime: baruuk_prime_set
+  caliban_prime: caliban_prime_set
+  chroma_prime: chroma_prime_set
+  citrine_prime: citrine_prime_set
+  ember_prime: ember_prime_set
+  equinox_prime: equinox_prime_set
+  frost_prime: frost_prime_set
+  gara_prime: gara_prime_set
+  garuda_prime: garuda_prime_set
+  gauss_prime: gauss_prime_set
+  grendel_prime: grendel_prime_set
+  gyre_prime: gyre_prime_set
+  harrow_prime: harrow_prime_set
+  hildryn_prime: hildryn_prime_set
+  hydroid_prime: hydroid_prime_set
+  inaros_prime: inaros_prime_set
+  ivara_prime: ivara_prime_set
+  khora_prime: khora_prime_set
+  kullervo_prime: kullervo_prime_set
+  lavos_prime: lavos_prime_set
+  limbo_prime: limbo_prime_set
+  loki_prime: loki_prime_set
+  mag_prime: mag_prime_set
+  mesa_prime: mesa_prime_set
+  mirage_prime: mirage_prime_set
+  nekros_prime: nekros_prime_set
+  nezha_prime: nezha_prime_set
+  nidus_prime: nidus_prime_set
+  nova_prime: nova_prime_set
+  nyx_prime: nyx_prime_set
+  oberon_prime: oberon_prime_set
+  octavia_prime: octavia_prime_set
+  protea_prime: protea_prime_set
+  revenant_prime: revenant_prime_set
+  rhino_prime: rhino_prime_set
+  saryn_prime: saryn_prime_set
+  sevagoth_prime: sevagoth_prime_set
+  styanax_prime: styanax_prime_set
+  titania_prime: titania_prime_set
+  trinity_prime: trinity_prime_set
+  valkyr_prime: valkyr_prime_set
+  vauban_prime: vauban_prime_set
+  volt_prime: volt_prime_set
+  voruna_prime: voruna_prime_set
+  wisp_prime: wisp_prime_set
+  wukong_prime: wukong_prime_set
+  xaku_prime: xaku_prime_set
+  yareli_prime: yareli_prime_set
+  zephyr_prime: zephyr_prime_set
+
+warframe_mods:
+  abating_link: abating_link
+  abundant_mutation: abundant_mutation
+  accumulating_whipclaw: accumulating_whipclaw
+  adaptation: adaptation
+  aegis_gale: aegis_gale
+  aero_vantage: aero_vantage
+  afterburn: afterburn
+  agility_drift: agility_drift
+  airburst_rounds: airburst_rounds
+  amars_anguish: amars_anguish
+  amars_hatred: amars_hatred
+  anchored_glide: anchored_glide
+  antimatter_absorb: antimatter_absorb
+  antitoxin: antitoxin
+  archon_continuity: archon_continuity
+  archon_flow: archon_flow
+  archon_intensify: archon_intensify
+  archon_stretch: archon_stretch
+  archon_vitality: archon_vitality
+  armored_agility: armored_agility
+  assimilate: assimilate
+  augur_accord: augur_accord
+  augur_message: augur_message
+  augur_reach: augur_reach
+  augur_secrets: augur_secrets
+  aviator: aviator
+  axios_javelineers: axios_javelineers
+  balefire_surge: balefire_surge
+  ballistic_bullseye: ballistic_bullseye
+  battering_maneuver: battering_maneuver
+  beguiling_lantern: beguiling_lantern
+  biting_frost: biting_frost
+  blazing_glory: blazing_glory
+  blazing_pillage: blazing_pillage
+  blending_talons: blending_talons
+  blind_rage: blind_rage
+  blinding_reave: blinding_reave
+  blood_forge: blood_forge
+  boreals_anguish: boreals_anguish
+  boreals_hatred: boreals_hatred
+  broods_oversurge: broods_oversurge
+  calm_frenzy: calm_and_frenzy
+  capacitance: capacitance
+  carnis_carapace: carnis_carapace
+  cataclysmic_continuum: cataclysmic_continuum
+  cataclysmic_gate: cataclysmic_gate
+  catalyzing_shields: catalyzing_shields
+  catapult: catapult
+  cathode_current: cathode_current
+  celestial_stomp: celestial_stomp
+  champions_blessing: champions_blessing
+  chaos_sphere: chaos_sphere
+  chilling_globe: chilling_globe
+  chromatic_blade: chromatic_blade
+  coil_recharge: coil_recharge
+  cold_front: cold_front
+  concentrated_arrow: concentrated_arrow
+  conductive_sphere: conductive_sphere
+  conductor: conductor
+  constitution: constitution
+  contagion_cloud: contagion_cloud
+  continuity: continuity
+  controlled_slide: controlled_slide
+  counter_pulse: counter_pulse
+  creeping_terrify: creeping_terrify
+  critical_surge: critical_surge
+  cunning_drift: cunning_drift
+  damage_decoy: damage_decoy
+  dark_propagation: dark_propagation
+  deceptive_bond: deceptive_bond
+  defiled_reckoning: defiled_reckoning
+  desiccations_curse: desiccations_curse
+  despoil: despoil
+  diamond_skin: diamond_skin
+  divine_retribution: divine_retribution
+  dread_ward: dread_ward
+  duality: duality
+  elemental_sandstorm: elemental_sandstorm
+  elusive_retribution: elusive_retribution
+  empowered_quiver: empowered_quiver
+  endless_lullaby: endless_lullaby
+  endurance_drift: endurance_drift
+  enduring_bastille: enduring_bastille
+  enemy_sense: enemy_sense
+  energy_conversion: energy_conversion
+  energy_nexus: energy_nexus
+  energy_transfer: energy_transfer
+  enraged: enraged
+  enveloping_cloud: enveloping_cloud
+  equilibrium: equilibrium
+  escape_velocity: escape_velocity
+  eternal_war: eternal_war
+  evasive_recovery: evasive_recovery
+  everlasting_ward: everlasting_ward
+  exothermic: exothermic
+  explosive_legerdemain: explosive_legerdemain
+  fast_deflection: fast_deflection
+  fireball_frenzy: fireball_frenzy
+  firewalker: firewalker
+  flame_repellent: flame_repellent
+  fleeting_expertise: fleeting_expertise
+  flow: flow
+  fortitude: fortitude
+  fracturing_crush: fracturing_crush
+  freeze_force: freeze_force
+  funnel_clouds: funnel_clouds
+  furious_javelin: furious_javelin
+  fused_crucible: fused_crucible
+  fused_reservoir: fused_reservoir
+  gale_kick: gale_kick
+  gaseous_quake: gaseous_quake
+  gastro: gastro
+  gastroparesis: gastroparesis
+  gladiator_aegis: gladiator_aegis
+  gladiator_finesse: gladiator_finesse
+  gladiator_resolve: gladiator_resolve
+  gourmand: gourmand
+  greedy_pull: greedy_pull
+  guardian_armor: guardian_armor
+  guided_effigy: guided_effigy
+  hall_of_malevolence: hall_of_malevolence
+  hallowed_eruption: hallowed_eruption
+  hallowed_reckoning: hallowed_reckoning
+  handspring: handspring
+  healing_flame: healing_flame
+  health_conversion: health_conversion
+  hearty_nourishment: hearty_nourishment
+  heavy_impact: heavy_impact
+  hunter_adrenaline: hunter_adrenaline
+  hushed_invisibility: hushed_invisibility
+  hysterical_assault: hysterical_assault
+  ice_spring: ice_spring
+  ice_wave_impedance: ice_wave_impedance
+  icy_avalanche: icy_avalanche
+  immolated_radiance: immolated_radiance
+  infernum: infernum
+  infiltrate: infiltrate
+  insatiable: insatiable
+  insulation: insulation
+  intensify: intensify
+  intrepid_stand: intrepid_stand
+  iron_shrapnel: iron_shrapnel
+  ironclad_charge: ironclad_charge
+  ironclad_flight: ironclad_flight
+  irradiating_disarm: irradiating_disarm
+  jades_judgment: jades_judgment
+  jet_stream: jet_stream
+  jugulus_carapace: jugulus_carapace
+  kavats_grace: kavats_grace
+  kumihimo_loading: kumihimo_loading
+  larva_burst: larva_burst
+  lasting_covenant: lasting_covenant
+  lightning_dash: lightning_dash
+  lightning_rod: lightning_rod
+  lingering_transmutation: lingering_transmutation
+  loyal_merulina: loyal_merulina
+  mach_crash: mach_crash
+  maglev: maglev
+  magnetized_discharge: magnetized_discharge
+  master_thief: master_thief
+  mecha_pulse: mecha_pulse
+  mending_splinters: mending_splinters
+  merulina_guardian: merulina_guardian
+  mesas_waltz: mesas_waltz
+  mesmer_shield: mesmer_shield
+  mind_freak: mind_freak
+  mobilize: mobilize
+  molecular_fission: molecular_fission
+  motus_signal: motus_signal
+  muzzle_flash: muzzle_flash
+  narrow_minded: narrow_minded
+  natural_talent: natural_talent
+  negation_armor: negation_armor
+  neutron_star: neutron_star
+  niras_anguish: niras_anguish
+  niras_hatred: niras_hatred
+  noctua_swarm: noctua_swarm
+  omikujis_fortune: omikujis_fortune
+  ore_gaze: ore_gaze
+  overextended: overextended
+  pacifying_bolts: pacifying_bolts
+  pain_threshold: pain_threshold
+  parasitic_vitality: parasitic_vitality
+  partitioned_mallet: partitioned_mallet
+  patagium: patagium
+  path_of_statues: path_of_statues
+  peaceful_provocation: peaceful_provocation
+  peculiar_audience: peculiar_audience
+  peculiar_bloom: peculiar_bloom
+  peculiar_end: peculiar_end
+  peculiar_growth: peculiar_growth
+  phoenix_renewal: phoenix_renewal
+  photon_repeater: photon_repeater
+  piercing_navigator: piercing_navigator
+  piercing_roar: piercing_roar
+  piercing_step: piercing_step
+  pilfering_strangledome: pilfering_strangledome
+  pilfering_swarm: pilfering_swarm
+  pool_of_life: pool_of_life
+  power_drift: power_drift
+  power_of_three: power_of_three
+  precision_intensify: precision_intensify
+  preparation: preparation
+  prey_of_dynar: prey_of_dynar
+  primal_rage: primal_rage
+  primed_continuity: primed_continuity
+  primed_flow: primed_flow
+  primed_redirection: primed_redirection
+  prism_guard: prism_guard
+  prismatic_companion: prismatic_companion
+  prolonged_paralysis: prolonged_paralysis
+  proton_pulse: proton_pulse
+  provoked: provoked
+  purging_slash: purging_slash
+  purifying_flames: purifying_flames
+  pyroclastic_flow: pyroclastic_flow
+  quick_thinking: quick_thinking
+  radiant_finish: radiant_finish
+  rage: rage
+  rakhalis_charge: rakhalis_charge
+  rapid_resilience: rapid_resilience
+  razor_mortar: razor_mortar
+  razorwing_blitz: razorwing_blitz
+  reactive_storm: reactive_storm
+  reaping_chakram: reaping_chakram
+  recharge_barrier: recharge_barrier
+  recrystalize: recrystalize
+  redirection: redirection
+  redline_barrage: redline_barrage
+  reflection: reflection
+  reflex_guard: reflex_guard
+  regenerating_vitality: regenerating_vitality
+  regenerative_molt: regenerative_molt
+  reinforcing_stomp: reinforcing_stomp
+  rending_turn: rending_turn
+  repair_dispensary: repair_dispensary
+  reroot_rampage: reroot_rampage
+  resonance: resonance
+  retribution: retribution
+  revealing_spores: revealing_spores
+  reverse_rotorswell: reverse_rotorswell
+  rhythm_guard: rhythm_guard
+  rift_haven: rift_haven
+  rift_torrent: rift_torrent
+  rising_storm: rising_storm
+  rolling_guard: rolling_guard
+  rousing_plunder: rousing_plunder
+  rubble_heap: rubble_heap
+  rumbled: rumbled
+  rush: rush
+  safeguard: safeguard
+  safeguard_switch: safeguard_switch
+  savage_silence: savage_silence
+  savior_decoy: savior_decoy
+  saxum_carapace: saxum_carapace
+  seeking_shuriken: seeking_shuriken
+  shadow_haze: shadow_haze
+  shattered_storm: shattered_storm
+  shield_of_shadows: shield_of_shadows
+  shock_absorbers: shock_absorbers
+  shock_trooper: shock_trooper
+  shocking_speed: shocking_speed
+  signal_flare: signal_flare
+  singularity: singularity
+  smite_infusion: smite_infusion
+  smoke_shadow: smoke_shadow
+  sonic_siphon: sonic_siphon
+  soul_survivor: soul_survivor
+  spectral_spirit: spectral_spirit
+  spectrosiphon: spectrosiphon
+  speed_drift: speed_drift
+  spellbound_harvest: spellbound_harvest
+  staggering_shield: staggering_shield
+  stealth_drift: stealth_drift
+  steel_fiber: steel_fiber
+  strain_consume: strain_consume
+  streamline: streamline
+  streamlined_form: streamlined_form
+  stretch: stretch
+  sure_footed: sure_footed
+  surging_blades: surging_blades
+  surging_dash: surging_dash
+  swift_bite: swift_bite
+  swing_line: swing_line
+  synth_reflex: synth_reflex
+  target_fixation: target_fixation
+  tectonic_fracture: tectonic_fracture
+  teeming_virulence: teeming_virulence
+  tek_collateral: tek_collateral
+  teleport_rush: teleport_rush
+  temporal_artillery: temporal_artillery
+  temporal_erosion: temporal_erosion
+  tesla_bank: tesla_bank
+  tharros_lethality: tharros_lethality
+  the_relentless_lost: the_relentless_lost
+  thermal_transfer: thermal_transfer
+  thiefs_wit: thiefs_wit
+  thrall_pact: thrall_pact
+  tidal_impunity: tidal_impunity
+  titanic_rumbler: titanic_rumbler
+  total_eclipse: total_eclipse
+  toxic_flight: toxic_flight
+  transient_fortitude: transient_fortitude
+  transistor_shield: transistor_shield
+  tribunal: tribunal
+  ulfruns_endurance: ulfruns_endurance
+  undying_rampage: undying_rampage
+  undying_will: undying_will
+  untime_rift: untime_rift
+  valence_formation: valence_formation
+  vampire_leech: vampire_leech
+  vampiric_grasp: vampiric_grasp
+  venari_bodyguard: venari_bodyguard
+  venom_dose: venom_dose
+  vexing_retaliation: vexing_retaliation
+  vigilante_pursuit: vigilante_pursuit
+  vigilante_vigor: vigilante_vigor
+  vigor: vigor
+  vigorous_swap: vigorous_swap
+  viral_tempest: viral_tempest
+  vitality: vitality
+  volatile_recompense: volatile_recompense
+  warding_thurible: warding_thurible
+  warm_coat: warm_coat
+  warriors_rest: warriors_rest
+  wrath_of_ukko: wrath_of_ukko
+  wrecking_wall: wrecking_wall
+
+auras:
+  aerodynamic: aerodynamic
+  brief_respite: brief_respite
+  coaction_drift: coaction_drift
+  combat_discipline: combat_discipline
+  corrosive_projection: corrosive_projection
+  dead_eye: dead_eye
+  dreamers_bond: dreamers_bond
+  elemental_focus: elemental_focus
+  emp_aura: emp_aura
+  empowered_blades: empowered_blades
+  enemy_radar: enemy_radar
+  energy_siphon: energy_siphon
+  growing_power: growing_power
+  holster_amp: holster_amp
+  infested_impedance: infested_impedance
+  loot_detector: loot_detector
+  mecha_empowered: mecha_empowered
+  melee_guidance: melee_guidance
+  physique: physique
+  pistol_amp: pistol_amp
+  pistol_scavenger: pistol_scavenger
+  power_donation: power_donation
+  ready_steel: ready_steel
+  rejuvenation: rejuvenation
+  rifle_amp: rifle_amp
+  rifle_scavenger: rifle_scavenger
+  sentient_training: sentient_training
+  shepherd: shepherd
+  shield_disruption: shield_disruption
+  shotgun_amp: shotgun_amp
+  shotgun_scavenger: shotgun_scavenger
+  sniper_scavenger: sniper_scavenger
+  sprint_boost: sprint_boost
+  stand_united: stand_united
+  steel_charge: steel_charge
+  summoners_wrath: summoners_wrath
+  swift_momentum: swift_momentum
+  toxin_resistance: toxin_resistance
+  worthy_comradery: worthy_comradery
+
+warframe_arcanes:
+  arcane_acceleration: arcane_acceleration
+  arcane_aegis: arcane_aegis
+  arcane_agility: arcane_agility
+  arcane_arachne: arcane_arachne
+  arcane_avenger: arcane_avenger
+  arcane_awakening: arcane_awakening
+  arcane_barricade: arcane_barricade
+  arcane_barrier: arcane_barrier
+  arcane_battery: arcane_battery
+  arcane_bellicose: arcane_bellicose
+  arcane_blade_charger: arcane_blade_charger
+  arcane_blessing: arcane_blessing
+  arcane_bodyguard: arcane_bodyguard
+  arcane_camisado: arcane_camisado
+  arcane_circumvent: arcane_circumvent
+  arcane_concentration: arcane_concentration
+  arcane_consequence: arcane_consequence
+  arcane_crepuscular: arcane_crepuscular
+  arcane_deflection: arcane_deflection
+  arcane_double_back: arcane_double_back
+  arcane_energize: arcane_energize
+  arcane_eruption: arcane_eruption
+  arcane_escapist: arcane_escapist
+  arcane_excision: arcane_excision
+  arcane_expertise: arcane_expertise
+  arcane_fury: arcane_fury
+  arcane_glacier: arcane_glacier
+  arcane_grace: arcane_grace
+  arcane_guardian: arcane_guardian
+  arcane_healing: arcane_healing
+  arcane_hot_shot: arcane_hot_shot
+  arcane_ice: arcane_ice
+  arcane_ice_storm: arcane_ice_storm
+  arcane_impetus: arcane_impetus
+  arcane_intention: arcane_intention
+  arcane_investment: arcane_investment
+  arcane_momentum: arcane_momentum
+  arcane_nullifier: arcane_nullifier
+  arcane_persistence: arcane_persistence
+  arcane_phantasm: arcane_phantasm
+  arcane_pistoleer: arcane_pistoleer
+  arcane_power_ramp: arcane_power_ramp
+  arcane_precision: arcane_precision
+  arcane_primary_charger: arcane_primary_charger
+  arcane_pulse: arcane_pulse
+  arcane_rage: arcane_rage
+  arcane_rapport: arcane_rapport
+  arcane_reaper: arcane_reaper
+  arcane_resistance: arcane_resistance
+  arcane_rise: arcane_rise
+  arcane_sculptor: arcane_sculptor
+  arcane_steadfast: arcane_steadfast
+  arcane_strike: arcane_strike
+  arcane_tanker: arcane_tanker
+  arcane_tempo: arcane_tempo
+  arcane_thermodynamic: arcane_thermodynamic
+  arcane_transposition: arcane_transposition
+  arcane_trickery: arcane_trickery
+  arcane_truculence: arcane_truculence
+  arcane_ultimatum: arcane_ultimatum
+  arcane_universal_fallout: arcane_universal_fallout
+  arcane_velocity: arcane_velocity
+  arcane_victory: arcane_victory
+  arcane_warmth: arcane_warmth
+  molt_augmented: molt_augmented
+  molt_efficiency: molt_efficiency
+  molt_reconstruct: molt_reconstruct
+  molt_vigor: molt_vigor
+  theorem_contagion: theorem_contagion
+  theorem_demulcent: theorem_demulcent
+  theorem_infection: theorem_infection
+
+companions:
+  adarza_kavat: adarza_kavat_imprint
+  carrier_prime: carrier_prime_set
+  chesa_kubrow: chesa_kubrow_imprint
+  crescent_vulpaphyla: crescent_vulpaphyla_imprint
+  dethcube_prime: dethcube_prime_set
+  helios_prime: helios_prime_set
+  helminth_charger: helminth_charger_imprint
+  huras_kubrow: huras_kubrow_imprint
+  medjay_predasite: medjay_predasite_imprint
+  nautilus: nautilus_set
+  nautilus_prime: nautilus_prime_set
+  panzer_vulpaphyla: panzer_vulpaphyla_imprint
+  pharaoh_predasite: pharaoh_predasite_imprint
+  prisma_shade: prisma_shade_set
+  raksa_kubrow: raksa_kubrow_imprint
+  sahasa_kubrow: sahasa_kubrow_imprint
+  shade_prime: shade_prime_set
+  sly_vulpaphyla: sly_vulpaphyla_imprint
+  smeeta_kavat: smeeta_kavat_imprint
+  sunika_kubrow: sunika_kubrow_imprint
+  vasca_kavat: vasca_kavat_imprint
+  vizier_predasite: vizier_predasite_imprint
+  wyrm_prime: wyrm_prime_set
+
+companion_mods:
+  accelerated_deflection: accelerated_deflection
+  acidic_spittle: acidic_spittle
+  aerial_bond: aerial_bond
+  aerial_prospectus: aerial_prospectus
+  ambush: ambush
+  ammo_case: ammo_case
+  anabolic_pollination: anabolic_pollination
+  animal_instinct: animal_instinct
+  anti_grav_array: anti_grav_array
+  anti_grav_grenade: anti_grav_grenade
+  arc_coil: arc_coil
+  assault_mode: assault_mode
+  astral_bond: astral_bond
+  auto_omni: auto_omni
+  blast_shield: blast_shield
+  botanist: botanist
+  calculated_redirection: calculated_redirection
+  calculated_shot: calculated_shot
+  cats_eye: cats_eye
+  charm: charm
+  contagious_bond: contagious_bond
+  coolant_leak: coolant_leak
+  cordon: cordon
+  covert_bond: covert_bond
+  crescent_charge: crescent_charge
+  crescent_devolution: crescent_devolution
+  crowd_dispersion: crowd_dispersion
+  detect_vulnerability: detect_vulnerability
+  dig: dig
+  diversified_denial: diversified_denial
+  draining_bite: draining_bite
+  duplex_bond: duplex_bond
+  electro_pulse: electro_pulse
+  endoparasitic_vector: endoparasitic_vector
+  energy_generator: energy_generator
+  enhanced_vitality: enhanced_vitality
+  equilibrium_audit: equilibrium_audit
+  evasive_denial: evasive_denial
+  fatal_attraction: fatal_attraction
+  fear_sense: fear_sense
+  ferocity: ferocity
+  fetch: fetch
+  fired_up: fired_up
+  focused_prospectus: focused_prospectus
+  ghost: ghost
+  guardian: guardian
+  hard_engage: hard_engage
+  hastened_deflection: hastened_deflection
+  howl: howl
+  hunt: hunt
+  hunter_command: hunter_command
+  hunter_recovery: hunter_recovery
+  iatric_mycelium: iatric_mycelium
+  infectious_bite: infectious_bite
+  investigator: investigator
+  link_fiber: link_fiber
+  link_redirection: link_redirection
+  link_vitality: link_vitality
+  looter: looter
+  loyal_companion: loyal_companion
+  loyal_retriever: loyal_retriever
+  manifold_bond: manifold_bond
+  martyr_symbiosis: martyr_symbiosis
+  mecha_overdrive: mecha_overdrive
+  mecha_recharge: mecha_recharge
+  medi_pet_kit: medi_pet_kit
+  medi_ray: medi_ray
+  metal_fiber: metal_fiber
+  mischief: mischief
+  molecular_conversion: molecular_conversion
+  momentous_bond: momentous_bond
+  mystic_bond: mystic_bond
+  negate: negate
+  neutralize: neutralize
+  null_audit: null_audit
+  odomedic: odomedic
+  pack_leader: pack_leader
+  panzer_devolution: panzer_devolution
+  paralytic_spores: paralytic_spores
+  pounce: pounce
+  primed_animal_instinct: primed_animal_instinct
+  primed_pack_leader: primed_pack_leader
+  primed_regen: primed_regen
+  proboscis: proboscis
+  prosperous_retriever: prosperous_retriever
+  protect: protect
+  reawaken: reawaken
+  reflect: reflect
+  reflex_denial: reflex_denial
+  regen: regen
+  reinforced_bond: reinforced_bond
+  repair_kit: repair_kit
+  repo_audit: repo_audit
+  resourceful_retriever: resourceful_retriever
+  restorative_bond: restorative_bond
+  retrieve: retrieve
+  revenge: revenge
+  sacrifice: sacrifice
+  sanctuary: sanctuary
+  savagery: savagery
+  scan_aquatic_lifeforms: scan_aquatic_lifeforms
+  scan_matter: scan_matter
+  scavenge: scavenge
+  security_override: security_override
+  seismic_bond: seismic_bond
+  self_destruct: self_destruct
+  sharpened_claws: sharpened_claws
+  shelter: shelter
+  shield_charger: shield_charger
+  shockwave_actuators: shockwave_actuators
+  sly_devolution: sly_devolution
+  spare_parts: spare_parts
+  stalk: stalk
+  stasis_field: stasis_field
+  strain_eruption: strain_eruption
+  strain_fever: strain_fever
+  survival_instinct: survival_instinct
+  synergized_prospectus: synergized_prospectus
+  synth_deconstruct: synth_deconstruct
+  synth_fiber: synth_fiber
+  tandem_bond: tandem_bond
+  targeting_receptor: targeting_receptor
+  tek_assault: tek_assault
+  tek_enhance: tek_enhance
+  tenacious_bond: tenacious_bond
+  territorial_aggression: territorial_aggression
+  thumper: thumper
+  tractor_beam: tractor_beam
+  trample: trample
+  transfusion: transfusion
+  unleashed: unleashed
+  vacuum: vacuum
+  vaporize: vaporize
+  vicious_bond: vicious_bond
+  viral_quills: viral_quills
+  volatile_parasite: volatile_parasite
+  whiplash_mine: whiplash_mine
+
+artifact_mods:
+  da_ren: da_ren
+  empazu_shol: empazu_shol
+  esti_vel_ikha: esti_vel_ikha
+  evir_ti: evir_ti
+  hayan_dabor: hayan_dabor
+  hok_kaal: hok_kaal
+  kaal_zidi: kaal_zidi
+  lashta_vak: lashta_vak
+  lorun_tash: lorun_tash
+  metem_erun: metem_erun
+  metem_hakh: metem_hakh
+  omn_evi: omn_evi
+  sey_taph: sey_taph
+  sil_tabol: sil_tabol
+  talsek_an: talsek_an
+  ubri_kaneph: ubri_kaneph
+  ulashta_shol: ulashta_shol
+  vik_anam: vik_anam
+  vikla_safor: vikla_safor
+  yar_dal: yar_dal
+
+artifact_arcanes:
+  zid_an_asheir: zid_an_asheir
+  zid_an_haras: zid_an_haras
+  zid_an_osbok: zid_an_osbok
+  zid_an_sek_eel: zid_an_sek_eel
+  zid_an_uskos: zid_an_uskos
 
 lich_weapons:
   kuva_ayanga: kuva_ayanga
@@ -817,6 +1621,7 @@ sister_weapons:
 
 riven_families:
   "Cobra & Crane": cobra_and_crane
+  "Rain & Shine": rain_and_shine
   "Silva & Aegis": silva_and_aegis
   AX-52: ax_52
   Acceltra: acceltra
@@ -851,6 +1656,7 @@ riven_families:
   Atomos: atomos
   Attica: attica
   Azima: azima
+  Balla: balla
   Ballistica: ballistica
   Basmu: basmu
   Battacor: battacor
@@ -884,16 +1690,20 @@ riven_families:
   Corvas: corvas
   Cryotra: cryotra
   Cyanex: cyanex
+  Cyath: cyath
   Cycron: cycron
   Cyngas: cyngas
+  Dabormu: dabormu
   Daikyu: daikyu
   Dark Dagger: dark_dagger
   Deconstructor: deconstructor
+  Dehtat: dehtat
   Dera: dera
   Despair: despair
   Destreza: destreza
   Deth Machine Rifle: deth_machine_rifle
   Detron: detron
+  Dokrahm: dokrahm
   Drakgoon: drakgoon
   Dread: dread
   Dual Cestra: dual_cestra
@@ -963,6 +1773,7 @@ riven_families:
   Kompressa: kompressa
   Kraken: kraken
   Kronen: kronen
+  Kronsh: kronsh
   Kulstar: kulstar
   Kunai: kunai
   Kuva Ayanga: kuva_ayanga
@@ -986,6 +1797,7 @@ riven_families:
   Marelok: marelok
   Masseter: masseter
   Mausolon: mausolon
+  Mewan: mewan
   Mire: mire
   Miter: miter
   Morgha: morgha
@@ -1004,6 +1816,7 @@ riven_families:
   Ohma: ohma
   Okina: okina
   Onos: onos
+  Ooltha: ooltha
   Opticor: opticor
   Orthos: orthos
   Pandero: pandero
@@ -1029,6 +1842,7 @@ riven_families:
   Quassus: quassus
   Quatz: quatz
   Quellor: quellor
+  Rabvee: rabvee
   Rattleguts: rattleguts
   Rauta: rauta
   Reconifex: reconifex
@@ -1041,6 +1855,7 @@ riven_families:
   Scourge: scourge
   Scyotid: scyotid
   Seer: seer
+  Sepfahn: sepfahn
   Sepulcrum: sepulcrum
   Shedu: shedu
   Sicarus: sicarus
@@ -1104,6 +1919,7 @@ riven_families:
   Vinquibus: vinquibus
   Viper: viper
   Volnus: volnus
+  Vondar: vondar
   Vulcax: vulcax
   Vulkar: vulkar
   Vulklok: vulklok

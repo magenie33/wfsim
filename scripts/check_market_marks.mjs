@@ -144,4 +144,80 @@ const t = await evaluate(`(async () => {
 check("a weapon that does carries one in its title", !!t.slug && market(t.mark),
   `slug ${JSON.stringify(t.slug)}, mark ${JSON.stringify(t.mark)}`);
 
+// Warframe title, Warframe mod/arcane slots & pickers, and switch parity.
+await app.load("/warframes/Volt_Prime/builder", 12000);
+const wf = await evaluate(`(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  await sleep(2500);
+  const mark = (el) => {
+    const a = el && el.querySelector('a.wm');
+    return a ? a.getAttribute('href') : '';
+  };
+  const out = { titleMark: mark(document.getElementById('wf-name')) };
+  let emptyMod = [...document.querySelectorAll('#wf-mod-slots .slot')].find((s) => s.classList.contains('empty'));
+  if (emptyMod) {
+    if (document.getElementById('wf-mod-block')?.classList.contains('locked-hard')) {
+      emptyMod.click(); await sleep(700);
+      emptyMod = [...document.querySelectorAll('#wf-mod-slots .slot')].find((s) => s.classList.contains('empty'));
+    }
+    emptyMod.click(); await sleep(700);
+    const mrow = [...document.querySelectorAll('#wf-menu .opt')].find((o) => o.querySelector('a.wm'));
+    out.wfModPicker = mark(mrow);
+    if (mrow) { mrow.click(); await sleep(700); }
+    const mfilled = [...document.querySelectorAll('#wf-mod-slots .slot.filled')].find((s) => s.querySelector('a.wm'));
+    out.wfModSlot = mark(mfilled);
+  }
+  const emptyArc = document.querySelector('#wf-arcane-slots .slot.empty');
+  if (emptyArc) {
+    emptyArc.click(); await sleep(700);
+    const arow = [...document.querySelectorAll('#wf-menu .opt')].find((o) => o.querySelector('a.wm'));
+    out.wfArcPicker = mark(arow);
+    if (arow) { arow.click(); await sleep(700); }
+    const afilled = document.querySelector('#wf-arcane-slots .slot.filled');
+    out.wfArcSlot = mark(afilled);
+  }
+  const onScreen = () => [...document.querySelectorAll('a.wm')].filter((a) => a.offsetParent !== null).length;
+  const box = document.getElementById('market-on');
+  box.click(); await sleep(700);
+  out.wfOff = onScreen();
+  box.click(); await sleep(700);
+  out.wfBack = onScreen();
+  return out;
+})()`);
+check("a Prime Warframe carries a market mark in its title", market(wf.titleMark), wf.titleMark);
+check("Warframe mods carry a market mark in picker and equipped slot",
+  market(wf.wfModPicker) && wf.wfModSlot === wf.wfModPicker,
+  `picker ${JSON.stringify(wf.wfModPicker)}, slot ${JSON.stringify(wf.wfModSlot)}`);
+check("Warframe arcanes carry a market mark in picker and equipped slot",
+  market(wf.wfArcPicker) && wf.wfArcSlot === wf.wfArcPicker,
+  `picker ${JSON.stringify(wf.wfArcPicker)}, slot ${JSON.stringify(wf.wfArcSlot)}`);
+check("the market switch clears and restores Warframe page marks",
+  wf.wfOff === 0 && wf.wfBack > 0, `off=${wf.wfOff}, back=${wf.wfBack}`);
+
+// Companion title and companion mod marks.
+await app.load("/companions/Carrier_Prime/builder", 12000);
+const compRes = await evaluate(`(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  await sleep(2500);
+  const mark = (el) => {
+    const a = el && el.querySelector('a.wm');
+    return a ? a.getAttribute('href') : '';
+  };
+  const out = { titleMark: mark(document.getElementById('comp-name')) };
+  const empty = document.querySelector('#comp-mod-slots .slot.empty');
+  if (empty) {
+    empty.click(); await sleep(700);
+    const row = [...document.querySelectorAll('#wf-menu .opt')].find((o) => o.querySelector('a.wm'));
+    out.pickerMark = mark(row);
+    if (row) { row.click(); await sleep(700); }
+    const filled = document.querySelector('#comp-mod-slots .slot.filled');
+    out.slotMark = mark(filled);
+  }
+  return out;
+})()`);
+check("a Prime Companion carries a market mark in its title", market(compRes.titleMark), compRes.titleMark);
+check("Companion mods carry a market mark in picker and equipped slot",
+  market(compRes.pickerMark) && compRes.slotMark === compRes.pickerMark,
+  `picker ${JSON.stringify(compRes.pickerMark)}, slot ${JSON.stringify(compRes.slotMark)}`);
+
 process.exit(0);

@@ -699,11 +699,8 @@ const modMarketLink = (m) => marketLink(
   tr(m.riven ? "find rivens with these stats on warframe.market"
     : "price on warframe.market")) + (m.riven ? rivenEditButton(m.id) + rivenAnalysisLink(m.id) : "");
 
-/// THE MARK ON AN ARCANE CARD. Three lists draw an arcane — the equipped slot,
-/// the picker and the optimizer's scope — and they are three copies of the
-/// same markup rather than one `modRow`, so this is called three times.
 const arcaneMarketLink = (a) =>
-  marketLink(a.market_slug && marketItemUrl(a.market_slug), tr("price on warframe.market"));
+  marketLink(a && a.market_slug && marketItemUrl(a.market_slug), tr("price on warframe.market"));
 
 /// THE MARK ON THE WEAPON ITSELF, and the weapon is SOLD or AUCTIONED.
 ///

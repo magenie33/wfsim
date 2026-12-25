@@ -38,6 +38,7 @@ pub fn warframe_catalog_json() -> Value {
             "abilities": f.abilities,
             "image": a.warframes.get(&f.id),
             "url": f.url,
+            "market_slug": wfsim_engine::data::market::warframe_slug(&f.id),
         })).collect::<Vec<_>>(),
         "mods": wf::mods().iter().map(|m| json!({
             "id": m.id,
@@ -66,6 +67,7 @@ pub fn warframe_catalog_json() -> Value {
             "effects": m.description.shown().lines().collect::<Vec<_>>(),
             "desc_ranks": (0..=m.max_rank).map(|r| m.card_at(r).join("\n")).collect::<Vec<_>>(),
             "tags": tags(&m.tags),
+            "market_slug": wfsim_engine::data::market::warframe_mod_slug(&m.id),
         })).collect::<Vec<_>>(),
         "arcanes": wf::arcanes().iter().map(|x| json!({
             "id": x.id,
@@ -77,6 +79,7 @@ pub fn warframe_catalog_json() -> Value {
             "effects": x.description.shown().lines().collect::<Vec<_>>(),
             "desc_ranks": (0..=x.max_rank).map(|r| x.card_at(r).join("\n")).collect::<Vec<_>>(),
             "tags": tags(&x.tags),
+            "market_slug": wfsim_engine::data::market::warframe_arcane_slug(&x.id),
             // WHAT A FIGHT DOES WITH IT, so the simulator offers the one setting
             // each rule has (a per-kill arcane's opening stacks) without a list
             // of ids of its own.
@@ -121,6 +124,7 @@ pub fn warframe_catalog_json() -> Value {
             "description": m.description,
             "effects": m.effects,
             "url": m.url,
+            "market_slug": wfsim_engine::data::market::companion_mod_slug(&m.id),
         })).collect::<Vec<_>>(),
         "artifact_slots": wf::ARTIFACT_MOD_SLOTS,
         "artifact_mods": wf::artifact_mods().iter().map(|m| json!({
@@ -133,6 +137,7 @@ pub fn warframe_catalog_json() -> Value {
             "image": a.artifact_mods.get(&m.id),
             "effects": m.description.shown().lines().collect::<Vec<_>>(),
             "url": m.url,
+            "market_slug": wfsim_engine::data::market::artifact_mod_slug(&m.id),
         })).collect::<Vec<_>>(),
         "artifact_arcanes": wf::artifact_arcanes().iter().map(|x| json!({
             "id": x.id,
@@ -142,6 +147,7 @@ pub fn warframe_catalog_json() -> Value {
             "image": a.artifact_arcanes.get(&x.id),
             "effects": x.description.shown().lines().collect::<Vec<_>>(),
             "url": x.url,
+            "market_slug": wfsim_engine::data::market::artifact_arcane_slug(&x.id),
         })).collect::<Vec<_>>(),
         // **THE SCHOOL A BUILD THAT LINKS NOTHING IS READ AS** — the engine's
         // own floor (`FLOOR_SCHOOL`), served rather than spelled on the page so

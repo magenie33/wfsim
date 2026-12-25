@@ -32,6 +32,22 @@ struct Market {
     #[serde(default)]
     arcanes: BTreeMap<String, String>,
     #[serde(default)]
+    warframes: BTreeMap<String, String>,
+    #[serde(default)]
+    warframe_mods: BTreeMap<String, String>,
+    #[serde(default)]
+    auras: BTreeMap<String, String>,
+    #[serde(default)]
+    warframe_arcanes: BTreeMap<String, String>,
+    #[serde(default)]
+    companions: BTreeMap<String, String>,
+    #[serde(default)]
+    companion_mods: BTreeMap<String, String>,
+    #[serde(default)]
+    artifact_mods: BTreeMap<String, String>,
+    #[serde(default)]
+    artifact_arcanes: BTreeMap<String, String>,
+    #[serde(default)]
     lich_weapons: BTreeMap<String, String>,
     #[serde(default)]
     sister_weapons: BTreeMap<String, String>,
@@ -75,6 +91,50 @@ pub fn weapon_slug(id: &str) -> Option<&'static str> {
 /// The item slug for an arcane id.
 pub fn arcane_slug(id: &str) -> Option<&'static str> {
     market().arcanes.get(id).map(String::as_str)
+}
+
+/// The item slug for a Warframe id (a Prime's set).
+pub fn warframe_slug(id: &str) -> Option<&'static str> {
+    market().warframes.get(id).map(String::as_str)
+}
+
+/// The item slug for a Warframe mod or Aura mod id.
+pub fn warframe_mod_slug(id: &str) -> Option<&'static str> {
+    market()
+        .warframe_mods
+        .get(id)
+        .or_else(|| market().auras.get(id))
+        .map(String::as_str)
+}
+
+/// The item slug for an Aura mod id.
+pub fn aura_slug(id: &str) -> Option<&'static str> {
+    market().auras.get(id).map(String::as_str)
+}
+
+/// The item slug for a Warframe arcane id.
+pub fn warframe_arcane_slug(id: &str) -> Option<&'static str> {
+    market().warframe_arcanes.get(id).map(String::as_str)
+}
+
+/// The item slug for a Companion id (a Prime sentinel's set, etc.).
+pub fn companion_slug(id: &str) -> Option<&'static str> {
+    market().companions.get(id).map(String::as_str)
+}
+
+/// The item slug for a Companion mod id.
+pub fn companion_mod_slug(id: &str) -> Option<&'static str> {
+    market().companion_mods.get(id).map(String::as_str)
+}
+
+/// The item slug for an Operator Tektolyst artifact mod id.
+pub fn artifact_mod_slug(id: &str) -> Option<&'static str> {
+    market().artifact_mods.get(id).map(String::as_str)
+}
+
+/// The item slug for an Operator Tektolyst artifact arcane id.
+pub fn artifact_arcane_slug(id: &str) -> Option<&'static str> {
+    market().artifact_arcanes.get(id).map(String::as_str)
 }
 
 /// An adversary weapon's AUCTION — its type and its slug.
@@ -170,6 +230,38 @@ mod tests {
         for id in market().riven_stats.keys() {
             assert!(stats.contains(id), "market.yaml names a riven stat we do not have: {id}");
         }
+        let warframes: Vec<&str> = crate::data::warframes::warframes().iter().map(|f| f.id.as_str()).collect();
+        for id in market().warframes.keys() {
+            assert!(warframes.contains(&id.as_str()), "market.yaml names a warframe we do not have: {id}");
+        }
+        let wf_mods: Vec<&str> = crate::data::warframes::mods().iter().map(|m| m.id.as_str()).collect();
+        for id in market().warframe_mods.keys() {
+            assert!(wf_mods.contains(&id.as_str()), "market.yaml names a warframe mod we do not have: {id}");
+        }
+        let auras: Vec<&str> = crate::data::auras::all().iter().map(|a| a.id.as_str()).collect();
+        for id in market().auras.keys() {
+            assert!(auras.contains(&id.as_str()), "market.yaml names an aura we do not have: {id}");
+        }
+        let wf_arcanes: Vec<&str> = crate::data::warframes::arcanes().iter().map(|a| a.id.as_str()).collect();
+        for id in market().warframe_arcanes.keys() {
+            assert!(wf_arcanes.contains(&id.as_str()), "market.yaml names a warframe arcane we do not have: {id}");
+        }
+        let companions: Vec<&str> = crate::data::companions::companions().iter().map(|c| c.id.as_str()).collect();
+        for id in market().companions.keys() {
+            assert!(companions.contains(&id.as_str()), "market.yaml names a companion we do not have: {id}");
+        }
+        let comp_mods: Vec<&str> = crate::data::companions::companion_mods().iter().map(|m| m.id.as_str()).collect();
+        for id in market().companion_mods.keys() {
+            assert!(comp_mods.contains(&id.as_str()), "market.yaml names a companion mod we do not have: {id}");
+        }
+        let art_mods: Vec<&str> = crate::data::warframes::artifact_mods().iter().map(|m| m.id.as_str()).collect();
+        for id in market().artifact_mods.keys() {
+            assert!(art_mods.contains(&id.as_str()), "market.yaml names an artifact mod we do not have: {id}");
+        }
+        let art_arcanes: Vec<&str> = crate::data::warframes::artifact_arcanes().iter().map(|a| a.id.as_str()).collect();
+        for id in market().artifact_arcanes.keys() {
+            assert!(art_arcanes.contains(&id.as_str()), "market.yaml names an artifact arcane we do not have: {id}");
+        }
     }
 
     /// ONE MARK PER WEAPON. A weapon is SOLD or AUCTIONED, never both, and the
@@ -201,6 +293,15 @@ mod tests {
         assert_eq!(weapon_slug("braton"), None);
         assert_eq!(adversary_auction("braton"), None);
         assert!(arcane_slug("cascadia_empowered").is_some());
+        // Warframe, Aura, Companion, and Operator Artifact items resolve by id.
+        assert_eq!(warframe_slug("volt_prime"), Some("volt_prime_set"));
+        assert!(warframe_mod_slug("blind_rage").is_some());
+        assert!(warframe_mod_slug("corrosive_projection").is_some());
+        assert!(warframe_arcane_slug("arcane_energize").is_some());
+        assert_eq!(companion_slug("carrier_prime"), Some("carrier_prime_set"));
+        assert!(companion_mod_slug("reinforced_bond").is_some());
+        assert!(artifact_mod_slug("esti_vel_ikha").is_some());
+        assert!(artifact_arcane_slug("zid_an_osbok").is_some());
     }
 
     /// A VARIANT AND A FORM REACH THE SAME AUCTIONS, because one riven fits
