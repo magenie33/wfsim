@@ -4,6 +4,7 @@ import { json, no, sessionAccount, sameSite, limited } from "./accounts.js";
 import { CREDIT_KEEP_MS } from "./computation_records.js";
 import { iso } from "./instant.js";
 import { contributionOf } from "./contribution.js";
+import { accountBadgeView, badgesArchiveOn } from "./badges.js";
 import { contributorAccounts, contributorMarks, witnessNames } from "./contributor_identity.js";
 
 const ID = /^[a-f0-9]{32}$/, SLUG = /^[a-z0-9_]{1,128}$/;
@@ -90,6 +91,8 @@ export async function contributorProfilesRoute(request, env, path) {
   if (view === "identity") return reply({ ok: true, profile: identity });
   identity.mark = (await contributorMarks(env, people))?.[account] || null;
   if (!env.LIBRARY) return no("unavailable", 503);
+  const badgeView = env.ACCOUNTS && badgesArchiveOn(env) && view !== "identity" ? await accountBadgeView(env, account) : null;
+  identity.badges = badgeView ? badgeView.shown.profile.map(id => badgeView.badges.find(b => b.id === id)).filter(Boolean) : [];
   const contribution = view === "records" || view === "count" ? {} : await contributionOf(env, account);
   if (view === "summary") return reply({ ok: true, profile: { ...identity, ...contribution }, keep_days: 14 });
   const owners = await ownershipSpans(env, account);

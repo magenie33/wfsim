@@ -1520,6 +1520,8 @@ A closed week or month is archived from the hourly credit ledger into
 ranking earned are granted once. The archive is read-only history: it never
 feeds the board back.
 
+- Each closed period grants Champion to rank 1, Gold to ranks 2–4, Silver to
+  ranks 5–10 and Bronze to ranks 11–20.
 - **THE SAME RULE AS THE PAGE**: both call `ranked` (`worker/contribution.js`),
   so a row shows whole points, ranks on the exact work behind them, and only
   equal work shares an earlier place (1, 1, 3). A refused device's credited
@@ -1541,6 +1543,21 @@ feeds the board back.
   days give the dates of stages at 7, 30, 90, 180 and 365 days and stars at
   730, 1095 and each further 365. `first_day` is the first recorded day for
   this account. No second grant or counter is written for these milestones.
+- `GET /api/account/badges` also returns the grouped earned badges and the
+  saved selection; `POST /api/account/badges/show` replaces up to five
+  profile badges and one ranking-row badge from ids the account earned, in
+  display order (`state_account_badge_show`). An id no longer earned is
+  dropped from the read and refused on save.
+- **DISPLAY FOLLOWS CURRENT ANONYMITY**: a ranking row wears its chosen badge
+  only while its account is named, and a profile shows its chosen badges only
+  while named; the signed-in owner still sees their own. Anonymous rows and
+  profiles show no badge.
+- `GET /api/badges/honours` reads one settled period
+  (`?period=week&year=YYYY&week=N` or `?period=month&year=YYYY&month=N`), and
+  `GET /api/badges/periods` lists the settled periods newest first. The board
+  keeps rank and points for the top twenty, drops points below them, shows a
+  name only while that account is currently named, and never returns internal
+  account ids. Both require `BADGES_ARCHIVE=1`.
 - To repair an interval with verified hourly credit **and** ownership records,
   preview `node scripts/backfill_badge_days.mjs --from YYYY-MM-DD --until YYYY-MM-DD`
   using `PG_URL` and `PG_ACCOUNTS_URL`. Supply up to 30 closed UTC days,

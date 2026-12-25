@@ -9,6 +9,8 @@
 // The account reads one long-term badge directly from its credited days.
 import { periodStarts, ranked, WORK_PER_POINT } from "./contribution.js";
 import { iso } from "./instant.js";
+import { json, no } from "./accounts.js";
+import { contributorAccounts, contributorMarks, publicContributorIdentity } from "./contributor_identity.js";
 
 /// THE ARCHIVE'S SWITCH: the owner sets `BADGES_ARCHIVE=1` on the worker, and a
 /// deployment without it records no badge and touches no table.
@@ -26,13 +28,13 @@ const MAX_DAYS_PER_PASS = 7, MAX_PERIODS_PER_PASS = 8;
 /// those rules.
 export const BADGES = [
   { id: "weekly_champion", name: "Weekly Champion", kind: "week", ranks: [1, 1], shape: "circle", glyph: "W", tone: 3 },
-  { id: "weekly_top3", name: "Weekly Top 3", kind: "week", ranks: [2, 3], shape: "circle", glyph: "W", tone: 2 },
-  { id: "weekly_top10", name: "Weekly Top 10", kind: "week", ranks: [4, 10], shape: "circle", glyph: "W", tone: 1 },
-  { id: "weekly_top20", name: "Weekly Top 20", kind: "week", ranks: [11, 20], shape: "circle", glyph: "W", tone: 0 },
+  { id: "weekly_top3", name: "Weekly Gold", kind: "week", ranks: [2, 4], shape: "circle", glyph: "W", tone: 2 },
+  { id: "weekly_top10", name: "Weekly Silver", kind: "week", ranks: [5, 10], shape: "circle", glyph: "W", tone: 1 },
+  { id: "weekly_top20", name: "Weekly Bronze", kind: "week", ranks: [11, 20], shape: "circle", glyph: "W", tone: 0 },
   { id: "monthly_champion", name: "Monthly Champion", kind: "month", ranks: [1, 1], shape: "circle", glyph: "M", tone: 3 },
-  { id: "monthly_top3", name: "Monthly Top 3", kind: "month", ranks: [2, 3], shape: "circle", glyph: "M", tone: 2 },
-  { id: "monthly_top10", name: "Monthly Top 10", kind: "month", ranks: [4, 10], shape: "circle", glyph: "M", tone: 1 },
-  { id: "monthly_top20", name: "Monthly Top 20", kind: "month", ranks: [11, 20], shape: "circle", glyph: "M", tone: 0 },
+  { id: "monthly_top3", name: "Monthly Gold", kind: "month", ranks: [2, 4], shape: "circle", glyph: "M", tone: 2 },
+  { id: "monthly_top10", name: "Monthly Silver", kind: "month", ranks: [5, 10], shape: "circle", glyph: "M", tone: 1 },
+  { id: "monthly_top20", name: "Monthly Bronze", kind: "month", ranks: [11, 20], shape: "circle", glyph: "M", tone: 0 },
   { id: "contribution", name: "Long-Term Contribution", kind: "day", ranks: null, stages: [7, 30, 90, 180, 365], shape: "shield", glyph: "V", tone: 0 },
 ];
 /// THE RANKING BADGES, ordered per period by the last rank they cover: a rank
@@ -136,7 +138,198 @@ export async function accountBadges(env, account) {
         ORDER BY p.ends_at DESC, p.kind`,
     ).bind(account),
   ]);
-  return { contribution: contributionState(days.results.map((r) => r.day)), awards: awards.results };
+  return { contribution: contributionState(days.results.map((r) => r.day)),
+    awards: awards.results.map((a) => ({ ...a, ...periodLabels(a.kind, a.starts_at) })) };
+}
+
+const LONG_TERM_ID = BADGES.find((b) => b.kind === "day").id;
+export const PROFILE_BADGES = 5;
+
+/// THE YEAR'S WEEK, Monday UTC to Monday UTC: the week holding January 1 is
+/// week 1, so a later December can still belong to the next year's week 1.
+export function weekOf(date) {
+  const at = new Date(date).getTime();
+  const monday = at - ((new Date(at).getUTCDay() + 6) % 7) * DAY_MS;
+  const week1 = (year) => {
+    const first = Date.UTC(year, 0, 1);
+    return first - ((new Date(first).getUTCDay() + 6) % 7) * DAY_MS;
+  };
+  let year = new Date(monday).getUTCFullYear();
+  if (monday < week1(year)) year -= 1;
+  else if (monday >= week1(year + 1)) year += 1;
+  return { year, week: Math.floor((monday - week1(year)) / WEEK_MS) + 1 };
+}
+export function weekStart(year, week) {
+  const first = Date.UTC(year, 0, 1);
+  const monday = first - ((new Date(first).getUTCDay() + 6) % 7) * DAY_MS;
+  return iso(monday + (week - 1) * WEEK_MS);
+}
+export function weekCount(year) {
+  const week1 = (y) => {
+    const first = Date.UTC(y, 0, 1);
+    return first - ((new Date(first).getUTCDay() + 6) % 7) * DAY_MS;
+  };
+  return Math.round((week1(year + 1) - week1(year)) / WEEK_MS);
+}
+export function periodLabels(kind, starts_at) {
+  if (kind === "week") return weekOf(starts_at);
+  const at = new Date(starts_at);
+  return { year: at.getUTCFullYear(), month: at.getUTCMonth() + 1 };
+}
+
+/// THE EARNED BADGES GROUPED for the page's picker and detail popovers: each
+/// ranking badge with its count and grants, the long-term one from the credited
+/// days. Built from accountBadges, so awards and days remain the one source.
+export function earnedBadges(account) {
+  const by = new Map();
+  for (const a of account.awards) {
+    if (!by.has(a.badge_id)) by.set(a.badge_id, { id: a.badge_id, count: 0, awards: [] });
+    const badge = by.get(a.badge_id);
+    badge.count += 1;
+    badge.awards.push({ rank: a.rank, points: a.points, kind: a.kind, starts_at: a.starts_at, ends_at: a.ends_at,
+      year: a.year, week: a.week, month: a.month });
+  }
+  const out = BADGES.filter((b) => by.has(b.id)).map((b) => by.get(b.id));
+  if (account.contribution.stage > 0) out.push({ id: LONG_TERM_ID, ...account.contribution });
+  return out;
+}
+
+/// THE BADGE SELECTION an account made: ids in display order, and no id it
+/// never earned. A missing row is the hidden state.
+export async function shownBadges(env, account) {
+  const out = { profile: [], row: null };
+  if (!env.ACCOUNTS) return out;
+  const { results } = await env.ACCOUNTS.prepare(
+    "SELECT slot, badge_id FROM state_account_badge_show WHERE account = ?1 ORDER BY slot, position",
+  ).bind(account).all();
+  for (const r of results) {
+    if (r.slot === "row") out.row = r.badge_id;
+    else out.profile.push(r.badge_id);
+  }
+  return out;
+}
+
+/// EVERYTHING THE BADGE PAGES NEED for one account: the grouped earned badges
+/// and the currently wearable selection.
+export async function accountBadgeView(env, account) {
+  const { contribution, awards } = await accountBadges(env, account);
+  const badges = earnedBadges({ contribution, awards });
+  const earned = new Set(badges.map((b) => b.id));
+  const shown = await shownBadges(env, account);
+  shown.profile = shown.profile.filter((id) => earned.has(id)).slice(0, PROFILE_BADGES);
+  if (shown.row && !earned.has(shown.row)) shown.row = null;
+  return { contribution, awards, badges, shown };
+}
+
+/// ONE ACCOUNT'S CHOICE: replace its profile list and ranking-row badge. Every
+/// key must be one the account earned; a wrong shape is a bad choice.
+export async function saveShownBadges(env, account, body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return no("bad_choice");
+  const b = body;
+  const profile = b.profile === undefined ? [] : b.profile;
+  const row = b.row === undefined ? null : b.row;
+  if (!Array.isArray(profile) || profile.length > PROFILE_BADGES
+    || profile.some((id) => typeof id !== "string") || new Set(profile).size !== profile.length
+    || (row !== null && typeof row !== "string")) return no("bad_choice");
+  const { contribution, awards } = await accountBadges(env, account);
+  const earned = new Set(earnedBadges({ contribution, awards }).map((badge) => badge.id));
+  if (profile.some((id) => !earned.has(id)) || (row !== null && !earned.has(row))) return no("not_earned");
+  const writes = [env.ACCOUNTS.prepare("DELETE FROM state_account_badge_show WHERE account = ?1").bind(account)];
+  profile.forEach((id, position) => writes.push(env.ACCOUNTS.prepare(
+    "INSERT INTO state_account_badge_show (account, slot, position, badge_id) VALUES (?1, 'profile', ?2, ?3)",
+  ).bind(account, position, id)));
+  if (row !== null) writes.push(env.ACCOUNTS.prepare(
+    "INSERT INTO state_account_badge_show (account, slot, position, badge_id) VALUES (?1, 'row', 0, ?2)",
+  ).bind(account, row));
+  await env.ACCOUNTS.batch(writes);
+  return json({ ok: true, shown: { profile, row } });
+}
+
+/// THE RANKING-ROW BADGES OF EVERY ACCOUNT THAT CHOSE ONE, keyed by account id.
+/// The contribution route maps them to that day's public row key and drops
+/// anonymous rows; nothing here is public by itself.
+export async function rowBadgesByAccount(env) {
+  const out = new Map();
+  if (!badgesArchiveOn(env) || !env.ACCOUNTS) return out;
+  const { results } = await env.ACCOUNTS.prepare(
+    "SELECT account, badge_id FROM state_account_badge_show WHERE slot = 'row'",
+  ).all();
+  if (!results.length) return out;
+  const accounts = [...new Set(results.map((r) => r.account))];
+  const [awards, days] = await env.ACCOUNTS.batch([
+    env.ACCOUNTS.prepare(
+      `SELECT a.account, a.badge_id, a.rank, a.points, p.kind, p.starts_at, p.ends_at
+         FROM record_badge_awards a JOIN record_badge_periods p ON p.id = a.period_id
+        WHERE a.account IN (SELECT jsonb_array_elements_text((?1::text)::jsonb)) AND p.settled_at IS NOT NULL
+        ORDER BY p.ends_at DESC, p.kind`,
+    ).bind(JSON.stringify(accounts)),
+    env.ACCOUNTS.prepare(
+      `SELECT account, day FROM record_contribution_days
+        WHERE account IN (SELECT jsonb_array_elements_text((?1::text)::jsonb)) ORDER BY account, day`,
+    ).bind(JSON.stringify(accounts)),
+  ]);
+  const grants = new Map();
+  for (const award of awards.results) {
+    const key = award.account + "\u0000" + award.badge_id;
+    if (!grants.has(key)) grants.set(key, []);
+    grants.get(key).push({ rank: award.rank, points: award.points, kind: award.kind, starts_at: award.starts_at,
+      ends_at: award.ends_at, ...periodLabels(award.kind, award.starts_at) });
+  }
+  const dayLists = new Map();
+  for (const d of days.results) {
+    if (!dayLists.has(d.account)) dayLists.set(d.account, []);
+    dayLists.get(d.account).push(d.day);
+  }
+  for (const r of results) {
+    let badge = null;
+    if (r.badge_id === LONG_TERM_ID) {
+      const state = contributionState(dayLists.get(r.account) || []);
+      if (state.stage > 0) badge = { id: LONG_TERM_ID, ...state };
+    } else {
+      const list = grants.get(r.account + "\u0000" + r.badge_id) || [];
+      if (list.length) badge = { id: r.badge_id, count: list.length, awards: list };
+    }
+    if (badge) out.set(r.account, badge);
+  }
+  return out;
+}
+
+/// ONE SETTLED PERIOD'S BOARD, projected with the accounts' current anonymity:
+/// rank and points stay, the name only while the account is still named.
+/// Internal account ids never leave here.
+export async function honoursBoard(env, kind, starts_at) {
+  const row = await env.ACCOUNTS.prepare(
+    `SELECT kind, starts_at, ends_at, rankings::text AS rankings
+       FROM record_badge_periods WHERE kind = ?1 AND starts_at = ?2 AND settled_at IS NOT NULL`,
+  ).bind(kind, starts_at).first();
+  if (!row) return null;
+  const rankings = JSON.parse(row.rankings);
+  const people = await contributorAccounts(env, rankings.map((r) => r.account));
+  const marks = await contributorMarks(env, people);
+  const badges = await rowBadgesByAccount(env);
+  const rows = rankings.map((r) => {
+    const person = people.get(r.account), named = !!person?.named;
+    const who = named ? publicContributorIdentity(person, marks[r.account]) : { name: null, profile: null };
+    const badge = named && badges.get(r.account);
+    return { rank: r.rank, points: r.rank <= RANK_LIMIT ? r.points : null, ...who,
+      ...(badge ? { badge } : {}),
+      ...(!named ? { anonymous: true } : {}) };
+  });
+  return { period: { kind: row.kind, starts_at: row.starts_at, ends_at: row.ends_at, ...periodLabels(row.kind, row.starts_at) },
+    total: rows.length, rows };
+}
+export async function honoursLatest(env, kind) {
+  const row = await env.ACCOUNTS.prepare(
+    "SELECT starts_at FROM record_badge_periods WHERE kind = ?1 AND settled_at IS NOT NULL ORDER BY starts_at DESC LIMIT 1",
+  ).bind(kind).first();
+  return row ? honoursBoard(env, kind, row.starts_at) : null;
+}
+export async function honoursPeriods(env, kind) {
+  const { results } = await env.ACCOUNTS.prepare(
+    `SELECT kind, starts_at, ends_at FROM record_badge_periods
+      WHERE kind = ?1 AND settled_at IS NOT NULL ORDER BY starts_at DESC LIMIT 1000`,
+  ).bind(kind).all();
+  return results.map((r) => ({ kind: r.kind, starts_at: r.starts_at, ends_at: r.ends_at, ...periodLabels(r.kind, r.starts_at) }));
 }
 
 /// THE PERIOD'S FINAL TABLE — `[{ account, rank, points }]` — from the hourly

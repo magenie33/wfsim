@@ -9,12 +9,19 @@
 // 90, 180 or 365 contributed days advances the long-term badge and each
 // further whole year a star; a day with a fraction of a point still counts, and a
 // refused device's credited hours still settle as the live board counts them.
+// A named account chooses up to five profile badges and one ranking-row badge
+// from what it earned; a profile, a ranking row and the archived honours board
+// show badges or a name only while the account is currently named.
 //   node scripts/check_badges.mjs
 import { sha256 } from "../worker/accounts.js";
 import { readFileSync } from "node:fs";
 import { BADGES, badgesArchiveOn, closedDay, closedWindow, ledgerThrough, periodStanding, rankBadge,
-  accountBadges, backfillDays, contributionState, settleBadges, settleDays, settlePeriod } from "../worker/badges.js";
+  accountBadges, accountBadgeView, backfillDays, contributionState, earnedBadges, honoursBoard, honoursLatest,
+  honoursPeriods, rowBadgesByAccount, saveShownBadges, settleBadges, settleDays, settlePeriod, shownBadges,
+  weekOf } from "../worker/badges.js";
 import { contributionRoute, ranked } from "../worker/contribution.js";
+import { contributorProfilesRoute } from "../worker/contributor_profiles.js";
+import { contributorAccounts } from "../worker/contributor_identity.js";
 import { testDb } from "./pg/test_db.mjs";
 
 let failures = 0;
@@ -174,10 +181,10 @@ check("…while the fractional day ranks nowhere: a ranking needs a whole point"
 const awarded = await A.all(
   "SELECT a.account, a.badge_id, a.rank FROM record_badge_awards a JOIN record_badge_periods p ON p.id = a.period_id WHERE p.kind = 'week' ORDER BY a.account");
 const badgeOf = Object.fromEntries(awarded.map((r) => [r.account, r.badge_id]));
-check("rank 1 wins champion, 2-3 top3, 4-10 top10, 11-20 top20 and 21 nothing",
+check("rank 1 wins champion, 2-4 gold, 5-10 silver, 11-20 bronze and 21 nothing",
   settled.awards === 20 && awarded.length === 20
-  && badgeOf.w01 === "weekly_champion" && badgeOf.w02 === "weekly_top3" && badgeOf.w03 === "weekly_top3"
-  && badgeOf.w04 === "weekly_top10" && badgeOf.w10 === "weekly_top10"
+  && badgeOf.w01 === "weekly_champion" && badgeOf.w02 === "weekly_top3" && badgeOf.w04 === "weekly_top3"
+  && badgeOf.w05 === "weekly_top10" && badgeOf.w10 === "weekly_top10"
   && badgeOf.w11 === "weekly_top20" && badgeOf.w20 === "weekly_top20" && !badgeOf.w21,
   JSON.stringify(awarded.slice(0, 3)));
 const champion = await A.get("SELECT count, first_at, last_at FROM state_account_badge_counts WHERE account = 'w01' AND badge_id = 'weekly_champion'");
@@ -403,6 +410,153 @@ check("the cron records only contributed days and ranking awards",
   && (await A.get("SELECT COUNT(*) AS n FROM record_badge_awards WHERE period_id IS NULL")).n === 0
   && (await A.get("SELECT COUNT(*) AS n FROM state_account_badge_counts WHERE account = 'long'")).n === 0, JSON.stringify(pass));
 check("settlement never writes the compute queue", (await L.get("SELECT COUNT(*) AS n FROM state_compute_work")).n === 0);
+
+// THE BADGE PAGES: a named account chooses up to five profile badges and one
+// ranking-row badge from what it earned; the honours board reads settled periods
+// under today's anonymity; a profile carries the chosen badges only while named.
+const badgeEnv = { ...env, AUTH_SECRET: "test", BADGES_ARCHIVE: "1" };
+const name = (id, on = 1) => A.run(`INSERT INTO state_account_public_attribution (account, named, chosen_at, label)
+  VALUES (?, ?, '2026-01-01', 'none') ON CONFLICT (account) DO UPDATE SET named = excluded.named`, id, on);
+await name("w01"); await name("long");
+const view = await accountBadgeView(badgeEnv, "w01");
+check("the badge view groups earned badges in catalog order with an empty selection",
+  view.badges.length > 0 && view.badges.every((b) => BADGES.some((c) => c.id === b.id))
+  && view.badges.map((b) => b.id).join() === BADGES.filter((c) => view.badges.some((b) => b.id === c.id)).map((c) => c.id).join()
+  && view.badges.find((b) => b.id === "weekly_champion").count >= 1
+  && JSON.stringify(view.shown) === JSON.stringify({ profile: [], row: null }),
+  JSON.stringify(view.badges.map((b) => [b.id, b.count])));
+const saved = await saveShownBadges(badgeEnv, "w01", { profile: ["weekly_champion"], row: "weekly_champion" });
+const chosen = { profile: ["weekly_champion"], row: "weekly_champion" };
+check("a choice saves profile order and the ranking-row badge",
+  saved.status === 200 && JSON.stringify((await saved.json()).shown) === JSON.stringify(chosen)
+  && JSON.stringify(await shownBadges(badgeEnv, "w01")) === JSON.stringify(chosen));
+const refused = async (body) => (await saveShownBadges(badgeEnv, "w01", body)).json().then((b) => b.reason);
+check("the choice refuses shapes, duplicates and badges the account never earned",
+  await refused({ profile: "weekly_champion" }) === "bad_choice"
+  && await refused({ profile: ["weekly_champion", "weekly_champion"] }) === "bad_choice"
+  && await refused({ profile: Array.from({ length: 6 }, (_, i) => `badge_${i}`) }) === "bad_choice"
+  && await refused({ profile: [1] }) === "bad_choice"
+  && await refused({ row: 1 }) === "bad_choice"
+  && await refused(null) === "bad_choice"
+  && await refused([]) === "bad_choice"
+  && await refused({ profile: ["contribution"] }) === "not_earned"
+  && await refused({ row: "contribution" }) === "not_earned");
+await setDays("long", 7);
+check("an account can wear its long-term badge",
+  (await saveShownBadges(badgeEnv, "long", { profile: ["contribution"], row: "contribution" })).status === 200);
+await setDays("long", 6);
+const stale = await accountBadgeView(badgeEnv, "long");
+check("a selection whose badge is no longer earned is hidden on read",
+  stale.badges.length === 0 && stale.shown.profile.length === 0 && stale.shown.row === null,
+  JSON.stringify(stale.shown));
+const rows = await rowBadgesByAccount(badgeEnv);
+check("ranking-row badges are keyed by account and carry only earned badges",
+  rows.get("w01")?.id === "weekly_champion" && rows.get("w01")?.count >= 1 && !rows.has("long")
+  && rows.get("w01")?.awards?.some((a) => a.kind === "week" && a.rank === 1 && Number.isInteger(a.week) && a.year === 2026),
+  JSON.stringify([...rows]));
+const honours = (query, settings = badgeEnv, method = "GET") =>
+  contributionRoute(new Request("https://wfsim.app/api/badges/honours" + query, { method }), settings, "/api/badges/honours");
+const w = weekOf("2026-06-08T00:00:00.000Z");
+const boardRes = await honours(`?period=week&year=${w.year}&week=${w.week}`);
+const board = await boardRes.json();
+check("the honours board projects a settled week with the current name and no internal ids",
+  boardRes.status === 200 && board.ok && board.period.kind === "week" && board.period.starts_at === "2026-06-08T00:00:00.000Z"
+  && board.rows[0].name === "w01" && board.rows[0].rank === 1 && board.rows[0].points === 2100
+  && board.rows[0].badge?.id === "weekly_champion" && board.rows[0].badge?.awards?.length >= 1
+  && board.rows.slice(1).every((r) => r.name === null && r.anonymous === true)
+  && !JSON.stringify(board).includes("profile_id") && board.rows.every((r) => !("account" in r)),
+  JSON.stringify(board));
+await name("w01", 0);
+const anonymous = await (await honours(`?period=week&year=${w.year}&week=${w.week}`)).json();
+check("an account that turned anonymous keeps rank and points but loses its name",
+  anonymous.rows[0].name === null && anonymous.rows[0].anonymous === true
+  && anonymous.rows[0].rank === 1 && anonymous.rows[0].points === 2100);
+await name("w01");
+const latest = await honours("?period=week");
+const latestBody = await latest.json();
+check("the latest settled week answers without a year",
+  latest.status === 200 && latestBody.period.kind === "week" && latestBody.period.starts_at > "2026-06-08T00:00:00.000Z",
+  JSON.stringify(latestBody.period));
+const periods = await contributionRoute(new Request("https://wfsim.app/api/badges/periods?period=month"),
+  badgeEnv, "/api/badges/periods").then((r) => r.json());
+check("the period list is newest first with its labels",
+  periods.ok && periods.periods.length >= 1
+  && periods.periods.every((p, i, all) => i === 0 || all[i - 1].starts_at > p.starts_at)
+  && periods.periods.every((p) => p.kind === "month" && Number.isInteger(p.year) && Number.isInteger(p.month)),
+  JSON.stringify(periods));
+const reason = async (query, method = "GET", settings = badgeEnv) => {
+  const res = await honours(query, settings, method);
+  return `${res.status}:${(await res.json()).reason}`;
+};
+check("the honours route refuses methods, the closed archive, bad periods and unarchived ones",
+  await reason("?period=week", "POST") === "405:method"
+  && await reason("?period=week", "GET", { ...env }) === "503:unavailable"
+  && await reason("?period=year") === "400:bad_period"
+  && await reason("?period=week&year=1969&week=1") === "400:bad_period"
+  && await reason("?period=week&year=2026") === "400:bad_period"
+  && await reason("?period=week&year=2026&week=54") === "400:bad_period"
+  && await reason("?period=month&year=2026&month=13") === "400:bad_period"
+  && await reason("?period=month&year=2026&month=12") === "404:not_found");
+const people = await contributorAccounts(badgeEnv, ["w01"]);
+const pid = people.get("w01").profile_id, profilePath = `/api/contributors/profile/${pid}`;
+const profileRes = await contributorProfilesRoute(new Request(`https://wfsim.app${profilePath}?view=summary`),
+  badgeEnv, profilePath);
+const profile = await profileRes.json();
+check("a named profile carries only the chosen profile badges in order",
+  profileRes.status === 200
+  && JSON.stringify(profile.profile.badges.map((b) => b.id)) === JSON.stringify(["weekly_champion"])
+  && profile.profile.badges.every((b) => b.id !== "contribution"), JSON.stringify(profile));
+await name("w01", 0);
+const anonymousProfile = await contributorProfilesRoute(new Request(`https://wfsim.app${profilePath}?view=summary`),
+  badgeEnv, profilePath);
+check("an anonymous profile is not public", anonymousProfile.status === 404);
+const own = await contributorProfilesRoute(new Request("https://wfsim.app/api/account/contribution-profile?view=summary",
+  { headers: { cookie: winner } }), badgeEnv, "/api/account/contribution-profile");
+const ownBody = await own.json();
+check("the signed-in owner still reads badges hidden from the public",
+  own.status === 200 && ownBody.profile.you === true && ownBody.profile.badges.length === 1,
+  JSON.stringify(ownBody.profile?.badges));
+await name("w01");
+const personalView = await (await mine(winner)).json();
+check("the private badge read includes earned groups and the saved selection",
+  Array.isArray(personalView.badges) && personalView.badges.some((b) => b.id === "weekly_champion")
+  && JSON.stringify(personalView.shown) === JSON.stringify(chosen));
+const show = (cookie, body, headers = {}) => contributionRoute(new Request("https://wfsim.app/api/account/badges/show", {
+  method: "POST", headers: { "content-type": "application/json", origin: "https://wfsim.app", ...(cookie ? { cookie } : {}), ...headers },
+  body: JSON.stringify(body),
+}), badgeEnv, "/api/account/badges/show");
+check("the show route saves only the session owner's choice",
+  (await show(winner, { profile: ["weekly_champion"], row: null })).status === 200
+  && JSON.stringify(await shownBadges(badgeEnv, "w01")) === JSON.stringify({ profile: ["weekly_champion"], row: null })
+  && (await show("", { profile: [] })).status === 401
+  && (await show(winner, { profile: "weekly_champion" })).status === 400);
+check("the show route refuses another origin",
+  (await show(winner, { profile: [] }, { origin: "https://evil.example" })).status === 403);
+const closedShow = await contributionRoute(new Request("https://wfsim.app/api/account/badges/show", {
+  method: "POST", headers: { "content-type": "application/json", origin: "https://wfsim.app", cookie: winner },
+  body: JSON.stringify({ profile: [] }),
+}), { ...env, AUTH_SECRET: "test" }, "/api/account/badges/show");
+check("the show route refuses the closed archive", closedShow.status === 503);
+// THE LIVE RANKING ROW: a named row wears its chosen badge, an anonymous row
+// never does, and only the account's day key ties the selection to the row.
+await newAccount("today"); await newDevice("vtoday", "today");
+await name("today");
+const todayHour = new Date().toISOString().slice(0, 13);
+await L.run("UPDATE entity_compute_devices SET work = ? WHERE id = 'vtoday'", 50 * POINT);
+await newWork("vtoday", todayHour, 50);
+await setDays("today", 7);
+await saveShownBadges(badgeEnv, "today", { row: "contribution" });
+const ranking = () => contributionRoute(new Request("https://wfsim.app/api/contributors?period=week&limit=50"),
+  badgeEnv, "/api/contributors").then((r) => r.json());
+const withBadge = await ranking();
+const todayRow = withBadge.contributors.find((r) => r.key && r.points === 50);
+check("a named ranking row carries the badge its account chose",
+  todayRow?.name === "today" && todayRow?.badge?.id === "contribution" && todayRow.badge.days === 7,
+  JSON.stringify(withBadge.contributors));
+await name("today", 0);
+const anonymousRow = (await ranking()).contributors.find((r) => r.points === 50);
+check("an anonymous ranking row carries no badge and no name",
+  anonymousRow && !("badge" in anonymousRow) && !anonymousRow.name, JSON.stringify(anonymousRow));
 
 if (failures) { console.log(`\ncheck_badges: ${failures} failure(s)`); process.exit(1); }
 console.log("\ncheck_badges: ok");

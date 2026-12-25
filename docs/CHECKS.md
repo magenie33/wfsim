@@ -1893,9 +1893,16 @@ partial imports, repair previews, empty days, stage and star dates across
 gaps, and a corrected day changing the next read without a second grant. The
 catalogue keeps its frozen wire ids and every one of the first twenty ranks of
 both periods earns the badge the catalogue names for it; `GET /api/badges`
-returns that catalogue. It failed with a tie ranked separately, with a lost
-week skipped by the catch-up, with a second tier granted in one period, with
-the pending-credit gate removed, and with the frozen table recomputed.
+returns that catalogue. A named account saves up to five profile badges and one
+ranking-row badge from what it earned; a badge no longer earned is hidden on
+read and refused on save. A named ranking row and named profile carry only the
+chosen badges, an anonymous row or profile carries none, and the owner still
+reads their own. The honours board serves a settled period with rank and
+points, hides names of accounts that are currently anonymous, drops points
+below the top twenty, and refuses an unarchived or malformed period; the period
+list is newest first. It failed with a tie ranked separately, with a lost week
+skipped by the catch-up, with a second tier granted in one period, with the
+pending-credit gate removed, and with the frozen table recomputed.
 
 ## `check_folds`
 
