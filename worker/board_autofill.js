@@ -15,11 +15,12 @@ export const AUTOFILL_BASE_ZONE = 2;
 export const AUTOFILL_FAMILY_ZONE = 3;
 export const AUTOFILL_ORDER_PREFIX = "autofill-";
 
-const DEFAULT_MAX_FLOORS_PER_QUERY = 256;
-const DEFAULT_MAX_PAGES_PER_STEP = 8;
+const DEFAULT_MAX_FLOORS_PER_QUERY = 512;
+const DEFAULT_MAX_PAGES_PER_STEP = 6;
 const DEFAULT_RECHECK_MS = 10 * 60_000;
 const DEFAULT_BASE_RESCAN_MS = 60 * 60_000;
 const DEFAULT_POPULARITY_TTL_MS = 10 * 60_000;
+const MAX_KNOWN_OCCUPIED = 250_000;
 
 function rulerBaseOf(ruler) {
   if (typeof ruler.base === "string" && ruler.base) return ruler.base;
@@ -210,6 +211,7 @@ export async function scanAutofillSlice(db, {
   stanceMods,
   mainSlots,
   maxFloorsPerQuery = DEFAULT_MAX_FLOORS_PER_QUERY,
+  knownOccupied = null,
 }) {
   const sourceRulers = sourceRulersForWave(wave, topology);
   if (!weaponsSlice.length || !sourceRulers.length) return [];
@@ -283,7 +285,9 @@ export async function scanAutofillSlice(db, {
     }
   }
 
-  const candidates = [...candidateMap.values()];
+  const candidates = knownOccupied?.size
+    ? [...candidateMap.values()].filter((c) => !knownOccupied.has(`${c.identity}|${c.ruler}|${c.mode}`))
+    : [...candidateMap.values()];
   if (!candidates.length) return [];
 
   // Drop triples already measured in state_board_measurement_selection.
@@ -357,7 +361,16 @@ export async function scanAutofillSlice(db, {
     ).bind(JSON.stringify(uniqueComputations.slice(i, i + 512))).all();
     for (const r of results) occupied.add(r.computation);
   }
-  const pending = admitted.filter((c) => !occupied.has(c.computation));
+  const pending = [];
+  for (const c of admitted) {
+    if (occupied.has(c.computation)) {
+      if (knownOccupied && knownOccupied.size < MAX_KNOWN_OCCUPIED) {
+        knownOccupied.add(`${c.identity}|${c.ruler}|${c.mode}`);
+      }
+    } else {
+      pending.push(c);
+    }
+  }
   if (!pending.length) return [];
 
   // Boost missing (weapon, ruler) partitions so new weapons and newly added
@@ -437,6 +450,7 @@ export function createBoardCoverageFill({
   let sortedWeapons = calibratedWeapons;
   let wavesKey = "";
   let waves = [];
+  const knownOccupied = new Set();
 
   const ensureWaves = (topBase, topFamily) => {
     const key = `${topBase}:${topFamily}`;
@@ -453,6 +467,7 @@ export function createBoardCoverageFill({
       baseCompletedAt = 0;
       familyStepsSinceBase = 0;
       familyResume = null;
+      knownOccupied.clear();
     }
   };
 
@@ -463,6 +478,7 @@ export function createBoardCoverageFill({
     baseCompletedAt = 0;
     familyStepsSinceBase = 0;
     familyResume = null;
+    knownOccupied.clear();
   };
 
   const advanceWave = (now) => {
@@ -474,6 +490,7 @@ export function createBoardCoverageFill({
       familyResume = null;
       baseCompletedAt = 0;
       familyStepsSinceBase = 0;
+      knownOccupied.clear();
       nextSweepAt = now + recheckMs;
       return true;
     }
@@ -599,6 +616,7 @@ export function createBoardCoverageFill({
           stanceMods,
           mainSlots,
           maxFloorsPerQuery,
+          knownOccupied,
         });
         pages++;
         lastSliceStart = sliceStart;
@@ -647,6 +665,11 @@ export function createBoardCoverageFill({
         }, now);
 
         if (created.ok) {
+          for (const item of batch) {
+            if (knownOccupied.size < MAX_KNOWN_OCCUPIED) {
+              knownOccupied.add(`${item.identity}|${item.ruler}|${item.mode}`);
+            }
+          }
           if (wave.zone === AUTOFILL_FAMILY_ZONE) familyStepsSinceBase++;
           if (truncated) {
             weaponIdx = lastSliceStart;

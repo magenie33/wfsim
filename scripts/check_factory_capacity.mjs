@@ -62,6 +62,15 @@ recovery.observe("statistics", 1000, true);
 assert.equal(catchupInterval(), 80000);
 console.log("ok: an explicit catch-up duty applies only to unsealed statistics with observed foreground headroom");
 
+const autofillCap = capacity({ env: {}, sample: () => ({ ...host, io_pct: 20 }), critical: { settle: 2000 } });
+autofillCap.observe("settle", 500);
+autofillCap.observe("boardCoverageFill", 2000);
+assert.equal(autofillCap.interval("boardCoverageFill", 2000, undefined, { catchup: true }), 9600);
+assert.equal(autofillCap.interval("boardCoverageFill", 2000), 48000);
+autofillCap.observe("boardCoverageFill", 2000, true);
+assert.equal(autofillCap.interval("boardCoverageFill", 2000, undefined, { catchup: true }), 96000);
+console.log("ok: autofill catch-up duty speeds active boardCoverageFill while preserving pressure and failure backoff");
+
 let calls = 0, fail = false;
 const pace = paceCache(async () => { calls++; if (fail) throw Error("cut"); return { volunteers: calls }; });
 const [a, b] = await Promise.all([pace(1000), pace(1000)]);
