@@ -28,9 +28,9 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Laetum","description":"Laetum builds simulated against real enemies — not paper DPS. Compare top KPM & DPS loadouts and optimize every slot, calibrated in-game.","url":"https://wfsim.app/weapons/Laetum","inLanguage":"en","isPartOf":{"@type":"WebApplication","name":"WFSim","url":"https://wfsim.app/"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"WFSim","item":"https://wfsim.app/"},{"@type":"ListItem","position":2,"name":"Laetum","item":"https://wfsim.app/weapons/Laetum"}]},"dateModified":"2026-11-07","about":{"@type":"Thing","name":"Laetum","alternateName":["奏凯","樂銃","레이텀","Летум"]}}</script>
   <meta name="twitter:card" content="summary" />
   
-  <link rel="preload" href="/pkg/meta.13f92443f3cb.json" as="fetch" crossorigin />
+  <link rel="preload" href="/pkg/meta.7df0e9325605.json" as="fetch" crossorigin />
 <template id="engine-preloads">
-  <link rel="preload" href="/pkg/wfsim_wasm_bg.930652c24719.wasm" as="fetch" crossorigin />
+  <link rel="preload" href="/pkg/wfsim_wasm_bg.8e2339155a12.wasm" as="fetch" crossorigin />
   <link rel="preload" href="/pkg/pack.data.a3e24f3046c3.json" as="fetch" crossorigin />
 </template>
 <script>
@@ -40,7 +40,7 @@
           preloads.remove();
         </script>
   
-  <link rel="stylesheet" href="/asset/style.e522aa184db6.css" />
+  <link rel="stylesheet" href="/asset/style.04a0e62ab1be.css" />
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/json" />
   
@@ -833,6 +833,31 @@
     </section>
   </main>
 
+  <main id="entity-page" class="config-page" hidden>
+    <div class="wstrip ent-strip">
+      <img id="ent-img" class="wimg ent-img" alt="" hidden />
+      <div class="ent-head">
+        <h2 id="ent-name">—</h2>
+        <div class="ent-en" id="ent-en" hidden></div>
+        <div class="wtags" id="ent-tags"></div>
+      </div>
+      <div class="wacts" id="ent-actions"></div>
+    </div>
+    <div id="ent-body"></div>
+  </main>
+
+  <div id="ent-backdrop" class="ent-backdrop" hidden></div>
+  <aside id="ent-drawer" class="ent-drawer" hidden role="dialog" aria-modal="true" aria-labelledby="ent-drawer-title">
+    <div class="ent-drawer-top">
+      <div class="ent-drawer-crumb" id="ent-drawer-crumb"></div>
+      <div class="ent-drawer-ctl">
+        <a id="ent-drawer-open" class="ghost-btn small" href="/" hidden data-i18n>Full page ↗</a>
+        <button type="button" id="ent-drawer-close" class="ghost-btn small" aria-label="Close" data-i18n-aria-label>×</button>
+      </div>
+    </div>
+    <div class="ent-drawer-body" id="ent-drawer-body"></div>
+  </aside>
+
   <div id="wf-popover" class="popover" hidden>
     <div class="addbar"><input id="wf-search" type="text" placeholder="Search…" data-i18n-ph autocomplete="off" /></div>
     <div id="wf-menu" class="combo-menu"></div>
@@ -889,7 +914,7 @@
     <a href="/method" data-native data-i18n data-i18n-href="/zh/method">Method</a> ·
     <a href="/reuse" data-native data-i18n data-i18n-href="/{lang}/reuse">Reuse</a>
     
-    · <span class="build-stamp" id="build-stamp" title="which build this page is">e4680d67</span>
+    · <span class="build-stamp" id="build-stamp" title="which build this page is">5d18b96f</span>
     </div>
   </footer>
 
@@ -904,7 +929,7 @@
   </div>
 </div>
   <script>window.WFSIM_WASM = true;</script>
-  <script src="/asset/app.665984a977e8.js"></script>
+  <script src="/asset/app.68a35136af47.js"></script>
   <script type="module" src="/asset/nona.7710479cd0cf/index.js"></script>
 </body>
 </html>
