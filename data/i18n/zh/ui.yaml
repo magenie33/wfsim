@@ -3756,6 +3756,17 @@ ui:
   "{keep}% (0 m)": "{keep}%（0 米）"
   "Full damage up to {start} m, scaling linearly to {keep}% at {end} m and beyond.": "{start} 米内全额伤害，随后线性衰减至 {end} 米及以外的 {keep}%。"
   "Non-positive projectile speed collapses falloff immediately to {keep}%.": "非正投射物速度会使衰减在 0 米处直接降至 {keep}%。"
+  "Ricochet": "跳弹"
+  "{n} wall bounces": "{n} 次墙面反弹"
+  "{n} target bounces ({range} m)": "{n} 次索敌跳弹（{range} 米）"
+  "{n} target bounces": "{n} 次索敌跳弹"
+  "{n} rebound blasts": "{n} 次弹跳引爆"
+  "{n} bounces": "{n} 次弹跳"
+  "Reflects off walls and terrain surfaces.": "命中墙体或地形表面后发生反射反弹。"
+  "Triggers on weak-point hits ({pct}% per bounce, {dmg}% damage); seeks nearby targets.": "命中弱点时触发（每次跳弹概率 {pct}%，伤害倍率 {dmg}%），自动索敌附近目标。"
+  "Ricochets to nearby enemies after impact ({pct}% per bounce, {dmg}% damage).": "命中后自动跳弹至附近敌人（每次跳弹概率 {pct}%，伤害倍率 {dmg}%）。"
+  "Bounces off enemies and surfaces up to {n} times within {life} s, detonating on each impact.": "在 {life} 秒内最多在敌人与地形间反弹 {n} 次，每次碰撞均触发爆炸。"
+  "Thrown bounces off enemies and surfaces before returning.": "投掷后在敌人与表面间弹跳，耗尽次数后飞回。"
   "Kills spawn homing energy tendrils up to the cap; beam-range mods extend tendril reach, and reloading or emptying the magazine clears them.": "击杀会生成自动索敌的能量触须直至上限；光束射程 Mod 可延长触须射程，装填或打空弹匣会清空全部触须。"
   "Per-shot upward camera pitch kick and horizontal random jitter; recoil reductions clamp at 0°.": "单发镜头上跳角度与水平随机抖动幅度；后坐力降低在 0° 处截断。"
   "stun and finisher opening within range": "近距离眩晕与处决开启"
@@ -3968,6 +3979,11 @@ effect_phrases:
   - ['Pierce ([0-9.]+) m', '穿透 $1 m']
   - ['Sweep ([0-9.]+) m', '挥砍 $1 m']
   - ['Width ([0-9.]+(?:→[0-9.]+)?) m', '宽 $1 m']
+  - ['\+([0-9]+) wall bounces?', '+$1 次墙面反弹']
+  - ['\+([0-9]+)×([0-9.]+) m ricochet', '+$1×$2 m 跳弹']
+  - ['\+([0-9]+) ricochets?', '+$1 次跳弹']
+  - ['\+([0-9]+) rebounds?', '+$1 次弹跳引爆']
+  - ['\+([0-9]+) bounces?', '+$1 次弹跳']
   - ['\bSingle-target\b', '单点直射']
   - ['^slot ([0-9]+) is fixed to different mods in the start and final requirements$', '起点与最终要求在第 $1 槽固定了不同的 MOD']
   - ['^arcane seat ([0-9]+) conflicts with the final requirements$', '第 $1 个赋能槽位的 pin 与最终要求冲突']

@@ -87,7 +87,9 @@ arbitrary 300 m / 1000 m ray ceilings). The Simulator KPI tile renders the same
 coverage summary string and compact SVG diagram from `/api/simulate.attack_range`.
 
 Ranged and thrown weapon forms also list **Projectile Speed** (`m/s`, `Hitscan`,
-or `Beam (instant)`, with mod and evolution attribution) on the weapon block, and
+or `Beam (instant)`, with mod and evolution attribution) and **Ricochet**
+(target-seeking ricochets, wall reflections, rebound blasts, and thrown glaive
+bounces, also summarized in **Attack range**) on the weapon block, and
 direct-hit forms with distance falloff list **Damage Falloff** (`base -> final`
 minimum-damage share and start/end metres) inside the `Direct hit` part.
 

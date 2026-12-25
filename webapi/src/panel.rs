@@ -1637,7 +1637,24 @@ pub(crate) fn format_attack_coverage(
         parts.push(format!("Pierce {} m", dm(p.punch_through_m)));
     }
 
+    let ricochet_multi = p.ricochet.is_some_and(|r| r.bounces > 0 && !r.reflects_from_surfaces)
+        || p.rebound_blast.is_some_and(|rb| rb.reflections > 0);
+    if let Some(r) = p.ricochet.filter(|r| r.bounces > 0) {
+        if r.reflects_from_surfaces {
+            parts.push(format!("+{} wall bounce{}", r.bounces, if r.bounces == 1 { "" } else { "s" }));
+        } else if r.range_m.is_finite() {
+            parts.push(format!("+{}×{} m ricochet", r.bounces, dm(r.range_m)));
+        } else {
+            parts.push(format!("+{} ricochet{}", r.bounces, if r.bounces == 1 { "" } else { "s" }));
+        }
+    } else if let Some(rb) = p.rebound_blast.filter(|rb| rb.reflections > 0) {
+        parts.push(format!("+{} rebound{}", rb.reflections, if rb.reflections == 1 { "" } else { "s" }));
+    } else if let Some(tb) = p.thrown_bounce.filter(|tb| tb.bounces > 0) {
+        parts.push(format!("+{} bounce{}", tb.bounces, if tb.bounces == 1 { "" } else { "s" }));
+    }
+
     let has_aoe = multi_targets.is_some()
+        || ricochet_multi
         || radial_r.is_some()
         || p.cluster.as_ref().is_some_and(|c| c.count > 0.0 && c.blast.radius_m > 0.0)
         || p.embed
@@ -2618,6 +2635,143 @@ fn form_section(
         }
         weapon_rows.push(ps_row);
     }
+    if panel.ricochet.is_some_and(|r| r.bounces > 0)
+        || unmodded_panel.ricochet.is_some_and(|r| r.bounces > 0)
+    {
+        let fmt_ricochet = |r: wfsim_engine::model::Ricochet| {
+            let n = r.bounces.to_string();
+            if r.reflects_from_surfaces {
+                (
+                    format!("{n} wall bounces"),
+                    "{n} wall bounces",
+                    json!({ "n": n }),
+                )
+            } else if r.range_m.is_finite() {
+                let range = display_number(r.range_m);
+                (
+                    format!("{n} target bounces ({range} m)"),
+                    "{n} target bounces ({range} m)",
+                    json!({ "n": n, "range": range }),
+                )
+            } else {
+                (
+                    format!("{n} target bounces"),
+                    "{n} target bounces",
+                    json!({ "n": n }),
+                )
+            }
+        };
+        let (base_s, base_tpl, base_params) = match unmodded_panel.ricochet.filter(|r| r.bounces > 0) {
+            Some(r) => {
+                let (s, t, p) = fmt_ricochet(r);
+                (s, Some(t), Some(p))
+            }
+            None => ("—".to_string(), None, None),
+        };
+        let fin = panel.ricochet.or(unmodded_panel.ricochet).unwrap();
+        let (final_s, final_tpl, final_params) = fmt_ricochet(fin);
+        let mut ric_sources: Vec<Value> = Vec::new();
+        for m in refs {
+            for e in &m.effects {
+                if let wfsim_engine::model::ModEffect::ProjectileBounces(n) = e {
+                    ric_sources.push(json!({
+                        "mod": panel_mod_display_name(inputs.v, inputs.info, m),
+                        "value": format!("+{n}"),
+                    }));
+                }
+            }
+        }
+        let (note_s, note_tpl, note_params) = if fin.reflects_from_surfaces {
+            (
+                "Reflects off walls and terrain surfaces.".to_string(),
+                "Reflects off walls and terrain surfaces.",
+                json!({}),
+            )
+        } else if fin.weakpoint_only {
+            let pct = display_number(fin.chance * 100.0);
+            let dmg = display_number(fin.damage_scale * 100.0);
+            (
+                format!("Triggers on weak-point hits ({pct}% per bounce, {dmg}% damage); seeks nearby targets."),
+                "Triggers on weak-point hits ({pct}% per bounce, {dmg}% damage); seeks nearby targets.",
+                json!({ "pct": pct, "dmg": dmg }),
+            )
+        } else {
+            let pct = display_number(fin.chance * 100.0);
+            let dmg = display_number(fin.damage_scale * 100.0);
+            (
+                format!("Ricochets to nearby enemies after impact ({pct}% per bounce, {dmg}% damage)."),
+                "Ricochets to nearby enemies after impact ({pct}% per bounce, {dmg}% damage).",
+                json!({ "pct": pct, "dmg": dmg }),
+            )
+        };
+        let mut ric_row = json!({
+            "key": "ricochet",
+            "label": "Ricochet",
+            "base": base_s,
+            "final": final_s,
+            "tpl": final_tpl,
+            "params": final_params,
+            "note": note_s,
+            "note_tpl": note_tpl,
+            "note_params": note_params,
+            "sources": ric_sources,
+        });
+        if let (Some(t), Some(p)) = (base_tpl, base_params) {
+            ric_row["base_tpl"] = json!(t);
+            ric_row["base_params"] = p;
+        }
+        weapon_rows.push(ric_row);
+    } else if let Some(rb) = panel.rebound_blast.filter(|rb| rb.reflections > 0) {
+        let n = rb.reflections.to_string();
+        let life = display_number(rb.lifetime_seconds);
+        weapon_rows.push(json!({
+            "key": "ricochet",
+            "label": "Ricochet",
+            "base": format!("{n} rebound blasts"),
+            "base_tpl": "{n} rebound blasts",
+            "base_params": { "n": n },
+            "final": format!("{n} rebound blasts"),
+            "tpl": "{n} rebound blasts",
+            "params": { "n": n },
+            "note": format!("Bounces off enemies and surfaces up to {n} times within {life} s, detonating on each impact."),
+            "note_tpl": "Bounces off enemies and surfaces up to {n} times within {life} s, detonating on each impact.",
+            "note_params": { "n": n, "life": life },
+            "sources": [],
+        }));
+    } else if panel.thrown_bounce.is_some_and(|tb| tb.bounces > 0)
+        || unmodded_panel.thrown_bounce.is_some_and(|tb| tb.bounces > 0)
+    {
+        let base_n = unmodded_panel.thrown_bounce.map_or(0, |tb| tb.bounces).to_string();
+        let final_n = panel.thrown_bounce.map_or(0, |tb| tb.bounces).to_string();
+        let mut bounce_sources: Vec<Value> = Vec::new();
+        for m in refs {
+            for e in &m.effects {
+                if let wfsim_engine::model::ModEffect::BounceCount(delta) = e {
+                    let v = if *delta >= 0.0 {
+                        format!("+{}", display_number(*delta))
+                    } else {
+                        display_number(*delta)
+                    };
+                    bounce_sources.push(json!({
+                        "mod": panel_mod_display_name(inputs.v, inputs.info, m),
+                        "value": v,
+                    }));
+                }
+            }
+        }
+        weapon_rows.push(json!({
+            "key": "ricochet",
+            "label": "Ricochet",
+            "base": format!("{base_n} bounces"),
+            "base_tpl": "{n} bounces",
+            "base_params": { "n": base_n },
+            "final": format!("{final_n} bounces"),
+            "tpl": "{n} bounces",
+            "params": { "n": final_n },
+            "note": "Thrown bounces off enemies and surfaces before returning.",
+            "sources": bounce_sources,
+        }));
+    }
     if let (Some(fb), Some(fp)) = (unmodded_panel.falloff, panel.falloff) {
         let falloff_side = |fo: wfsim_engine::model::Falloff| {
             let keep = display_number(fo.keep * 100.0);
@@ -2791,6 +2945,35 @@ fn form_section(
             }
             for s in indirect_sources(wfsim_engine::model::IndirectStat::PunchThrough) {
                 cov_sources.push(s);
+            }
+        }
+        if panel.ricochet.map(|r| r.bounces) != unmodded_panel.ricochet.map(|r| r.bounces) {
+            for m in refs {
+                for e in &m.effects {
+                    if let wfsim_engine::model::ModEffect::ProjectileBounces(n) = e {
+                        cov_sources.push(json!({
+                            "mod": panel_mod_display_name(inputs.v, inputs.info, m),
+                            "value": format!("+{n}"),
+                        }));
+                    }
+                }
+            }
+        }
+        if panel.thrown_bounce.map(|b| b.bounces) != unmodded_panel.thrown_bounce.map(|b| b.bounces) {
+            for m in refs {
+                for e in &m.effects {
+                    if let wfsim_engine::model::ModEffect::BounceCount(delta) = e {
+                        let v = if *delta >= 0.0 {
+                            format!("+{}", display_number(*delta))
+                        } else {
+                            display_number(*delta)
+                        };
+                        cov_sources.push(json!({
+                            "mod": panel_mod_display_name(inputs.v, inputs.info, m),
+                            "value": v,
+                        }));
+                    }
+                }
             }
         }
         if is_melee {
@@ -3730,6 +3913,51 @@ mod source_row_tests {
         assert_eq!(falloff["base"], json!("51.948% (25–40 m)"));
         assert_eq!(falloff["final"], json!("51.948% (35–56 m)"));
         assert_eq!(falloff["sources"][0]["value"], json!("+40%"));
+
+        // Target-seeking ricochet, surface bounce mods, rebound blast, and thrown glaive bounces.
+        let drakgoon = panel_json(&json!({ "weapon": "kuva_drakgoon", "mods": ["fomorian_accelerant"] }));
+        let drak_ric = row(&drakgoon, "Base Form", "Ricochet");
+        assert_eq!(drak_ric["base"], json!("1 wall bounces"));
+        assert_eq!(drak_ric["final"], json!("5 wall bounces"));
+        assert_eq!(drak_ric["sources"][0]["value"], json!("+4"));
+        assert!(row(&drakgoon, "Base Form", "Attack range")["final"].as_str().unwrap().contains("+5 wall bounces"));
+
+        let tetra = panel_json(&json!({ "weapon": "tenet_tetra", "mods": ["kinetic_ricochet"] }));
+        let tetra_ric = row(&tetra, "Base Form", "Ricochet");
+        assert_eq!(tetra_ric["base"], json!("—"));
+        assert_eq!(tetra_ric["final"], json!("6 wall bounces"));
+        assert_eq!(tetra_ric["sources"][0]["value"], json!("+6"));
+
+        let latron = panel_json(&json!({
+            "weapon": "latron_prime",
+            "mods": [],
+            "evolutions": ["latron_prime_evo1_incarnon_form"],
+            "evolutions_as_given": true,
+        }));
+        let latron_ric = row(&latron, "Incarnon Form", "Ricochet");
+        assert_eq!(latron_ric["final"], json!("5 rebound blasts"));
+        assert!(row(&latron, "Incarnon Form", "Attack range")["final"].as_str().unwrap().contains("+5 rebounds"));
+
+        let tox = panel_json(&json!({
+            "weapon": "dual_toxocyst",
+            "mods": [],
+            "evolutions": ["dual_toxocyst_evo1_incarnon_form"],
+            "evolutions_as_given": true,
+        }));
+        let tox_ric = row(&tox, "Incarnon Form", "Ricochet");
+        assert!(tox_ric["final"].as_str().unwrap().contains("target bounces"), "{tox_ric}");
+
+        let glaive_vr = panel_json(&json!({ "weapon": "glaive_prime", "mods": ["rebound"] }));
+        let glaive_ric = glaive_vr["forms"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|f| f["stats"].as_array().into_iter().flatten())
+            .find(|r| r["key"] == json!("ricochet"))
+            .expect("thrown glaive ricochet row");
+        assert_eq!(glaive_ric["base"], json!("4 bounces"));
+        assert_eq!(glaive_ric["final"], json!("8 bounces"));
+        assert_eq!(glaive_ric["sources"][0]["value"], json!("+4"));
     }
 }
 

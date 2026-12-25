@@ -3470,6 +3470,17 @@ ui:
   "{keep}% (0 m)": "{keep}%（0 公尺）"
   "Full damage up to {start} m, scaling linearly to {keep}% at {end} m and beyond.": "{start} 公尺內全額傷害，隨後線性衰減至 {end} 公尺及以外的 {keep}%。"
   "Non-positive projectile speed collapses falloff immediately to {keep}%.": "非正投射物速度會使衰減在 0 公尺處直接降至 {keep}%。"
+  "Ricochet": "跳彈"
+  "{n} wall bounces": "{n} 次牆面反彈"
+  "{n} target bounces ({range} m)": "{n} 次索敵跳彈（{range} 公尺）"
+  "{n} target bounces": "{n} 次索敵跳彈"
+  "{n} rebound blasts": "{n} 次彈跳引爆"
+  "{n} bounces": "{n} 次彈跳"
+  "Reflects off walls and terrain surfaces.": "命中牆體或地形表面後發生反射反彈。"
+  "Triggers on weak-point hits ({pct}% per bounce, {dmg}% damage); seeks nearby targets.": "命中弱點時觸發（每次跳彈機率 {pct}%，傷害倍率 {dmg}%），自動索敵附近目標。"
+  "Ricochets to nearby enemies after impact ({pct}% per bounce, {dmg}% damage).": "命中後自動跳彈至附近敵人（每次跳彈機率 {pct}%，傷害倍率 {dmg}%）。"
+  "Bounces off enemies and surfaces up to {n} times within {life} s, detonating on each impact.": "在 {life} 秒內最多在敵人與地形間反彈 {n} 次，每次碰撞均觸發爆炸。"
+  "Thrown bounces off enemies and surfaces before returning.": "投擲後在敵人與表面間彈跳，耗盡次數後飛回。"
   "Kills spawn homing energy tendrils up to the cap; beam-range mods extend tendril reach, and reloading or emptying the magazine clears them.": "擊殺會生成自動索敵的能量觸鬚直至上限；光束射程 Mod 可延長觸鬚射程，裝填或打空彈匣會清空全部觸鬚。"
   "Per-shot upward camera pitch kick and horizontal random jitter; recoil reductions clamp at 0°.": "單發鏡頭上跳角度與水平隨機抖動幅度；後座力降低在 0° 處截斷。"
   "Build-determined multi-target, area-of-effect, and linear punch-through coverage profile.": "由配裝決定的多目標鎖敵、範圍爆炸/駐留與直線穿透覆蓋規格。"
@@ -3677,6 +3688,11 @@ effect_phrases:
   - ["Pierce ([0-9.]+) m", "穿透 $1 m"]
   - ["Sweep ([0-9.]+) m", "揮砍 $1 m"]
   - ["Width ([0-9.]+(?:→[0-9.]+)?) m", "寬 $1 m"]
+  - ["\\+([0-9]+) wall bounces?", "+$1 次牆面反彈"]
+  - ["\\+([0-9]+)×([0-9.]+) m ricochet", "+$1×$2 m 跳彈"]
+  - ["\\+([0-9]+) ricochets?", "+$1 次跳彈"]
+  - ["\\+([0-9]+) rebounds?", "+$1 次彈跳引爆"]
+  - ["\\+([0-9]+) bounces?", "+$1 次彈跳"]
   - ["\\bSingle-target\\b", "單點直射"]
   - ["^slot ([0-9]+) is fixed to different mods in the start and final requirements$", "起點與最終要求在第 $1 槽固定了不同的 MOD"]
   - ["^arcane seat ([0-9]+) conflicts with the final requirements$", "第 $1 個賦能槽位的 pin 與最終要求衝突"]
