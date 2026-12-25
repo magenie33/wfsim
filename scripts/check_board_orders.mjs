@@ -977,6 +977,54 @@ export async function boardOrderCases(db) {
       "newly added ladder rung (standard_single_target__sp500) must be auto-discovered in Zone 03");
     // Ensure waves helper stays deterministic across repeated calls.
     assert.equal(buildAutofillWaves({ topBase: 3, topFamily: 2, baseRulers: realTopology.baseRulers, variantsByBase: realTopology.variantsByBase }).length, 16);
+
+    // Rescan livelock & Zone 03 cursor preservation ratchet:
+    // Even when a Zone 02 pass takes longer than baseRescanMs, auto-fill must
+    // advance into Zone 03 (never reset immediately back to wave 0), and when a
+    // later Zone 02 recheck triggers after Zone 03 progress, finishing Zone 02
+    // must resume Zone 03 at its saved cursor rather than restarting wave 0 of Zone 03.
+    const slowCatalog = {
+      ...miniCatalog,
+      rulers: [
+        ...miniCatalog.rulers,
+        { id: "acolyte_2", name: "Acolyte 2", base: "acolyte_2", cell: [], primary: false, allows_exilus: true, requires_full_mods: true, requires_full_evolutions: true, requires_full_arcanes: true },
+        { id: "acolyte_2__sp500", name: "Acolyte 2 SP500", base: "acolyte_2", cell: [["scene", "sp500"]], primary: false, allows_exilus: true, requires_full_mods: true, requires_full_evolutions: true, requires_full_arcanes: true },
+        { id: "acolyte_2__aimed_half", name: "Acolyte 2 Half", base: "acolyte_2", cell: [["shooting", "aimed_half"]], primary: false, allows_exilus: true, requires_full_mods: true, requires_full_evolutions: true, requires_full_arcanes: true },
+        { id: "acolyte_2__aimed_body", name: "Acolyte 2 Body", base: "acolyte_2", cell: [["shooting", "aimed_body"]], primary: false, allows_exilus: true, requires_full_mods: true, requires_full_evolutions: true, requires_full_arcanes: true },
+      ],
+    };
+    const slowFill = createBoardCoverageFill({
+      catalog: slowCatalog,
+      maxFloorsPerQuery: 4,
+      maxPagesPerStep: 1,
+      baseRescanMs: 10_000,
+      recheckMs: 600_000,
+    });
+    const slowDials = mkAutoDials({ board_autofill_max_open: 1_000, board_autofill_top_base: 2, board_autofill_top_family: 1 });
+    let slowNow = autoNow + 500_000;
+    const seenFamilyWaves = [];
+    let sawBaseRecheck = false;
+    let resumedWaveAfterRecheck = null;
+    for (let i = 0; i < 120; i++) {
+      // Every step takes 3s so a full 12-step Zone 02 pass takes 36s > baseRescanMs (10s).
+      slowNow += 3_000;
+      const before = slowFill.state();
+      const res = await slowFill.step(env, { engine: "eng-auto", now: slowNow, dials: slowDials });
+      const after = slowFill.state();
+      if (res.wave && res.wave.startsWith("fam-")) {
+        seenFamilyWaves.push(res.wave);
+        if (sawBaseRecheck && resumedWaveAfterRecheck === null) resumedWaveAfterRecheck = res.wave;
+      }
+      if (seenFamilyWaves.length > 0 && before.waveIdx >= 4 && after.waveIdx < 4) {
+        sawBaseRecheck = true;
+      }
+      if (res.mode === "complete" || res.mode === "idle") break;
+    }
+    assert.ok(seenFamilyWaves.includes("fam-a0-r1-nl"), `slow Zone 02 sweep must reach Zone 03 wave fam-a0-r1-nl, saw ${JSON.stringify(seenFamilyWaves)}`);
+    assert.ok(seenFamilyWaves.includes("fam-a1-r1-nl"), `Zone 03 must progress past aimTier 0 to fam-a1-r1-nl without livelock, saw ${JSON.stringify(seenFamilyWaves)}`);
+    assert.ok(seenFamilyWaves.includes("fam-a2-r1-nl"), `Zone 03 must reach aimTier 2 (fam-a2-r1-nl) across base rechecks, saw ${JSON.stringify(seenFamilyWaves)}`);
+    assert.equal(sawBaseRecheck, true, "periodic Zone 02 recheck must still trigger after Zone 03 progress");
+    assert.notEqual(resumedWaveAfterRecheck, "fam-a0-r1-nl", `after Zone 02 recheck, Zone 03 must resume at saved cursor instead of restarting fam-a0-r1-nl (got ${resumedWaveAfterRecheck})`);
   }
 
   console.log("board orders: planner, popularity sort, zone merge, in-zone reorder, cross-zone move, lossless cancel rollback, 2-witness rescore overwrite, dual-watermark refill, stale-engine rollover and cross-scenario auto-fill pass");

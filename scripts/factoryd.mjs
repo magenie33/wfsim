@@ -329,7 +329,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
       if (!release.engine) return false;
       const now = Date.now();
       const st = boardCoverageFill.state();
-      const base = st.scanning && autofillMode === "scanning" ? SETTLE_MS : BOARD_AUTOFILL_IDLE_MS;
+      const base = st.scanning && (autofillMode === "scanning" || autofillMode === "created") ? SETTLE_MS : BOARD_AUTOFILL_IDLE_MS;
       if (now - boardCoverageFillAt < budget.interval("boardCoverageFill", base) - SETTLE_MS / 2) return false;
       boardCoverageFillAt = now;
       const result = await boardCoverageFill.step(backgroundEnv, { engine: release.engine, now });

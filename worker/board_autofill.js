@@ -16,9 +16,9 @@ export const AUTOFILL_FAMILY_ZONE = 3;
 export const AUTOFILL_ORDER_PREFIX = "autofill-";
 
 const DEFAULT_MAX_FLOORS_PER_QUERY = 256;
-const DEFAULT_MAX_PAGES_PER_STEP = 4;
+const DEFAULT_MAX_PAGES_PER_STEP = 8;
 const DEFAULT_RECHECK_MS = 10 * 60_000;
-const DEFAULT_BASE_RESCAN_MS = 30 * 60_000;
+const DEFAULT_BASE_RESCAN_MS = 60 * 60_000;
 const DEFAULT_POPULARITY_TTL_MS = 10 * 60_000;
 
 function rulerBaseOf(ruler) {
@@ -428,7 +428,9 @@ export function createBoardCoverageFill({
   let waveIdx = 0;
   let weaponIdx = 0;
   let nextSweepAt = 0;
-  let lastBaseStartAt = 0;
+  let baseCompletedAt = 0;
+  let familyStepsSinceBase = 0;
+  let familyResume = null;
   let activeEngine = "";
   let cachedPop = new Map();
   let cachedPopAt = -Infinity;
@@ -448,14 +450,43 @@ export function createBoardCoverageFill({
       });
       waveIdx = 0;
       weaponIdx = 0;
+      baseCompletedAt = 0;
+      familyStepsSinceBase = 0;
+      familyResume = null;
     }
   };
 
-  const resetCursor = (now = 0) => {
+  const resetCursor = () => {
     waveIdx = 0;
     weaponIdx = 0;
     nextSweepAt = 0;
-    lastBaseStartAt = now;
+    baseCompletedAt = 0;
+    familyStepsSinceBase = 0;
+    familyResume = null;
+  };
+
+  const advanceWave = (now) => {
+    const prevZone = waves[waveIdx]?.zone;
+    waveIdx++;
+    weaponIdx = 0;
+    if (waveIdx >= waves.length) {
+      waveIdx = 0;
+      familyResume = null;
+      baseCompletedAt = 0;
+      familyStepsSinceBase = 0;
+      nextSweepAt = now + recheckMs;
+      return true;
+    }
+    if (prevZone === AUTOFILL_BASE_ZONE && waves[waveIdx]?.zone === AUTOFILL_FAMILY_ZONE) {
+      baseCompletedAt = now;
+      familyStepsSinceBase = 0;
+      if (familyResume && familyResume.waveIdx >= waveIdx && familyResume.waveIdx < waves.length) {
+        waveIdx = familyResume.waveIdx;
+        weaponIdx = familyResume.weaponIdx;
+      }
+      familyResume = null;
+    }
+    return false;
   };
 
   return {
@@ -465,24 +496,25 @@ export function createBoardCoverageFill({
       waveCount: waves.length,
       scanning: nextSweepAt === 0,
       nextSweepAt,
+      familyResume: familyResume ? { ...familyResume } : null,
       engine: activeEngine,
     }),
     changed: (nextEngine = "") => {
       activeEngine = typeof nextEngine === "string" ? nextEngine.trim() : "";
-      resetCursor(0);
+      resetCursor();
     },
     reset: () => {
       cachedPopAt = -Infinity;
       wavesKey = "";
       waves = [];
-      resetCursor(0);
+      resetCursor();
     },
     step: async (env, { engine = null, now = Date.now(), dials = null } = {}) => {
       const targetEngine = typeof engine === "string" ? engine.trim() : "";
       if (!targetEngine) return { mode: "no_engine", created: 0 };
       if (targetEngine !== activeEngine) {
         activeEngine = targetEngine;
-        resetCursor(now);
+        resetCursor();
       }
 
       const d = dials || await dialsOf(env, now);
@@ -514,15 +546,17 @@ export function createBoardCoverageFill({
         return { mode: "complete", created: 0 };
       }
 
-      // Periodically restart from Zone 02 so newly submitted #1 builds are
-      // promoted across base benchmarks promptly even during a Zone 03 sweep.
+      // Periodically recheck Zone 02 after sustained Zone 03 progress so newly
+      // submitted #1 builds propagate across base benchmarks promptly, while
+      // saving the Zone 03 cursor so family waves resume without starving.
       if (waveIdx > 0 && waves[waveIdx]?.zone === AUTOFILL_FAMILY_ZONE
-          && lastBaseStartAt > 0 && now - lastBaseStartAt >= baseRescanMs) {
+          && familyStepsSinceBase > 0
+          && baseCompletedAt > 0 && now - baseCompletedAt >= baseRescanMs) {
+        familyResume = { waveIdx, weaponIdx };
         waveIdx = 0;
         weaponIdx = 0;
-        lastBaseStartAt = now;
+        familyStepsSinceBase = 0;
       }
-      if (waveIdx === 0 && weaponIdx === 0) lastBaseStartAt = now;
 
       if (now - cachedPopAt >= popularityTtlMs) {
         try {
@@ -541,13 +575,8 @@ export function createBoardCoverageFill({
       const wave = waves[waveIdx];
       const sourceRulers = sourceRulersForWave(wave, topology);
       if (!sourceRulers.length) {
-        waveIdx++;
-        weaponIdx = 0;
-        if (waveIdx >= waves.length) {
-          waveIdx = 0;
-          nextSweepAt = now + recheckMs;
-          return { mode: "complete", created: 0 };
-        }
+        if (wave.zone === AUTOFILL_FAMILY_ZONE) familyStepsSinceBase++;
+        if (advanceWave(now)) return { mode: "complete", created: 0 };
         return { mode: "scanning", wave: wave.label, created: 0 };
       }
 
@@ -618,15 +647,11 @@ export function createBoardCoverageFill({
         }, now);
 
         if (created.ok) {
+          if (wave.zone === AUTOFILL_FAMILY_ZONE) familyStepsSinceBase++;
           if (truncated) {
             weaponIdx = lastSliceStart;
           } else if (cursor >= sortedWeapons.length) {
-            waveIdx++;
-            weaponIdx = 0;
-            if (waveIdx >= waves.length) {
-              waveIdx = 0;
-              nextSweepAt = now + recheckMs;
-            }
+            advanceWave(now);
           } else {
             weaponIdx = cursor;
           }
@@ -643,14 +668,9 @@ export function createBoardCoverageFill({
         }
       }
 
+      if (wave.zone === AUTOFILL_FAMILY_ZONE) familyStepsSinceBase++;
       if (cursor >= sortedWeapons.length) {
-        waveIdx++;
-        weaponIdx = 0;
-        if (waveIdx >= waves.length) {
-          waveIdx = 0;
-          nextSweepAt = now + recheckMs;
-          return { mode: "complete", wave: wave.label, created: 0, pages };
-        }
+        if (advanceWave(now)) return { mode: "complete", wave: wave.label, created: 0, pages };
       } else {
         weaponIdx = cursor;
       }
