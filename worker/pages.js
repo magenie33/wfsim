@@ -196,6 +196,8 @@ export function localizeHtml(html, lang, basePath, modName, seo) {
   const wm = basePath.match(/^\/weapons\/([^/]+)$/);
   const wfm = !wm && basePath.match(/^\/warframes\/([^/]+)$/);
   const cm = !wm && !wfm && basePath.match(/^\/companions\/([^/]+)$/);
+  const mm = !wm && !wfm && !cm && basePath.match(/^\/mods\/([^/]+)$/);
+  const am = !wm && !wfm && !cm && !mm && basePath.match(/^\/arcanes\/([^/]+)$/);
   if (basePath === "/") {
     title = loc.home_title;
     desc = loc.home_desc;
@@ -217,6 +219,18 @@ export function localizeHtml(html, lang, basePath, modName, seo) {
     title = loc.companion_title.replace("{name}", label);
     desc = loc.companion_desc.replace("{name}", label);
     headingId = "comp-name";
+    headingText = label;
+  } else if (mm && loc.mod_title) {
+    const label = localizedLabel(seo.mods, mm[1], lang);
+    title = loc.mod_title.replace("{name}", label);
+    desc = (loc.mod_desc || "").replace("{name}", label);
+    headingId = "ent-name";
+    headingText = label;
+  } else if (am && loc.arcane_title) {
+    const label = localizedLabel(seo.arcanes, am[1], lang);
+    title = loc.arcane_title.replace("{name}", label);
+    desc = (loc.arcane_desc || "").replace("{name}", label);
+    headingId = "ent-name";
     headingText = label;
   } else if (loc.pages && loc.pages[basePath]) {
     [title, desc] = loc.pages[basePath];

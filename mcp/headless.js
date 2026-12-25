@@ -1132,7 +1132,7 @@ function headlessWeaponModSections(meta, w, slots, chip) {
 /// rows in Builder order. Valence keeps its element and percentage together.
 function headlessBuildCardHtml(say, d) {
   const esc = headlessEsc;
-  const chip = (c) => `<span class="sb-chip${c.cls ? " " + c.cls : ""}"${c.title ? ` title="${esc(c.title)}"` : ""}>` +
+  const chip = (c) => `<span class="sb-chip${c.cls ? " " + c.cls : ""}"${c.title ? ` title="${esc(c.title)}"` : ""}${c.entity ? ` data-entity="${esc(c.entity)}"` : ""}>` +
     `${c.img ? headlessImgTag(c.img, "sb-img") : ""}<span>${esc(c.label)}</span>${c.rank != null ? `<span class="rk">R${c.rank}</span>` : ""}</span>`;
   const section = (head, chips, empty) => chips == null ? ""
     : `<div class="sb-h">${head}</div><div class="sb-chips">${chips.map(chip).join("") || `<span class="sb-empty">${empty}</span>`}</div>`;
@@ -1192,7 +1192,7 @@ function headlessCardOfState(say, st, w, riven, pinned = () => "") {
       if (s && String(s.mod || "").startsWith("riven:")) return { label: riven(s.mod).name || say.t("Riven"), cls: pinned("mods:" + i) };
       const m = s && s.mod && has.has(s.mod) && card(s.mod);
       return m ? { img: headlessImg(m.image), label: m.name, rank: s.rank == null ? m.max_rank : s.rank,
-        cls: pinned("mods:" + i) } : null;
+        cls: pinned("mods:" + i), entity: "mod:" + m.id } : null;
     }),
     riven: rivenId ? riven(rivenId).section : "",
     arcanes: (w.arcane_slots || 0) >= 1

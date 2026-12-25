@@ -258,7 +258,7 @@ function renderBuildFinder() {
       const [c, rank] = splitRank(id);
       const m = modById(c);
       return { img: m ? IMG(m.image) : null, label: (m ? m.name : prettify(c)) + (rank != null ? ` R${rank}` : ""),
-        cls: mark("mod:" + id) };
+        cls: mark("mod:" + id), entity: m ? "mod:" + m.id : null };
     };
     const marked = (chips) => chips.map((c) => ({ ...c, cls: mark(c.key) }));
     return `<div class="fd-card${lead ? " cmp" : ""}${big ? " big" : ""}">` + buildCardHtml({
@@ -270,7 +270,7 @@ function renderBuildFinder() {
       arcanes: (w.arcane_slots || 0) >= 1
         ? (r.arcanes || []).filter((id) => id && id !== "none").map((id) => {
           const a = arcaneById(id);
-          return { img: a ? IMG(a.image) : null, label: arcName(id), cls: mark("arc:" + id) };
+          return { img: a ? IMG(a.image) : null, label: arcName(id), cls: mark("arc:" + id), entity: a ? "arc:" + a.id : null };
         })
         : null,
       evolutions: w.uses_evo2 ? marked(evoChipsOf(r.evolutions || [])) : null,

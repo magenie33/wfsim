@@ -177,7 +177,7 @@ function opCardEl(kind, i) {
   }
   el.className = `slot filled${kind === "mod" ? "" : " arc"} rar-${m.rarity}`;
   el.innerHTML = imgTag(IMG(m.image), "mod")
-    + `<div class="info"><div class="mn">${wl(m.name, wikiUrl(m.name_en || m.name))}${itemMarketLink(m)}${kind === "mod" ? " " + opSchoolChip(m.school) : ""}</div>`
+    + `<div class="info"><div class="mn">${kind === "mod" ? modEntityLink(m) : arcaneEntityLink(m)}${itemMarketLink(m)}${kind === "mod" ? " " + opSchoolChip(m.school) : ""}</div>`
     + `${effLines((kind === "mod" && opPanel[m.id] ? opPanel[m.id].lines : m.effects).map(escHtml))}`
     + `${kind === "mod" ? opBonusNote(m) : ""}</div>`
     + `<button class="dots" title="options">⋯</button>`;
@@ -236,7 +236,7 @@ function renderOpMenu(kind, idx, query) {
   menu.innerHTML = hits.length ? hits.map((x) => {
     const placed = kind === "mod" && x.id !== cur && op.artifact.mods.includes(x.id);
     return `<div class="opt ${x.id === cur ? "cur" : placed ? "placed" : ""} rar-${x.rarity}" data-id="${x.id}">`
-      + `${imgTag(IMG(x.image), "mod")}<div class="info"><div class="mn">${wl(x.name, wikiUrl(x.name_en || x.name))}${itemMarketLink(x)}${kind === "mod" ? " " + opSchoolChip(x.school) : ""}</div>`
+      + `${imgTag(IMG(x.image), "mod")}<div class="info"><div class="mn">${kind === "mod" ? modEntityLink(x) : arcaneEntityLink(x)}${itemMarketLink(x)}${kind === "mod" ? " " + opSchoolChip(x.school) : ""}</div>`
       + `${effLines(x.effects.map(escHtml))}</div></div>`;
   }).join("") : `<div class="opt dis">${escHtml(tr("no matches"))}</div>`;
   menu.querySelectorAll(".opt[data-id]").forEach((o) => o.addEventListener("click", () => {
@@ -386,7 +386,7 @@ function renderWarframe() {
   const img = $("wf-img");
   img.hidden = !f.image;
   if (f.image) img.src = IMG(f.image);
-  $("wf-name").innerHTML = wl(f.name, f.url || wikiUrl(f.name_en || f.name)) + itemMarketLink(f);
+  $("wf-name").innerHTML = escHtml(f.name) + wikiBadgeLink(f.url || wikiUrl(f.name_en || f.name)) + itemMarketLink(f);
   $("wf-tags").innerHTML = [["Health", f.health], ["Shield", f.shield], ["Armor", f.armor], ["Energy", f.energy], ["Sprint", f.sprint]]
     .map(([k, v]) => `<span class="tag">${escHtml(tr(k))} ${wfNum(v)}</span>`).join("");
   const passive = (I18N && (I18N.warframe_passives || {})[f.id]) || f.passive;

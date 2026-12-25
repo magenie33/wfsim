@@ -286,7 +286,7 @@ function renderWeaponIdentity(w, activeMod = modSuffix()) {
   if (wimg) $("w-img").src = wimg;
   const display = typeof weaponDisplayName === "function" ? weaponDisplayName(w) : weaponEntryName(w);
   const market = typeof weaponMarketLink === "function" ? weaponMarketLink(w) : "";
-  $("w-name").innerHTML = wl(display, wikiUrl(wikiWeaponName(w))) + market;
+  $("w-name").innerHTML = escHtml(display) + wikiBadgeLink(wikiUrl(wikiWeaponName(w))) + market;
   $("w-tags").innerHTML = [w.subtype, w.uses_evo2 ? "Incarnon" : null, w.sentinel ? "Sentinel" : null]
     .filter(Boolean).map(t => `<span class="tag">${escHtml(t)}</span>`).join("");
   const acts = $("w-actions");

@@ -65,6 +65,7 @@ async function route() {
   closeProfileWeaponPicker(false);
   $("riven-quick-edit")?.close();
   closeArenaEditor(false);
+  if (typeof closeEntityDrawer === "function") closeEntityDrawer(false);
   libraryBeforeRoute();
   normalizeLibraryAddress();
   normalizeWarframeLibraryAddress();
@@ -164,9 +165,24 @@ async function route() {
       || c.name.toLowerCase().replace(/[\s-]+/g, "_") === compSlug) || null;
   if (compHit && compSlug === COMP_LEGACY_ID) history.replaceState(history.state, "",
     lp + companionPath(compHit) + (/\/builder\/?$/.test(appPath) ? "/builder" : "") + location.search + location.hash);
+  // `/mods`, `/mods/<Wiki_Name>`, `/arcanes`, `/arcanes/<Wiki_Name>` — in-site
+  // entity catalog and standalone detail pages.
+  const entMatch = appPath.match(/^\/(mods|arcanes)(?:\/([^/]+))?\/?$/);
+  let entRoute = null;
+  if (entMatch) {
+    const kind = entMatch[1] === "mods" ? "mod" : "arcane";
+    if (!entMatch[2]) {
+      entRoute = { kind, index: true, entity: null };
+    } else {
+      let rawSlug = entMatch[2];
+      try { rawSlug = decodeURIComponent(rawSlug); } catch (_) {}
+      const ent = await resolveEntity(kind, rawSlug, true);
+      if (ent) entRoute = { kind, index: false, entity: ent };
+    }
+  }
   // `/<name>` — a category the builder does not hold yet (`holds: placeholder`).
-  const stub = placeholderSlots().find((sl) => appPath.replace(/\/$/, "").toLowerCase() === placeholderPath(sl)) || null;
-  const m = (support || bench || dl || util || wfHit || opRoute || compHit || stub || authKind) ? null : appPath.match(/^\/weapons\/([^/]+?)(\/builder|\/build-library|\/simulator|\/optimizer|\/rivens|\/riven-analyst|\/enemies|\/benchmark|\/card)?\/?$/);
+  const stub = entRoute ? null : placeholderSlots().find((sl) => appPath.replace(/\/$/, "").toLowerCase() === placeholderPath(sl)) || null;
+  const m = (support || bench || dl || util || wfHit || opRoute || compHit || entRoute || stub || authKind) ? null : appPath.match(/^\/weapons\/([^/]+?)(\/builder|\/build-library|\/simulator|\/optimizer|\/rivens|\/riven-analyst|\/enemies|\/benchmark|\/card)?\/?$/);
   const w = m && headlessWeaponAt(META.weapons || [], m[1]);
   // The active module: "" = builder, "simulator", "optimizer".
   const mod = w ? (m[2] === "/builder" ? "" : m[2] ? m[2].slice(1) : "build-library") : "";
@@ -176,11 +192,14 @@ async function route() {
   if (w) {
     const path = lp + weaponPath(w.id) + (mod === "build-library" ? "" : "/" + (mod || "builder"));
     if (location.pathname !== path) history.replaceState(history.state, "", path + location.search + location.hash);
+  } else if (entRoute && !entRoute.index) {
+    const path = lp + entRoute.entity.path;
+    if (location.pathname !== path) history.replaceState(history.state, "", path + location.search + location.hash);
   }
   // WHICH PAGE, as a kind and never an address: one point per kind per load.
   const viewKind = w ? `weapon_${(mod || "builder").replace(/-/g, "_")}` : support ? "support" : bench ? "benchmark"
     : dl ? "download" : util ? `utility_${util}` : wfHit ? "warframe" : opRoute ? "operator"
-    : compHit ? "companion" : stub ? "placeholder" : authKind ? authView(authKind) : "home";
+    : compHit ? "companion" : entRoute ? (entRoute.index ? `${entRoute.kind}s` : entRoute.kind) : stub ? "placeholder" : authKind ? authView(authKind) : "home";
   pageTiming.kind = viewKind;
   track("app.view", viewKind);
   // WHICH WAY IN, where the link that led here names it (`?from=`): said once,
@@ -192,15 +211,17 @@ async function route() {
     u.searchParams.delete("from");
     history.replaceState(history.state, "", u.pathname + u.search + u.hash);
   }
-  document.body.classList.toggle("on-home", !w && !support && !bench && !dl && !util && !wfHit && !opRoute && !compHit && !stub && !authKind);
+  document.body.classList.toggle("on-home", !w && !support && !bench && !dl && !util && !wfHit && !opRoute && !compHit && !entRoute && !stub && !authKind);
   document.body.classList.toggle("on-auth", !!authKind);
   $("auth-page").hidden = !authKind;
   document.body.classList.toggle("on-warframe", !!wfHit);
   document.body.classList.toggle("on-operator", opRoute);
   document.body.classList.toggle("on-companion", !!compHit);
+  document.body.classList.toggle("on-entity", !!entRoute);
   $("warframe-page").hidden = !wfHit;
   $("operator-page").hidden = !opRoute;
   $("companion-page").hidden = !compHit;
+  $("entity-page").hidden = !entRoute;
   $("slot-page").hidden = !stub;
   document.body.classList.toggle("on-support", support);
   document.body.classList.toggle("on-benchmark", bench);
@@ -224,7 +245,7 @@ async function route() {
   // four pages below are the ones a document carries only when it IS one of
   // them (`11-page-bodies.js`), and the route runs again once the file lands —
   // `ensurePageBodies` answers null the second time, so it cannot loop.
-  if (w || wfHit || opRoute || compHit || stub) {
+  if (w || wfHit || opRoute || compHit || entRoute || stub) {
     const cardsAsk = ensureI18nCards();
     if (cardsAsk) {
       cardsAsk.then(() => {
@@ -239,6 +260,9 @@ async function route() {
           if (WFCAT && op) renderOperator();
         } else if (compHit) {
           if (WFCAT && comp && comp.companion === compHit.id) renderCompanion();
+        } else if (entRoute) {
+          invalidateEntityIndex();
+          showEntityPage(entRoute);
         } else if (stub) {
           renderPlaceholder(stub);
         }
@@ -251,7 +275,7 @@ async function route() {
     const ask = ensurePageBodies(away);
     if (ask) ask.then(() => route());
   }
-  $("home-page").hidden = !!w || support || bench || dl || util || !!wfHit || opRoute || !!compHit || !!stub || !!authKind;
+  $("home-page").hidden = !!w || support || bench || dl || util || !!wfHit || opRoute || !!compHit || !!entRoute || !!stub || !!authKind;
   placeHomeSearch();
   $("support-page").hidden = !support;
   $("bench-page").hidden = !bench;
@@ -260,7 +284,7 @@ async function route() {
   if (!util) clearUtilityPanel();
   // The nav says where you are. `data-nav` rather than a path compare: the
   // roster lives at "/" and a path compare there matches every page.
-  const here = bench ? "benchmark" : util ? "utility" : authKind === "recommendations" ? "recommendations" : authKind === "compute" ? "compute" : (!w && !support && !dl && !wfHit && !opRoute && !compHit && !stub && !authKind) ? "home" : "";
+  const here = bench ? "benchmark" : util ? "utility" : authKind === "recommendations" ? "recommendations" : authKind === "compute" ? "compute" : (!w && !support && !dl && !wfHit && !opRoute && !compHit && !entRoute && !stub && !authKind) ? "home" : "";
   document.querySelectorAll(".tnav").forEach((a) => {
     a.classList.toggle("sel", a.dataset.nav === here);
   });
@@ -279,7 +303,7 @@ async function route() {
   // is> | WFSim"; the document a crawler was served keeps its own, the
   // bilingual title the site build wrote, because Google indexes the title
   // it rendered, not the one it fetched (docs/UI.md §Page titles).
-  const what = { w: tr("Warframe build & DPS"), wf: tr("Warframe build"), comp: tr("Companion") };
+  const what = { w: tr("Warframe build & DPS"), wf: tr("Warframe build"), comp: tr("Companion"), mod: tr("Warframe Mod"), arcane: tr("Warframe Arcane") };
   const title = authKind ? `${tr({ login: "Sign in", signup: "Create an account", reset: "Reset your password",
     account: "Account settings", sync: "Cloud sync", compute: "Compute together",
     contributors: "Contributors", community_projects: "Community Projects", clan: "Clan", notifications: "Notifications", recommendations: "My recommendations", scope: "Modelling scope" }[authKind] || (EXT.pages[authKind] || {}).title || "")} | WFSim`
@@ -290,6 +314,7 @@ async function route() {
     : wfHit ? `${wfHit.name} — ${what.wf} | WFSim`
     : compHit ? `${compHit.name} — ${what.comp} | WFSim`
     : opRoute ? `${tr("Operator")} | WFSim`
+    : entRoute ? (entRoute.index ? `${tr(entRoute.kind === "mod" ? "Mods" : "Arcanes")} | WFSim` : `${entRoute.entity.name} — ${what[entRoute.kind]} | WFSim`)
     : stub ? `${tr(stub.name)} | WFSim`
     : w ? `${weaponEntryName(w)}${modTitle} — ${what.w} | WFSim` : `WFSim — ${tr("Warframe Builder, Simulator & Optimizer")}`;
   if (!servedTitleKept()) document.title = title;
@@ -312,6 +337,9 @@ async function route() {
     if (gen !== routeGen) return;
   } else if (opRoute) {
     showOperator();
+    if (gen !== routeGen) return;
+  } else if (entRoute) {
+    await showEntityPage(entRoute);
     if (gen !== routeGen) return;
   } else if (stub) {
     renderPlaceholder(stub);

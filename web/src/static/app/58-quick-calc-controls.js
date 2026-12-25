@@ -560,7 +560,7 @@ const modRow = (m, { cls = "", title = "", attrs = "", chips = "", note = "",
   `<div class="opt ${cls} ${m.rarity ? "rar-" + m.rarity : ""}" ${attrs} title="${title}">
       ${imgTag(POL(m.polarity), "pol")}${imgTag(IMG(m.image), "mod")}
       <div class="info"><div class="mn">${
-    wl(m.name, modWikiUrl(m))}${modMarketLink(m)}${
+    modEntityLink(m, { rank })}${modMarketLink(m)}${
     exilusChip && m.exilus ? ' <span class="exchip">EXILUS</span>' : ""}${chips}</div><div class="me">${
     cardLines(m, rank).map((x) => `<div>${x}</div>`).join("")}</div>${note}</div>${trailing}</div>`;
 

@@ -1514,6 +1514,29 @@ landed URL — or who navigate inside the app — see the tab title in their act
 language. A URL meant to be found or pasted gets its own served file
 (`shell_pages`).
 
+## Entity Inspector & Entity Pages
+
+Every modelled Mod, Arcane, Weapon, Warframe, Companion and Enemy resolves
+inside WFSim on click (`89-placeholder.js`). Warframe Wiki (general reference)
+and `warframe.market` (trading) appear as explicit secondary courtesy links.
+
+- **In-site inspector drawer (`#ent-drawer`)**: Plain left-clicking any Mod or
+  Arcane link in builder slots, pickers, Build Library cards (`data-entity`),
+  or stats panel attribution rows opens an in-site drawer over the workspace
+  without losing build state. The drawer provides an interactive rank stepper,
+  official description, WFSim engine rules, mutually exclusive family siblings,
+  published board adoption across riven-free leaders, official drop sources,
+  16-language official names, and secondary courtesy links to Warframe Wiki and
+  `warframe.market`.
+- **Standalone entity routes**: `/mods`, `/mods/<Wiki_Name>`, `/arcanes`, and
+  `/arcanes/<Wiki_Name>` serve prerendered HTML pages (`scripts/build_site_app.py`)
+  localized across all edge locales (`worker/pages.js` + `site/seo-i18n.json`)
+  and listed in the language sitemaps. Modifier/middle clicks on `.wl` links
+  or the drawer's `Full page ↗` button open the standalone URL directly.
+- **Headers**: Weapon (`#w-name`), Warframe (`#wf-name`), and Companion
+  (`#comp-name`) titles stay in-site text beside a secondary `.wk` Wiki link
+  and (when tradeable) `.wm` market mark.
+
 ## Utility
 
 Utility holds the game's live state, reminders, and the Dictionary. Each

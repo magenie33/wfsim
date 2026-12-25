@@ -720,10 +720,17 @@ function showDictionary() {
 
   openDictionaryRoute = () => {
     if (!data) return;
-    const entry = new URLSearchParams(location.search).get("entry");
-    if (entry === openEntry) return;
-    openEntry = entry;
-    if (entry === null) { search(); return; }
+    const params = new URLSearchParams(location.search);
+    const entry = params.get("entry");
+    const q = params.get("q");
+    const key = entry !== null ? `e:${entry}` : q !== null ? `q:${q}` : null;
+    if (key === openEntry) return;
+    openEntry = key;
+    if (entry === null) {
+      if (q !== null) input.value = q;
+      search();
+      return;
+    }
     const row = data.byId.get(entry);
     input.value = row ? row[primaryColumn(row) + 2] : "";
     showResults(row ? [row] : [], row ? "" : tr("This dictionary entry could not be found."));
@@ -1060,13 +1067,31 @@ function showDrops() {
 
   openDropsRoute = () => {
     if (!data) return;
-    const wanted = new URLSearchParams(location.search).get("item");
-    if (wanted === openItem) {
+    const params = new URLSearchParams(location.search);
+    const wanted = params.get("item");
+    const q = params.get("q");
+    const key = wanted !== null ? `i:${wanted}` : q !== null ? `q:${q}` : null;
+    if (key === openItem) {
       if (matches.length) renderResults();
       return;
     }
-    openItem = wanted;
-    if (wanted === null) { search(); return; }
+    openItem = key;
+    if (wanted === null) {
+      if (q !== null) {
+        const exact = data.byEn.get(q.trim().toLowerCase());
+        if (exact) {
+          input.value = pickName(exact[2]);
+          matches = [exact];
+          shown = DROPS_PAGE_SIZE;
+          status.textContent = "";
+          renderResults();
+          return;
+        }
+        input.value = q;
+      }
+      search();
+      return;
+    }
     const hit = data.bySlug.get(wanted);
     input.value = hit ? pickName(hit[2]) : "";
     matches = hit ? [hit] : [];

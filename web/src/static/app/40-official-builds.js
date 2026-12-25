@@ -124,7 +124,7 @@ const weaponDisplayName = (w) => ((w && w.wielder_names) || {})[(buildWielder ||
 
 function renderWeaponName() {
   const w = weaponInfo($("weapon") && $("weapon").value);
-  if (w && $("w-name")) $("w-name").innerHTML = wl(weaponDisplayName(w), wikiUrl(wikiWeaponName(w))) + weaponMarketLink(w);
+  if (w && $("w-name")) $("w-name").innerHTML = escHtml(weaponDisplayName(w)) + wikiBadgeLink(wikiUrl(wikiWeaponName(w))) + weaponMarketLink(w);
 }
 
 function renderWielder() {

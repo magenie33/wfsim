@@ -444,9 +444,10 @@ function renderScenarioFields(ids, opts = {}) {
     // changes the fight, the other reads about the unit. Built from the
     // ENGLISH name like every other wiki link, and absent for a synthetic
     // target, which has no page to land on.
-    const wiki = en && !en.synthetic
-      ? `<a class="en-wiki" href="${wikiUrl(en.name_en || en.name)}" target="_blank" rel="noopener"
-            title="${escHtml(tr("open the wiki page"))}">${escHtml(tr("wiki"))} ↗</a>`
+    const wiki = en
+      ? `<a class="wk" href="#inspect-enemy" data-entity-kind="enemy" data-entity-id="${escHtml(en.id)}" onclick="event.stopPropagation()" title="${escHtml(tr("Inspect target stats"))}">${escHtml(tr("Details"))}</a>`
+        + (!en.synthetic ? `<a class="en-wiki" href="${wikiUrl(en.name_en || en.name)}" target="_blank" rel="noopener"
+            title="${escHtml(tr("open the wiki page"))}">${escHtml(tr("wiki"))} ↗</a>` : "")
       : "";
     // WHAT THIS CARD REACHES, said out loud once there is more than one body.
     //

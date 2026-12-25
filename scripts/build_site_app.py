@@ -1230,7 +1230,7 @@ def guard_board_files() -> None:
 # answers every route, so all five ship in every page and exactly one of them is
 # the heading of the page being served. `w-name` is the weapon route's, empty in
 # the shell and filled by `app.js` on boot.
-ROUTE_H1 = ("h-home", "h-download", "h-benchmark", "h-utility", "h-support", "w-name", "wf-name", "comp-name", "op-name", "slot-name")
+ROUTE_H1 = ("h-home", "h-download", "h-benchmark", "h-utility", "h-support", "w-name", "wf-name", "comp-name", "op-name", "slot-name", "ent-name")
 
 
 def one_h1(page: str, keep: str | None, text: str | None = None) -> str:
@@ -1457,8 +1457,14 @@ SEO_TEMPLATES = {
         "warframe_desc": "{name} 战甲配装与属性技能实时结算，在 WFSim 中配置并验证完整战甲方案。",
         "companion_title": "{name} 同伴配装与属性结算 | WFSim",
         "companion_desc": "{name} 同伴配装、属性结算与适配武器配置。",
+        "mod_title": "{name} Mod 属性、引擎规则与榜单采用率 | WFSim",
+        "mod_desc": "{name} 逐级数值、WFSim 引擎规则、互斥关系、榜单采用率与官方掉落来源。",
+        "arcane_title": "{name} 赋能效果、引擎规则与榜单采用率 | WFSim",
+        "arcane_desc": "{name} 逐级赋能效果、WFSim 引擎规则、榜单采用率与官方掉落来源。",
         "pages": {
             "/weapons": ["全部 {n} 把星际战甲武器配装与模拟 | WFSim", "浏览 WFSim 收录的全部星际战甲武器，实测校准模拟实战 KPM 与 DPS 并自动寻优配装。"],
+            "/mods": ["星际战甲 Mod 权威图鉴与引擎规则 | WFSim", "浏览 WFSim 收录的全部武器、战甲、光环、同伴与指挥官 Mod 的逐级数值、引擎规则与榜单采用率。"],
+            "/arcanes": ["星际战甲赋能权威图鉴与引擎规则 | WFSim", "浏览 WFSim 收录的全部武器、战甲与指挥官赋能的逐级效果、引擎规则与榜单采用率。"],
             "/benchmark": ["星际战甲武器基准排行榜 | WFSim", "同一战斗标尺下的全武器强度排行：每把星际战甲武器的实战模拟 KPM 与 DPS 成绩。"],
             "/operator": ["指挥官专精学派配置 | WFSim", "配置战甲关联的指挥官专精学派与生效节点，联动武器与战甲战斗模拟。"],
             "/utility/fissures": ["虚空裂缝实时监控 | WFSim", "实时查看当前开放的所有星际战甲虚空裂缝、钢铁之路与虚空风暴，支持筛选与提醒。"],
@@ -1490,8 +1496,14 @@ SEO_TEMPLATES = {
         "warframe_desc": "{name} 戰甲配裝與屬性技能即時結算，在 WFSim 中配置並驗證完整戰甲方案。",
         "companion_title": "{name} 同伴配裝與屬性結算 | WFSim",
         "companion_desc": "{name} 同伴配裝、屬性結算與相容武器配置。",
+        "mod_title": "{name} Mod 屬性、引擎規則與榜單採用率 | WFSim",
+        "mod_desc": "{name} 逐級數值、WFSim 引擎規則、互斥關係、榜單採用率與官方掉落來源。",
+        "arcane_title": "{name} 賦能效果、引擎規則與榜單採用率 | WFSim",
+        "arcane_desc": "{name} 逐級賦能效果、WFSim 引擎規則、榜單採用率與官方掉落來源。",
         "pages": {
             "/weapons": ["全部 {n} 把 Warframe 武器配裝與模擬 | WFSim", "瀏覽 WFSim 收錄的全部 Warframe 武器，實測校準模擬實戰 KPM 與 DPS 並自動最佳化配裝。"],
+            "/mods": ["Warframe Mod 權威圖鑑與引擎規則 | WFSim", "瀏覽 WFSim 收錄的全部武器、戰甲、光環、同伴與指揮官 Mod 的逐級數值、引擎規則與榜單採用率。"],
+            "/arcanes": ["Warframe 賦能權威圖鑑與引擎規則 | WFSim", "瀏覽 WFSim 收錄的全部武器、戰甲與指揮官賦能的逐級效果、引擎規則與榜單採用率。"],
             "/benchmark": ["Warframe 武器基準排行榜 | WFSim", "同一戰鬥標尺下的全武器強度排行，每筆成績皆由 WFSim 引擎計算。"],
             "/operator": ["指揮官專精學派配置 | WFSim", "配置戰甲連結的指揮官專精學派與節點，連動戰鬥模擬。"],
             "/utility/fissures": ["虛空裂縫即時監控 | WFSim", "即時查看當前開放的 Warframe 虛空裂縫、鋼鐵之路與虛空風暴。"],
@@ -1523,8 +1535,14 @@ SEO_TEMPLATES = {
         "warframe_desc": "{name} の Warframe ビルドとアビリティ・ステータスを正確に計算。完全な構成を WFSim で検証。",
         "companion_title": "{name} コンパニオンビルド＆ステータス計算 | WFSim",
         "companion_desc": "{name} のコンパニオンビルド、ステータス計算と対応武器構成。",
+        "mod_title": "{name} Mod ステータス・仕様・採用率 | WFSim",
+        "mod_desc": "{name} のランク別数値、WFSim エンジン仕様、互換性、ランキング採用率と公式ドロップ情報。",
+        "arcane_title": "{name} アルケイン効果・仕様・採用率 | WFSim",
+        "arcane_desc": "{name} のランク別効果、WFSim エンジン仕様、ランキング採用率と公式ドロップ情報。",
         "pages": {
             "/weapons": ["全 {n} 種の Warframe 武器ビルド＆シミュレーション | WFSim", "WFSim が対応する全 Warframe 武器の実戦シミュレーションとビルド最適化一覧。"],
+            "/mods": ["Warframe Mod データベース＆仕様一覧 | WFSim", "WFSim の全武器・Warframe・オーラ・コンパニオン Mod の数値、エンジン仕様と採用率。"],
+            "/arcanes": ["Warframe アルケイン データベース＆仕様一覧 | WFSim", "WFSim の全武器・Warframe・オペレーター アルケインの数値、仕様と採用率。"],
             "/benchmark": ["Warframe 武器ベンチマークランキング | WFSim", "同一基準で全 Warframe 武器の実戦ビルドを比較する実測準拠ランキング。"],
             "/operator": ["オペレーター＆フォーカス道ビルド | WFSim", "Warframe ビルドに連携するフォーカス道とノードを設定。"],
             "/utility/fissures": ["Void 亀裂リアルタイム情報 | WFSim", "現在開催中の Warframe Void 亀裂・鋼の道のり・Void 嵐をリアルタイム表示。"],
@@ -1556,8 +1574,14 @@ SEO_TEMPLATES = {
         "warframe_desc": "{name} 워프레임 빌드와 어빌리티·스탯을 정확히 계산하고 WFSim에서 완성된 구성을 검증합니다.",
         "companion_title": "{name} 동반자 빌드 및 스탯 계산 | WFSim",
         "companion_desc": "{name} 동반자 빌드, 스탯 계산 및 호환 무기 구성.",
+        "mod_title": "{name} 모드 수치 · 엔진 규칙 · 채택률 | WFSim",
+        "mod_desc": "{name} 랭크별 수치, WFSim 엔진 규칙, 호환성, 랭킹 채택률 및 공식 드롭 정보.",
+        "arcane_title": "{name} 아케인 효과 · 엔진 규칙 · 채택률 | WFSim",
+        "arcane_desc": "{name} 랭크별 효과, WFSim 엔진 규칙, 랭킹 채택률 및 공식 드롭 정보.",
         "pages": {
             "/weapons": ["전체 {n}종 워프레임 무기 빌드 및 시뮬레이션 | WFSim", "WFSim에서 지원하는 모든 워프레임 무기의 실전 시뮬레이션 및 빌드 최적화 목록."],
+            "/mods": ["워프레임 모드 데이터베이스 및 엔진 규칙 | WFSim", "WFSim에 수록된 전체 무기·워프레임·오라·동반자 모드의 수치, 규칙 및 채택률."],
+            "/arcanes": ["워프레임 아케인 데이터베이스 및 엔진 규칙 | WFSim", "WFSim에 수록된 전체 무기·워프레임·오퍼레이터 아케인의 효과, 규칙 및 채택률."],
             "/benchmark": ["워프레임 무기 벤치마크 랭킹 | WFSim", "동일한 전투 기준으로 측정한 모든 워프레임 무기의 최고 빌드 순위."],
             "/operator": ["오퍼레이터 및 포커스 유파 설정 | WFSim", "워프레임 빌드와 연동되는 포커스 유파 및 노드 구성."],
             "/utility/fissures": ["실시간 보이드 균열 현황 | WFSim", "현재 열려 있는 모든 워프레임 보이드 균열, 강철의 길, 보이드 폭풍 실시간 확인."],
@@ -1589,8 +1613,14 @@ SEO_TEMPLATES = {
         "warframe_desc": "Builds de {name} com status e habilidades resolvidos. Monte e teste configurações completas de Warframe no WFSim.",
         "companion_title": "{name} — Build de Companheiro e Status | WFSim",
         "companion_desc": "Builds do companheiro {name} com status resolvidos e armas compatíveis no WFSim.",
+        "mod_title": "{name} — Mod, Regras do Motor e Adoção (Warframe) | WFSim",
+        "mod_desc": "Valores por nível de {name}, regras do motor WFSim, compatibilidade, adoção no ranking e drops oficiais.",
+        "arcane_title": "{name} — Arcano, Regras do Motor e Adoção (Warframe) | WFSim",
+        "arcane_desc": "Efeitos por nível de {name}, regras do motor WFSim, adoção no ranking e drops oficiais.",
         "pages": {
             "/weapons": ["Todas as {n} Armas de Warframe — Builds e Simulação | WFSim", "Explore todas as armas de Warframe modeladas no WFSim com simulação de combate e otimização."],
+            "/mods": ["Catálogo de Mods de Warframe e Regras do Motor | WFSim", "Explore todos os Mods modelados no WFSim com valores por nível, regras e adoção no ranking."],
+            "/arcanes": ["Catálogo de Arcanos de Warframe e Regras do Motor | WFSim", "Explore todos os Arcanos modelados no WFSim com efeitos por nível, regras e adoção no ranking."],
             "/benchmark": ["Ranking Benchmark de Armas de Warframe | WFSim", "Ranking de todas as armas de Warframe sob o mesmo cenário de combate, calculado pelo WFSim."],
             "/operator": ["Operador e Escolas de Foco (Warframe) | WFSim", "Configure a escola de Foco e nós do Operador vinculados à sua build de Warframe."],
             "/utility/fissures": ["Fendas do Void ao Vivo | WFSim", "Acompanhe todas as Fendas do Void, Percurso de Aço e Tempestades do Void abertas agora no Warframe."],
@@ -1622,8 +1652,14 @@ SEO_TEMPLATES = {
         "warframe_desc": "Builds de {name} con estadísticas y habilidades resueltas. Configura y prueba equipamientos completos de Warframe en WFSim.",
         "companion_title": "{name} — Build de Compañero y Estadísticas | WFSim",
         "companion_desc": "Builds del compañero {name} con estadísticas resueltas y armas compatibles en WFSim.",
+        "mod_title": "{name} — Mod, Reglas del Motor y Adopción (Warframe) | WFSim",
+        "mod_desc": "Valores por rango de {name}, reglas del motor WFSim, compatibilidad, adopción en el ranking y drops oficiales.",
+        "arcane_title": "{name} — Arcano, Reglas del Motor y Adopción (Warframe) | WFSim",
+        "arcane_desc": "Efectos por rango de {name}, reglas del motor WFSim, adopción en el ranking y drops oficiales.",
         "pages": {
             "/weapons": ["Todas las {n} Armas de Warframe — Builds y Simulación | WFSim", "Explora todas las armas de Warframe modeladas en WFSim con simulación de combate y optimización."],
+            "/mods": ["Catálogo de Mods de Warframe y Reglas del Motor | WFSim", "Explora todos los Mods modelados en WFSim con valores por rango, reglas y adopción en el ranking."],
+            "/arcanes": ["Catálogo de Arcanos de Warframe y Reglas del Motor | WFSim", "Explora todos los Arcanos modelados en WFSim con efectos por rango, reglas y adopción en el ranking."],
             "/benchmark": ["Ranking Benchmark de Armas de Warframe | WFSim", "Ranking de todas las armas de Warframe bajo el mismo escenario de combate, calculado por WFSim."],
             "/operator": ["Operador y Escuelas de Enfoque (Warframe) | WFSim", "Configura la escuela de Enfoque y nodos del Operador vinculados a tu build de Warframe."],
             "/utility/fissures": ["Fisuras del Vacío en Vivo | WFSim", "Consulta todas las Fisuras del Vacío, Camino de Acero y Tormentas del Vacío abiertas ahora en Warframe."],
@@ -1655,8 +1691,14 @@ SEO_TEMPLATES = {
         "warframe_desc": "Билды {name} с расчётом характеристик и способностей. Собирайте и проверяйте полные конфигурации варфрейма в WFSim.",
         "companion_title": "{name} — Билд компаньона и характеристики | WFSim",
         "companion_desc": "Билды компаньона {name} с расчётом характеристик и совместимым оружием в WFSim.",
+        "mod_title": "{name} — Мод, правила движка и популярность (Warframe) | WFSim",
+        "mod_desc": "Значения по рангам {name}, правила расчёта WFSim, совместимость, частота в рейтинге и официальный дроп.",
+        "arcane_title": "{name} — Мистификатор, правила движка и популярность (Warframe) | WFSim",
+        "arcane_desc": "Эффекты по рангам {name}, правила расчёта WFSim, частота в рейтинге и официальный дроп.",
         "pages": {
             "/weapons": ["Всё оружие Warframe ({n}) — билды и симуляция | WFSim", "Полный список оружия Warframe в WFSim с симуляцией боя и оптимизацией билдов."],
+            "/mods": ["Каталог модов Warframe и правила движка | WFSim", "Все моды оружия, варфреймов, аур и компаньонов в WFSim с точными правилами и частотой в рейтинге."],
+            "/arcanes": ["Каталог мистификаторов Warframe и правила движка | WFSim", "Все мистификаторы оружия, варфреймов и Оператора в WFSim с точными правилами и частотой в рейтинге."],
             "/benchmark": ["Рейтинг оружия Warframe (Бенчмарк) | WFSim", "Сравнение лучших билдов всего оружия Warframe в едином тестовом бою."],
             "/operator": ["Оператор и школы Фокуса (Warframe) | WFSim", "Настройка активной школы Фокуса и узлов Оператора для билда варфрейма."],
             "/utility/fissures": ["Разрывы Бездны онлайн | WFSim", "Актуальный список всех Разрывов Бездны, Стального Пути и Бурь Бездны в Warframe."],
@@ -1790,7 +1832,7 @@ def shell(flagged: str, title: str, desc: str, url: str, og_img: str, seo: str,
         sys.exit("index.html: ld+json block not found — per-page structured data not set")
     # The weapon route's heading is the weapon, so it is filled rather than
     # left as the shell's placeholder; every other route spells its own out.
-    page = one_h1(lded, keep_h1, name if keep_h1 in ("w-name", "wf-name", "comp-name") else None)
+    page = one_h1(lded, keep_h1, name if keep_h1 in ("w-name", "wf-name", "comp-name", "ent-name") else None)
     # A WEAPON PAGE'S ANSWER IS CONTENT, NOT A FALLBACK. It goes into the
     # layout, under the weapon, and nothing removes it — the renderer that
     # decides whether this page is found indexes what it rendered, so a block
@@ -1904,7 +1946,9 @@ def all_locale_names() -> dict[str, dict]:
             p = ROOT / "data" / "i18n" / code / filename
             if p.exists():
                 names = yload(p.read_text(encoding="utf-8")) or {}
-                for key in ("weapons", "warframes", "companions"):
+                for key in ("weapons", "warframes", "companions", "mods", "warframe_mods",
+                            "auras", "companion_mods", "artifact_mods", "arcanes",
+                            "warframe_arcanes", "artifact_arcanes"):
                     tables.setdefault(key, {}).update(names.get(key) or {})
         out[code] = tables
     for key, names in out["zh"].items():
@@ -2230,6 +2274,124 @@ def prerender(flagged: str, catalog: Path, release: str) -> None:
         companion_urls.append(SITE + path)
         companion_specs.append((name, path, kind, stat_bits, loc_c))
 
+    mod_urls = []
+    seo_mods: dict[str, dict[str, str]] = {}
+    mod_sources = (
+        ("mods", "Weapon Mod", ROOT / "data" / "mods"),
+        ("warframe_mods", "Warframe Mod", ROOT / "data" / "warframe_mods"),
+        ("auras", "Aura", ROOT / "data" / "auras"),
+        ("companion_mods", "Companion Mod", ROOT / "data" / "companion_mods"),
+        ("artifact_mods", "Operator Mod", ROOT / "data" / "artifact_mods"),
+    )
+    for tbl, kind_label, folder in mod_sources:
+        if not folder.exists():
+            continue
+        for f in sorted(folder.rglob("*.yaml")):
+            spec = yload(f.read_text(encoding="utf-8"))
+            if not isinstance(spec, dict) or not spec.get("name"):
+                continue
+            mid, name = str(spec.get("id") or f.stem), str(spec["name"])
+            slug = wiki_slug(name)
+            if slug in seo_mods:
+                continue
+            loc_m = localized_entity_names(tbl, mid, name)
+            alt_m = list(dict.fromkeys(loc_m.values()))
+            seo_mods[slug] = {"en": name, **loc_m}
+            file = "mods/" + slug
+            path = url_path("/" + file)
+            pol = str(spec.get("polarity") or "").title()
+            rar = str(spec.get("rarity") or "").title()
+            mr = spec.get("max_rank")
+            drain = spec.get("base_drain", spec.get("drain"))
+            meta_bits = [kind_label]
+            if rar:
+                meta_bits.append(rar)
+            if pol:
+                meta_bits.append(f"{pol} polarity")
+            if drain is not None:
+                meta_bits.append(f"Base drain {drain}" + (f", max rank {mr}" if mr is not None else ""))
+            desc = (f"{name} ({kind_label}) — exact per-rank stats, WFSim engine rules, "
+                    "compatibility, board adoption and official drops.")
+            seo_m = f"    <p>{html_mod.escape(desc)} {html_mod.escape(' · '.join(meta_bits))}.</p>\n"
+            raw_desc = str(spec.get("description") or "").replace("\n", " ").strip()
+            if raw_desc:
+                seo_m += f"    <p>{html_mod.escape(raw_desc)}</p>\n"
+            if alt_m:
+                seo_m += f"    <p>Localized names: {html_mod.escape(' · '.join(alt_m))}</p>\n"
+            out = APP / file / "index.html"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            put(out, shell(flagged, f"{name} — Warframe Mod Stats & Engine Rules | WFSim",
+                           desc, SITE + path,
+                           f"{SITE}/logo.svg", seo_m,
+                           "ent-name", name, alt_m))
+            mod_urls.append(SITE + path)
+
+    mod_idx_desc = (f"Browse all {len(mod_urls)} Warframe weapon, Warframe, aura, companion and "
+                    "operator mods modelled in WFSim with per-rank values, engine rules and board adoption.")
+    (APP / "mods").mkdir(parents=True, exist_ok=True)
+    put(APP / "mods" / "index.html", shell(
+        flagged, "Warframe Mods Database & Engine Rules | WFSim",
+        mod_idx_desc, f"{SITE}/mods", f"{SITE}/logo.svg",
+        f"    <p>{html_mod.escape(mod_idx_desc)}</p>\n",
+        "ent-name", "Mods"))
+
+    arcane_urls = []
+    seo_arcanes: dict[str, dict[str, str]] = {}
+    arcane_sources = (
+        ("arcanes", "Weapon Arcane", ROOT / "data" / "arcanes"),
+        ("warframe_arcanes", "Warframe Arcane", ROOT / "data" / "warframe_arcanes"),
+        ("artifact_arcanes", "Operator Arcane", ROOT / "data" / "artifact_arcanes"),
+    )
+    for tbl, kind_label, folder in arcane_sources:
+        if not folder.exists():
+            continue
+        for f in sorted(folder.rglob("*.yaml")):
+            spec = yload(f.read_text(encoding="utf-8"))
+            if not isinstance(spec, dict) or not spec.get("name"):
+                continue
+            aid, name = str(spec.get("id") or f.stem), str(spec["name"])
+            if aid == "none":
+                continue
+            slug = wiki_slug(name)
+            if slug in seo_arcanes:
+                continue
+            loc_a = localized_entity_names(tbl, aid, name)
+            alt_a = list(dict.fromkeys(loc_a.values()))
+            seo_arcanes[slug] = {"en": name, **loc_a}
+            file = "arcanes/" + slug
+            path = url_path("/" + file)
+            rar = str(spec.get("rarity") or "").title()
+            mr = spec.get("max_rank")
+            meta_bits = [kind_label]
+            if rar:
+                meta_bits.append(rar)
+            if mr is not None:
+                meta_bits.append(f"Max rank {mr}")
+            desc = (f"{name} ({kind_label}) — exact per-rank effects, WFSim engine rules, "
+                    "board adoption and official drops.")
+            seo_a = f"    <p>{html_mod.escape(desc)} {html_mod.escape(' · '.join(meta_bits))}.</p>\n"
+            raw_desc = str(spec.get("description") or "").replace("\n", " ").strip()
+            if raw_desc:
+                seo_a += f"    <p>{html_mod.escape(raw_desc)}</p>\n"
+            if alt_a:
+                seo_a += f"    <p>Localized names: {html_mod.escape(' · '.join(alt_a))}</p>\n"
+            out = APP / file / "index.html"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            put(out, shell(flagged, f"{name} — Warframe Arcane Effects & Engine Rules | WFSim",
+                           desc, SITE + path,
+                           f"{SITE}/logo.svg", seo_a,
+                           "ent-name", name, alt_a))
+            arcane_urls.append(SITE + path)
+
+    arc_idx_desc = (f"Browse all {len(arcane_urls)} Warframe weapon, Warframe and operator "
+                    "arcanes modelled in WFSim with per-rank effects, engine rules and board adoption.")
+    (APP / "arcanes").mkdir(parents=True, exist_ok=True)
+    put(APP / "arcanes" / "index.html", shell(
+        flagged, "Warframe Arcanes Database & Engine Rules | WFSim",
+        arc_idx_desc, f"{SITE}/arcanes", f"{SITE}/logo.svg",
+        f"    <p>{html_mod.escape(arc_idx_desc)}</p>\n",
+        "ent-name", "Arcanes"))
+
     # Compact edge SEO localization dictionary read once per Worker isolate.
     weapon_count = len(roster())
     locales_out = {}
@@ -2241,7 +2403,8 @@ def prerender(flagged: str, catalog: Path, release: str) -> None:
         }
         locales_out[code] = t
     put(APP / "seo-i18n.json", json.dumps(
-        {"locales": locales_out, "weapons": seo_weapons, "warframes": seo_warframes, "companions": seo_companions},
+        {"locales": locales_out, "weapons": seo_weapons, "warframes": seo_warframes,
+         "companions": seo_companions, "mods": seo_mods, "arcanes": seo_arcanes},
         ensure_ascii=False, separators=(",", ":"),
     ))
 
@@ -2251,11 +2414,13 @@ def prerender(flagged: str, catalog: Path, release: str) -> None:
     mechanics_urls, mechanics_entries = mechanics_site.ship_mechanics(
         ROOT, APP, SITE, style_href, roster(), wiki_path, put, og_card_fn=og_card, release=release
     )
-    localized_paths = (["/", "/weapons"]
+    localized_paths = (["/", "/weapons", "/mods", "/arcanes"]
                        + [f"/{path}" for path, *_ in shell_pages]
                        + [wiki_path(s) for s in roster()]
                        + [u[len(SITE):] for u in frame_urls]
-                       + [u[len(SITE):] for u in companion_urls])
+                       + [u[len(SITE):] for u in companion_urls]
+                       + [u[len(SITE):] for u in mod_urls]
+                       + [u[len(SITE):] for u in arcane_urls])
     articles_by_lang = {code: [] for code, _, _ in SEO_LOCALES}
     articles_by_lang["en"] = []
     for url in method_urls + reuse_urls + mechanics_urls:

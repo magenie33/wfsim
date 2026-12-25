@@ -71,8 +71,8 @@ check(
   `slot ${desk.slotIdx}, id ${desk.modId}`,
 );
 check(
-  "the riven's name links to the mechanic, not to a page named after the roll",
-  desk.href === "https://wiki.warframe.com/w/Riven_Mods",
+  "the riven's name stays in-site on the weapon's riven route rather than a broken roll URL",
+  desk.href === "/weapons/Ballistica_Prime/rivens",
   `href ${desk.href}`,
 );
 check(

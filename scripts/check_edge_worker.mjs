@@ -213,17 +213,26 @@ const seoFixture = {
   locales: {
     zh: { html_lang: "zh-Hans", home_title: "WFSim — 首页", home_desc: "中文描述",
       weapon_title: "{name} 最佳配装 | WFSim", weapon_desc: "{name} 配装计算",
-      weapon_modules: { "riven-analyst": "{name} 紫卡分析 | WFSim" }, pages: {} },
+      mod_title: "{name} Mod 属性与规则 | WFSim", mod_desc: "{name} Mod 详情",
+      arcane_title: "{name} 赋能效果与规则 | WFSim", arcane_desc: "{name} 赋能详情",
+      weapon_modules: { "riven-analyst": "{name} 紫卡分析 | WFSim" },
+      pages: { "/mods": ["全部 Mod 图鉴 | WFSim", "Mod 列表"], "/arcanes": ["全部赋能图鉴 | WFSim", "赋能列表"] } },
     cn: { html_lang: "zh-Hans-CN", home_title: "WFSim — 首页", home_desc: "中文描述",
       weapon_title: "{name} 最佳配装 | WFSim", weapon_desc: "{name} 配装计算",
-      warframe_title: "{name} 战甲配装 | WFSim", warframe_desc: "{name} 配装计算", pages: {} },
+      warframe_title: "{name} 战甲配装 | WFSim", warframe_desc: "{name} 配装计算",
+      mod_title: "{name} Mod 属性与规则 | WFSim", mod_desc: "{name} Mod 详情",
+      arcane_title: "{name} 赋能效果与规则 | WFSim", arcane_desc: "{name} 赋能详情", pages: {} },
     ja: { html_lang: "ja", home_title: "WFSim — ホーム", home_desc: "日本語説明",
       weapon_title: "{name} ビルド | WFSim", weapon_desc: "{name} 計算",
+      mod_title: "{name} Mod 仕様 | WFSim", mod_desc: "{name} Mod 説明",
+      arcane_title: "{name} アルケイン仕様 | WFSim", arcane_desc: "{name} アルケイン説明",
       weapon_modules: { "riven-analyst": "{name} Riven分析 | WFSim" }, pages: {} },
   },
   weapons: { Torid: { en: "Torid", zh: "托里德", cn: "爆裂生化炮", ja: "トリード" } },
   warframes: { Mesa: { en: "Mesa", cn: "圣枪弥撒" } },
   companions: {},
+  mods: { Serration: { en: "Serration", zh: "膛线", cn: "膛线", ja: "Serration" } },
+  arcanes: { Primary_Crux: { en: "Primary Crux", zh: "主要·准星", cn: "主要·准星", ja: "プライマリ クラックス" } },
 };
 const sampleHtml = '<!doctype html><html lang="en"><head><title>Torid Best Builds | WFSim</title>'
   + '<meta name="description" content="en desc" /><link rel="canonical" href="https://wfsim.app/weapons/Torid" />'
@@ -240,7 +249,9 @@ const seoEnv = {
       const p = new URL(req.url).pathname;
       if (p === "/seo-i18n.json") return new Response(JSON.stringify(seoFixture), { status: 200, headers: { "content-type": "application/json" } });
       if (p === "/weapons/Torid.md") return new Response("# Torid\n", { status: 200, headers: { "content-type": "text/markdown" } });
-      const html = p === "/warframes/Mesa" ? sampleHtml.replace('id="w-name"', 'id="wf-name"') : sampleHtml;
+      const html = p === "/warframes/Mesa" ? sampleHtml.replace('id="w-name"', 'id="wf-name"')
+        : (p.startsWith("/mods/") || p.startsWith("/arcanes/")) ? sampleHtml.replace('id="w-name"', 'id="ent-name"')
+        : sampleHtml;
       return new Response(html, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
     },
   },
@@ -250,6 +261,8 @@ for (const [path, title, heading] of [
   ["/cn", "WFSim — 首页"],
   ["/cn/weapons/Torid", "爆裂生化炮 (Torid) 最佳配装 | WFSim", '<h1 id="w-name">爆裂生化炮 (Torid)</h1>'],
   ["/cn/warframes/Mesa", "圣枪弥撒 (Mesa) 战甲配装 | WFSim", '<h1 id="wf-name">圣枪弥撒 (Mesa)</h1>'],
+  ["/cn/mods/Serration", "膛线 (Serration) Mod 属性与规则 | WFSim", '<h1 id="ent-name">膛线 (Serration)</h1>'],
+  ["/cn/arcanes/Primary_Crux", "主要·准星 (Primary Crux) 赋能效果与规则 | WFSim", '<h1 id="ent-name">主要·准星 (Primary Crux)</h1>'],
 ]) {
   const res = await edgeServe(get(path), seoEnv);
   const html = await res?.text();

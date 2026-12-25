@@ -214,7 +214,7 @@ function arcaneSlotEl(pool, i) {
     // The slot shows the verbatim DESCRIPTION at the selected rank (like
     // the mod cards); model effect lines remain the search text.
     el.innerHTML = imgTag(IMG(a.image), "mod") +
-      `<div class="info"><div class="mn">${wl(a.name, wikiUrl(a.name_en || a.name))}${arcaneMarketLink(a)}</div>${effLines(cardLines(a, r, effectsAt(a, r)))}${rank}</div>` +
+      `<div class="info"><div class="mn">${arcaneEntityLink(a, { rank: r })}${arcaneMarketLink(a)}</div>${effLines(cardLines(a, r, effectsAt(a, r)))}${rank}</div>` +
       `<button class="dots" title="options">⋯</button>`;
     el.querySelector(".dots").addEventListener("click", (e) => { e.stopPropagation(); openArcaneMenu(e.currentTarget, i); });
     el.querySelectorAll(".rk").forEach((b) => b.addEventListener("click", (e) => {
@@ -251,7 +251,7 @@ function openArcanePicker(anchor, i = 0) {
 const arcaneRow = (a, { cls = "", attrs = "", chips = "", trailing = "", rank = a.max_rank } = {}) =>
   `<div class="opt ${cls} ${a.rarity ? "rar-" + a.rarity : ""}" data-id="${a.id}" ${attrs}>
       ${imgTag(IMG(a.image), "mod")}
-      <div class="info"><div class="mn">${wl(a.name, wikiUrl(a.name_en || a.name))}${arcaneMarketLink(a)}${chips}</div>${effLines(cardLines(a, rank, effectsAt(a, rank)))}</div>${trailing}</div>`;
+      <div class="info"><div class="mn">${arcaneEntityLink(a, { rank })}${arcaneMarketLink(a)}${chips}</div>${effLines(cardLines(a, rank, effectsAt(a, rank)))}</div>${trailing}</div>`;
 
 // Search matches NAME or any EFFECT line (like the mod picker). "None" always
 // stays listed as the clear-out option.

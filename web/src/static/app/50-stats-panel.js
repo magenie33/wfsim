@@ -470,7 +470,7 @@ function renderPanel(r) {
     return loc !== s ? loc : tr(s);
   };
   const srcLine = (s) =>
-    `<div class="ssrc${s.ignored ? " sdead" : ""}"${s.ignored ? ` title="${escHtml(tr("ignored — this stat is locked at the weapon's default"))}"` : ""}>${s.value} — ${escHtml(panelSourceLabel(s.mod))}${s.note ? ` <span class="snote">(${s.note})</span>` : ""}${s.ignored ? ` <span class="snote">(${escHtml(tr("ignored"))})</span>` : ""}</div>`;
+    `<div class="ssrc${s.ignored ? " sdead" : ""}"${s.ignored ? ` title="${escHtml(tr("ignored — this stat is locked at the weapon's default"))}"` : ""}>${s.value} — ${panelSourceLink(s.mod, panelSourceLabel(s.mod))}${s.note ? ` <span class="snote">(${s.note})</span>` : ""}${s.ignored ? ` <span class="snote">(${escHtml(tr("ignored"))})</span>` : ""}</div>`;
 
   // THE MULTIPLICATIVE BUCKET, DRAWN (community request, 2026-08-05: the app
   // does the hard arithmetic and then shows only its answer, so the mechanics
@@ -945,7 +945,7 @@ function buildSlot(i) {
     const matchedPol = s.pol === m.polarity || (s.pol === "Omni" && m.polarity !== "Umbra");
     const fit = !s.pol ? "" : matchedPol ? " matched" : " mismatched";
     el.innerHTML = polBtn(s.pol, i) + imgTag(IMG(m.image), "mod") +
-      `<div class="info"><div class="mn">${wl(m.name, modWikiUrl(m))}${modMarketLink(m)}</div>${desc.length ? `<div class="me">${desc.map((x) => `<div>${x}</div>`).join("")}</div>` : ""}<div class="drow"><div class="dr${fit}"><span class="mpol" title="${escHtml(polCap(m.polarity))}">${polGlyph(m.polarity)}</span>${eff} drain${eff !== base ? ` (base ${base})` : ""}</div>${rank}</div></div>` +
+      `<div class="info"><div class="mn">${modEntityLink(m, { rank: r })}${modMarketLink(m)}</div>${desc.length ? `<div class="me">${desc.map((x) => `<div>${x}</div>`).join("")}</div>` : ""}<div class="drow"><div class="dr${fit}"><span class="mpol" title="${escHtml(polCap(m.polarity))}">${polGlyph(m.polarity)}</span>${eff} drain${eff !== base ? ` (base ${base})` : ""}</div>${rank}</div></div>` +
       `<button class="dots" title="options">⋯</button>`;
     el.querySelector(".dots").addEventListener("click", (e) => { e.stopPropagation(); openModSlotMenu(i, e.currentTarget); });
     el.querySelectorAll(".rk").forEach((b) => b.addEventListener("click", (e) => {
@@ -1051,8 +1051,8 @@ function collectScopeData() {
       badge: "MOD",
       name: mod.name || mod.id,
       search: `${mod.name || ""} ${mod.name_en || ""} ${mod.id || ""}`.toLowerCase(),
-      href: wikiUrl(mod.name_en || mod.name || mod.id),
-      external: true,
+      href: entityUrl("mod", mod) || "/mods",
+      external: false,
       kind: "todo",
       lines,
     });
@@ -1069,8 +1069,8 @@ function collectScopeData() {
       badge: tr("Arcane"),
       name: a.name || a.id,
       search: `${a.name || ""} ${a.name_en || ""} ${a.id || ""}`.toLowerCase(),
-      href: wikiUrl(a.name_en || a.name || a.id),
-      external: true,
+      href: entityUrl("arcane", a) || "/arcanes",
+      external: false,
       kind: "todo",
       lines,
     });

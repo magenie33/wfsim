@@ -104,7 +104,7 @@ function showCompanion(id) {
 
 function renderCompanion() {
   const c = compHost(comp.companion);
-  $("comp-name").innerHTML = wl(c.name, wikiUrl(c.name_en || c.name)) + itemMarketLink(c);
+  $("comp-name").innerHTML = escHtml(c.name) + wikiBadgeLink(wikiUrl(c.name_en || c.name)) + itemMarketLink(c);
   renderCompStats();
   refreshCompPanel();
   renderCompPresetBar();
@@ -195,7 +195,7 @@ function renderCompCatalogue() {
   const cards = (WFCAT.companion_mods || []).filter((m) => searchHit(m, q));
   $("comp-catalogue-count").textContent = String(cards.length);
   $("comp-catalogue").innerHTML = cards.map((m) => `<div class="opt rar-${escHtml(m.rarity)}"><div class="info">`
-    + `<div class="mn"><a href="${escHtml(m.url)}" target="_blank" rel="noopener">${escHtml(m.name)}</a>${itemMarketLink(m)}${compPaysChip(m)}</div>`
+    + `<div class="mn">${modEntityLink(m)}${itemMarketLink(m)}${compPaysChip(m)}</div>`
     + effLines(compLines(m, m.max_rank).map(escHtml)) + "</div></div>").join("");
 }
 
@@ -257,7 +257,7 @@ function compSlotEl(i) {
     const eff = slotDrain(base, m.polarity, s.pol);
     const matched = s.pol === m.polarity || (s.pol === "Omni" && m.polarity !== "Umbra");
     const fit = !s.pol ? "" : matched ? " matched" : " mismatched";
-    el.innerHTML = polBtn(s.pol, i) + `<div class="info"><div class="mn">${wl(m.name, m.url || wikiUrl(m.name_en || m.name))}${itemMarketLink(m)}${
+    el.innerHTML = polBtn(s.pol, i) + `<div class="info"><div class="mn">${modEntityLink(m, { rank: r })}${itemMarketLink(m)}${
       m.precept ? ` <span class="exchip">${escHtml(tr("Precept"))}</span>` : ""}${compPaysChip(m)}</div>`
       + `<div class="me">${compLines(m, r).map((x) => `<div>${escHtml(x)}</div>`).join("")}</div>`
       + `<div class="drow"><div class="dr${fit}"><span class="mpol">${polGlyph(m.polarity)}</span>${eff} drain${
@@ -332,7 +332,7 @@ function renderCompMenu(idx, query) {
     const placed = at(m.id);
     return `<div class="opt ${m.id === (own && own.id) ? "cur" : ""} rar-${m.rarity}" data-id="${m.id}"${
       placed >= 0 ? ` title="${escHtml(tr("seated in another slot — picking it swaps the two"))}"` : ""}>
-      <div class="info"><div class="mn">${wl(m.name, m.url || wikiUrl(m.name_en || m.name))}${itemMarketLink(m)}${placed >= 0 ? ` <span class="exchip">${escHtml(tr("seated"))}</span>` : ""}${
+      <div class="info"><div class="mn">${modEntityLink(m)}${itemMarketLink(m)}${placed >= 0 ? ` <span class="exchip">${escHtml(tr("seated"))}</span>` : ""}${
         m.precept ? ` <span class="exchip">${escHtml(tr("Precept"))}</span>` : ""}${compPaysChip(m)}</div>
       ${effLines(compLines(m, m.max_rank).map(escHtml))}
       <div class="dr"><span class="mpol">${polGlyph(m.polarity)}</span>${m.drain} drain</div></div></div>`;

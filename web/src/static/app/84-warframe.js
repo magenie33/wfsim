@@ -326,7 +326,7 @@ function wfSlotEl(i) {
     const cost = i === WF_AURA ? `+${eff} ${escHtml(tr("capacity"))}`
       : `${eff} drain${eff !== base ? ` (base ${base})` : ""}`;
     el.innerHTML = polBtn(s.pol, i) + imgTag(IMG(m.image), "mod")
-      + `<div class="info"><div class="mn">${wl(m.name, wikiUrl(m.name_en || m.name))}${modMarketLink(m)}${wfTagChips(m.tags)}</div>`
+      + `<div class="info"><div class="mn">${modEntityLink(m, { rank: r })}${modMarketLink(m)}${wfTagChips(m.tags)}</div>`
       + `<div class="me">${wfLines(m, r).map((x) => `<div>${escHtml(x)}</div>`).join("")}</div>`
       + `<div class="drow"><div class="dr${fit}"><span class="mpol">${polGlyph(m.polarity)}</span>${cost}</div>${wfRank(r, m.max_rank)}</div></div>`
       + `<button class="dots" title="options">⋯</button>`;
@@ -410,7 +410,7 @@ function renderWfMenu(kind, idx, query) {
     const hits = WFCAT.arcanes.filter((a) => searchHit(a, q))
       .sort((a, b) => (b.id === cur) - (a.id === cur) || a.name.localeCompare(b.name));
     menu.innerHTML = hits.length ? hits.map((a) => `<div class="opt ${a.id === cur ? "cur" : ""} ${a.id === other ? "dis" : ""} rar-${a.rarity}" data-id="${a.id}">
-      ${imgTag(IMG(a.image), "mod")}<div class="info"><div class="mn">${wl(a.name, wikiUrl(a.name_en || a.name))}${arcaneMarketLink(a)}</div>${effLines(wfLines(a, a.max_rank).map(escHtml))}</div></div>`).join("") : none;
+      ${imgTag(IMG(a.image), "mod")}<div class="info"><div class="mn">${arcaneEntityLink(a)}${arcaneMarketLink(a)}</div>${effLines(wfLines(a, a.max_rank).map(escHtml))}</div></div>`).join("") : none;
     menu.querySelectorAll(".opt[data-id]:not(.dis)").forEach((o) => o.addEventListener("click", () => {
       wf.arcanes[idx] = { id: o.dataset.id, rank: null };
       closePopovers();
@@ -470,7 +470,7 @@ function wfArcaneEl(i) {
   const r = p.rank == null ? a.max_rank : p.rank;
   el.className = "slot filled arc" + (a.rarity ? " rar-" + a.rarity : "");
   el.innerHTML = imgTag(IMG(a.image), "mod")
-    + `<div class="info"><div class="mn">${wl(a.name, wikiUrl(a.name_en || a.name))}${arcaneMarketLink(a)}${wfTagChips(a.tags)}</div>${effLines(wfLines(a, r).map(escHtml))}${wfRank(r, a.max_rank)}</div>`
+    + `<div class="info"><div class="mn">${arcaneEntityLink(a, { rank: r })}${arcaneMarketLink(a)}${wfTagChips(a.tags)}</div>${effLines(wfLines(a, r).map(escHtml))}${wfRank(r, a.max_rank)}</div>`
     + `<button class="dots" title="options">⋯</button>`;
   el.querySelector(".dots").addEventListener("click", (e) => {
     e.stopPropagation();
@@ -573,7 +573,7 @@ function renderWfAbilities(r) {
       + (x.derived || []).map((d) => `<div class="row wf-der"><span class="k">${escHtml(tr(d.label))}</span><span class="v">${Math.round(d.value)}</span></div>`).join("");
     return `<div class="wf-ab${x.helminth ? " infused" : ""}">
       <div class="wf-ab-h"><span class="wf-key">${x.slot}</span>${imgTag(IMG(a.icon), "wf-ab-icon")}
-        <div class="info"><div class="mn">${wl(a.name, wikiUrl(a.name_en || a.name))}${x.helminth ? ` <span class="exchip">${escHtml(tr("Helminth"))}</span>` : ""}${wfTagChips(a.tags)}</div>
+        <div class="info"><div class="mn">${inlineEntityLink("ability", a.id, a.name)}${x.helminth ? ` <span class="exchip">${escHtml(tr("Helminth"))}</span>` : ""}${wfTagChips(a.tags)}</div>
         <div class="wf-costs">${cost}${drain}${cooldown}</div></div></div>
       <div class="wf-ab-desc">${escHtml((I18N && (I18N.warframe_ability_descriptions || {})[x.id]) || a.description || "")}</div>
       ${(x.infused_notes || []).map((n) => `<div class="srownote">⚙ ${escHtml(n)}</div>`).join("")}
@@ -978,7 +978,7 @@ function wfExSlotEl(w, i) {
       : `${eff} drain${eff !== base ? ` (base ${base})` : ""}`;
     el.innerHTML = (fixed ? `<span class="pol-btn fixed">${polGlyph(s.pol)}</span>` : polBtn(s.pol, i))
       + imgTag(IMG(m.image), "mod")
-      + `<div class="info"><div class="mn">${wl(m.name, wikiUrl(m.name_en || m.name))}${modMarketLink(m)}${fixed ? ` <span class="exchip">${escHtml(tr("fixed"))}</span>` : ""}</div>`
+      + `<div class="info"><div class="mn">${modEntityLink(m, { rank: r })}${modMarketLink(m)}${fixed ? ` <span class="exchip">${escHtml(tr("fixed"))}</span>` : ""}</div>`
       + `<div class="me">${wfExModLines(m, r).map((x) => `<div>${escHtml(x)}</div>`).join("")}</div>`
       + `<div class="drow"><div class="dr${fit}"><span class="mpol">${polGlyph(m.polarity)}</span>${cost}</div>${fixed ? "" : wfRank(r, m.max_rank)}</div></div>`
       + (fixed ? "" : `<button class="dots" title="options">⋯</button>`);
@@ -1051,7 +1051,7 @@ function renderWfExMenu(w, kind, idx, query) {
     const hits = (META.arcanes || []).filter((a) => allowed.has(a.id) && searchHit(a, q))
       .sort((a, b) => (b.id === curId) - (a.id === curId) || a.name.localeCompare(b.name));
     menu.innerHTML = hits.length ? hits.map((a) => `<div class="opt ${a.id === curId ? "cur" : ""} rar-${a.rarity || ""}" data-id="${a.id}">
-      ${imgTag(IMG(a.image), "mod")}<div class="info"><div class="mn">${wl(a.name, wikiUrl(a.name_en || a.name))}${arcaneMarketLink(a)}</div>${effLines(wfExModLines(a, a.max_rank || 5).map(escHtml))}</div></div>`).join("") : none;
+      ${imgTag(IMG(a.image), "mod")}<div class="info"><div class="mn">${arcaneEntityLink(a)}${arcaneMarketLink(a)}</div>${effLines(wfExModLines(a, a.max_rank || 5).map(escHtml))}</div></div>`).join("") : none;
     menu.querySelectorAll(".opt[data-id]:not(.dis)").forEach((o) => o.addEventListener("click", () => {
       wfExState.arcane[idx] = o.dataset.id;
       wfExState.arcaneRank[idx] = null;
@@ -1118,7 +1118,7 @@ function renderWfExArcanes(w) {
       const r = curRank == null ? maxR : curRank;
       el.className = "slot filled arc" + (a.rarity ? " rar-" + a.rarity : "");
       el.innerHTML = imgTag(IMG(a.image), "mod")
-        + `<div class="info"><div class="mn">${wl(a.name, wikiUrl(a.name_en || a.name))}${arcaneMarketLink(a)}</div>${effLines(wfExModLines(a, r).map(escHtml))}${wfRank(r, maxR)}</div>`
+        + `<div class="info"><div class="mn">${arcaneEntityLink(a, { rank: r })}${arcaneMarketLink(a)}</div>${effLines(wfExModLines(a, r).map(escHtml))}${wfRank(r, maxR)}</div>`
         + `<button class="dots" title="options">⋯</button>`;
       el.querySelector(".dots").addEventListener("click", (e) => {
         e.stopPropagation();
