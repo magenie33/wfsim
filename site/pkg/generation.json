@@ -1,7 +1,7 @@
 {
  "names": [
   "catalogue.ad702e06d824.json",
-  "i18n.cn.692539bf5f93.json",
+  "i18n.cn.863625353c3e.json",
   "i18n.cn.cards.ab6be63f0fd2.json",
   "i18n.es.65c75c315a0d.json",
   "i18n.es.cards.24c9d9c48d11.json",
@@ -14,16 +14,16 @@
   "i18n.pt.fda8106b2dbe.json",
   "i18n.ru.cards.4e6e4de32eb7.json",
   "i18n.ru.d16b9b9340ca.json",
-  "i18n.tc.4dd0f5659c76.json",
+  "i18n.tc.65d66407a8cf.json",
   "i18n.tc.cards.532e291496ca.json",
-  "i18n.zh.8daff9cd5f85.json",
   "i18n.zh.cards.ab6be63f0fd2.json",
-  "meta.7df0e9325605.json",
+  "i18n.zh.ee6560e4de17.json",
+  "meta.096be9f4f3b3.json",
   "pack.data.a3e24f3046c3.json",
   "pack.site.066566458031.json",
-  "pack.text.42fd89473303.json",
+  "pack.text.70b5ea71bc43.json",
   "warframes.abb7bf451e4d.json",
-  "wfsim_wasm.8e2339155a12.js",
-  "wfsim_wasm_bg.8e2339155a12.wasm"
+  "wfsim_wasm.ef6b4507b092.js",
+  "wfsim_wasm_bg.ef6b4507b092.wasm"
  ]
 }
