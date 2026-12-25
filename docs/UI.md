@@ -86,6 +86,11 @@ and clean `Single-target` classification on pure direct-fire guns (suppressing
 arbitrary 300 m / 1000 m ray ceilings). The Simulator KPI tile renders the same
 coverage summary string and compact SVG diagram from `/api/simulate.attack_range`.
 
+Ranged and thrown weapon forms also list **Projectile Speed** (`m/s`, `Hitscan`,
+or `Beam (instant)`, with mod and evolution attribution) on the weapon block, and
+direct-hit forms with distance falloff list **Damage Falloff** (`base -> final`
+minimum-damage share and start/end metres) inside the `Direct hit` part.
+
 Continuous weapons additionally display their beam mechanics on the weapon
 panel: ramp floor and rise time (noting per-target vs shared clocks), live
 fire-rate-dependent first-tick share, idle delay and cooldown decay duration,

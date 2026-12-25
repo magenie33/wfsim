@@ -1252,6 +1252,7 @@ fn evolution_sources(
                 wfsim_engine::model::IndirectStat::PunchThrough,
                 wfsim_engine::model::IndirectStat::BeamRange,
                 wfsim_engine::model::IndirectStat::BeamRangePercent,
+                wfsim_engine::model::IndirectStat::ProjectileSpeed,
             ] {
                 let v = def.indirect_stat(stat);
                 if v != 0.0 {
@@ -2457,6 +2458,12 @@ fn form_section(
         {
             continue;
         }
+        let is_melee = info.slot == "melee" || panel.form.is_melee();
+        let projectile_speed_shown =
+            !is_melee || base.projectile_speed_mps.is_some() || panel.projectile_speed_mps.is_some();
+        if projectile_speed_shown && *stat == wfsim_engine::model::IndirectStat::ProjectileSpeed {
+            continue;
+        }
         indirect_rows.push(
             json!({ "key": "indirect", "label": stat.label(), "base": "—",
         "final": stat.format(*total), "sources": indirect_sources(*stat) }),
@@ -2568,6 +2575,101 @@ fn form_section(
     let (mut direct_rows, mut weapon_rows): (Vec<Value>, Vec<Value>) = stats
         .into_iter()
         .partition(|r| ON_PROJECTILE.contains(&key_of(r).as_str()));
+    let is_melee_form = info.slot == "melee" || panel.form.is_melee();
+    let ps_sources: Vec<Value> = {
+        let tag = format!("{:?}", wfsim_engine::model::IndirectStat::ProjectileSpeed);
+        let mut out: Vec<Value> = evo_src
+            .iter()
+            .filter(|(k, _, _, note)| *k == "evo_indirect" && note.as_deref() == Some(tag.as_str()))
+            .map(|(_, name, v, _)| json!({ "mod": name, "value": v }))
+            .collect();
+        out.extend(indirect_sources(wfsim_engine::model::IndirectStat::ProjectileSpeed));
+        out
+    };
+    if base.projectile_speed_mps.is_some() || panel.projectile_speed_mps.is_some() {
+        let base_v = unmodded_panel
+            .projectile_speed_mps
+            .or(base.projectile_speed_mps)
+            .unwrap_or(0.0);
+        let final_v = panel.projectile_speed_mps.unwrap_or(base_v);
+        weapon_rows.push(json!({
+            "key": "projectile_speed",
+            "label": "Projectile Speed",
+            "base": format!("{} m/s", display_number(base_v)),
+            "final": format!("{} m/s", display_number(final_v)),
+            "sources": ps_sources,
+        }));
+    } else if !is_melee_form {
+        let instant = if base.continuous { "Beam (instant)" } else { "Hitscan" };
+        let mut ps_row = json!({
+            "key": "projectile_speed",
+            "label": "Projectile Speed",
+            "base": instant,
+            "final": instant,
+            "sources": [],
+        });
+        if !ps_sources.is_empty() {
+            if panel.falloff.is_some() {
+                ps_row["note"] = json!("Instant travel; projectile speed modifiers still scale damage falloff distance.");
+            } else {
+                ps_row["note"] = json!("Instant travel; projectile speed has no effect without damage falloff.");
+                ps_row["sources"] = json!(ps_sources);
+            }
+        }
+        weapon_rows.push(ps_row);
+    }
+    if let (Some(fb), Some(fp)) = (unmodded_panel.falloff, panel.falloff) {
+        let falloff_side = |fo: wfsim_engine::model::Falloff| {
+            let keep = display_number(fo.keep * 100.0);
+            if fo.zero_speed {
+                (
+                    format!("{keep}% (0 m)"),
+                    "{keep}% (0 m)",
+                    json!({ "keep": keep }),
+                )
+            } else {
+                let start = display_number(fo.start_m);
+                let end = display_number(fo.end_m);
+                (
+                    format!("{keep}% ({start}–{end} m)"),
+                    "{keep}% ({start}–{end} m)",
+                    json!({ "keep": keep, "start": start, "end": end }),
+                )
+            }
+        };
+        let (base_s, base_tpl, base_params) = falloff_side(fb);
+        let (final_s, final_tpl, final_params) = falloff_side(fp);
+        let keep_s = display_number(fp.keep * 100.0);
+        let (note_s, note_tpl, note_params) = if fp.zero_speed {
+            (
+                format!("Non-positive projectile speed collapses falloff immediately to {keep_s}%."),
+                "Non-positive projectile speed collapses falloff immediately to {keep}%.",
+                json!({ "keep": keep_s }),
+            )
+        } else {
+            let start_s = display_number(fp.start_m);
+            let end_s = display_number(fp.end_m);
+            (
+                format!("Full damage up to {start_s} m, scaling linearly to {keep_s}% at {end_s} m and beyond."),
+                "Full damage up to {start} m, scaling linearly to {keep}% at {end} m and beyond.",
+                json!({ "start": start_s, "keep": keep_s, "end": end_s }),
+            )
+        };
+        direct_rows.push(json!({
+            "key": "falloff",
+            "label": "Damage Falloff",
+            "base": base_s,
+            "base_tpl": base_tpl,
+            "base_params": base_params,
+            "final": final_s,
+            "tpl": final_tpl,
+            "params": final_params,
+            "note": note_s,
+            "note_tpl": note_tpl,
+            "note_params": note_params,
+            "sources": ps_sources,
+        }));
+    }
     let extra_hit_reads_row = |reads: [f64; 3]| -> Value {
         let fmt_share = |v: f64| -> String {
             let p = v * 100.0;
@@ -3540,6 +3642,94 @@ mod source_row_tests {
             .as_array().unwrap().iter().find(|r| r["key"] == json!("co")).unwrap();
         assert_eq!(mayhem_co["rule"], json!("additive · base = 62% (51 of 82) · parts = direct"));
         assert!(mayhem_co["final"].as_str().unwrap().contains("effective"), "{mayhem_co}");
+    }
+
+    #[test]
+    fn projectile_speed_and_direct_falloff_are_reported_on_the_panel() {
+        let boltor = panel_json(&json!({
+            "weapon": "boltor_prime",
+            "mods": ["terminal_velocity"],
+            "evolutions": [],
+            "evolutions_as_given": true,
+        }));
+        let speed = row(&boltor, "Base Form", "Projectile Speed");
+        assert_eq!(speed["base"], json!("120 m/s"));
+        assert_eq!(speed["final"], json!("192 m/s"));
+        assert_eq!(speed["sources"][0]["value"], json!("+60%"));
+        assert!(
+            boltor["forms"][0]["indirect"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|r| r["label"] != json!("Projectile Speed")),
+            "projectile speed must not duplicate into indirect rows"
+        );
+
+        let swift = panel_json(&json!({
+            "weapon": "boltor_prime",
+            "mods": [],
+            "evolutions": ["boltor_prime_evo1_incarnon_form", "boltor_prime_swift_deliverance"],
+            "evolutions_as_given": true,
+        }));
+        let swift_speed = row(&swift, "Base Form", "Projectile Speed");
+        assert_eq!(swift_speed["base"], json!("120 m/s"));
+        assert_eq!(swift_speed["final"], json!("192 m/s"));
+        assert!(
+            swift_speed["sources"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|s| s["mod"].as_str().is_some_and(|m| m.starts_with("Swift Deliverance"))),
+            "{swift_speed}"
+        );
+
+        let sniper = panel_json(&json!({ "weapon": "perigale_prime", "mods": [] }));
+        assert_eq!(row(&sniper, "Base Form", "Projectile Speed")["final"], json!("Hitscan"));
+
+        let beam = panel_json(&json!({ "weapon": "ignis_wraith", "mods": [] }));
+        assert_eq!(row(&beam, "Base Form", "Projectile Speed")["final"], json!("Beam (instant)"));
+
+        let melee = panel_json(&json!({ "weapon": "kronen_prime", "mods": [] }));
+        assert!(
+            melee["forms"].as_array().unwrap().iter().all(|f| {
+                f["stats"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .all(|r| r["key"] != json!("projectile_speed"))
+            }),
+            "ordinary melee forms have no projectile speed row"
+        );
+
+        let glaive = panel_json(&json!({ "weapon": "glaive_prime", "mods": [] }));
+        let throw_speed = glaive["forms"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|f| f["stats"].as_array().into_iter().flatten())
+            .find(|r| r["key"] == json!("projectile_speed"))
+            .expect("thrown glaive form carries projectile speed");
+        assert!(throw_speed["final"].as_str().unwrap().ends_with(" m/s"), "{throw_speed}");
+
+        let sobek = panel_json(&json!({ "weapon": "kuva_sobek", "mods": ["fatal_acceleration"] }));
+        let sobek_ps = row(&sobek, "Base Form", "Projectile Speed");
+        assert_eq!(sobek_ps["final"], json!("Hitscan"));
+        assert!(sobek_ps["note"].as_str().unwrap().contains("damage falloff"), "{sobek_ps}");
+        let direct = sobek["forms"][0]["parts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["id"] == json!("direct"))
+            .unwrap();
+        let falloff = direct["stats"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["key"] == json!("falloff"))
+            .expect("direct falloff row on Kuva Sobek");
+        assert_eq!(falloff["base"], json!("51.948% (25–40 m)"));
+        assert_eq!(falloff["final"], json!("51.948% (35–56 m)"));
+        assert_eq!(falloff["sources"][0]["value"], json!("+40%"));
     }
 }
 
