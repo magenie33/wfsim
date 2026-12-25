@@ -1025,6 +1025,73 @@ export async function boardOrderCases(db) {
     assert.ok(seenFamilyWaves.includes("fam-a2-r1-nl"), `Zone 03 must reach aimTier 2 (fam-a2-r1-nl) across base rechecks, saw ${JSON.stringify(seenFamilyWaves)}`);
     assert.equal(sawBaseRecheck, true, "periodic Zone 02 recheck must still trigger after Zone 03 progress");
     assert.notEqual(resumedWaveAfterRecheck, "fam-a0-r1-nl", `after Zone 02 recheck, Zone 03 must resume at saved cursor instead of restarting fam-a0-r1-nl (got ${resumedWaveAfterRecheck})`);
+
+    // Dual-watermark hysteresis & immediate wave-depth wakeup ratchet:
+    // When board_autofill_min_open > 0, auto-fill stays idle in buffer_ok while
+    // open >= min_open; once open < min_open it latches refilling = true and
+    // keeps filling through [min_open, max_open) until open >= max_open, then
+    // returns to buffer_full (refilling = false). Raising top_base/top_family
+    // must also wake an idle controller immediately without waiting recheckMs.
+    const hystCatalog = {
+      ...slowCatalog,
+      rulers: [
+        ...slowCatalog.rulers,
+        { id: "acolyte_3", name: "Acolyte 3", base: "acolyte_3", cell: [], primary: false, allows_exilus: true, requires_full_mods: true, requires_full_evolutions: true, requires_full_arcanes: true },
+        { id: "acolyte_3__sp500", name: "Acolyte 3 SP500", base: "acolyte_3", cell: [["scene", "sp500"]], primary: false, allows_exilus: true, requires_full_mods: true, requires_full_evolutions: true, requires_full_arcanes: true },
+      ],
+    };
+    const hystFill = createBoardCoverageFill({ catalog: hystCatalog, maxFloorsPerQuery: 32, maxPagesPerStep: 4, recheckMs: 600_000 });
+    const openBase = await countOpenAutofillItems(db);
+    assert.ok(openBase >= 2);
+    // Above min_open while not refilling -> buffer_ok (0 created).
+    const okRes = await hystFill.step(env, {
+      engine: "eng-auto",
+      now: autoNow + 900_000,
+      dials: mkAutoDials({ board_autofill_min_open: openBase, board_autofill_max_open: openBase + 4, board_autofill_batch: 2 }),
+    });
+    assert.equal(okRes.mode, "buffer_ok", `open >= min_open while not refilling must return buffer_ok, got ${JSON.stringify(okRes)}`);
+    assert.equal(okRes.created, 0);
+    assert.equal(hystFill.state().refilling, false);
+
+    // Drop below min_open (by raising min_open = openBase + 1) -> latches refilling = true and creates 2 items
+    // so open becomes openBase + 2 (which is >= min_open = openBase + 1, yet < max_open = openBase + 4).
+    const refillStep1 = await hystFill.step(env, {
+      engine: "eng-auto",
+      now: autoNow + 901_000,
+      dials: mkAutoDials({ board_autofill_min_open: openBase + 1, board_autofill_max_open: openBase + 4, board_autofill_batch: 2 }),
+    });
+    assert.equal(refillStep1.mode, "created", `open < min_open must trigger refill, got ${JSON.stringify(refillStep1)}`);
+    assert.equal(refillStep1.created, 2);
+    assert.equal(hystFill.state().refilling, true);
+
+    // Next step has open = openBase + 2 >= min_open, MUST STILL refill because refilling is latched until max_open!
+    const refillStep2 = await hystFill.step(env, {
+      engine: "eng-auto",
+      now: autoNow + 902_000,
+      dials: mkAutoDials({ board_autofill_min_open: openBase + 1, board_autofill_max_open: openBase + 4, board_autofill_batch: 2 }),
+    });
+    assert.equal(refillStep2.mode, "created", `latched refilling must continue past min_open up to max_open, got ${JSON.stringify(refillStep2)}`);
+    assert.equal(refillStep2.created, 2);
+
+    // Now open = openBase + 4 >= max_open -> buffer_full and refilling resets to false.
+    const fullRes = await hystFill.step(env, {
+      engine: "eng-auto",
+      now: autoNow + 903_000,
+      dials: mkAutoDials({ board_autofill_min_open: openBase + 1, board_autofill_max_open: openBase + 4, board_autofill_batch: 2 }),
+    });
+    assert.equal(fullRes.mode, "buffer_full", `reaching max_open must return buffer_full, got ${JSON.stringify(fullRes)}`);
+    assert.equal(hystFill.state().refilling, false);
+
+    // Raising top_base/top_family while idle must wake immediately (not stay idle for recheckMs).
+    const wakeFill = createBoardCoverageFill({ catalog: miniCatalog, maxFloorsPerQuery: 32, maxPagesPerStep: 4, recheckMs: 600_000 });
+    for (let i = 0; i < 10; i++) {
+      const r = await wakeFill.step(env, { engine: "eng-auto", now: autoNow + 950_000 + i * 1_000, dials: mkAutoDials({ board_autofill_max_open: openBase + 500, board_autofill_top_base: 1, board_autofill_top_family: 1 }) });
+      if (r.mode === "complete" || r.mode === "idle") break;
+    }
+    const stillIdle = await wakeFill.step(env, { engine: "eng-auto", now: autoNow + 965_000, dials: mkAutoDials({ board_autofill_max_open: openBase + 500, board_autofill_top_base: 1, board_autofill_top_family: 1 }) });
+    assert.equal(stillIdle.mode, "idle");
+    const woke = await wakeFill.step(env, { engine: "eng-auto", now: autoNow + 966_000, dials: mkAutoDials({ board_autofill_max_open: openBase + 500, board_autofill_top_base: 3, board_autofill_top_family: 2 }) });
+    assert.notEqual(woke.mode, "idle", `raising top_base/top_family while idle must wake immediately, got ${JSON.stringify(woke)}`);
   }
 
   console.log("board orders: planner, popularity sort, zone merge, in-zone reorder, cross-zone move, lossless cancel rollback, 2-witness rescore overwrite, dual-watermark refill, stale-engine rollover and cross-scenario auto-fill pass");
