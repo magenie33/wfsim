@@ -111,7 +111,7 @@ fn radiant_attractor_lifecycle_first_spawn_vs_refresh_preserves_part() {
 }
 
 #[test]
-fn point_attraction_spawns_any_part_bubble_and_redirects_pellets_to_torso_for_chipflip() {
+fn point_attraction_spawns_head_bubble_and_redirects_pellets_to_head() {
     let pool = crate::data::mods::pool_for_weapon("boar_prime");
     let pa = pool.iter().find(|m| m.id == "point_attraction").unwrap();
     let boar = WeaponBase::from_data("boar_prime", false, &[]);
@@ -145,10 +145,11 @@ fn point_attraction_spawns_any_part_bubble_and_redirects_pellets_to_torso_for_ch
     let (base_head, base_body) = run_boar(&[]);
     let (pa_head, pa_body) = run_boar(&[pa]);
     // Without Point Attraction, wide shotgun spread misses many pellets; with Point Attraction,
-    // shot 1's weakpoint hit spawns a 2 m ANY_PART bubble that pulls subsequent pellets into torso.
+    // Avatar::DamageDD backfills the HEAD bone token from SetHitPart(1), spawning a 2 m HEAD
+    // bubble that pulls subsequent pellets into the head.
     assert!(
-        pa_body > base_body,
-        "Point Attraction ANY_PART bubble must redirect spread pellets into torso (base body={base_body}, pa body={pa_body})"
+        pa_head > base_head,
+        "Point Attraction HEAD bubble must redirect spread pellets into head (base head={base_head}, pa head={pa_head})"
     );
     assert!(
         pa_head + pa_body > base_head + base_body,
@@ -156,6 +157,92 @@ fn point_attraction_spawns_any_part_bubble_and_redirects_pellets_to_torso_for_ch
         base_head + base_body,
         pa_head + pa_body,
     );
+}
+
+#[test]
+fn point_attraction_replaces_shorter_torso_bubble_with_head_and_preserves_longer() {
+    let mut d = super::debuffs::DebuffState::default();
+    let mut foe = crate::target::Foe::training_dummy();
+
+    // Existing shorter Torso bubble (remaining 1.0 s < 2.0 s) is removed and replaced with Head.
+    d.attractor.push(2.0);
+    d.apply_radiant_attractor(0.0, 2.0, AttractorPart::Torso);
+    assert!(d.point_attraction(&foe, 1.0, 2.0));
+    assert_eq!(d.radiant_attractor_until, Some(3.0));
+    assert_eq!(d.radiant_attractor_part, AttractorPart::Head);
+
+    // Existing longer Torso bubble (remaining 2.5 s >= 2.0 s) is preserved unchanged.
+    let mut d_long = super::debuffs::DebuffState::default();
+    d_long.attractor.push(3.5);
+    d_long.apply_radiant_attractor(0.0, 3.5, AttractorPart::Torso);
+    assert!(!d_long.point_attraction(&foe, 1.0, 2.0));
+    assert_eq!(d_long.radiant_attractor_until, Some(3.5));
+    assert_eq!(d_long.radiant_attractor_part, AttractorPart::Torso);
+
+    // Targets with suppress_void_attractor reject Point Attraction.
+    foe.suppress_void_attractor = true;
+    let mut d_sup = super::debuffs::DebuffState::default();
+    assert!(!d_sup.point_attraction(&foe, 1.0, 2.0));
+    assert_eq!(d_sup.radiant_attractor_until, None);
+}
+
+#[test]
+fn attractor_points_anchor_bone_for_head_torso_and_root_vs_bounds_mid_for_any_part_or_missing_head() {
+    let scene = scene_single_at_z(10.0, 1.0);
+    let (head_sphere, head_aim) = scene.attractor_points(0, AttractorPart::Head).unwrap();
+    let (torso_sphere, torso_aim) = scene.attractor_points(0, AttractorPart::Torso).unwrap();
+    let (any_sphere, any_aim) = scene.attractor_points(0, AttractorPart::AnyPart).unwrap();
+
+    assert_eq!(head_sphere, head_aim, "HEAD bone attaches sphere and aim to head proxy");
+    assert_eq!(torso_sphere, torso_aim, "TORSO bone attaches sphere and aim to torso proxy");
+    assert!(head_aim.0[1] > torso_aim.0[1], "head must sit above torso");
+    assert!(
+        any_sphere.0[1].abs() < 1e-6 && any_aim.0[1] > any_sphere.0[1] + 0.5,
+        "ANY_PART attaches capture sphere to victim root (y={}) and aims at bounds midpoint (y={})",
+        any_sphere.0[1],
+        any_aim.0[1],
+    );
+
+    // Victim without a HEAD hit proxy leaves contact token 0: falls back to root sphere + bounds_mid aim.
+    let mut headless_input: crate::model::Scene3d =
+        serde_json::from_value(crate::scene::fixture::scene(1, 1, false, false, false)).unwrap();
+    headless_input.placement = crate::model::Placement::Supplied;
+    headless_input.enemies[0].world.0[11] = 10.0;
+    headless_input.enemies[0].proxies.retain(|p| p.part != 1);
+    headless_input.head_proxy = headless_input.body_proxy;
+    let headless_scene = Scene::new(headless_input, 1).unwrap();
+    let (hl_sphere, hl_aim) = headless_scene.attractor_points(0, AttractorPart::Head).unwrap();
+    let (hl_any_sphere, hl_any_aim) = headless_scene.attractor_points(0, AttractorPart::AnyPart).unwrap();
+    assert_eq!(hl_sphere, hl_any_sphere, "missing HEAD proxy attaches sphere to victim root");
+    assert_eq!(hl_aim, hl_any_aim, "missing HEAD proxy falls back aim to bounds midpoint");
+}
+
+#[test]
+fn point_attraction_applies_across_hp_shields_and_overguard() {
+    let pool = crate::data::mods::pool_for_weapon("boar_prime");
+    let pa = pool.iter().find(|m| m.id == "point_attraction").unwrap();
+    let boar = WeaponBase::from_data("boar_prime", false, &[]);
+    let panel = resolve(&boar, &[pa], StackPolicy::Emergent);
+    let void_idx = super::debuffs::DEBUFF_ROSTER
+        .iter()
+        .position(|(id, _)| *id == "attractor")
+        .expect("attractor debuff row");
+
+    for (label, shield, overguard) in [
+        ("hp_only", 0.0, 0.0),
+        ("shielded", 50_000.0, 0.0),
+        ("overguarded", 0.0, 50_000.0),
+    ] {
+        let mut arena = Arena::training(0.5);
+        arena.target_at = Vec2::new(0.0, CONTACT_RANGE_M + 10.0);
+        let mut p = FightParams::from_panel(&panel, &arena, &ArcaneFx::none());
+        p.foe = frail_target(TargetMode::InfiniteHealth, 0.0, shield);
+        p.foe.base_overguard = overguard;
+        p.scene_3d = Some(scene_single_at_z(10.0, 1.0));
+        let rep = crate::fight::replay(&p, 19, 25);
+        let saw_void = rep.frames.iter().any(|f| f.debuffs[0][void_idx] > 0);
+        assert!(saw_void, "Point Attraction must apply Void status on {label}");
+    }
 }
 
 #[test]
@@ -204,7 +291,7 @@ fn projectile_attractor_wave_suppression_bounce_clear_and_opt_out() {
         body: 0,
         radius_m: 2.0,
         strength: 1.0,
-        part: AttractorPart::AnyPart,
+        part: AttractorPart::Torso,
         enforce_min_speed: false,
         lifespan_remaining: 0.0,
     }];

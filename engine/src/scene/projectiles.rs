@@ -149,14 +149,14 @@ impl Scene {
                 if let Some(dir_now) = vel_f64.normalized() {
                     if let Some(idx) = captured_by {
                         let a = attractors[idx];
-                        if !self.attractor_center(a.body, a.part).is_some_and(|c| pos.minus(c).length() <= a.radius_m) {
+                        if !self.attractor_points(a.body, a.part).is_some_and(|(c, _)| pos.minus(c).length() <= a.radius_m) {
                             captured_by = None;
                         }
                     }
                     if captured_by.is_none() {
                         let step_est = cur_speed * dt;
                         for (idx, a) in attractors.iter().enumerate() {
-                            if let Some(c) = self.attractor_center(a.body, a.part) {
+                            if let Some((c, _)) = self.attractor_points(a.body, a.part) {
                                 if super::attractor::moving_sphere_entry(pos.minus(c), dir_now, step_est, a.radius_m).is_some() {
                                     captured_by = Some(idx);
                                     break;
@@ -166,7 +166,7 @@ impl Scene {
                     }
                     if let Some(idx) = captured_by {
                         let a = attractors[idx];
-                        if let Some(target) = self.attractor_center(a.body, a.part) {
+                        if let Some((_, target)) = self.attractor_points(a.body, a.part) {
                             let rem = (a.lifespan_remaining - time).max(0.0);
                             let scale = if a.lifespan_remaining > 0.0 { (0.75 * rem).clamp(0.0, 1.0) } else { 1.0 };
                             let weight = (2.0 * dt * scale * a.strength * cur_speed).min(1.0);

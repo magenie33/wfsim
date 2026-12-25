@@ -203,29 +203,34 @@ pub(crate) fn steer_projectile_velocity(
 
 #[wfsim_gas_macro::metered]
 impl Scene {
-    /// Target point and sphere center resolved by `AutoTargetPart` (`0x794210`).
-    pub(crate) fn attractor_center(&self, body: usize, part: AttractorPart) -> Option<Vec3> {
+    /// Capture sphere center (`attractor[+0x70]`) and aim target
+    /// (`ProjectileAttractor::GetAimPoint`, `0x00a64ea0`) resolved by
+    /// `AutoTargetPart` (`0x27a1620`). Bone-attached `Head`/`Torso` attractors
+    /// center and aim at the matching proxy; `AnyPart` or a missing matching
+    /// proxy leaves contact token `[pkt + 0x170] == 0`, attaching the sphere to
+    /// victim root (`owner[+0xd0]`) while `GetAimPoint` falls back to `bounds_mid`.
+    pub(crate) fn attractor_points(&self, body: usize, part: AttractorPart) -> Option<(Vec3, Vec3)> {
         let b = self.bodies.get(body)?;
         let bounds_mid = Vec3([
             (b.low.0[0] + b.high.0[0]) * 0.5,
             (b.low.0[1] + b.high.0[1]) * 0.5,
             (b.low.0[2] + b.high.0[2]) * 0.5,
         ]);
-        match part {
-            AttractorPart::AnyPart => Some(bounds_mid),
-            AttractorPart::Head => Some(
-                b.proxies
-                    .iter()
-                    .find(|p| p.proxy.ray_enabled && p.proxy.part == 1)
-                    .map_or(bounds_mid, |p| p.center),
-            ),
-            AttractorPart::Torso => Some(
-                b.proxies
-                    .iter()
-                    .find(|p| p.proxy.ray_enabled && p.proxy.part == 0)
-                    .map_or(bounds_mid, |p| p.center),
-            ),
+        let want = match part {
+            AttractorPart::Head => Some(1u8),
+            AttractorPart::Torso => Some(0u8),
+            AttractorPart::AnyPart => None,
+        };
+        if let Some(part_id) = want {
+            if let Some(p) = b
+                .proxies
+                .iter()
+                .find(|p| p.proxy.ray_enabled && p.proxy.part == part_id)
+            {
+                return Some((p.center, p.center));
+            }
         }
+        Some((b.root, bounds_mid))
     }
 
     /// Apply active 3D spherical attractors to a trace, beam, or physical projectile.
@@ -329,13 +334,13 @@ impl Scene {
         }
         let mut selected: Option<(ActiveAttractor, Vec3, Vec3, f64)> = None;
         for &a in attractors {
-            let Some(center) = self.attractor_center(a.body, a.part) else {
+            let Some((sphere_center, aim_point)) = self.attractor_points(a.body, a.part) else {
                 continue;
             };
             if let Some((capture_point, capture_travel)) =
-                trace_capture_point(phys_origin, line, primary_len, center, a.radius_m)
+                trace_capture_point(phys_origin, line, primary_len, sphere_center, a.radius_m)
             {
-                selected = Some((a, center, capture_point, capture_travel));
+                selected = Some((a, aim_point, capture_point, capture_travel));
                 break;
             }
         }
@@ -444,7 +449,7 @@ impl Scene {
                 .stopped_at
                 .map_or(max_distance, |p| p.minus(phys_origin).length().min(max_distance));
             let touches_any = attractors.iter().any(|a| {
-                self.attractor_center(a.body, a.part).is_some_and(|center| {
+                self.attractor_points(a.body, a.part).is_some_and(|(center, _)| {
                     moving_sphere_entry(phys_origin.minus(center), line, check_len, a.radius_m)
                         .is_some()
                 })
@@ -511,7 +516,7 @@ impl Scene {
             // Release capture when projectile leaves its current sphere.
             if let Some(idx) = captured_by {
                 let a = attractors[idx];
-                let still_in = self.attractor_center(a.body, a.part).is_some_and(|c| {
+                let still_in = self.attractor_points(a.body, a.part).is_some_and(|(c, _)| {
                     pos.minus(c).length() <= a.radius_m
                 });
                 if !still_in {
@@ -521,7 +526,7 @@ impl Scene {
             // Acquire first eligible attractor intersected along this step (`0x16eb490`).
             if captured_by.is_none() {
                 for (idx, a) in attractors.iter().enumerate() {
-                    let Some(center) = self.attractor_center(a.body, a.part) else {
+                    let Some((center, _)) = self.attractor_points(a.body, a.part) else {
                         continue;
                     };
                     if moving_sphere_entry(pos.minus(center), dir_now, step_est, a.radius_m)
@@ -540,7 +545,7 @@ impl Scene {
             // Steer captured projectile (`0xc96b80` + `0xf14630`).
             if let Some(idx) = captured_by {
                 let a = attractors[idx];
-                if let Some(target) = self.attractor_center(a.body, a.part) {
+                if let Some((_, target)) = self.attractor_points(a.body, a.part) {
                     let rem = (a.lifespan_remaining - time).max(0.0);
                     let scale = if a.lifespan_remaining > 0.0 {
                         (0.75 * rem).clamp(0.0, 1.0)

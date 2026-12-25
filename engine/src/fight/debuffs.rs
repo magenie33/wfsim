@@ -821,13 +821,19 @@ impl DebuffState {
             || self.dots.iter().any(|d| d.dtype == DamageType::Slash && d.ticks_left > 0 && d.expiry >= at)
     }
 
-    /// WeaponWeakpointVoidStatus.lua P2 retains an equal or longer Void window.
+    /// WeaponWeakpointVoidStatus.lua P2 retains an equal or longer Void window;
+    /// otherwise it removes slot 13 and dispatches a fresh `SetHitPart(1)`
+    /// (`HEAD`) `Avatar::DamageDD` proc (`0x019e8c80` -> `0x00f2c0a0` -> `0x00fd72b0`).
     pub(super) fn point_attraction(&mut self, foe: &Foe, at: f64, duration: f64) -> bool {
-        if duration <= 0. || foe.status_immunities.contains(&DamageType::Void) { return false; }
+        if duration <= 0.
+            || foe.suppress_void_attractor
+            || foe.status_immunities.contains(&DamageType::Void)
+        {
+            return false;
+        }
         let end = at + duration;
         if self.attractor.iter().any(|&expiry| expiry >= end) { return false; }
-        // Point Attraction supplies no contact part. Refreshes preserve the first part.
-        self.apply_radiant_attractor(at, end, crate::scene::AttractorPart::AnyPart);
+        self.replace_radiant_attractor(end, crate::scene::AttractorPart::Head);
         self.attractor.clear();
         self.attractor.push(end);
         true
@@ -2788,5 +2794,16 @@ impl DebuffState {
                 self.radiant_attractor_part = part;
             }
         }
+    }
+
+    /// Replace the active `RadiantBulletAttractor` after `DC::RemoveProc(13)`,
+    /// spawning a fresh attractor with `part` and `expiry`.
+    pub(super) fn replace_radiant_attractor(
+        &mut self,
+        expiry: f64,
+        part: crate::scene::AttractorPart,
+    ) {
+        self.radiant_attractor_until = Some(expiry);
+        self.radiant_attractor_part = part;
     }
 }

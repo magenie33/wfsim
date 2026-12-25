@@ -2466,19 +2466,25 @@ Two more rules the engine follows from the same page:
 **Void status (`RadiantBulletAttractor`)** counts as one Condition Overload
 status type and, in 3D fights, spawns a single `2.0 m` spherical bullet
 attractor (`Strength = 1.0`, `EnforceMinSpeed = false`) on the struck target
-for `3.0 s × status duration` (rank-dependent, up to `2.0 s` unscaled for `Point Attraction`). First
-spawn locks `AutoTargetPart` (`HEAD` for a head proc, `TORSO` for a body proc,
-`ANY_PART` bounds midpoint for `Point Attraction`); reapplication extends the
-expiry to `max(old, incoming)` while preserving the existing `AutoTargetPart`.
-Incoming hitscan traces and continuous beams capture once (`0 <= t < L` or
-midpoint when starting inside) and reissue a single secondary ray toward the
-resolved part center with punch-through and trace width preserved. Physical
-projectiles (except `CanBeAttracted = 0` opt-outs loaded from
-`data/geometry/ballistics-runtime.yaml`) steer tick-by-tick (`InstantTurn` vs
-gradual angle cap and speed decay), with `WaveProjectile` duplicate-target
-suppression (`ClearHitEntitesOnContact` resets hit history on bounce for Tenet
-Arca Plasmor) and base projectile primary-hit retention across re-capture.
-Scourge's thrown field spawns a separate `1.0 m` `HEAD` attractor
+for `3.0 s × status duration` (rank-dependent, up to `2.0 s` unscaled for
+`Point Attraction`). First spawn locks `AutoTargetPart` (`HEAD` for a head proc
+or `Point Attraction`'s `SetHitPart(1)` script packet when the target has a
+`HEAD` hit proxy, `TORSO` for a body proc, `ANY_PART` when no matching hit
+proxy or contact token exists). Standard reapplication extends the expiry to
+`max(old, incoming)` while preserving the existing `AutoTargetPart`; `Point
+Attraction` keeps equal or longer windows untouched and otherwise removes slot
+13 and spawns a fresh `HEAD` attractor. Bone-attached `HEAD`/`TORSO` attractors
+center the capture sphere and `GetAimPoint` on the matching proxy; `ANY_PART`
+(or missing proxy) attaches the capture sphere to the victim root while
+`GetAimPoint` falls back to the bounds midpoint. Incoming hitscan traces and
+continuous beams capture once (`0 <= t < L` or midpoint when starting inside)
+and reissue a single secondary ray toward `GetAimPoint` with punch-through and
+trace width preserved. Physical projectiles (except `CanBeAttracted = 0`
+opt-outs loaded from `data/geometry/ballistics-runtime.yaml`) steer tick-by-tick
+(`InstantTurn` vs gradual angle cap and speed decay), with `WaveProjectile`
+duplicate-target suppression (`ClearHitEntitesOnContact` resets hit history on
+bounce for Tenet Arca Plasmor) and base projectile primary-hit retention across
+re-capture. Scourge's thrown field spawns a separate `1.0 m` `HEAD` attractor
 (`EnforceMinSpeed = true`, `5.0 s` lifespan) on enemies within `14 m`.
 
 **Sources of extra hits, from the wiki's table** (Xata's Whisper, Toxic Lash
