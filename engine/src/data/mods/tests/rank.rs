@@ -22,6 +22,33 @@ fn a_ranked_id_is_the_card_at_that_rank() {
     assert_eq!(ranked_id("hunter_track", 5, 5), "hunter_track");
 }
 
+/// Per-rank modeled descriptions match `at_rank` at every rank and stay absent
+/// on single-rank or `lower_ranks_unmodelled` cards.
+#[test]
+fn describe_ranks_matches_at_rank() {
+    for (pool, id) in [
+        ("rifle", "serration"),
+        ("rifle", "galvanized_chamber"),
+        ("primary", "hunter_track"),
+    ] {
+        let ranks = describe_ranks(id).unwrap_or_else(|| panic!("{id} should expose per-rank rules"));
+        let max = class_pool(pool).into_iter().find(|m| m.id == id).unwrap();
+        assert_eq!(ranks.len(), max.max_rank as usize + 1, "{id} rank count");
+        assert_eq!(
+            ranks[max.max_rank as usize],
+            max.effects.iter().map(|e| e.describe()).collect::<Vec<_>>(),
+            "{id} max rank"
+        );
+        let r0 = at_rank(&format!("{id}@0")).unwrap();
+        assert_eq!(
+            ranks[0],
+            r0.effects.iter().map(|e| e.describe()).collect::<Vec<_>>(),
+            "{id} rank 0"
+        );
+        assert_ne!(ranks[0], ranks[max.max_rank as usize], "{id} varies with rank");
+    }
+}
+
 /// Max rank is the bare id, and a card whose ladder is not linear refuses.
 #[test]
 fn a_rank_that_is_not_a_variant_is_refused() {

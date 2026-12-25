@@ -218,6 +218,9 @@ fn mods_json(p: &[ModDef]) -> Vec<Value> {
                 let dr: Vec<String> = (0..=info.max_rank).map(|r| info.at(r)).collect();
                 j["desc_ranks"] = json!(dr);
             }
+            if let Some(ranks) = wfsim_engine::data::mods::describe_ranks(m.id) {
+                j["ranks"] = json!(ranks);
+            }
             j
         })
         .collect()

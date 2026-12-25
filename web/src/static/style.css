@@ -547,7 +547,7 @@ body:is(.on-enemies,.on-rivens,.on-ranalyst,.on-build-library,.on-optimizer) :is
 .config-page{max-width:760px;margin:0 auto;padding:18px}
 
 .wstrip{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(120deg,var(--panel2),var(--surface));border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px}
-.wstrip img{width:84px;height:52px;object-fit:contain;flex:none}
+.wstrip>img{width:84px;height:52px;object-fit:contain;flex:none}
 .wstrip-info{flex:1 1 220px;min-width:0}
 .wstrip h1{margin:0;font-size:20px}
 .wstrip-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:none;margin-left:auto}
@@ -566,7 +566,9 @@ body:is(.on-enemies,.on-rivens,.on-ranalyst,.on-build-library,.on-optimizer) :is
 @keyframes wskel{0%{background-position:200% 0}100%{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.w-skel-bar,.w-skel-line{animation:none}}
 .tags{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
-.tag{display:inline-flex;align-items:center;line-height:1;font-size:11px;color:var(--text-2);border:1px solid var(--line);border-radius:999px;padding:0 8px;height:20px;background:var(--plane)}
+.tag{display:inline-flex;align-items:center;gap:4px;line-height:1;font-size:11px;color:var(--text-2);border:1px solid var(--line);border-radius:999px;padding:0 8px;height:20px;background:var(--plane)}
+.tag .pol{width:13px;height:13px;object-fit:contain;flex:none}
+.tag .pol-txt{width:13px;height:13px;font-size:9px}
 
 /* blocks */
 .block{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden;overflow:clip;background:var(--surface)}
@@ -4905,7 +4907,7 @@ body:has(.config-page[data-route-pending]:not([hidden])) #booting{display:none}
 .explore-entry textarea{width:100%;min-height:110px}
 #explorations{scroll-margin-top:110px}
 
-/* Courtesy external link mark beside entity headers and inside drawers. */
+/* Secondary external link mark beside entity headers and inside drawers. */
 .wk{color:var(--text-2);opacity:.6;margin-left:6px;font-size:11px;font-weight:500;letter-spacing:.02em;text-decoration:none;vertical-align:1px;display:inline-flex;align-items:center;gap:2px;padding:1px 5px;border:1px solid var(--line);border-radius:5px}
 .wk:hover{color:var(--accent);border-color:var(--accent);opacity:1;text-decoration:none}
 .sb-chip[data-entity]{cursor:pointer;transition:border-color .12s,color .12s}
@@ -4928,7 +4930,8 @@ body:has(.config-page[data-route-pending]:not([hidden])) #booting{display:none}
 .ent-en{font-size:12px;color:var(--muted);margin-top:3px}
 .ent-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .ent-tag{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--text-2);display:inline-flex;align-items:center;gap:4px}
-.ent-tag .pol{width:13px;height:13px;vertical-align:-2px}
+.ent-tag .pol{width:13px;height:13px;object-fit:contain;flex:none}
+.ent-tag .pol-txt{width:13px;height:13px;font-size:9px}
 .ent-tag.accent{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));color:var(--accent)}
 .ent-tag.warn{border-color:rgba(235,175,75,.5);color:var(--gold,#e6b450)}
 .ent-links{display:flex;flex-wrap:wrap;gap:7px;align-items:center}

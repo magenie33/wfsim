@@ -38,7 +38,7 @@ async function renderPlaceholder(slot) {
 //
 // Every mod, arcane, weapon, Warframe, companion and enemy stays inside WFSim
 // on click. Warframe Wiki (general reference) and warframe.market (trading)
-// step back to explicit secondary courtesy links.
+// step back to explicit secondary external links.
 
 function entitySlug(name) { return String(name || "").trim().replace(/\s+/g, "_").replace(/\//g, "_"); }
 function entityNormKey(s) { return String(s || "").trim().toLowerCase().replace(/[\s-]+/g, "_"); }
@@ -49,7 +49,7 @@ function entityUrl(kind, item) {
   return base + encodeURIComponent(entitySlug(entityEnglishName(item)));
 }
 
-/// Secondary courtesy link to Warframe Wiki, placed beside headers and inside
+/// Secondary link to Warframe Wiki, placed beside headers and inside
 /// entity drawers/pages rather than hijacking the item name itself.
 function wikiBadgeLink(url, label) {
   return !url ? "" :
@@ -318,13 +318,16 @@ function entityDrainAt(ent, rank) {
 function entityDescLines(ent, rank) {
   const r = Math.max(0, Math.min(ent.max_rank || 0, rank));
   if (ent.kind === "mod") {
-    if (ent.source === "weapon") return cardLines(ent.raw, r);
+    if (ent.source === "weapon") {
+      const rk = effectsAt(ent.raw, r);
+      return officialDesc(ent.raw, r) || (descAt(ent.raw, r) || (rk.length ? rk : (ent.raw.effects || []))).map(tf);
+    }
     if (ent.source === "companion") return typeof compLines === "function" ? compLines(ent.raw, r) : (ent.raw.effects || []);
     if (ent.source === "artifact") return ent.raw.effects || [];
     return typeof wfLines === "function" ? wfLines(ent.raw, r) : (ent.raw.effects || []);
   }
   if (ent.kind === "arcane") {
-    if (ent.source === "weapon") return cardLines(ent.raw, r, effectsAt(ent.raw, r));
+    if (ent.source === "weapon") return officialDesc(ent.raw, r) || (descAt(ent.raw, r) || effectsAt(ent.raw, r) || []).map(tf);
     if (ent.source === "artifact") return ent.raw.effects || [];
     return typeof wfLines === "function" ? wfLines(ent.raw, r) : (ent.raw.effects || []);
   }
@@ -552,7 +555,7 @@ async function renderEntityBody(container, ent, { mode = "drawer", rank = null }
     if (rulesEl) {
       const rules = entityEngineRules(ent, curRank);
       const desc = entityDescLines(ent, curRank).join(" ");
-      const distinct = rules.filter((l) => l && !desc.includes(l));
+      const distinct = rules.map((l) => tf(l)).filter((l) => l && !desc.includes(l));
       rulesEl.hidden = !distinct.length;
       if (distinct.length) {
         rulesEl.innerHTML = `<div class="ent-rules-h">${escHtml(tr("WFSim engine rules"))}</div>`
