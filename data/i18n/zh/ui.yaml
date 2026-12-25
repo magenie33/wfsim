@@ -3040,7 +3040,6 @@ ui:
   "Merit": 功勋
   "Merit, everyone together: {g} granted, {m} minted since, {s} spent, {h} held.": "功勋合计：首次补发 {g}，此后铸造 {m}，已使用 {s}，现存 {h}。"
   "{x} of {y} minted today (UTC)": "今日已铸 {x} / {y}（UTC）"
-  "Leaderboard priority": 排行榜优先
   "Off": 已关闭
   "Turn on": 开启
   "Turn off": 关闭
@@ -3057,7 +3056,7 @@ ui:
   "Signed in, the board compute your browser does counts under your name.": "登录后，你的浏览器为榜单做的计算会记在你的名下。"
   "Your points": 你的积分
   "Show my name": 显示我的名字
-  "Anonymous contributor": 匿名贡献者
+  "Anonymous contributor": "匿名"
   "(you)": （你）
   "Anonymous": 匿名
   "Hide my name": 隐藏我的名字
@@ -3072,6 +3071,7 @@ ui:
   "refresh now": 立即刷新
   # The compute page (/compute): this browser, the account's devices, recent tasks.
   "Leaderboard order": 榜单订单
+  "Leaderboard priority": 排行榜优先
   "Task": 任务
   "Computer": "设备"
   "just now": 刚刚
@@ -4015,6 +4015,60 @@ ui:
   "Special Multishot & Asymmetric Projectiles": "特殊多重射击与异构弹头"
   "drain": "容量消耗"
   "Warframe Wiki": "Warframe Wiki"
+  "Honours": "荣誉殿堂"
+  "Week {week} of {year}": "{year} 年第 {week} 周"
+  "Month {month} of {year}": "{year} 年 {month} 月"
+  "Weekly": "周榜"
+  "Monthly": "月榜"
+  "Latest": "最新"
+  "Period": "期数"
+  "The badge archive is not enabled on this site.": "本站未启用徽章归档。"
+  "That period is not available.": "该期数不可用。"
+  "No settled period here yet.": "还没有已结算的周期。"
+  "Contributors who ranked highest in each closed week and month, and the long-term contribution badges.": "每个已结算周榜、月榜中名列前茅的贡献者，以及长期贡献徽章。"
+  "Ranks {from}~{to}": "第 {from}~{to} 名"
+  "Other contributors": "其他贡献者"
+  "{n} contributors": "{n} 位贡献者"
+  "Full ranking": "完整榜单"
+  "No ranked contributors in this period.": "该期没有上榜的贡献者。"
+  "How badges are earned": "徽章获取方式"
+  "The top 20 contributors of each closed UTC week earn a weekly badge for that ranking.": "每个已结算的 UTC 周榜前 20 名贡献者获得该周榜的周徽章。"
+  "The top 20 contributors of each closed UTC month earn a monthly badge for that ranking.": "每个已结算的 UTC 月榜前 20 名贡献者获得该月榜的月徽章。"
+  "Credited UTC days count toward the long-term badge: stages at 7, 30, 90, 180 and 365 days, and a star for each further 365 days.": "每个有效贡献的 UTC 日累计到长期徽章：7、30、90、180、365 天各升一阶，此后每满 365 天增加一颗星。"
+  "Weekly Champion": "周榜冠军"
+  "Weekly Gold": "周榜金奖"
+  "Weekly Silver": "周榜银奖"
+  "Weekly Bronze": "周榜铜奖"
+  "Monthly Champion": "月榜冠军"
+  "Monthly Gold": "月榜金奖"
+  "Monthly Silver": "月榜银奖"
+  "Monthly Bronze": "月榜铜奖"
+  "Long-Term Contribution": "长期贡献"
+  "Given to the contributors ranked in one closed UTC week.": "授予一个已结算 UTC 周榜中上榜的贡献者。"
+  "Given to the contributors ranked in one closed UTC month.": "授予一个已结算 UTC 月榜中上榜的贡献者。"
+  "Given for each UTC day with credited contribution: stages at 7, 30, 90, 180 and 365 days, then a star for each further 365 days.": "按每个有效贡献的 UTC 日授予：7、30、90、180、365 天各升一阶，此后每满 365 天增加一颗星。"
+  "{n} credited days": "累计 {n} 个有效日"
+  "{n} more days to the next step.": "距下一阶段还需 {n} 天。"
+  "{n} points": "{n} 积分"
+  "Badges": "徽章"
+  "{name} settings": "{name} 设置"
+  "One of those badges is no longer earned.": "其中一枚徽章已不再拥有。"
+  "That badge choice is not valid.": "该徽章选择无效。"
+  "Could not save badges.": "无法保存徽章。"
+  "Could not load badges.": "无法加载徽章。"
+  "No ranking badge": "不在榜单显示徽章"
+  "No badges yet. Finishing in a closed ranking period or contributing on 7 UTC days earns the first one.": "还没有徽章。在已结算周期内上榜，或累计 7 个有效贡献日即可获得第一枚。"
+  "Hide all": "全部隐藏"
+  "Save badges": "保存徽章"
+  "Edit badges": "编辑徽章"
+  "Choose badges": "选择徽章"
+  "None shown": "未展示徽章"
+  "Ranking row": "榜单行"
+  "Shown on {place}": "展示在{place}"
+  "When anonymous, your ranking row and profile page show no badges.": "匿名时，榜单行和个人页不会显示徽章。"
+  "Rank {n}": "第 {n} 名"
+  "Profile page": "个人页"
+  "Choose at most five profile badges.": "最多选择五枚个人页徽章。"
 effect_phrases:
   - ['Up to ([0-9]+) targets', '最多 $1 目标']
   - ['([0-9.]+)×([0-9.]+) m tendrils \(([0-9.]+)°\)', '$1×$2m 触须 ($3°)']

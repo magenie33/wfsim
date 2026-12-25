@@ -76,3 +76,16 @@ CREATE TABLE IF NOT EXISTS state_badge_day_progress (
   singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (singleton),
   day TEXT COLLATE "C" NOT NULL
 );
+
+-- THE BADGES AN ACCOUNT WEARS: at most five on its profile, in order, and at
+-- most one on its contribution ranking row. A missing row is the hidden state;
+-- only earned badges are stored here.
+CREATE TABLE IF NOT EXISTS state_account_badge_show (
+  account  TEXT COLLATE "C" NOT NULL REFERENCES entity_accounts (id) ON DELETE CASCADE,
+  slot     TEXT COLLATE "C" NOT NULL CHECK (slot IN ('profile', 'row')),
+  position BIGINT NOT NULL CHECK (position >= 0),
+  badge_id TEXT COLLATE "C" NOT NULL,
+  PRIMARY KEY (account, slot, position),
+  UNIQUE (account, slot, badge_id),
+  CHECK ((slot = 'row' AND position = 0) OR (slot = 'profile' AND position < 5))
+);

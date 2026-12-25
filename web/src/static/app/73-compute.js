@@ -396,7 +396,7 @@ function computeCommunityHtml() {
     : accountState.providers.length ? `<p class="set-note">${d && !d.claimed ? aT("Kept for this browser until you sign in here; the first account to sign in takes them all.") : ""}
       <a href="/login?return=${encodeURIComponent("/compute")}">${aT("Sign in to count it under your name")}</a></p>` : "";
   return `<div class="block" id="compute-community"><div class="bh"><h2>${aT("Together")}</h2>
-    <a class="ghost-btn btn-sm" href="/contributors">${aT("Contributors")}</a></div><div class="bb">
+    <a class="ghost-btn btn-sm" href="/contributors">${aT("Contributors")}</a><a class="ghost-btn btn-sm" href="/honours">${aT("Honours")}</a></div><div class="bb">
     <div class="compute-community-totals"><div><b data-community="devices">—</b><span>${aT("devices computing together now")}</span></div>
       <div><b data-community="scores">—</b><span>${aT("scores computed by players' devices")}</span></div></div>
     <div data-community-identity><dl class="kvs">${points}${signed ? identity : ""}</dl>${signed ? "" : identity}</div></div></div>`;
@@ -417,9 +417,11 @@ function computeCommunityPaint() {
 function computeHonourHtml(d) {
   if (!d) return "";
   const v = d.volunteer;
+  const badges = ownProfileBadgesHtml();
   return `<div class="kv"><dt>${aT("Honour")}</dt><dd>${v
     ? `<b>${aT("WFSim Volunteer")}</b> · ${escHtml(tr("since {date}").replace("{date}", new Date(v).toLocaleDateString(accountLocale())))}`
-    : aT("WFSim Volunteer, once a device you turned on has computed its first task")}</dd></div>`;
+    : aT("WFSim Volunteer, once a device you turned on has computed its first task")}</dd></div>${
+    badges ? `<div class="kv"><dt>${aT("Badges")}</dt><dd><span class="badge-row">${badges}</span></dd></div>` : ""}`;
 }
 
 /// EVERY DEVICE OF THE ACCOUNT — the server's word on what each last did and

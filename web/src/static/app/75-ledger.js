@@ -170,6 +170,7 @@ async function loadDevices(timeoutMs = 0) {
   if (r?.ok) devicesState = r;
   const m = await accountCall("GET", "/api/account/merit", null, timeoutMs);
   if (current()) meritState = m && m.ok && m.on ? m : null;
+  await loadAccountBadges();
 }
 
 let deviceBatch = null;

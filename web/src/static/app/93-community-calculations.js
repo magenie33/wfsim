@@ -314,7 +314,7 @@ function computationPage(main, kind) {
   main.innerHTML = `<div class="contributor-profile"><header class="profile-heading"><span class="avatar">${escHtml((p.name || "?").slice(0, 1).toUpperCase())}</span>
     <div><span class="profile-eyebrow">${aT(p.you ? "My profile" : "User profile")}</span><h2>${publicIdentityName(p, false)} ${p.contributor_rank == null ? "" : contributorRankBadge(p.contributor_rank)}</h2><span class="muted">@${escHtml(p.username || "")}</span></div>
     <div class="profile-totals"><b>${total("signatures")}</b><span>${aT("Lifetime signatures")}</span></div>
-    <div class="profile-totals"><b>${total("points")}</b><span>${aT("Contribution points")}</span></div></header>
+    <div class="profile-totals"><b>${total("points")}</b><span>${aT("Contribution points")}</span></div></header>${profileBadgesHtml(p)}
     ${split.length ? `<p class="fine">${split.join(" · ")}</p>` : ""}
     ${userHomeControlsHtml(p)}${stats}
     <h2 class="profile-section-title">${aT("Verified calculations")}</h2>
@@ -555,10 +555,10 @@ function userHomeSectionPath(section) {
 function userHomeControlsHtml(profile) {
   if (!profile.you || !userHomeOwner()) return "";
   return `<nav class="profile-private" aria-label="${aT("Personal center")}">
-    <button class="ghost-btn small" data-auth="open" data-open="profile">${aT(authFlow.open === "profile" ? "Close" : "Edit profile")}</button>
-    <a class="ghost-btn small" data-user-section="presets" href="${escHtml(userHomeSectionPath("presets"))}">${aT("My presets")}</a>
-    <a class="ghost-btn small" data-user-section="recommendations" href="${escHtml(userHomeSectionPath("recommendations"))}">${aT("My recommendations")}</a>
-    <a class="ghost-btn small" data-user-section="explorations" href="${escHtml(userHomeSectionPath("explorations"))}">${aT("My explorations")}</a>
+    <button class="ghost-btn btn-sm" data-auth="open" data-open="profile">${aT(authFlow.open === "profile" ? "Close" : "Edit profile")}</button>
+    <a class="ghost-btn btn-sm" data-user-section="presets" href="${escHtml(userHomeSectionPath("presets"))}">${aT("My presets")}</a>
+    <a class="ghost-btn btn-sm" data-user-section="recommendations" href="${escHtml(userHomeSectionPath("recommendations"))}">${aT("My recommendations")}</a>
+    <a class="ghost-btn btn-sm" data-user-section="explorations" href="${escHtml(userHomeSectionPath("explorations"))}">${aT("My explorations")}</a>
     ${contributionNameButton(profile)}</nav>
     <p class="fine">${aT(profile.named ? "Your name is public on calculations and the ranking." : "You are anonymous. Your calculation credit is kept.")}</p>
     ${authFlow.open === "profile" ? `<div class="profile-inline-editor">${accountProfileBlock(accountState.account)}</div>` : ""}`;
@@ -799,3 +799,361 @@ document.addEventListener("click", async event => {
   }
   return loadExplorations(state,state.page,{[b.dataset.exploreAction]:row.request_id});
 });
+
+// ---- CONTRIBUTOR BADGES AND HONOURS ------------------------------------------------
+//
+// docs/BOARD.md §"Contributor badges" owns the rules. The ids and English names
+// below mirror the public catalogue `worker/badges.js` `BADGES`; the names are
+// the tr keys, so translations live in data/i18n. A closed ranking period's
+// badges carry counts and awards; the long-term badge derives its stage and
+// stars from credited UTC days. Anonymous rows and profiles show none.
+
+const BADGE_CATALOG = {
+  weekly_champion: { name: "Weekly Champion", kind: "week" },
+  weekly_top3: { name: "Weekly Gold", kind: "week" },
+  weekly_top10: { name: "Weekly Silver", kind: "week" },
+  weekly_top20: { name: "Weekly Bronze", kind: "week" },
+  monthly_champion: { name: "Monthly Champion", kind: "month" },
+  monthly_top3: { name: "Monthly Gold", kind: "month" },
+  monthly_top10: { name: "Monthly Silver", kind: "month" },
+  monthly_top20: { name: "Monthly Bronze", kind: "month" },
+  contribution: { name: "Long-Term Contribution", kind: "day" },
+};
+const BADGE_ROMAN = ["", "I", "II", "III", "IV", "V"];
+const BADGE_LONG_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.7" stroke-dasharray="50.4 4.3" transform="rotate(-58 12 12)"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>`;
+let badgeIconSeq = 0;
+function badgeGlyphHtml(id) {
+  const info = badgeInfo(id);
+  if (id === "contribution") return `<span class="badge-glyph" aria-hidden="true">${BADGE_LONG_ICON}</span>`;
+  const tier = /_champion$/.test(id) ? "crown" : /_top3$/.test(id) ? "gold" : /_top10$/.test(id) ? "silver" : "bronze";
+  const shape = tier === "crown"
+    ? `<path d="M2.5 6.4 7.3 10.6 12 2.4l4.7 8.2 4.8-4.2-1.6 11H4.1L2.5 6.4z"/>`
+    : `<circle cx="12" cy="9" r="8"/><path d="M8.3 14 6 23.4 9.2 21.2 10.4 23.4 11 15zM15.7 14 18 23.4 14.8 21.2 13.6 23.4 13 15z"/>`;
+  const mask = `badge-mask-${++badgeIconSeq}`;
+  const letters = tier === "crown"
+    ? (info.kind === "month" ? "M8.8 15.2v-4.7l3.2 3 3.2-3v4.7" : "M7.8 10.8l1 4.9 3.2-4.2 3.2 4.2 1-4.9")
+    : (info.kind === "month" ? "M8.8 11.3V6.6l3.2 3 3.2-3v4.7" : "M7.8 6.6l1 4.7 3.2-4 3.2 4 1-4.7");
+  const width = info.kind === "month" ? "1.55" : "1.75";
+  return `<span class="badge-glyph badge-glyph-${tier}" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><defs><mask id="${mask}" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#000"/><g fill="#fff">${shape}</g><path d="${letters}" fill="none" stroke="#000" stroke-width="${width}" stroke-linecap="butt" stroke-linejoin="miter"/></mask></defs><g mask="url(#${mask})">${shape}</g></svg></span>`;
+}
+const badgeSeen = new Map();
+const badgeInfo = (id) => BADGE_CATALOG[id] || { name: id, kind: "week" };
+const badgeKind = (b) => (b.id === "contribution" ? "day" : badgeInfo(b.id).kind);
+const badgeKey = (b) => (b.stage ? `${b.id}:${b.stage}` : b.id);
+function badgeText(b, { count = true } = {}) {
+  let text = tr(badgeInfo(b.id).name);
+  if (b.stage) {
+    text += ` ${BADGE_ROMAN[b.stage] || b.stage}`;
+    if (b.stars > 0) text += ` ${b.stars >= 6 ? "★×" + b.stars : "★".repeat(b.stars)}`;
+  }
+  if (count && b.count) text += ` ×${b.count}`;
+  return text;
+}
+function badgePillHtml(b, { interactive = true, count = true } = {}) {
+  if (!b || !b.id) return "";
+  const key = badgeKey(b), prev = badgeSeen.get(key) || {};
+  const merged = { ...prev, ...b, awards: b.awards && b.awards.length ? b.awards : prev.awards || [] };
+  badgeSeen.set(key, merged);
+  const shown = { ...b, awards: merged.awards }, kind = badgeKind(merged);
+  const inner = `${badgeGlyphHtml(shown.id)}<span class="badge-text">${escHtml(badgeText(shown, { count }))}</span>`;
+  return interactive
+    ? `<button type="button" class="badge-pill badge-${kind}" data-badge-detail="${escHtml(key)}" aria-haspopup="dialog">${inner}</button>`
+    : `<span class="badge-pill badge-${kind}">${inner}</span>`;
+}
+function honoursSpan(starts_at, ends_at) {
+  const day = (at, shift = 0) => {
+    const d = new Date(at);
+    d.setUTCDate(d.getUTCDate() + shift);
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+  };
+  return `${day(starts_at)} - ${day(ends_at, -1)}`;
+}
+function honoursPeriodLabel(p) {
+  const label = p.kind === "week"
+    ? trF("Week {week} of {year}", { week: p.week, year: p.year })
+    : trF("Month {month} of {year}", { month: p.month, year: p.year });
+  return `${label} · ${honoursSpan(p.starts_at, p.ends_at)}`;
+}
+function honoursHref(kind, p = null) {
+  const params = new URLSearchParams({ period: kind });
+  if (p) {
+    params.set("year", String(p.year));
+    params.set(kind === "week" ? "week" : "month", String(kind === "week" ? p.week : p.month));
+  }
+  return "/honours?" + params.toString();
+}
+function badgeDetailHtml(b) {
+  const kind = badgeKind(b);
+  const rule = kind === "week" ? "Given to the contributors ranked in one closed UTC week."
+    : kind === "month" ? "Given to the contributors ranked in one closed UTC month."
+    : "Given for each UTC day with credited contribution: stages at 7, 30, 90, 180 and 365 days, then a star for each further 365 days.";
+  let html = `<div class="badge-detail-head">${badgePillHtml(b, { interactive: false })}</div><p class="set-note">${aT(rule)}</p>`;
+  if (kind === "day") {
+    if (b.days !== undefined) html += `<p class="badge-detail-line">${escHtml(trF("{n} credited days", { n: b.days }))}${b.next !== undefined ? ` · ${escHtml(trF("{n} more days to the next step.", { n: b.to_next }))}` : ""}</p>`;
+  } else if (b.awards && b.awards.length) {
+    html += `<ul class="badge-detail-list">${b.awards.map((a) => {
+      const period = honoursHref(a.kind, a);
+      return `<li><a href="${escHtml(period)}">${escHtml(honoursPeriodLabel(a))}</a> · #${a.rank} · ${escHtml(trF("{n} points", { n: a.points }))}</li>`;
+    }).join("")}</ul>`;
+  }
+  return html;
+}
+let badgePopKey = null;
+function badgePopClose() {
+  const pop = $("badge-detail-pop");
+  if (pop) pop.remove();
+  badgePopKey = null;
+}
+function badgeDetailOpen(key, anchor) {
+  if (badgePopKey === key) { badgePopClose(); return; }
+  badgePopClose();
+  const b = badgeSeen.get(key);
+  if (!b) return;
+  const pop = document.createElement("div");
+  pop.id = "badge-detail-pop";
+  pop.className = "badge-detail-pop";
+  pop.setAttribute("role", "dialog");
+  pop.innerHTML = badgeDetailHtml(b);
+  document.body.appendChild(pop);
+  badgePopKey = key;
+  const r = anchor.getBoundingClientRect(), box = pop.getBoundingClientRect();
+  const left = Math.min(window.innerWidth - box.width - 8, Math.max(8, r.left + r.width / 2 - box.width / 2));
+  let top = r.bottom + 6;
+  if (top + box.height > window.innerHeight - 8) top = Math.max(8, r.top - box.height - 6);
+  pop.style.left = `${Math.round(left)}px`;
+  pop.style.top = `${Math.round(top)}px`;
+}
+
+let badgeAccount = null;
+let badgeLoad = { owner: null, done: false, loading: false, unavailable: false, error: "" };
+let badgePick = null, badgeSaving = false, badgeMsg = "";
+async function loadAccountBadges(force = false) {
+  const owner = accountState.account?.id || null;
+  if (!owner) {
+    badgeAccount = null; badgePick = null; badgeMsg = "";
+    badgeLoad = { owner: null, done: true, loading: false, unavailable: false, error: "" };
+    return;
+  }
+  if (!force && badgeLoad.owner === owner && (badgeLoad.done || badgeLoad.loading)) return;
+  badgeLoad = { owner, done: false, loading: true, unavailable: false, error: "" };
+  badgeMsg = "";
+  const r = await accountCall("GET", "/api/account/badges");
+  if ((accountState.account?.id || null) !== owner) return;
+  badgeLoad.loading = false; badgeLoad.done = true;
+  if (r && r.ok) {
+    badgeAccount = r; badgeLoad.unavailable = false; badgeLoad.error = "";
+  } else {
+    badgeAccount = null;
+    badgeLoad.unavailable = !!r && r.reason === "unavailable";
+    badgeLoad.error = (r && r.reason) || "network";
+  }
+  badgePick = badgeAccount ? { profile: badgeAccount.shown.profile.slice(), row: badgeAccount.shown.row } : null;
+  if (authKindOf(location.pathname) === "account") renderAuthPage("account");
+}
+async function saveBadgeChoice(profile, row) {
+  if (badgeSaving || !badgeAccount) return;
+  const chosen = profile.filter(Boolean);
+  if (chosen.length > 5) {
+    badgeMsg = "too_many";
+    if (authKindOf(location.pathname) === "account") renderAuthPage("account");
+    return;
+  }
+  badgeSaving = true; badgeMsg = "";
+  const r = await accountCall("POST", "/api/account/badges/show", { profile: chosen, row });
+  badgeSaving = false;
+  if (r && r.ok) {
+    badgeAccount.shown = r.shown;
+    badgePick = { profile: r.shown.profile.slice(), row: r.shown.row };
+    badgeMsg = "Saved";
+  } else {
+    badgeMsg = r && r.reason === "not_earned" ? "not_earned" : r && r.reason === "bad_choice" ? "bad_choice" : "save_failed";
+  }
+  if (authKindOf(location.pathname) === "account") renderAuthPage("account");
+}
+function badgePickRowHtml(b, pick) {
+  const inProfile = pick.profile.includes(b.id), inRow = pick.row === b.id;
+  const slot = pick.profile.indexOf(b.id);
+  const name = escHtml(tr(badgeInfo(b.id).name));
+  return `<tr><td class="badge-pick-main" aria-label="${name}">${badgeGlyphHtml(b.id)}</td>
+    <td><label class="badge-pick-cell"><input type="checkbox" data-badge-pick="profile" data-badge-id="${escHtml(b.id)}" aria-label="${name} · ${escHtml(aT("Profile page"))}"${inProfile ? " checked" : ""}>${slot >= 0 ? `<span class="badge-slot">${slot + 1}</span>` : ""}</label></td>
+    <td><label class="badge-pick-cell"><input type="radio" name="badge-row" data-badge-pick="row" value="${escHtml(b.id)}" aria-label="${name} · ${escHtml(aT("Ranking row"))}"${inRow ? " checked" : ""}></label></td></tr>`;
+}
+function accountBadgesBlock() {
+  if (!accountState.account) return "";
+  const owner = accountState.account.id;
+  const head = `<div class="block" id="badges"><div class="bh"><h2>${aT("Badges")}</h2></div><div class="bb">`;
+  if (badgeLoad.owner !== owner || !badgeLoad.done) {
+    return `${head}<p class="set-note" style="margin:0">${loadingHtml("Loading…")}</p></div></div>`;
+  }
+  if (badgeLoad.unavailable || !badgeAccount) {
+    const why = badgeLoad.unavailable ? "The badge archive is not enabled on this site." : "Could not load badges.";
+    return `${head}<p class="set-note" style="margin:0">${aT(why)}</p></div></div>`;
+  }
+  const pick = badgePick || { profile: [], row: null };
+  const chosen = pick.profile.filter(Boolean);
+  const over = chosen.length > 5;
+  const earned = badgeAccount.badges || [];
+  const list = earned.length
+    ? `<table class="badge-pick-table"><thead><tr><th>${aT("Badges")}</th><th>${escHtml(trF("Shown on {place}", { place: aT("Profile page") }))}</th><th>${escHtml(trF("Shown on {place}", { place: aT("Ranking row") }))}</th></tr></thead>
+      <tbody>${earned.map((b) => badgePickRowHtml(b, pick)).join("")}<tr><td class="badge-pick-main set-note">${aT("No ranking badge")}</td><td></td>
+        <td><label class="badge-pick-cell"><input type="radio" name="badge-row" data-badge-pick="row" value="none" aria-label="${escHtml(aT("No ranking badge"))}"${pick.row ? "" : " checked"}></label></td></tr></tbody></table>`
+    : `<p class="set-note" style="margin:0 0 8px">${aT("No badges yet. Finishing in a closed ranking period or contributing on 7 UTC days earns the first one.")}</p>`;
+  const say = badgeMsg === "Saved" ? "Saved" : badgeMsg === "not_earned" ? "One of those badges is no longer earned."
+    : badgeMsg === "bad_choice" ? "That badge choice is not valid." : badgeMsg === "save_failed" ? "Could not save badges." : "";
+  return `${head}<p class="set-note" style="margin:0 0 10px">${aT("When anonymous, your ranking row and profile page show no badges.")}</p>
+    ${list}${earned.length ? `<div class="badge-pick-actions"><button type="button" class="ghost-btn btn-sm" data-badge-action="hide"${badgeSaving ? " disabled" : ""}>${aT("Hide all")}</button>
+      <button type="button" class="run-btn btn-sm" data-badge-action="save"${badgeSaving || over ? " disabled" : ""}>${aT("Save badges")}</button>
+      <span class="set-note" role="status">${over ? aT("Choose at most five profile badges.") : say ? aT(say) : ""}</span></div>` : ""}</div></div>`;
+}
+function contributorsBadgesHtml(d) {
+  const owner = accountState.account && accountState.account.id;
+  if (!owner || !d || !d.named || !badgeAccount || badgeLoad.owner !== owner) return "";
+  const shown = (badgeAccount.shown && badgeAccount.shown.profile) || [];
+  const badges = shown.map((id) => (badgeAccount.badges || []).find((b) => b.id === id)).filter(Boolean);
+  const body = badges.length
+    ? `<span class="badge-row">${badges.map((b) => badgePillHtml(b)).join("")}</span> <a class="set-note badge-edit-link" href="/account">${aT("Edit badges")}</a>`
+    : `<span class="set-note">${aT("None shown")}</span> <a class="set-note badge-edit-link" href="/account">${aT("Choose badges")}</a>`;
+  return `<div class="kv"><dt>${aT("Badges")}</dt><dd>${body}</dd></div>`;
+}
+function profileBadgesHtml(p) {
+  if (!p || !p.named || !Array.isArray(p.badges) || !p.badges.length) return "";
+  return `<div class="profile-badges badge-row">${p.badges.map((b) => badgePillHtml(b)).join("")}</div>`;
+}
+function ownProfileBadgesHtml() {
+  const owner = accountState.account && accountState.account.id;
+  if (!owner || !badgeAccount || badgeLoad.owner !== owner) return "";
+  return (badgeAccount.shown?.profile || []).map((id) => (badgeAccount.badges || []).find((b) => b.id === id))
+    .filter(Boolean).map((b) => badgePillHtml(b)).join("");
+}
+
+let honoursState = null;
+function honoursQuery() {
+  const q = new URLSearchParams(location.search);
+  const period = q.get("period") === "month" ? "month" : "week";
+  const year = q.get("year"), count = period === "week" ? q.get("week") : q.get("month");
+  const key = year && count ? `${period}:${year}:${count}` : `${period}:latest`;
+  const params = new URLSearchParams({ period });
+  if (year && count) {
+    params.set("year", year);
+    params.set(period === "week" ? "week" : "month", count);
+  }
+  return { period, year, count, key, query: params.toString() };
+}
+function honoursRowHtml(r) {
+  const who = r.name ? `<span class="public-identity">${r.profile ? userProfileLink(r.profile, r.name, "rank-name") : `<span class="rank-name">${escHtml(r.name)}</span>`}${identityMarks(r)}${r.badge ? badgePillHtml(r.badge, { count: false }) : ""}</span>`
+    : `<span class="rank-name muted">${aT("Anonymous contributor")}</span>`;
+  const points = r.points == null ? "" : `<span class="rank-pts">${escHtml(r.points.toLocaleString(accountLocale()))}</span>`;
+  return `<li class="honours-row"><span class="rank-n">#${r.rank}</span><span class="rank-who">${who}</span>${points}</li>`;
+}
+function honoursBoardHtml(board, latest) {
+  const p = board.period, kind = p.kind;
+  const tiers = [[1, 1, "champion"], [2, 4, "top3"], [5, 10, "top10"], [11, 20, "top20"]];
+  const rows = board.rows || [];
+  const sections = tiers.map(([from, to, tier]) => {
+    const got = rows.filter((r) => r.rank >= from && r.rank <= to);
+    if (!got.length) return "";
+    const id = `${kind === "week" ? "weekly" : "monthly"}_${tier}`;
+    const ranks = from === to ? trF("Rank {n}", { n: from }) : trF("Ranks {from}~{to}", { from, to });
+    return `<section class="honours-tier"><h3><span class="badge-tier-name">${escHtml(tr(badgeInfo(id).name))}</span><span class="set-note">${escHtml(ranks)}</span></h3>
+      <ol class="honours-list">${got.map(honoursRowHtml).join("")}</ol></section>`;
+  }).join("");
+  const rest = rows.filter((r) => r.rank > 20);
+  const restHtml = rest.length ? `<section class="honours-tier"><h3><span class="badge-tier-name">${aT("Other contributors")}</span></h3>
+      <ol class="honours-list honours-other">${rest.map(honoursRowHtml).join("")}</ol></section>` : "";
+  return `<div class="honours-head"><span class="honours-when">${escHtml(honoursPeriodLabel(p))} · ${escHtml(trF("{n} contributors", { n: board.total }))}</span>
+    ${latest ? `<a class="ghost-btn btn-sm" href="/contributors">${aT("Full ranking")}</a>` : ""}</div>
+    ${sections || `<p class="set-note">${aT("No ranked contributors in this period.")}</p>`}${restHtml}`;
+}
+function honoursKeyHtml() {
+  return `<div class="block honours-key"><div class="bh"><h2>${aT("How badges are earned")}</h2></div><div class="bb"><dl class="kvs">
+    <div class="kv"><dt>${badgePillHtml({ id: "weekly_champion" }, { interactive: false })}</dt>
+      <dd>${aT("The top 20 contributors of each closed UTC week earn a weekly badge for that ranking.")}</dd></div>
+    <div class="kv"><dt>${badgePillHtml({ id: "monthly_champion" }, { interactive: false })}</dt>
+      <dd>${aT("The top 20 contributors of each closed UTC month earn a monthly badge for that ranking.")}</dd></div>
+    <div class="kv"><dt>${badgePillHtml({ id: "contribution", stage: 1 }, { interactive: false })}</dt>
+      <dd>${aT("Credited UTC days count toward the long-term badge: stages at 7, 30, 90, 180 and 365 days, and a star for each further 365 days.")}</dd></div>
+  </dl></div></div>`;
+}
+function honoursHtml(state) {
+  const h = state.h;
+  const tabs = ["week", "month"].map((k) => segmentButton(tr(k === "week" ? "Weekly" : "Monthly"), h.period === k,
+    `data-honours-period="${k}"`)).join(" ");
+  let body;
+  if (!state.loaded) body = `<p class="set-note" style="margin:0">${loadingHtml("Loading…")}</p>`;
+  else if (state.reason === "unavailable") body = `<p class="set-note" style="margin:0">${aT("The badge archive is not enabled on this site.")}</p>`;
+  else if (!state.board) body = `<p class="set-note" style="margin:0">${aT(state.reason === "bad_period" ? "That period is not available." : "No settled period here yet.")}</p>`;
+  else body = honoursBoardHtml(state.board, !h.year);
+  const selected = (p) => h.year === String(p.year) && h.count === String(h.period === "week" ? p.week : p.month);
+  const options = [`<option value="${h.period}:"${h.year ? "" : " selected"}>${aT("Latest")}</option>`]
+    .concat(state.periods.map((p) => `<option value="${escHtml(`${h.period}:${p.year}:${h.period === "week" ? p.week : p.month}`)}"${selected(p) ? " selected" : ""}>${escHtml(honoursPeriodLabel(p))}</option>`)).join("");
+  return `<div class="settings solo"><div class="set-main honours-page"><h1 class="page">${aT("Honours")}</h1>
+    <p class="set-note">${aT("Contributors who ranked highest in each closed week and month, and the long-term contribution badges.")}</p>
+    <div class="block"><div class="bh"><span class="oseg">${tabs}</span>
+      <label class="set-note honours-pick">${aT("Period")} <select id="honours-period">${options}</select></label></div>
+      <div class="bb">${body}</div></div>${honoursKeyHtml()}</div></div>`;
+}
+function honoursPage(main) {
+  const h = honoursQuery();
+  if (!honoursState || honoursState.key !== h.key) {
+    const state = { key: h.key, h, loaded: false, periods: [], board: null, reason: "" };
+    honoursState = state;
+    Promise.all([
+      accountCall("GET", `/api/badges/periods?period=${h.period}`),
+      accountCall("GET", "/api/badges/honours?" + h.query),
+    ]).then(([periods, board]) => {
+      if (honoursState !== state) return;
+      state.loaded = true;
+      state.periods = periods && periods.ok ? periods.periods : [];
+      state.board = board && board.ok ? board : null;
+      state.reason = (!board && !periods) ? "send_failed"
+        : (board && !board.ok && board.reason) || (periods && !periods.ok && periods.reason) || (board ? "" : "not_found");
+      if (authKindOf(location.pathname) === "honours") renderAuthPage("honours");
+    });
+  }
+  const state = honoursState;
+  main.innerHTML = honoursHtml(state);
+  const sel = $("honours-period");
+  if (sel) sel.addEventListener("change", () => {
+    const [kind, year, count] = sel.value.split(":");
+    nav(year && count ? honoursHref(kind, { year: Number(year), [kind === "week" ? "week" : "month"]: Number(count) }) : honoursHref(kind));
+  });
+}
+
+document.addEventListener("click", (event) => {
+  const pill = event.target.closest?.("[data-badge-detail]");
+  if (pill) { event.preventDefault(); badgeDetailOpen(pill.dataset.badgeDetail, pill); return; }
+  if (event.target.closest?.("#badge-detail-pop a")) { badgePopClose(); return; }
+  const tab = event.target.closest?.("[data-honours-period]");
+  if (tab) { event.preventDefault(); badgePopClose(); nav(honoursHref(tab.dataset.honoursPeriod)); return; }
+  const action = event.target.closest?.("[data-badge-action]");
+  if (action) {
+    event.preventDefault();
+    if (action.dataset.badgeAction === "save" && badgePick) saveBadgeChoice(badgePick.profile, badgePick.row);
+    else if (action.dataset.badgeAction === "hide" && badgePick) saveBadgeChoice([], null);
+    return;
+  }
+  if (badgePopKey && !event.target.closest?.("#badge-detail-pop")) badgePopClose();
+});
+document.addEventListener("change", (event) => {
+  const el = event.target.closest?.("[data-badge-pick]");
+  if (!el || !badgeAccount || !badgePick) return;
+  if (el.dataset.badgePick === "row") {
+    if (el.checked) badgePick.row = el.value === "none" ? null : el.value;
+  } else {
+    const id = el.dataset.badgeId;
+    if (el.checked) {
+      if (!badgePick.profile.includes(id)) {
+        const free = badgePick.profile.indexOf(null);
+        if (free >= 0) badgePick.profile[free] = id; else badgePick.profile.push(id);
+      }
+    } else {
+      const at = badgePick.profile.indexOf(id);
+      if (at >= 0) badgePick.profile[at] = null;
+    }
+  }
+  badgeMsg = "";
+  if (authKindOf(location.pathname) === "account") renderAuthPage("account");
+});
+document.addEventListener("keydown", (event) => { if (event.key === "Escape" && badgePopKey && !imeComposing(event)) badgePopClose(); });
+window.addEventListener("resize", badgePopClose);
+window.addEventListener("popstate", badgePopClose);

@@ -17,7 +17,7 @@ const ACCOUNT_SLOTS = [
   { id: "email", name: "Email" },
 ];
 const AUTH_PATHS = { "/login": "login", "/signup": "signup", "/reset": "reset", "/account": "account",
-  "/account/sync": "sync", "/contributors": "contributors", "/compute": "compute", "/clan": "clan", "/community/projects": "community_projects",
+  "/account/sync": "sync", "/contributors": "contributors", "/honours": "honours", "/compute": "compute", "/clan": "clan", "/community/projects": "community_projects",
   "/notifications": "notifications", "/account/recommendations": "recommendations", "/scope": "scope" };
 /// …and the pages an extension mounts (`EXT.pages`), routed the same way.
 const userProfilePath = (id = "me") => "/user/" + encodeURIComponent(id);
@@ -33,7 +33,7 @@ const authKindOf = (raw) => { const path = stripLocalePrefix(raw); return /^\/(?
 /// EACH PAGE ITS OWN `app.view` KIND, so the way in can be read step by step;
 /// the settings pages carry `account_`, since `sync` alone could be any sync.
 const AUTH_VIEWS = { login: "login", signup: "signup", reset: "reset",
-  account: "account", sync: "account_sync", contributors: "contributors", compute: "compute", clan: "clan", community_projects: "community_projects",
+  account: "account", sync: "account_sync", contributors: "contributors", honours: "honours", compute: "compute", clan: "clan", community_projects: "community_projects",
   notifications: "notifications", recommendations: "recommendations", profile: "profile", calculation: "calculation", scope: "scope" };
 const authView = (kind) => AUTH_VIEWS[kind] || (EXT.pages[kind] || {}).view || "other";
 /// The pages of a signed-in account; every other kind is a way in.
@@ -318,7 +318,6 @@ function setAccountPanel(open, restore = true) {
 })();
 
 // ---- the pages -------------------------------------------------------------------------
-
 
 function authField(id, label, type, auto, extra = "") {
   return `<div class="field"><label for="${id}">${aT(label)}${extra}</label>
@@ -648,7 +647,7 @@ const contributorsOrdered = () => (contributorsState || []).map((c, i) => ({ c, 
 const contributorRankOf = (c, at) => (Number.isFinite(c.rank) ? c.rank : at + 1);
 function contributorRowInner(c, at, shown, linked = true) {
   const who = publicIdentityName(c, linked);
-  return `<span class="rank-n">${contributorRankOf(c, at)}</span><span class="rank-who">${contributorRankBadge(c.contributor_rank)}${who}${
+  return `<span class="rank-n">${contributorRankOf(c, at)}</span><span class="rank-who">${contributorRankBadge(c.contributor_rank)}${who}${c.name && c.badge ? badgePillHtml(c.badge, { count: false }) : ""}${
     linked && c.you ? `<span class="rank-you">${aT("(you)")}</span>` : ""}</span><span class="rank-pts">${escHtml(shown.toLocaleString(accountLocale()))}</span>`;
 }
 /// …AND THE ROW'S OWN LOOK, from the same mark (`contributorRow`): a class the
@@ -828,7 +827,7 @@ function contributorsYouHtml() {
   }
   return `<div class="block"><div class="bb"><dl class="kvs"><div class="kv"><dt>${aT("Your points")}</dt>
       <dd>${escHtml(d.points.toLocaleString(accountLocale()))} · ${aT(d.named ? "Your name is shown" : "Anonymous")}</dd>
-      ${contributionNameButton(d)}</div>${d.contributor_rank ? `<div class="kv"><dt>${aT("Contributor rank")}</dt><dd>${contributorRankBar(d.contributor_rank)}</dd></div>` : ""}</dl></div></div>${meritHtml()}`;
+      ${contributionNameButton(d)}</div>${d.contributor_rank ? `<div class="kv"><dt>${aT("Contributor rank")}</dt><dd>${contributorRankBar(d.contributor_rank)}</dd></div>` : ""}${contributorsBadgesHtml(d)}</dl></div></div>${meritHtml()}`;
 }
 
 function accountDataBlock() {
@@ -865,7 +864,7 @@ let accountDeleteNote = "";
 function accountPage(a) {
   return `<div class="settings">${settingsNav(a, "account")}
     <div class="set-main"><h1 class="page">${aT("Account settings")}</h1>
-      ${accountProfileBlock(a)}${accountMethods(a)}${accountEmailBlock(a)}${accountAgentsBlock()}${accountComputeBlock()}${accountDataBlock()}${accountDangerBlock()}</div></div>`;
+      ${accountProfileBlock(a)}${accountBadgesBlock()}${accountMethods(a)}${accountEmailBlock(a)}${accountAgentsBlock()}${accountComputeBlock()}${accountDataBlock()}${accountDangerBlock()}</div></div>`;
 }
 
 // ---- drawing a page ------------------------------------------------------------------------
@@ -919,6 +918,7 @@ function renderAuthPage(kind) {
     return;
   }
   if (kind === "community_projects") { communityProjectsPage(main); return; }
+  if (kind === "honours") { honoursPage(main); return; }
   if (kind === "clan") {
     main.innerHTML = clanPage();
     const box = $("clan-ign");
