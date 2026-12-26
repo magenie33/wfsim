@@ -71,6 +71,14 @@ impl Scene {
                 basis[8 + axis] = up * sine + forward * cosine;
             }
         }
+        if self.recoil_yaw_deg != 0. {
+            let (sine, cosine) = libm::sincosf(self.recoil_yaw_deg.to_radians() as f32);
+            for axis in 0..3 {
+                let (right, forward) = (basis[axis], basis[8 + axis]);
+                basis[axis] = right * cosine - forward * sine;
+                basis[8 + axis] = right * sine + forward * cosine;
+            }
+        }
         LaunchAimFrame {
             muzzle,
             basis_origin,
@@ -78,6 +86,57 @@ impl Scene {
             anchor: reticle.anchor,
             basis,
         }
+    }
+
+    /// True when the aimed ray deflected by `(pitch_deg, yaw_deg)` intersects
+    /// `bodies[target_idx]` on `required_part` (`Some(0)` body, `Some(1)` head,
+    /// `None` any proxy).
+    pub(crate) fn recoil_hits_aimed_part(
+        &self,
+        form_id: Option<&str>,
+        target_idx: usize,
+        head: bool,
+        required_part: Option<u8>,
+        (pitch_deg, yaw_deg): (f64, f64),
+        eligible: &[bool],
+    ) -> bool {
+        let Some(body) = self.bodies.get(target_idx) else {
+            return true;
+        };
+        let regime = self.active_aim_regime(form_id);
+        let mut frame = self.launch_aim_frame(head, eligible, None, regime);
+        if pitch_deg != 0. {
+            let (sine, cosine) = libm::sincosf(pitch_deg.to_radians() as f32);
+            for axis in 0..3 {
+                let (up, forward) = (frame.basis[4 + axis], frame.basis[8 + axis]);
+                frame.basis[4 + axis] = up * cosine - forward * sine;
+                frame.basis[8 + axis] = up * sine + forward * cosine;
+            }
+        }
+        if yaw_deg != 0. {
+            let (sine, cosine) = libm::sincosf(yaw_deg.to_radians() as f32);
+            for axis in 0..3 {
+                let (right, forward) = (frame.basis[axis], frame.basis[8 + axis]);
+                frame.basis[axis] = right * cosine - forward * sine;
+                frame.basis[8 + axis] = right * sine + forward * cosine;
+            }
+        }
+        let origin = if regime == 1 { frame.basis_origin } else { frame.muzzle };
+        let line = Vec3([frame.basis[8], frame.basis[9], frame.basis[10]].map(f64::from));
+        let Some(line) = line.normalized() else {
+            return true;
+        };
+        body.proxies.iter().any(|p| {
+            p.proxy.ray_enabled
+                && required_part.is_none_or(|want| p.proxy.part == want)
+                && p.proxy
+                    .shape
+                    .interval(
+                        p.collider.inverse.point(origin),
+                        p.collider.inverse.direction(line),
+                    )
+                    .is_some()
+        })
     }
 
     pub(super) fn direct_crossing(

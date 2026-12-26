@@ -920,6 +920,8 @@ pub struct FightParams {
     pub self_stagger_reduction: f64,
     pub retarget_delay_seconds: f64,
     pub respawn_cooldown_seconds: f64,
+    pub recoil_mode: crate::model::RecoilMode,
+    pub infinite_health: bool,
     pub beast_melee_3d: Option<&'static crate::rules::geometry::BeastMelee3d>,
     pub ignore_headshot_bonus: bool,
     pub radial_first: bool,

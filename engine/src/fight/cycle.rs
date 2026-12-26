@@ -428,14 +428,23 @@ pub(super) fn charge_magazine_cycle(
             if let Some(rule) = params.bespoke.as_ref().filter(|b| b.reload_health_fraction > 0.0 && *t <= params.duration_seconds) {
                 let wielder = arc.wielder_at(&params.tenno, *t);
                 if rule.reload_critical_per_step > 0. {
-                    let (rounds, paid) = wielder.reload_health(ammo.loaded, ammo.cap, want);
+                    let (rounds, paid) = if params.infinite_health {
+                        wielder.reload_health_infinite(ammo.loaded, ammo.cap, want)
+                    } else {
+                        wielder.reload_health(ammo.loaded, ammo.cap, want)
+                    };
                     requested = rounds;
                     r.incoming.reload_health_paid += paid;
                     bespoke.reload_critical = super::wielder::reload_critical(paid, rule.reload_critical_per_step);
                     if requested <= 0. { return Flow::Break; }
                 } else {
                     let available = if params.infinite_reserve { want } else { want.min(ammo.reserve) };
-                    r.incoming.reload_health_paid += wielder.pay_health(rule.reload_health_fraction * (available / ammo.cap.max(1.0)).clamp(0.0, 1.0));
+                    let frac = rule.reload_health_fraction * (available / ammo.cap.max(1.0)).clamp(0.0, 1.0);
+                    r.incoming.reload_health_paid += if params.infinite_health {
+                        wielder.pay_health_infinite(frac)
+                    } else {
+                        wielder.pay_health(frac)
+                    };
                 }
             }
             let loaded = draw_from(&mut ammo.reserve, params.infinite_reserve, requested);

@@ -60,6 +60,8 @@ fn scenario(duration: f64, level: u32) -> Scenario {
             ability_strength: 1.0,
             respawn_cooldown_seconds: 0.0,
             retarget_delay_seconds: 0.0,
+            recoil_mode: wfsim_engine::model::RecoilMode::Off,
+            infinite_health: true,
             gauge_charging_body_parts: Vec::new(),
             tenno: wfsim_engine::data::tenno::default_tenno().clone(),
             // Point blank: this test grades the SEARCH against an exhaustive

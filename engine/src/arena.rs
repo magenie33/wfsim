@@ -130,6 +130,11 @@ pub struct Arena {
     pub respawn_cooldown_seconds: f64,
     /// Delay in seconds after killing the aimed body before retargeting.
     pub retarget_delay_seconds: f64,
+    /// Camera recoil policy during 3D simulation (`off` keeps aim centred).
+    pub recoil_mode: crate::model::RecoilMode,
+    /// When true, health-funded reloads record full health consumption without
+    /// starving the wielder or halting fire.
+    pub infinite_health: bool,
 }
 
 /// An [`crate::data::abilities::AbilityPick`] that owns its strings.
@@ -210,6 +215,8 @@ impl Arena {
             ability_strength: 1.0,
             respawn_cooldown_seconds: 0.0,
             retarget_delay_seconds: 0.0,
+            recoil_mode: crate::model::RecoilMode::Off,
+            infinite_health: false,
         }
     }
 }

@@ -139,6 +139,39 @@ pub(super) fn buff_total(from: &FightParams, grant: crate::model::BuffGrant, sta
 
 
 
+/// Native camera rotation spring update (`0x6f8440`), sub-stepped at `<= 1/60 s`.
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn step_recoil_spring(
+    px: &mut f64,
+    vx: &mut f64,
+    py: &mut f64,
+    vy: &mut f64,
+    ix: &mut f64,
+    iy: &mut f64,
+    dt: f64,
+    stiffness: f64,
+    dampening: f64,
+) {
+    if dt <= 0.0 {
+        return;
+    }
+    let max_h = (1.0 / 60.0_f64).min(if dampening > 50.0 { 0.5 / dampening } else { 1.0 / 60.0 });
+    let mut rem = dt;
+    while rem > 1e-12 {
+        let h = rem.min(max_h);
+        let wx = *vx - (stiffness * *px * h + *ix);
+        *px += wx * h;
+        *vx = wx * (1.0 - dampening * h);
+        *ix = 0.0;
+        let wy = *vy - (stiffness * *py * h + *iy);
+        *py += wy * h;
+        *vy = wy * (1.0 - dampening * h);
+        *iy = 0.0;
+        rem -= h;
+    }
+}
+
 /// …AND A BUMP THAT COUNTS SHELLS. `bump_buffs!` grants a whole magazine
 /// per trigger, which is what an ordinary reload loads; the Incarnon route
 /// loads a KNOWN number of shells and splits them across two moments, so it
@@ -1568,6 +1601,125 @@ pub fn run_once_traced(
         }
         me.arc.collect_bleed_combo(me.seat, active, &mut me.melee, t);
         let active = melee_profile(active, &me.melee);
+        if active.recoil_mode == crate::model::RecoilMode::AimedPart {
+            if let Some(scene) = me.params.scene_3d.as_ref() {
+                let spool_frac = active.sustained_fire_rate.map_or(0.0, |s| {
+                    super::after::spool_after_pause(active, &me.spool, t) / s.display_span().2.max(1.0)
+                });
+                if let Some((sp, _)) = active
+                    .recoil_runtime
+                    .and_then(|rt| rt.spring_for(active.tenno.state.aiming, spool_frac))
+                {
+                    let dt_now = (t - me.bespoke.spring_last_t).max(0.0);
+                    step_recoil_spring(
+                        &mut me.bespoke.spring_px,
+                        &mut me.bespoke.spring_vx,
+                        &mut me.bespoke.spring_py,
+                        &mut me.bespoke.spring_vy,
+                        &mut me.bespoke.spring_ix,
+                        &mut me.bespoke.spring_iy,
+                        dt_now,
+                        sp.stiffness,
+                        sp.dampening,
+                    );
+                    me.bespoke.spring_last_t = t;
+                    let pitch_now = 5.0 * me.bespoke.spring_py;
+                    let yaw_now = 5.0 * me.bespoke.spring_px;
+                    if pitch_now.abs() > 1e-9 || yaw_now.abs() > 1e-9 {
+                        let aimed_scene = if me.params.respawn_cooldown_seconds > 0.0 {
+                            let target_idx = me.aimed_body;
+                            match &me.aimed_scene_cache {
+                                Some((cached_idx, cached_scene)) if *cached_idx == target_idx => {
+                                    cached_scene.clone()
+                                }
+                                _ => {
+                                    let aimed = std::sync::Arc::new(scene.with_aimed_body(target_idx));
+                                    me.aimed_scene_cache = Some((target_idx, aimed.clone()));
+                                    me.ray_screen = None;
+                                    aimed
+                                }
+                            }
+                        } else {
+                            scene.clone()
+                        };
+                        let charging = me.incarnon.in_base_form
+                            && !me.params.gauge_charging_body_parts.is_empty();
+                        let parts = if charging {
+                            &me.params.gauge_charging_body_parts
+                        } else {
+                            &me.params.body_parts
+                        };
+                        let head_w: f64 = parts.iter().filter(|p| p.is_head).map(|p| p.aim_weight).sum();
+                        let all_w: f64 = parts.iter().map(|p| p.aim_weight).sum();
+                        let wp_aim = if charging {
+                            1.0
+                        } else {
+                            aimed_scene
+                                .weakpoint_aim
+                                .unwrap_or(head_w / all_w.max(1e-20))
+                        };
+                        let (check_head, req_part) = if wp_aim >= 1.0 - 1e-9 {
+                            (true, Some(1u8))
+                        } else if wp_aim <= 1e-9 {
+                            (false, Some(0u8))
+                        } else {
+                            (false, None)
+                        };
+                        let eligible: Vec<_> = bodies
+                            .iter()
+                            .map(|b| b.state.phase == Phase::Physical)
+                            .collect();
+                        let form_id = Some(active.form.id());
+                        let target_idx = me.aimed_body;
+                        let hits_part = |px: f64, py: f64| {
+                            let pitch = (5.0 * py).clamp(-85.0, 85.0);
+                            let yaw = (5.0 * px).clamp(-85.0, 85.0);
+                            (pitch.abs() <= 1e-9 && yaw.abs() <= 1e-9)
+                                || aimed_scene.recoil_hits_aimed_part(
+                                    form_id,
+                                    target_idx,
+                                    check_head,
+                                    req_part,
+                                    (pitch, yaw),
+                                    &eligible,
+                                )
+                        };
+                        if !hits_part(me.bespoke.spring_px, me.bespoke.spring_py)
+                            && hits_part(0.0, 0.0)
+                        {
+                            let (mut px, mut vx, mut py, mut vy, mut ix, mut iy) = (
+                                me.bespoke.spring_px,
+                                me.bespoke.spring_vx,
+                                me.bespoke.spring_py,
+                                me.bespoke.spring_vy,
+                                me.bespoke.spring_ix,
+                                me.bespoke.spring_iy,
+                            );
+                            let mut waited = 0.0;
+                            let h = 1.0 / 60.0;
+                            while waited < 2.0 && !hits_part(px, py) {
+                                step_recoil_spring(
+                                    &mut px,
+                                    &mut vx,
+                                    &mut py,
+                                    &mut vy,
+                                    &mut ix,
+                                    &mut iy,
+                                    h,
+                                    sp.stiffness,
+                                    sp.dampening,
+                                );
+                                waited += h;
+                            }
+                            if waited > 0.0 {
+                                me.next_t = t + waited;
+                                continue;
+                            }
+                        }
+                    }
+                }
+            }
+        }
         if active.bespoke.as_deref().is_some_and(|b| b.detonates_live_cubes) {
             if let Some(arrive_t) = me
                 .in_flight
