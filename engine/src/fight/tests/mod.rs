@@ -434,6 +434,8 @@ impl Default for FightParams {
             ranged_melee_3d: None,
             radial_impulse: None,
             self_stagger_reduction: 0.0,
+            retarget_delay_seconds: 0.0,
+            respawn_cooldown_seconds: 0.0,
             beast_melee_3d: None,
             ignore_headshot_bonus: false,
             radial_first: false,

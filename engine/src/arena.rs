@@ -126,6 +126,10 @@ pub struct Arena {
     /// fight but one — so nothing re-resolves unless a card asks it to.
     pub ability_picks: Vec<OwnedAbilityPick>,
     pub ability_strength: f64,
+    /// Per-body respawn cooldown in seconds (`0.0` = instant respawn).
+    pub respawn_cooldown_seconds: f64,
+    /// Delay in seconds after killing the aimed body before retargeting.
+    pub retarget_delay_seconds: f64,
 }
 
 /// An [`crate::data::abilities::AbilityPick`] that owns its strings.
@@ -204,6 +208,8 @@ impl Arena {
             // 100%, which is what a frame with no Strength mods brings and what
             // a fight that never mentions abilities is resolved at.
             ability_strength: 1.0,
+            respawn_cooldown_seconds: 0.0,
+            retarget_delay_seconds: 0.0,
         }
     }
 }

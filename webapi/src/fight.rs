@@ -927,6 +927,8 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
                 .collect()
         },
         ability_strength: strength,
+        respawn_cooldown_seconds: get_f64(v, "respawn_cooldown_seconds", 0.0).max(0.0),
+        retarget_delay_seconds: get_f64(v, "retarget_delay_seconds", 0.0).max(0.0),
     };
     Ok(Fight {
         info,

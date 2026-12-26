@@ -118,6 +118,8 @@ fn dual_toxocyst_baseline() -> FightParams {
         follow_through: None,
         melee_radius: None,
         slam: None,
+        respawn_cooldown_seconds: 0.0,
+        retarget_delay_seconds: 0.0,
         shockwave: None,
         heavy: None,
         tennokai: wfsim_engine::model::Tennokai::default(),

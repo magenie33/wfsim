@@ -111,6 +111,8 @@ fn main() {
             abilities: Vec::new(),
             ability_picks: Vec::new(),
             ability_strength: 1.0,
+            respawn_cooldown_seconds: 0.0,
+            retarget_delay_seconds: 0.0,
             // ONE BODY — a fixture, not a formation.
             others: Vec::new(),
             // …and the weapon points AT it.

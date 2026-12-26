@@ -122,6 +122,8 @@ pub(super) struct Combatant<'a> {
     pub(super) ray_screen: Option<Box<crate::scene::RayScreen>>,
     pub(super) straight_flights: Option<Box<super::spatial::StraightFlights<'a>>>,
     pub(super) spatial_recipient: Option<Box<super::spatial::Recipient<'a>>>,
+    pub(super) aimed_body: usize,
+    pub(super) aimed_scene_cache: Option<(usize, std::sync::Arc<crate::scene::Scene>)>,
     pub(super) direct_damage: DamageSummaryCache,
     pub(super) radial_damage: RadialDamageCache,
     pub(super) variant_damage: DamageSummaryCache,
@@ -414,6 +416,7 @@ pub(super) fn open<'a>(
             body.debuffs.contagious_bond_seats = cb_mask;
             body.debuffs.saxum_set = params.saxum_set;
             body.debuffs.mecha_set = params.mecha_set;
+            body.state.respawn_cooldown_seconds = params.respawn_cooldown_seconds;
             body
         })
         .collect();
@@ -901,6 +904,8 @@ pub(super) fn open<'a>(
             ray_screen: None,
             straight_flights: None,
             spatial_recipient: None,
+            aimed_body: 0,
+            aimed_scene_cache: None,
             direct_damage: DamageSummaryCache::default(),
             radial_damage: RadialDamageCache::default(),
             variant_damage: DamageSummaryCache::default(),

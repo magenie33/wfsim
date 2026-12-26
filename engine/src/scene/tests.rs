@@ -24,7 +24,7 @@ fn prepared_neighbours_follow_pose_and_keep_distance_order() {
 
 #[test]
 fn blast_broad_phase_keeps_every_exact_distance_inside_the_radius() {
-    let mut input = scene(1, 3, false).input;
+    let mut input = scene(1, 3, false).input().clone();
     // Exercise accepted near-rigid transforms and the uncertified scale fallback.
     input.placement = Placement::Supplied;
     for (i, b) in input.enemies.iter_mut().enumerate() {
@@ -70,7 +70,7 @@ fn blast_broad_phase_keeps_every_exact_distance_inside_the_radius() {
 
 #[test]
 fn indirect_beam_attachment_uses_pose_order_and_current_origin() {
-    let mut input = scene(1, 1, false).input;
+    let mut input = scene(1, 1, false).input().clone();
     let original = input.enemies[0].proxies[0].clone();
     input.head_proxy = 0;
     input.body_proxy = 1;
@@ -96,7 +96,7 @@ fn indirect_beam_attachment_uses_pose_order_and_current_origin() {
 
 #[test]
 fn explosive_reflections_stop_at_the_contact_limit_or_armed_expiry() {
-    let mut input = scene(1, 1, false).input;
+    let mut input = scene(1, 1, false).input().clone();
     input.placement = Placement::Supplied;
     input.enemies.push(input.enemies[0].clone());
     for (body, z) in input.enemies.iter_mut().zip([2., -2.]) {
@@ -160,7 +160,7 @@ fn demolisher_supplied_pose_respects_head_and_disabled_proxies() {
     ))
     .unwrap();
     let demolisher = &defaults["enemies"]["demolisher_devourer"];
-    let mut input = scene(1, 1, false).input;
+    let mut input = scene(1, 1, false).input().clone();
     input.placement = Placement::Supplied;
     input.head_proxy = demolisher["head_proxy"].as_u64().unwrap() as usize;
     input.body_proxy = demolisher["body_proxy"].as_u64().unwrap() as usize;
@@ -203,11 +203,11 @@ fn player_and_enemy_models_define_contact_and_mounts() {
     let h = scene(1, 5, true);
     assert!((h.root(0).0[2] - 0.7825).abs() < 1e-6);
     assert_eq!(s.muzzle, Vec3([0., 1.5, 0.3]));
-    let mut input = s.input.clone();
+    let mut input = s.input().clone();
     input.player.bones[48].0[7] += 0.6;
     let taller = Scene::new(input, 25).unwrap();
     assert!((taller.muzzle.0[1] - s.muzzle.0[1] - 0.6).abs() < 1e-12);
-    let mut input = s.input.clone();
+    let mut input = s.input().clone();
     input.player.controller.height = 0.1;
     input.player.controller.radius = 0.01;
     assert!(Scene::new(input, 25)
@@ -217,7 +217,7 @@ fn player_and_enemy_models_define_contact_and_mounts() {
 
 #[test]
 fn offset_muzzle_reaches_the_reticle_point_and_can_be_blocked() {
-    let mut input = scene(1, 1, false).input;
+    let mut input = scene(1, 1, false).input().clone();
     input.player.bones[48].0[3] = 0.6;
     input.placement = Placement::Supplied;
     let aimed = |scene: &Scene, eligible: &[bool]| {
@@ -281,7 +281,7 @@ fn bounds_preserve_ordered_contacts_across_a_grid() {
 #[test]
 fn reticle_uses_the_first_eligible_camera_intersection() {
     let initial = scene(1, 1, false);
-    let mut input = initial.input.clone();
+    let mut input = initial.input().clone();
     input.placement = Placement::Supplied;
     let offset = initial.reticles[1].anchor.minus(initial.camera());
     for fraction in [0.3, 0.6] {
@@ -320,7 +320,7 @@ fn reticle_uses_the_first_eligible_camera_intersection() {
 fn attachment_refresh_is_between_physical_rounds() {
     use crate::model::{EquippedFire, FireRound, FirePosition, FormKind, WeaponAttachment};
 
-    let mut input = scene(1, 1, false).input;
+    let mut input = scene(1, 1, false).input().clone();
     let positions = (0..3).map(|i| {
         let mut local = Affine::IDENTITY;
         local.0[3] = f64::from(i);
@@ -409,10 +409,10 @@ fn each_round_recomputes_the_25_body_path_and_material_budget() {
 #[test]
 fn unsupported_transforms_and_missing_models_are_errors() {
     let s = scene(1, 1, false);
-    let mut input = s.input.clone();
+    let mut input = s.input().clone();
     input.player.world.0[0] = 2.;
     assert!(Scene::new(input, 1).is_err());
-    assert!(Scene::new(s.input, 25).is_err());
+    assert!(Scene::new(s.input().clone(), 25).is_err());
 }
 
 #[test]
@@ -429,7 +429,7 @@ fn guided_contact_detects_direct_hit_and_misses_when_ineligible() {
 }
 
 fn guided_grid(scale: f64) -> Scene3d {
-    let mut input = scene(0, 1, false).input;
+    let mut input = scene(0, 1, false).input().clone();
     let mut model = input.enemies[0].clone();
     let mesh = f64::from(1.6_f32);
     model.candidate_anchor = Vec3([0., 1.2 / mesh, 0.]);
@@ -505,7 +505,7 @@ fn guided_grid_clock_and_radial_routing_match_original_open_scene() {
 
 #[test]
 fn box_wave_sweep_respects_asymmetric_horizontal_and_vertical_extents() {
-    let mut input = scene(1, 1, false).input;
+    let mut input = scene(1, 1, false).input().clone();
     input.placement = Placement::Supplied;
     let mut enemy = input.enemies[0].clone();
     enemy.world = Affine([1., 0., 0., 0., 0., 1., 0., 1.0, 0., 0., 1., 5.0]);
@@ -549,7 +549,7 @@ fn box_wave_sweep_respects_asymmetric_horizontal_and_vertical_extents() {
 
 #[test]
 fn wave_hit_lifetime_expires_when_unhit_and_chains_across_hits() {
-    let mut base_input = scene(1, 1, false).input;
+    let mut base_input = scene(1, 1, false).input().clone();
     base_input.placement = Placement::Supplied;
     base_input.head_proxy = 0;
     base_input.body_proxy = 0;
@@ -652,7 +652,7 @@ fn an_attached_hit_proxy_enters_the_same_ray_query_as_its_host() {
 fn transient_pose_matches_full_rebuild_for_unchanged_and_moved_targets() {
     let base = scene(1, 5, false);
     let moved = base.with_offsets_and_poses(&[Vec3([0.; 3]), Vec3([-2., 0., 3.])], &[0, 0, 3]).unwrap();
-    let full = base.rebuild_pose(moved.input.clone()).unwrap();
+    let full = base.rebuild_pose(moved.input().clone()).unwrap();
     assert!(moved.radial_neighbours.is_none());
     assert_ne!(moved.bodies[1].root.0, base.bodies[1].root.0);
     assert_eq!(moved.melee_gap, full.melee_gap);
@@ -668,7 +668,7 @@ fn transient_pose_matches_full_rebuild_for_unchanged_and_moved_targets() {
 
 #[test]
 fn translated_proxy_frames_match_full_composition_bit_for_bit() {
-    let mut input = scene(1, 3, false).input;
+    let mut input = scene(1, 3, false).input().clone();
     input.placement = Placement::Supplied;
     let b = &mut input.enemies[0];
     b.controller.scale = 1.25;
@@ -681,7 +681,7 @@ fn translated_proxy_frames_match_full_composition_bit_for_bit() {
     for (dx, pose) in [(1e7, 0), (0.125, 0), (0.1, 3), (0.75, 3), (-2.3, 3), (0.7, 1), (-1e-9, 0)] {
         let offsets = [Vec3([dx, -0.25, 0.2])];
         let next = base.update_pose(&offsets, &[pose], Some((&prior, &previous, &states))).unwrap();
-        let full = base.rebuild_pose(next.input.clone()).unwrap();
+        let full = base.rebuild_pose(next.input().clone()).unwrap();
         for (a, b) in next.bodies[0].proxies.iter().zip(full.bodies[0].proxies.iter()) {
             assert_eq!(a.proxy.world.0.map(f64::to_bits), b.proxy.world.0.map(f64::to_bits));
             assert_eq!(a.collider.inverse.0.map(f64::to_bits), b.collider.inverse.0.map(f64::to_bits));
@@ -733,7 +733,7 @@ fn pose_updates_match_fresh_bounds_aim_and_contact_order() {
             next[(step + 2) % n] = Vec3([0.; 3]);
             states[step % n] = step as u8;
             let moved = base.update_pose(&next, &states, Some((&previous, &offsets, &poses))).unwrap();
-            let full = Scene::new(moved.input.clone(), n).unwrap().with_shooting_policy(Some(0.5), 0.);
+            let full = Scene::new(moved.input().clone(), n).unwrap().with_shooting_policy(Some(0.5), 0.);
             assert_eq!(moved.melee_gap, full.melee_gap);
             assert_eq!(moved.slam_distance, full.slam_distance);
             assert_eq!(moved.soa, full.soa);
@@ -761,14 +761,14 @@ fn pose_updates_match_fresh_bounds_aim_and_contact_order() {
 #[test]
 fn transient_pose_preserves_screened_contacts_across_traversal_limits() {
     for n in [1usize, 7, 8, 64, 65] {
-        let mut input = scene(1, 9, false).input;
+        let mut input = scene(1, 9, false).input().clone();
         input.enemies.truncate(n);
         input.ballistic_target_velocities_mps.truncate(n);
         input.inkblot_hits.retain(|h| h.body < n);
         input.placement = crate::model::Placement::Supplied;
         let base = Scene::new(input, n).unwrap().with_shooting_policy(Some(1.), 0.);
         let posed = base.with_offsets(&[Vec3([0.25, 0., -0.25])]).unwrap();
-        let full = Scene::new(posed.input.clone(), n).unwrap().with_shooting_policy(Some(1.), 0.);
+        let full = Scene::new(posed.input().clone(), n).unwrap().with_shooting_policy(Some(1.), 0.);
         drop(base);
         let head = full.body_part_origin(0, 1);
         let dir = head.minus(full.camera()).normalized().unwrap();
@@ -819,7 +819,7 @@ fn recycled_scene_matches_every_fresh_pose() {
             assert_eq!(moved.soa, fresh.soa);
             assert_eq!(moved.slam_distance, fresh.slam_distance);
             assert_eq!(moved.melee_gap, fresh.melee_gap);
-            for (i, (a, b)) in moved.bodies.iter().zip(&fresh.bodies).enumerate() {
+            for (i, (a, b)) in moved.bodies.iter().zip(fresh.bodies.iter()).enumerate() {
                 assert_eq!(a.world.0.map(f64::to_bits), b.world.0.map(f64::to_bits));
                 for (p, q) in moved.input.enemies[i].proxies.iter().zip(&fresh.input.enemies[i].proxies) {
                     assert_eq!(p.world.0.map(f64::to_bits), q.world.0.map(f64::to_bits));

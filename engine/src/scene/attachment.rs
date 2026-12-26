@@ -130,6 +130,26 @@ impl PreparedFire {
         let att = self.attachments.get(round.attachment)?;
         Some(att.read(att.profile(round.mode), att.initial_cursor).point(Vec3([0.; 3])))
     }
+
+    pub(super) fn rotated_yaw(&self, yaw: Affine) -> Self {
+        Self {
+            attachments: self
+                .attachments
+                .iter()
+                .map(|a| PreparedAttachment {
+                    world: yaw.compose(a.world),
+                    profiles: a
+                        .profiles
+                        .iter()
+                        .map(|prof| prof.iter().map(|m| yaw.compose(*m)).collect())
+                        .collect(),
+                    initial_cursor: a.initial_cursor,
+                })
+                .collect(),
+            round_order: self.round_order.clone(),
+            round_order_by_form: self.round_order_by_form.clone(),
+        }
+    }
 }
 
 #[wfsim_gas_macro::metered]

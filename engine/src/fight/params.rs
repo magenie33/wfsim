@@ -918,6 +918,8 @@ pub struct FightParams {
     pub ranged_melee_3d: Option<crate::rules::geometry::RangedMelee3d>,
     pub radial_impulse: Option<&'static crate::data::unified_3d::RadialImpulse3d>,
     pub self_stagger_reduction: f64,
+    pub retarget_delay_seconds: f64,
+    pub respawn_cooldown_seconds: f64,
     pub beast_melee_3d: Option<&'static crate::rules::geometry::BeastMelee3d>,
     pub ignore_headshot_bonus: bool,
     pub radial_first: bool,
