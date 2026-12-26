@@ -436,6 +436,8 @@ impl Default for FightParams {
             self_stagger_reduction: 0.0,
             retarget_delay_seconds: 0.0,
             respawn_cooldown_seconds: 0.0,
+            recoil_mode: crate::model::RecoilMode::Off,
+            infinite_health: false,
             beast_melee_3d: None,
             ignore_headshot_bonus: false,
             radial_first: false,

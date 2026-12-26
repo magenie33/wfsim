@@ -7,11 +7,41 @@ use super::*;
 use crate::rules::damage::{DamageType, DamageVector};
 use serde::Deserialize;
 
+/// Native Warframe camera rotation-spring parameters (`0x1208de0` / `0x6f8440`).
+#[derive(Debug, Clone, Copy, Default, Deserialize, serde::Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RecoilSpring {
+    pub stiffness: f64,
+    pub dampening: f64,
+    pub x: [f64; 2],
+    pub y: [f64; 2],
+    pub z: [f64; 2],
+    pub strength: [f64; 2],
+    #[serde(default)]
+    pub normalize: bool,
+}
+
+/// How camera recoil interacts with 3D aim during a fight.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RecoilMode {
+    /// Track recoil as a summary metric only; aim stays centred.
+    #[default]
+    Off,
+    /// Apply the uncompensated native rotation spring to every shot.
+    Uncompensated,
+    /// Apply the uncompensated native rotation spring and hold fire until the
+    /// deflected aim ray naturally settles back onto the aimed hit part.
+    AimedPart,
+}
+
 #[derive(Debug, Clone, Copy, Default, Deserialize, serde::Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct RecoilShot {
     pub pitch_deg: f64,
     pub yaw_deg: f64,
+    #[serde(default)]
+    pub spring: Option<RecoilSpring>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -31,7 +61,16 @@ impl RecoilRuntime {
         RecoilShot {
             pitch_deg: base.pitch_deg * scale,
             yaw_deg: base.yaw_deg * scale,
+            spring: base.spring,
         }
+    }
+
+    pub fn spring_for(self, aiming: bool, spool_fraction: f64) -> Option<(RecoilSpring, f64)> {
+        let spring = self.modes[usize::from(!aiming)].spring?;
+        let spin = self.spin_scale.map_or(1.0, |[start, end]| {
+            start + (end - start) * spool_fraction.clamp(0.0, 1.0)
+        });
+        Some((spring, spin.max(0.0)))
     }
 }
 

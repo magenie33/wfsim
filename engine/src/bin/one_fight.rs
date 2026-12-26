@@ -271,6 +271,8 @@ fn arena_for(c: &Cfg) -> Arena {
         ability_strength: 1.0,
         respawn_cooldown_seconds: 0.0,
         retarget_delay_seconds: 0.0,
+        recoil_mode: wfsim_engine::model::RecoilMode::Off,
+        infinite_health: true,
         // The crowd is added below; one body stays the default, and is the
         // fixture every golden value was measured under.
         others: Vec::new(),

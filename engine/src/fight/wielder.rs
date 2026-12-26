@@ -296,10 +296,23 @@ impl Wielder {
         (rounds, paid)
     }
 
+    pub(super) fn reload_health_infinite(&mut self, loaded: f64, cap: f64, want: f64) -> (f64, f64) {
+        let max_hp = self.capacity(Attribute::Health);
+        let (rounds, paid) = health_reload(max_hp, max_hp, loaded, cap, want);
+        self.health -= paid.min((self.health - 1.0).max(0.0));
+        (rounds, paid)
+    }
+
     pub(super) fn pay_health(&mut self, fraction: f64) -> f64 {
         let amount = (self.capacity(Attribute::Health) * fraction).min((self.health - 1.0).max(0.0));
         self.health -= amount;
         amount
+    }
+
+    pub(super) fn pay_health_infinite(&mut self, fraction: f64) -> f64 {
+        let cost = self.capacity(Attribute::Health) * fraction;
+        self.health -= cost.min((self.health - 1.0).max(0.0));
+        cost
     }
 
     pub(super) fn try_consume_overguard(&mut self, cost: f64) -> bool {

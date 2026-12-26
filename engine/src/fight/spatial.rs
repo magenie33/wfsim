@@ -586,6 +586,65 @@ pub(super) fn launch<'p>(
         let live_recoil = super::run::buff_total(active, crate::model::BuffGrant::Recoil, &mut me.buff_stacks, l.t);
         me.bespoke.last_recoil=Some((l.t,(before+recoil.kick_deg*(1.+active.recoil_reduction+live_recoil-support).max(0.)).min(89.)));
         if before>0. { let mut moved=(*scene).clone(); moved.recoil_pitch_deg=before; std::sync::Arc::new(moved) } else { scene }
+    } else if active.recoil_mode != crate::model::RecoilMode::Off {
+        let spool_frac = active.sustained_fire_rate.map_or(0.0, |s| {
+            super::after::spool_after_pause(active, &me.spool, l.t) / s.display_span().2.max(1.0)
+        });
+        if let Some((sp, spin_scale)) = active
+            .recoil_runtime
+            .and_then(|rt| rt.spring_for(active.tenno.state.aiming, spool_frac))
+        {
+            let dt = (l.t - me.bespoke.spring_last_t).max(0.0);
+            super::run::step_recoil_spring(
+                &mut me.bespoke.spring_px,
+                &mut me.bespoke.spring_vx,
+                &mut me.bespoke.spring_py,
+                &mut me.bespoke.spring_vy,
+                &mut me.bespoke.spring_ix,
+                &mut me.bespoke.spring_iy,
+                dt,
+                sp.stiffness,
+                sp.dampening,
+            );
+            me.bespoke.spring_last_t = l.t;
+            let pitch = (5.0 * me.bespoke.spring_py).clamp(-85.0, 85.0);
+            let yaw = (5.0 * me.bespoke.spring_px).clamp(-85.0, 85.0);
+            let support = if l.t < me.windows.support_until { -0.5 } else { 0.0 };
+            let live_recoil = super::run::buff_total(active, crate::model::BuffGrant::Recoil, &mut me.buff_stacks, l.t);
+            let mod_scale = (1.0 + active.recoil_reduction + live_recoil + support).max(0.0);
+            if mod_scale > 0.0 && spin_scale > 0.0 && (sp.strength[0] != 0.0 || sp.strength[1] != 0.0) {
+                let uz = me.d.extra.next_f64();
+                let uy = me.d.extra.next_f64();
+                let ux = me.d.extra.next_f64();
+                let us = me.d.extra.next_f64();
+                let mut dz = sp.z[0] + (sp.z[1] - sp.z[0]) * uz;
+                let mut dy = sp.y[0] + (sp.y[1] - sp.y[0]) * uy;
+                let mut dx = sp.x[0] + (sp.x[1] - sp.x[0]) * ux;
+                if sp.normalize {
+                    let len = (dx * dx + dy * dy + dz * dz).sqrt();
+                    if len > 1e-12 {
+                        dx /= len;
+                        dy /= len;
+                        dz /= len;
+                    }
+                }
+                let _ = dz;
+                let strength = (sp.strength[0] + (sp.strength[1] - sp.strength[0]) * us) * spin_scale * mod_scale;
+                me.bespoke.spring_ix -= dx * strength;
+                me.bespoke.spring_iy -= dy * strength;
+            }
+            if pitch != 0.0 || yaw != 0.0 {
+                let mut moved = (*scene).clone();
+                moved.recoil_pitch_deg = pitch;
+                moved.recoil_yaw_deg = yaw;
+                me.ray_screen = None;
+                std::sync::Arc::new(moved)
+            } else {
+                scene
+            }
+        } else {
+            scene
+        }
     } else {scene};
     if active.beam.is_some_and(|beam| beam.damage_radius_m > 0. || beam.chain_hops > 0) {
         me.beam_radius_cache.bind_scene(&scene);
@@ -960,6 +1019,7 @@ pub(super) fn launch<'p>(
                 && active.rebound_blast.is_none() && active.lock_on.is_none()
                 && extension.is_none_or(|(_, _, cone)| cone <= 0.) && active.ricochet.is_none() && active.attractor_seconds.is_none()
                 && !rec.is_on() && !rec.native_trace_is_on()
+                && scene.recoil_pitch_deg == 0. && scene.recoil_yaw_deg == 0.
             {
                 straight_flights::Key::new(
                     &scene, head, &eligible, !active_attractors.is_empty(), fire_origin,
@@ -972,7 +1032,8 @@ pub(super) fn launch<'p>(
                 path
             } else {
                 let screen = if (active.continuous || (split_multishot && total_emissions > 1))
-                    && homing.is_none() && !active.projectile_reverse_query && wave.is_none() {
+                    && homing.is_none() && !active.projectile_reverse_query && wave.is_none()
+                    && scene.recoil_pitch_deg == 0. && scene.recoil_yaw_deg == 0. {
                     crate::scene::RayScreen::bind(&mut me.ray_screen, &scene)
                 } else { None };
                 let path = scene.trace_for_form_screened(
@@ -1710,7 +1771,7 @@ fn launch_forked_beam<'p>(
         .and_then(|b| b.extending_beam).is_some_and(|(_, _, cone)| cone > 0.);
     let shoot_orbs =
         !scene.input().health_orbs.is_empty() && active.bespoke.as_ref().is_some_and(|b| b.orb_shot_bonus > 0.);
-    let key = key.filter(|_| !extending && !shoot_orbs);
+    let key = key.filter(|_| !extending && !shoot_orbs && scene.recoil_pitch_deg == 0. && scene.recoil_yaw_deg == 0.);
     if let Some(key) = key {
         if let Some(direct) = ForkContacts::get(&me.fork_contacts, active, scene, key) {
             for (contact, &(impact, tags)) in direct.iter().enumerate() {
@@ -1725,7 +1786,8 @@ fn launch_forked_beam<'p>(
         }
     }
     let mut screen = if ray_count > 1 && key.is_none() && active.homing.is_none()
-        && !active.projectile_reverse_query && active.ballistics.is_none_or(|b| b.wave_resize.is_none()) {
+        && !active.projectile_reverse_query && active.ballistics.is_none_or(|b| b.wave_resize.is_none())
+        && scene.recoil_pitch_deg == 0. && scene.recoil_yaw_deg == 0. {
         crate::scene::RayScreen::bind(&mut me.ray_screen, scene)
     } else { None };
     let mut direct = (!extending && !shoot_orbs && direct_fork::supports(

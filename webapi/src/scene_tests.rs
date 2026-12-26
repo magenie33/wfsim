@@ -4785,3 +4785,173 @@ fn standard_dummy_geometry_and_respawn_retarget_coverage() {
         head_res["headshot_rate"]
     );
 }
+
+#[test]
+fn aimed_part_recoil_spring_responds_monotonically_and_covers_all_firearm_slots() {
+    let one_hp_dummy = json!({
+        "id": "custom:standard_dummy_1hp",
+        "name": "Standard Dummy (1 HP)",
+        "synthetic": true,
+        "faction": "unknown",
+        "scaling_faction": "unaffiliated",
+        "can_be_eximus": false,
+        "status_immunities": [],
+        "stats": { "base_level": 1, "health": 1, "shield": 0, "armor": 0, "overguard": 0, "affinity": 0 },
+        "body_parts": [
+            { "name": "body", "multiplier": 1.0, "is_head": false, "crit_bonus": false },
+            { "name": "head", "multiplier": 3.0, "is_head": true, "crit_bonus": true }
+        ],
+        "hit_proxies": [{ "weakness": 1.0, "damage_multiplier": 2.0 }, { "weakness": 0.05 }]
+    });
+    let mut formation = Vec::new();
+    for row in 0..7 {
+        for col in -3..=3 {
+            if row == 0 && col == 0 {
+                continue;
+            }
+            formation.push(json!({ "at": [col as f64 * 3.0, 10.0 + row as f64 * 3.0] }));
+        }
+    }
+    let make_req = |weapon: &str, mods: Value, mode: &str| {
+        json!({
+            "weapon": weapon,
+            "mods": mods,
+            "arcane": ["none"],
+            "enemy": "custom:standard_dummy_1hp",
+            "custom_enemies": [one_hp_dummy.clone()],
+            "level": 1,
+            "steel_path": false,
+            "duration": 45.0,
+            "runs": 2,
+            "seed": 12648430,
+            "infinite_ammo": true,
+            "aiming": true,
+            "headshot_pct": 0.0,
+            "weakpoint_aim_pct": 0.0,
+            "miss_pct": 0.0,
+            "player_at": [0.0, 0.0],
+            "target_at": [0.0, 10.0],
+            "formation": formation,
+            "respawn_cooldown_seconds": 5.0,
+            "retarget_delay_seconds": 0.25,
+            "recoil_mode": mode,
+            "scene_3d": {
+                "preset": "source_standard",
+                "enemy_model": "standard_dummy",
+                "placement": { "kind": "supplied" }
+            }
+        })
+    };
+
+    // Kuva Hek responds strictly monotonically to -60% and -90% recoil mods under aimed_part.
+    let hek_base = crate::simulate::simulate_json(&make_req(
+        "kuva_hek",
+        json!(["galvanized_hell", "shotgun_barrage", "scattered_justice"]),
+        "aimed_part",
+    ));
+    let hek_cb = crate::simulate::simulate_json(&make_req(
+        "kuva_hek",
+        json!(["galvanized_hell", "shotgun_barrage", "scattered_justice", "counterbalance"]),
+        "aimed_part",
+    ));
+    let hek_pcb = crate::simulate::simulate_json(&make_req(
+        "kuva_hek",
+        json!(["galvanized_hell", "shotgun_barrage", "scattered_justice", "primed_counterbalance"]),
+        "aimed_part",
+    ));
+    let k0 = hek_base["score"].as_f64().unwrap();
+    let k60 = hek_cb["score"].as_f64().unwrap();
+    let k90 = hek_pcb["score"].as_f64().unwrap();
+    assert!(
+        k0 < k60 && k60 < k90,
+        "Kuva Hek aimed_part KPM must rise monotonically with recoil reduction: {k0} < {k60} < {k90}"
+    );
+
+    // Latron Wraith at 0% weakpoint aim under aimed_part sharply suppresses recoil-induced
+    // headshots compared to uncompensated fire.
+    let latron_aimed = crate::simulate::simulate_json(&make_req(
+        "latron_wraith",
+        json!(["galvanized_chamber", "vile_acceleration"]),
+        "aimed_part",
+    ));
+    let latron_uncomp = crate::simulate::simulate_json(&make_req(
+        "latron_wraith",
+        json!(["galvanized_chamber", "vile_acceleration"]),
+        "uncompensated",
+    ));
+    assert_eq!(latron_aimed["ok"], true, "{latron_aimed}");
+    assert_eq!(latron_uncomp["ok"], true, "{latron_uncomp}");
+    let hs_aimed = latron_aimed["headshot_rate"].as_f64().unwrap();
+    let hs_uncomp = latron_uncomp["headshot_rate"].as_f64().unwrap();
+    assert!(
+        hs_aimed < 0.05 && hs_aimed < hs_uncomp * 0.5,
+        "aimed_part at 0% weakpoint aim must suppress recoil-induced headshots: aimed={hs_aimed} uncomp={hs_uncomp}"
+    );
+
+    // Every firearm slot (primary, secondary, archgun, exalted, kitgun, incarnon) carries native springs.
+    for (weapon, mode) in [
+        ("kuva_hek", None),
+        ("rauta_prime", None),
+        ("epitaph_prime", None),
+        ("mausolon", None),
+        ("dex_pixia", None),
+        ("catchmoon_primary", None),
+        ("boar_prime", Some("incarnon")),
+    ] {
+        let mut req = json!({
+            "weapon": weapon,
+            "mods": [],
+            "arcane": ["none"],
+            "enemy": "corrupted_heavy_gunner",
+            "level": 100,
+            "duration": 5.0,
+            "runs": 1,
+            "aiming": true,
+        });
+        if let Some(m) = mode {
+            req["mode"] = json!(m);
+        }
+        let p = params(&req);
+        assert!(
+            p.recoil_runtime.and_then(|r| r.spring_for(true, 0.0)).is_some(),
+            "{weapon} ({mode:?}) must expose a native RotationSpring"
+        );
+    }
+}
+
+#[test]
+fn infinite_health_records_reload_drain_without_halting_coda_hema() {
+    let base = |infinite_health: bool| {
+        json!({
+            "weapon": "coda_hema",
+            "mods": ["necrophagic_vigor", "vile_acceleration"],
+            "arcane": ["none"],
+            "enemy": "corrupted_heavy_gunner",
+            "level": 100,
+            "wf_health": 300.0,
+            "duration": 60.0,
+            "runs": 1,
+            "seed": 7,
+            "infinite_ammo": true,
+            "infinite_health": infinite_health,
+            "headshot_pct": 0.0,
+            "weakpoint_aim_pct": 0.0,
+            "target_at": [0.0, 5.0],
+            "scene_3d": { "preset": "source_standard", "placement": { "kind": "supplied" } }
+        })
+    };
+    let inf_r = fight::run_once(&params(&base(true)), &mut wfsim_engine::rules::rng::Rng::new(7));
+    let fin_r = fight::run_once(&params(&base(false)), &mut wfsim_engine::rules::rng::Rng::new(7));
+    assert!(
+        inf_r.shots > fin_r.shots * 2,
+        "infinite_health must keep firing instead of halting on empty HP: inf={} fin={}",
+        inf_r.shots,
+        fin_r.shots
+    );
+    assert!(
+        inf_r.incoming.reload_health_paid > fin_r.incoming.reload_health_paid * 2.0,
+        "infinite_health must record full health drain: inf={} fin={}",
+        inf_r.incoming.reload_health_paid,
+        fin_r.incoming.reload_health_paid
+    );
+}

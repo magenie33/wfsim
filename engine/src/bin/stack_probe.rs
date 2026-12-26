@@ -44,6 +44,8 @@ fn main() {
         ability_strength: 1.0,
         respawn_cooldown_seconds: 0.0,
         retarget_delay_seconds: 0.0,
+        recoil_mode: wfsim_engine::model::RecoilMode::Off,
+        infinite_health: true,
         others: Vec::new(),
         aim_at: None,
     };

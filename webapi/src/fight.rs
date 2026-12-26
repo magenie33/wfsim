@@ -929,6 +929,17 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
         ability_strength: strength,
         respawn_cooldown_seconds: get_f64(v, "respawn_cooldown_seconds", 0.0).max(0.0),
         retarget_delay_seconds: get_f64(v, "retarget_delay_seconds", 0.0).max(0.0),
+        recoil_mode: match v.get("recoil_mode").and_then(Value::as_str) {
+            None | Some("off") => wfsim_engine::model::RecoilMode::Off,
+            Some("uncompensated") => wfsim_engine::model::RecoilMode::Uncompensated,
+            Some("aimed_part") => wfsim_engine::model::RecoilMode::AimedPart,
+            Some(other) => {
+                return Err(err_json(format!(
+                    "recoil_mode: unknown `{other}`, expected `off`, `uncompensated`, or `aimed_part`"
+                )));
+            }
+        },
+        infinite_health: get_bool(v, "infinite_health", true),
     };
     Ok(Fight {
         info,
