@@ -552,6 +552,20 @@ pub(super) fn launch<'p>(
     let Some(scene) = me.params.scene_3d.as_ref().cloned() else {
         return;
     };
+    let scene = if me.params.respawn_cooldown_seconds > 0.0 {
+        let target_idx = me.aimed_body;
+        match &me.aimed_scene_cache {
+            Some((cached_idx, cached_scene)) if *cached_idx == target_idx => cached_scene.clone(),
+            _ => {
+                let aimed = std::sync::Arc::new(scene.with_aimed_body(target_idx));
+                me.aimed_scene_cache = Some((target_idx, aimed.clone()));
+                me.ray_screen = None;
+                aimed
+            }
+        }
+    } else {
+        scene
+    };
     let scene = super::displacement::posed(scene, bodies, l.t, &mut me.bespoke.moved_scene);
     let player_shift = scene
         .input()

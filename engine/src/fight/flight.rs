@@ -323,7 +323,20 @@ pub(super) fn land_the_shot(
     let mut direct_proc_draw = crate::rules::status::SceneProcDraw::new(&l.qvec);
     let mut pellet_aims = Vec::new();
     let melee_3d = if let Some(scene) = me.params.scene_3d.as_ref().filter(|_| spatial.is_none() && !radial_only) {
-        let posed = super::displacement::posed(scene.clone(), g.bodies, t, &mut me.bespoke.moved_scene);
+        let scene = if me.params.respawn_cooldown_seconds > 0.0 {
+            let target_idx = me.aimed_body;
+            match &me.aimed_scene_cache {
+                Some((cached_idx, cached_scene)) if *cached_idx == target_idx => cached_scene.clone(),
+                _ => {
+                    let aimed = std::sync::Arc::new(scene.with_aimed_body(target_idx));
+                    me.aimed_scene_cache = Some((target_idx, aimed.clone()));
+                    aimed
+                }
+            }
+        } else {
+            scene.clone()
+        };
+        let posed = super::displacement::posed(scene, g.bodies, t, &mut me.bespoke.moved_scene);
         let decorated = me.shard_scene.as_mut().and_then(|cache| cache.for_shot(&posed, g.bodies, t));
         let scene = decorated.as_ref().unwrap_or(&posed);
         let eligible: Vec<bool> = g.bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();

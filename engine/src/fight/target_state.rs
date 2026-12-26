@@ -103,6 +103,8 @@ pub(super) enum Phase {
     /// The physical form is down and the spectre has not stood up yet: nothing
     /// can be damaged, and nothing ticks.
     Reforming { until: f64 },
+    /// Dead and waiting to respawn into the physical form at `until`.
+    Respawning { until: f64 },
     /// A bar only the OPERATOR can empty. This engine fires weapons, so
     /// everything it does to a spectre is refused — which is the whole point of
     /// the switch: it says out loud that no gun finishes a Thrax.
@@ -138,6 +140,7 @@ pub(super) struct TargetState {
     pub(super) scaled_armor: f64,
     removed_base_armor: f64,
     pub(super) last_death_at: Option<f64>,
+    pub(super) respawn_cooldown_seconds: f64,
     pub(super) proc_handlers: crate::rules::status::SceneProcHandlers,
     pub(super) overguard: f64,
     pub(super) shield: f64,
@@ -211,6 +214,7 @@ impl TargetState {
             scaled_armor,
             removed_base_armor: 0.0,
             last_death_at: None,
+            respawn_cooldown_seconds: 0.0,
             proc_handlers,
             overguard: max_overguard,
             shield: max_shield,
@@ -484,12 +488,21 @@ impl TargetState {
         // the call sites is what makes it hold for a DoT tick, an explosion and
         // a chain alike.
         if self.phase != Phase::Physical {
-            if let Phase::Reforming { until } = self.phase {
-                if now >= until {
-                    self.phase = Phase::Spectral;
+            match self.phase {
+                Phase::Reforming { until } => {
+                    if now >= until {
+                        self.phase = Phase::Spectral;
+                    }
+                    return Settled::default();
                 }
+                Phase::Respawning { until } => {
+                    if now < until {
+                        return Settled::default();
+                    }
+                    self.phase = Phase::Physical;
+                }
+                _ => return Settled::default(),
             }
-            return Settled::default();
         }
         let fixed = match p.attenuation {
             Some(crate::target::Attenuation::Fixed { fixed_post_crit }) => Some(fixed_post_crit),
@@ -1022,7 +1035,11 @@ impl TargetState {
             self.sentient = Default::default();
             self.projector = Default::default();
             self.generation = self.generation.wrapping_add(1);
-            self.phase = Phase::Physical;
+            self.phase = if self.respawn_cooldown_seconds > 0.0 {
+                Phase::Respawning { until: now + self.respawn_cooldown_seconds }
+            } else {
+                Phase::Physical
+            };
             self.overguard = self.max_overguard;
             self.max_shield = self.spawn_shield;
             self.shield = self.max_shield;

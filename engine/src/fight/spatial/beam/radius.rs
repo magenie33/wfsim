@@ -6,7 +6,7 @@ use std::sync::{Arc, Weak};
 
 const ENDPOINT_SLOTS: usize = 8;
 const NODE_SLOTS: usize = 16;
-const BODY_WORDS: usize = 6;
+const BODY_WORDS: usize = 10;
 const MIN_BODIES: usize = 8;
 const MAX_BODIES: usize = BODY_WORDS * u64::BITS as usize;
 

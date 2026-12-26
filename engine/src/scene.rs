@@ -175,7 +175,7 @@ impl SceneSoA {
 #[derive(Debug, Clone)]
 pub struct Scene {
     transient_pose: bool,
-    input: Scene3d,
+    input: std::sync::Arc<Scene3d>,
     reference_fallback: bool,
     head_center: bool,
     floor_aim: Option<FloorAim>,
@@ -185,12 +185,12 @@ pub struct Scene {
     camera: Vec3,
     avatar_up: [f32; 4],
     reticles: [Reticle; 2],
-    bodies: Vec<Body>,
-    bounds: Vec<BoundsNode>,
-    soa: SceneSoA,
+    bodies: std::sync::Arc<Vec<Body>>,
+    bounds: std::sync::Arc<Vec<BoundsNode>>,
+    soa: std::sync::Arc<SceneSoA>,
     radial_neighbours: Option<crate::rules::space::Neighbours>,
-    melee_gap: Vec<(usize, f64, bool)>,
-    slam_distance: Vec<f64>,
+    melee_gap: std::sync::Arc<Vec<(usize, f64, bool)>>,
+    slam_distance: std::sync::Arc<Vec<f64>>,
     equipped_fire: Option<attachment::PreparedFire>,
     player_origin: Vec3,
     room_origin: Vec3,
@@ -872,8 +872,8 @@ impl Scene {
         if input.projectile_wall_half_extents_m.is_some_and(|v| v.iter().any(|m| !m.is_finite() || *m <= 0.0)) {
             return Err("projectile wall half extents must be finite and positive".into());
         }
-        if input.enemies.len() != count || count == 0 || count > 361 {
-            return Err("scene_3d needs one model per arena enemy (maximum 361)".into());
+        if input.enemies.len() != count || count == 0 || count > 625 {
+            return Err("scene_3d needs one model per arena enemy (maximum 625)".into());
         }
         if !(0.001..=0.1).contains(&input.frame_seconds)
             || !(0.01..=10.0).contains(&input.maximum_flight_seconds)
@@ -1098,7 +1098,7 @@ impl Scene {
         let player_scale = f64::from(input.player.controller.scale);
         let mut scene = Self {
             transient_pose: reuse.is_some(),
-            input,
+            input: std::sync::Arc::new(input),
             reference_fallback: false,
             head_center,
             floor_aim: aim,
@@ -1108,12 +1108,12 @@ impl Scene {
             camera: camera.point(Vec3([0.; 3])),
             avatar_up,
             reticles,
-            bodies,
-            bounds,
-            soa,
+            bodies: std::sync::Arc::new(bodies),
+            bounds: std::sync::Arc::new(bounds),
+            soa: std::sync::Arc::new(soa),
             radial_neighbours: None,
-            melee_gap,
-            slam_distance,
+            melee_gap: std::sync::Arc::new(melee_gap),
+            slam_distance: std::sync::Arc::new(slam_distance),
             equipped_fire,
             player_origin: root,
             room_origin: root,
@@ -1158,8 +1158,66 @@ impl Scene {
 
     pub fn reference_wielder(&self) -> Self {
         let mut scene = self.clone();
-        scene.input.player.equipped_fire = None;
+        std::sync::Arc::make_mut(&mut scene.input).player.equipped_fire = None;
         scene.equipped_fire = None;
+        scene
+    }
+
+    /// Lightweight yaw-rotated view of the same scene aimed at `bodies[target_idx]`,
+    /// targeting its `steering_center` for body shots and head proxy for weak-point shots.
+    pub(crate) fn with_aimed_body(&self, target_idx: usize) -> Self {
+        let mut scene = self.clone();
+        let Some(body) = self.bodies.get(target_idx) else {
+            return scene;
+        };
+        let anchor = Vec3(body.center.map(f64::from));
+        let (hx0, hz0) = self.player_heading_xz;
+        let dx = body.root.0[0] - self.player_origin.0[0];
+        let dz = body.root.0[2] - self.player_origin.0[2];
+        let (hx1, hz1) = Vec3([dx, 0., dz])
+            .normalized()
+            .map_or((hx0, hz0), |v| (v.0[0], v.0[2]));
+        let cos_a = (hx0 * hx1 + hz0 * hz1).clamp(-1.0, 1.0);
+        let sin_a = (hz0 * hx1 - hx0 * hz1).clamp(-1.0, 1.0);
+        let ox = self.player_origin.0[0];
+        let oz = self.player_origin.0[2];
+        let yaw = Affine([
+            cos_a, 0.0, sin_a, ox - ox * cos_a - oz * sin_a,
+            0.0, 1.0, 0.0, 0.0,
+            -sin_a, 0.0, cos_a, oz + ox * sin_a - oz * cos_a,
+        ]);
+        scene.camera = yaw.point(self.camera);
+        scene.muzzle = yaw.point(self.muzzle);
+        scene.equipped_fire = self.equipped_fire.as_ref().map(|f| f.rotated_yaw(yaw));
+        scene.player_heading_xz = (hx1, hz1);
+        let ref_pt = yaw.point(self.input.reference_point);
+        let avatar_fwd = Vec3([hx1, 0., hz1]);
+        let make_reticle = |pt: Vec3| {
+            let cam_fwd = pt
+                .minus(scene.camera)
+                .normalized()
+                .unwrap_or(avatar_fwd);
+            let fallback = eye_aim(
+                scene.camera.0.map(|v| v as f32),
+                cam_fwd.0.map(|v| v as f32),
+                pt.0.map(|v| v as f32),
+                ref_pt.0.map(|v| v as f32),
+                avatar_fwd.0.map(|v| v as f32),
+                self.avatar_up,
+            );
+            Reticle {
+                anchor: pt,
+                direction: cam_fwd,
+                hits: Vec::new(),
+                fallback,
+            }
+        };
+        let head_anchor = body
+            .proxies
+            .iter()
+            .find(|p| p.proxy.ray_enabled && p.proxy.part == 1)
+            .map_or(body.anchor, |p| p.center);
+        scene.reticles = [make_reticle(anchor), make_reticle(head_anchor)];
         scene
     }
 
@@ -1202,7 +1260,7 @@ impl Scene {
     pub(crate) fn with_attached_proxies(&self, extra: impl Iterator<Item = (usize, Proxy)>) -> Option<Self> {
         let mut extra = extra.peekable();
         extra.peek()?;
-        let mut input = self.input.clone();
+        let mut input = (*self.input).clone();
         for (index, mut proxy) in extra {
             let host = input.enemies.get_mut(index)?;
             proxy.world = host.world.inverse()?.compose(proxy.world);
@@ -1212,7 +1270,7 @@ impl Scene {
     }
 
     pub(crate) fn with_target_speeds(&self, factors: &[f64]) -> Option<Self> {
-        let mut input = self.input.clone();
+        let mut input = (*self.input).clone();
         input.placement = Placement::Supplied;
         for (v, factor) in input.ballistic_target_velocities_mps.iter_mut().zip(factors) {
             v.0 = v.0.map(|n| n * factor);
@@ -1221,7 +1279,7 @@ impl Scene {
     }
 
     pub(crate) fn with_player_offset(&self, offset: Vec3) -> Option<Self> {
-        let mut input = self.input.clone();
+        let mut input = (*self.input).clone();
         input.placement = Placement::Supplied;
         for (axis, delta) in offset.0.into_iter().enumerate() {
             input.player.world.0[axis * 4 + 3] += delta;
@@ -1236,7 +1294,7 @@ impl Scene {
 
     pub fn with_offsets_and_poses(&self, offsets: &[Vec3], poses: &[u8]) -> Option<Self> {
         let scene = self.update_pose(offsets, poses, None)?;
-        for body in &scene.bodies {
+        for body in scene.bodies.iter() {
             body.sweep_shapes();
         }
         Some(scene)
@@ -1256,8 +1314,8 @@ impl Scene {
     pub(crate) fn recycle_pose(
         &self, offsets: &[Vec3], poses: &[u8], prior: &mut Self, shifts: &[Vec3], states: &[u8],
     ) -> Option<Self> {
-        let enemies = std::mem::take(&mut prior.input.enemies);
-        let mut input = prior.input.clone();
+        let enemies = std::mem::take(&mut std::sync::Arc::make_mut(&mut prior.input).enemies);
+        let mut input = (*prior.input).clone();
         input.enemies = enemies;
         self.prepare_pose(offsets, poses, Some((prior, shifts, states)), Some(input))
     }
@@ -1267,7 +1325,7 @@ impl Scene {
         recycled: Option<Scene3d>,
     ) -> Option<Self> {
         let recycling = recycled.is_some();
-        let mut input = recycled.unwrap_or_else(|| self.input.clone());
+        let mut input = recycled.unwrap_or_else(|| (*self.input).clone());
         input.placement = Placement::Supplied;
         let mut sources = Vec::with_capacity(input.enemies.len());
         for (bi, body) in input.enemies.iter_mut().enumerate() {

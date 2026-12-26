@@ -3338,6 +3338,7 @@ fn pellet_contact(
                 bodies[body_index].state.generation
             };
             if body_index == 0
+                && params.respawn_cooldown_seconds <= 0.0
                 && !active.infinite_body_punch_through
                 && active.punch_through_m <= 0.0
                 && pierce_live_m <= 0.0

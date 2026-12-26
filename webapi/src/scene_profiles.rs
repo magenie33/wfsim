@@ -135,6 +135,8 @@ struct SourceRequest {
     reticle_updates: Vec<wfsim_engine::model::ReticleUpdate>,
     placement: Option<Placement>,
     #[serde(default)]
+    enemy_model: Option<String>,
+    #[serde(default)]
     enemy_yaw_deg: f64,
     carrier: Option<CarrierPose>,
 }
@@ -425,6 +427,7 @@ pub(crate) fn source_default<'a>(
         incoming_fire,
         reticle_updates,
         placement,
+        enemy_model,
         enemy_yaw_deg,
         carrier,
     } = serde_json::from_value(raw.clone()).map_err(|e| format!("scene_3d: {e}"))?;
@@ -446,13 +449,16 @@ pub(crate) fn source_default<'a>(
         None => catalog_mount(&weapon.id)?,
     };
     let enemy_profile = |id: &str| {
+        let lookup = enemy_model.as_deref().unwrap_or(id);
         source
             .enemies
-            .get(id)
-            .or_else(|| (id=="nullifier_crewman").then(||source.enemies.get("crewman")).flatten())
-            .or_else(|| matches!(preset, Preset::SourceStandard)
-                .then(|| &source.enemies["corrupted_heavy_gunner"]))
-            .ok_or_else(|| format!("scene_3d has no source-default enemy profile for {id}"))
+            .get(lookup)
+            .or_else(|| (lookup == "nullifier_crewman").then(|| source.enemies.get("crewman")).flatten())
+            .or_else(|| {
+                (enemy_model.is_none() && matches!(preset, Preset::SourceStandard))
+                    .then(|| &source.enemies["corrupted_heavy_gunner"])
+            })
+            .ok_or_else(|| format!("scene_3d has no source-default enemy profile for {lookup}"))
     };
     let first = enemy_profile(aimed.0)?;
     let player_at = carrier.as_ref().map_or(player_at, |p| Vec2::new(p.player.world.0[3], p.player.world.0[11]));
@@ -523,7 +529,7 @@ pub(crate) fn source_default<'a>(
     let enemies = roster.into_iter()
         .map(|(id, at)| {
             let mut model = enemy_profile(id)?.model.clone();
-            model.enemy_id = Some(id.to_string());
+            model.enemy_id = Some(enemy_model.clone().unwrap_or_else(|| id.to_string()));
             model.world = pose(
                 at,
                 -enemy_x * cos - enemy_z * sin,

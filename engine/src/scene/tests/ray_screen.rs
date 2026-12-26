@@ -57,7 +57,7 @@ fn angular_lookup_preserves_original_entries_exits_and_actor_order() {
 #[test]
 fn angular_masks_keep_tangencies_near_axial_and_fallback_slots() {
     let upstream = scene();
-    let mut input = upstream.input.clone();
+    let mut input = upstream.input().clone();
     input.placement = crate::model::Placement::Supplied;
     for (i, b) in input.enemies.iter_mut().enumerate() {
         let scale = if i == 0 { 0.125 } else if i % 2 == 0 { 0.5 } else { 2.0 };
@@ -96,7 +96,7 @@ fn axial_exception_preserves_a_reference_subnormal_root_outside_the_box() {
     let (enter, _) = shape.interval(origin, direction).unwrap();
     assert_eq!(enter, 0.);
 
-    let mut input = scene().input.clone();
+    let mut input = scene().input().clone();
     input.placement = crate::model::Placement::Supplied;
     let b = &mut input.enemies[0];
     b.world = Affine::IDENTITY;

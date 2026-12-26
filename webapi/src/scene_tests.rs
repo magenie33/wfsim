@@ -4661,3 +4661,127 @@ fn irradiate_distinguishes_link_damage_from_status_propagation() {
         }
     }
 }
+
+#[test]
+fn standard_dummy_geometry_and_respawn_retarget_coverage() {
+    // 1. Standard Scientific Dummy geometry can be attached to any enemy's stat block
+    // via `scene_3d.enemy_model: "standard_dummy"`, with clean round coordinates.
+    let mut thrax_on_dummy = json!({
+        "weapon": "soma_prime",
+        "mods": [],
+        "enemy": "thrax_centurion",
+        "level": 100,
+        "steel_path": false,
+        "duration": 5.0,
+        "runs": 1,
+        "seed": 42,
+        "weakpoint_aim_pct": 0.0,
+        "scene_3d": {
+            "preset": "source_standard",
+            "enemy_model": "standard_dummy",
+            "placement": { "kind": "center_distance", "distance": 10.0 }
+        }
+    });
+    let p_thrax = params(&thrax_on_dummy);
+    let scene = p_thrax.scene_3d.as_ref().expect("standard_dummy scene_3d");
+    let enemy = &scene.input().enemies[0];
+    assert_eq!(enemy.controller.radius, 0.25);
+    assert_eq!(enemy.controller.height, 1.3);
+    assert_eq!(enemy.controller.scale, 1.0);
+    assert!((enemy.steering_center.0[1] - 1.25).abs() < 1e-9);
+    assert!((enemy.candidate_anchor.0[1] - 1.65).abs() < 1e-9);
+    let res_thrax = crate::simulate::simulate_json(&thrax_on_dummy);
+    assert_eq!(res_thrax["ok"], true, "{res_thrax}");
+
+    // 2. 1-HP custom dummy with 5.0 s per-body respawn cooldown + 0.25 s retarget delay:
+    // supports full 25x25 = 625-body formations and responds cleanly to coverage mods.
+    let one_hp_dummy = json!({
+        "id": "custom:standard_dummy_1hp",
+        "name": "Standard Dummy (1 HP)",
+        "synthetic": true,
+        "faction": "unknown",
+        "scaling_faction": "unaffiliated",
+        "can_be_eximus": false,
+        "status_immunities": [],
+        "stats": { "base_level": 1, "health": 1, "shield": 0, "armor": 0, "overguard": 0, "affinity": 0 },
+        "body_parts": [
+            { "name": "body", "multiplier": 1.0, "is_head": false, "crit_bonus": false },
+            { "name": "head", "multiplier": 3.0, "is_head": true, "crit_bonus": true }
+        ]
+    });
+    let mut formation = Vec::with_capacity(624);
+    for row in 0..25 {
+        for col in -12i32..=12i32 {
+            if row == 0 && col == 0 {
+                continue;
+            }
+            formation.push(json!({ "at": [col as f64 * 3.0, 10.0 + row as f64 * 3.0] }));
+        }
+    }
+    let make_cov = |weapon: &str, mods: Value| {
+        json!({
+            "weapon": weapon,
+            "mods": mods,
+            "arcane": "none",
+            "enemy": "custom:standard_dummy_1hp",
+            "custom_enemies": [one_hp_dummy.clone()],
+            "level": 1,
+            "steel_path": false,
+            "duration": 30.0,
+            "runs": 2,
+            "seed": 12648430,
+            "infinite_ammo": true,
+            "aiming": true,
+            "headshot_pct": 0.0,
+            "weakpoint_aim_pct": 0.0,
+            "miss_pct": 0.0,
+            "player_at": [0.0, 0.0],
+            "target_at": [0.0, 10.0],
+            "formation": formation,
+            "respawn_cooldown_seconds": 5.0,
+            "retarget_delay_seconds": 0.25,
+            "scene_3d": {
+                "preset": "source_standard",
+                "enemy_model": "standard_dummy",
+                "placement": { "kind": "supplied" }
+            }
+        })
+    };
+
+    let soma_base = crate::simulate::simulate_json(&make_cov("soma_prime", json!([])));
+    let soma_pt = crate::simulate::simulate_json(&make_cov("soma_prime", json!(["primed_shred"])));
+    assert_eq!(soma_base["ok"], true, "{soma_base}");
+    assert_eq!(soma_pt["ok"], true, "{soma_pt}");
+    let kpm_soma_base = soma_base["score"].as_f64().unwrap();
+    let kpm_soma_pt = soma_pt["score"].as_f64().unwrap();
+    assert!(
+        kpm_soma_base > 100.0 && kpm_soma_base <= 260.0,
+        "single-target hitscan should be retarget-bounded, got {kpm_soma_base}"
+    );
+    assert!(
+        kpm_soma_pt > kpm_soma_base * 1.2,
+        "Primed Shred punch-through must raise coverage KPM: {kpm_soma_base} -> {kpm_soma_pt}"
+    );
+
+    let ocucor_short = crate::simulate::simulate_json(&make_cov("ocucor", json!(["sentient_surge"])));
+    let ocucor_long = crate::simulate::simulate_json(&make_cov("ocucor", json!(["sentient_surge", "ruinous_extension"])));
+    assert_eq!(ocucor_short["ok"], true, "{ocucor_short}");
+    assert_eq!(ocucor_long["ok"], true, "{ocucor_long}");
+    let kpm_short = ocucor_short["score"].as_f64().unwrap();
+    let kpm_long = ocucor_long["score"].as_f64().unwrap();
+    assert!(
+        kpm_long > kpm_short * 1.25,
+        "Ruinous Extension must raise Ocucor coverage KPM once inner ring respawns on 5s cooldown: {kpm_short} -> {kpm_long}"
+    );
+
+    // 3. Headshot aim on standard_dummy hits the y = 1.65 m head sphere cleanly.
+    thrax_on_dummy["weakpoint_aim_pct"] = json!(100.0);
+    thrax_on_dummy["headshot_pct"] = json!(100.0);
+    let head_res = crate::simulate::simulate_json(&thrax_on_dummy);
+    assert_eq!(head_res["ok"], true, "{head_res}");
+    assert!(
+        head_res["headshot_rate"].as_f64().unwrap() > 0.85,
+        "100% weakpoint aim on standard_dummy must land headshots cleanly, got {}",
+        head_res["headshot_rate"]
+    );
+}

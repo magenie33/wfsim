@@ -1841,6 +1841,7 @@ pub(super) fn spread_from_tendrils(
     params: &FightParams,
     active: &FightParams,
     geometry: &SpreadGeometry<'_>,
+    struck: &[usize],
     live: u32,
     raw_per_bucket: f64,
     shares: TypeShares,
@@ -1876,7 +1877,11 @@ pub(super) fn spread_from_tendrils(
     // damage or status effects". Index 0 is that body.
     for &cand in candidates {
         let b = cand as usize;
-        if b == 0 {
+        if params.respawn_cooldown_seconds > 0.0 {
+            if struck.contains(&b) || bodies[b].fallen || bodies[b].state.phase != Phase::Physical {
+                continue;
+            }
+        } else if b == 0 {
             continue;
         }
         if taken >= limit {
@@ -2592,6 +2597,7 @@ pub(super) fn spread_beyond_the_target(
             params,
             active,
             geometry,
+            struck,
             tendril_count,
             s.raw_per_bucket * beam_merge,
             s.shares,

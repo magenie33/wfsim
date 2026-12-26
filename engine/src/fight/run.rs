@@ -1035,6 +1035,11 @@ pub fn run_once_traced(
             timeline::advance_status(&mut seats, &mut bodies, &mut area_procs, until, &mut r, rec);
         }
         if let Some((si, at)) = entity_due {
+            for b in &mut bodies {
+                if let Phase::Respawning { until } = b.state.phase {
+                    if at >= until { b.state.phase = Phase::Physical; }
+                }
+            }
             if track_counter_turns {
                 begin_counter_turn(&mut r, &mut counter_turn, si);
                 if trace.is_some() {
@@ -1106,6 +1111,11 @@ pub fn run_once_traced(
             use super::landing_queue::Arrival;
             let mut l = seats[si].in_flight.remove(k).expect("selected landing");
             let arrival_t = l.time();
+            for b in &mut bodies {
+                if let Phase::Respawning { until } = b.state.phase {
+                    if arrival_t >= until { b.state.phase = Phase::Physical; }
+                }
+            }
             if track_counter_turns {
                 begin_counter_turn(&mut r, &mut counter_turn, si);
                 if trace.is_some() {
@@ -1244,6 +1254,7 @@ pub fn run_once_traced(
             let corpse_probe = spatial_arrival
                 .filter(|a| a.spatial.rebound_leg.is_some() && !a.radial_only && a.spatial.impact.part == 1)
                 .map(|a| (a.spatial.impact.body, bodies[a.spatial.impact.body].state.generation));
+            let aimed_was_alive = bodies[me.aimed_body].state.phase == Phase::Physical;
             let latest = rec.attribute_to(shot.shot);
             let after = land_the_shot(
                 shot,
@@ -1270,11 +1281,22 @@ pub fn run_once_traced(
             rec.attribute_to(latest);
             // A TRANSFORM THE HIT'S GAUGE STARTED holds the next pull.
             me.next_t = me.next_t.max(after);
+            if me.params.retarget_delay_seconds > 0.0
+                && aimed_was_alive
+                && bodies[me.aimed_body].state.phase != Phase::Physical
+            {
+                me.next_t = me.next_t.max(arrival_t + me.params.retarget_delay_seconds);
+            }
             me.windows.sync_frenzy(&me.bar);
             continue;
         }
         let Some(seat_index) = due else { break };
         t = seats[seat_index].next_t;
+        for b in &mut bodies {
+            if let Phase::Respawning { until } = b.state.phase {
+                if t >= until { b.state.phase = Phase::Physical; }
+            }
+        }
         // SAMPLE first, so a frame shows the fight as it stood BEFORE the shot
         // at `t` — the same convention the timeline buckets use. Sampling here
         // rather than on a fixed clock is deliberate: this loop is the only
@@ -1300,6 +1322,68 @@ pub fn run_once_traced(
             super::support_spear::sample(&mut seats, seat_index, t);
         }
         let me = &mut seats[seat_index];
+        if me.params.respawn_cooldown_seconds > 0.0 {
+            let player_at = me.params.player_at;
+            let eff_range = me
+                .params
+                .cycle
+                .as_ref()
+                .filter(|_| me.incarnon.in_base_form)
+                .map_or(me.params.range_m, |c| c.base_form.range_m);
+            let max_root_dist = if eff_range.is_finite() {
+                (eff_range - 0.15).max(0.5)
+            } else {
+                f64::INFINITY
+            };
+            let cur_alive = bodies[me.aimed_body].state.phase == Phase::Physical;
+            let cur_dist = bodies[me.aimed_body].state.at.distance(player_at);
+            let cur_in_range = cur_dist <= max_root_dist;
+            if !cur_alive && me.params.retarget_delay_seconds > 0.0 {
+                if let Some(died_at) = bodies[me.aimed_body].state.last_death_at {
+                    let ready_at = died_at + me.params.retarget_delay_seconds;
+                    if t < ready_at - 1e-12 {
+                        me.next_t = ready_at;
+                        continue;
+                    }
+                }
+            }
+            let next_in_range = bodies
+                .iter()
+                .enumerate()
+                .filter(|(_, b)| {
+                    b.state.phase == Phase::Physical
+                        && b.state.at.distance(player_at) <= max_root_dist
+                })
+                .min_by(|(ia, a), (ib, b)| {
+                    a.state
+                        .at
+                        .distance(player_at)
+                        .total_cmp(&b.state.at.distance(player_at))
+                        .then_with(|| ia.cmp(ib))
+                })
+                .map(|(i, _)| i);
+            if let Some(idx) = next_in_range {
+                if !cur_alive
+                    || !cur_in_range
+                    || bodies[idx].state.at.distance(player_at) + 1e-6 < cur_dist
+                {
+                    me.aimed_body = idx;
+                }
+            } else {
+                let min_until = bodies
+                    .iter()
+                    .filter(|b| b.state.at.distance(player_at) <= max_root_dist)
+                    .filter_map(|b| match b.state.phase {
+                        Phase::Respawning { until } => Some(until),
+                        _ => None,
+                    })
+                    .fold(f64::INFINITY, f64::min);
+                if min_until.is_finite() && min_until > t {
+                    me.next_t = min_until;
+                    continue;
+                }
+            }
+        }
         // The streams are threaded on as `&mut` from here: every function this
         // turn calls rolls off the ACTING SEAT'S own `Draws`, which is what
         // keeps a second combatant from re-rolling the first one's crits.
@@ -1902,7 +1986,9 @@ pub fn run_once_traced(
                 active.spends_combo || tennokai_heavy || active.form.is_throw(),
             ) + power_shot_crit_bonus,
         );
-        me.bespoke.shot_aimed_generation = bodies[0].state.generation;
+        let shot_start_t = t;
+        let shot_aimed_idx = me.aimed_body;
+        me.bespoke.shot_aimed_generation = bodies[shot_aimed_idx].state.generation;
         // AN ORB ATTACK FIRES NO PELLETS — when the TRIGGER is what deploys it.
         // The shot settles no collision and no explosion, because everything it
         // deals is delivered later by the orb from wherever the orb is.
@@ -2511,6 +2597,11 @@ pub fn run_once_traced(
         }
         if let Some(ev) = me.spool.frame.as_mut().map(crate::data::casting::FrameRuntime::take_operator_events) {
             apply_operator_events(ev, &mut bodies, me.params.aim_point(), &mut me.bespoke);
+        }
+        if me.params.retarget_delay_seconds > 0.0
+            && bodies[shot_aimed_idx].state.generation != me.bespoke.shot_aimed_generation
+        {
+            t = t.max(shot_start_t + me.params.retarget_delay_seconds);
         }
         // WHERE THIS SEAT IS DUE NEXT. `next_shot_due` advanced `t` by this
         // weapon's cadence, which is this seat's clock and nobody else's.

@@ -39,7 +39,7 @@ use crate::rules::space::Vec2;
 /// cost on every single-target fight. At 400 against 50 a one-body engagement
 /// costs 0.538 multishot against 0.533 — inside the machine's noise, on a
 /// 3.2 KB array a run produces one of.
-pub const MAX_BODIES: usize = 400;
+pub const MAX_BODIES: usize = 650;
 
 /// HOW MANY THINGS MAY ACT IN ONE FIGHT. A squad of four, each with a
 /// companion. `RunResult` is `Copy`, so this is 64 bytes on the hot path and
