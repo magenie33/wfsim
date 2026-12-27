@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WFSim 贡献者积分统计</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2312151b'/%3E%3Cpath d='M6 23 L12 14 L17 19 L26 8' fill='none' stroke='%234a9eff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="description" content="WFSim 社区项目：贡献者积分统计网页版。功能有：增速、相对增速、分差、积分、积分分布、全站算力。">
+<script>
+  // 主题跟主站 wfsim.app 一致：第一次跟随系统，之后以 localStorage['wfsim-theme'] 为准。
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('wfsim-theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') {
+      try { t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { t = 'light'; }
+    }
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<style>
+  /* 配色与类名都照 wfsim.app 主站来：变量同名、明暗两套、组件同名（.topbar / .brand /
+     .ghost-btn / .tag / .jump* / .seg），以后要并回主站时这套样式能直接搬过去。 */
+  :root {
+    color-scheme: light;
+    --plane: #f5f5f2;
+    --surface: #ffffff;
+    --panel2: #f0efea;
+    --panel3: #f7f7f4;
+    --text: #0b0b0b;
+    --text-2: #52514e;
+    --muted: #898781;
+    --line: rgba(11,11,11,.12);
+    --accent: #2a78d6;
+    --good: #0ca30c;
+    --gold: #a9781f;
+    --critical: #d03b3b;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --plane: #0e1014;
+    --surface: #171a21;
+    --panel2: #1e222b;
+    --panel3: #12151b;
+    --text: #f2f4f8;
+    --text-2: #a6adbb;
+    --muted: #6b7280;
+    --line: rgba(255,255,255,.09);
+    --accent: #4a9eff;
+    --good: #3ddc84;
+    --gold: #e8c37a;
+    --critical: #e05656;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    background: var(--plane);
+    color: var(--text);
+    font: 14px/1.45 system-ui, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------------------------------------------------------------- 顶栏 */
+  /* dc: 顶栏已隐藏——里面的按钮都收进了图表窗口左下角的「菜单」里 */
+  .topbar { display: none !important; }
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; height: 46px; z-index: 100000;
+    background: var(--surface); border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    max-width: 1180px; height: 100%; margin: 0 auto; padding: 0 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .brand {
+    margin: 0; display: flex; align-items: baseline; gap: 6px;
+    font-size: 14px; font-weight: 600; white-space: nowrap;
+  }
+  .brand .logo { color: var(--gold); font-weight: 700; letter-spacing: .2px; }
+  .brand .sub { color: var(--text-2); font-weight: 500; font-size: 13px; }
+  .spacer { flex: 1 1 auto; }
+  .muted { color: var(--muted); }
+
+  #status {
+    font-size: 12px; color: var(--text-2); min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #status b { color: var(--text); font-weight: 600; }
+  #status .badge {
+    display: inline-flex; align-items: center; height: 18px; margin-left: 6px; padding: 0 7px;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--plane);
+    color: var(--text-2); font-size: 10.5px; line-height: 1; vertical-align: 1px;
+  }
+
+  .ghost-btn {
+    flex: 0 0 auto; background: transparent; border: 1px solid var(--line); color: var(--text);
+    border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer;
+    white-space: nowrap;
+  }
+  .ghost-btn:hover { background: var(--plane); }
+  .ghost-btn:active { transform: translateY(1px); }
+  /* 顶栏的下载按钮是 <a>，样式跟 .ghost-btn 保持一致 */
+  a.ghost-btn { display: inline-flex; align-items: center; text-decoration: none; }
+  .ghost-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .ghost-btn.primary:hover { background: var(--accent); filter: brightness(1.08); }
+  .ghost-btn.danger:hover { border-color: var(--critical); color: var(--critical); }
+  /* 写操作全部收在服务端 CLI，网页上没有只属于本机访问的按钮 */
+  .ghost-btn.local-only { display: none; }
+
+  /* main 只是语义容器：里面的说明卡片是 fixed 浮层，隐藏榜单自己 display:none。
+     不能给 main 设 display:none，那会把说明卡片一起藏掉。 */
+  main { display: contents; }
+
+  /* ---------------------------------------------------------------- 说明卡片 */
+  #hint { display: none; }
+  #hint.show {
+    display: block; position: fixed; top: 10px; right: 14px;
+    width: min(620px, calc(100vw - 28px)); max-height: calc(100vh - 20px); overflow: auto;
+    z-index: 100001; padding: 14px 16px;
+    background: color-mix(in srgb, var(--panel2) 92%, transparent);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, .32);
+  }
+  #hint h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--text); }
+  #hint h3 {
+    margin: 14px 0 4px; font-size: 11.5px; font-weight: 600; letter-spacing: .04em;
+    text-transform: none; color: var(--muted);
+  }
+  #hint p, #hint li, #hint .row { color: var(--text-2); font-size: 12.5px; }
+  #hint b { color: var(--text); font-weight: 600; }
+  #hint .k { color: var(--accent); }
+  #hint code {
+    background: var(--panel3); border: 1px solid var(--line); border-radius: 5px;
+    padding: 0 4px; color: var(--text); font-size: 11.5px;
+  }
+  #hint ul { margin: 4px 0 0; padding-left: 18px; }
+  #hint li { margin: 3px 0; }
+  #hint .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+  #hint .tip { color: var(--muted); }
+
+  /* ---------------------------------------------------------------- 浮动提示 */
+  #toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(10px);
+    background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 8px 14px; font-size: 12.5px; z-index: 100002;
+    opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, .32); max-width: 80vw;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* 隐藏的榜单 DOM：脚本会从这里读名字（.rank-list .rank-row .rank-name/.rank-pts） */
+  #dc-board { position: absolute; left: -99999px; top: 0; width: 10px; height: 10px; overflow: hidden; }
+
+  /* ---------------------------------------------------------------- 窄屏（手机） */
+  /* 顶上那一排按钮在 390 宽的机型上会挤出屏幕（实测 total 635px），改成可横向滑动；
+     品牌副标题、说明卡片宽度一并收一档。 */
+  @media (max-width: 720px) {
+    .topbar-inner { gap: 6px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .topbar-inner::-webkit-scrollbar { display: none; }
+    .brand .sub { display: none; }
+    .brand { font-size: 13px; }
+    .ghost-btn { padding: 4px 8px; font-size: 11.5px; }
+    #hint.show { top: 10px; right: 8px; left: 8px; width: auto; max-height: calc(100vh - 20px); }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1 class="brand"><span class="logo">WFSim</span><span class="sub">贡献者积分统计</span></h1>
+    <span id="status">正在连接服务器…</span>
+    <span class="spacer"></span>
+    <button id="btn-hint" class="ghost-btn" title="显示这份说明（Esc 或再点一次关闭）">说明</button>
+    <button id="btn-refresh" class="ghost-btn primary" title="立刻从服务器取一次最新数据">刷新</button>
+    <button id="btn-reset-ui" class="ghost-btn" title="把图表窗口的位置和大小恢复成默认">重置面板</button>
+    <button id="btn-clear" class="ghost-btn danger local-only" title="清空服务端保存的历史快照">清空历史</button>
+  </div>
+</header>
+
+<main>
+  <div id="hint">
+    <h2>网站说明</h2>
+    <h3>使用说明</h3>
+    <p>拖动顶部模式栏可以移动图表窗口，拖动右下角可以调整大小。</p>
+    <p>点击图表右下角的眼睛按钮只看当前 UTC 日的 24 小时数据，再次点击退出。</p>
+    <p>默认加载最近 30 天的数据，在菜单里的“载入全部历史数据”切换。</p>
+    <h3>数据与隐私</h3>
+    <p>显示名字的贡献者：积分会被定时记录下来，并绘制出增速、积分和分差曲线。在贡献榜上显示名字即表示授权网站持续记录你的积分，你可以随时通过改回匿名来撤回这一授权，届时网站也会立即删除相关记录（这不会影响你已获得的积分）。</p>
+    <p>匿名贡献者：只能在“积分分布”功能看到属于你的匿名数据。</p>
+  </div>
+</main>
+
+<div id="dc-board"><div class="rank-list" id="dc-rank-list"></div></div>
+<div id="toast"></div>
+
+<!-- shim 先跑：补 GM 接口、铺好面板几何、从 /api/bootstrap 取共享历史写进 localStorage，
+     然后才动态加载脚本本体（脚本是同步立即初始化的，早于数据写入就画不出东西） -->
+<script src="shim.js?v=20261227b"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# Runtime state and logs never belong in the audit copy.
+server/data/dc-data.json
+server/data/*.log
+server/data/*.lock
+server/config.json
+.tmp/
+*.out.log
+*.err.log
+node_modules/
