@@ -154,15 +154,14 @@ and NEL policies because the website host negotiates its own transport.
 
 The certificate is renewed with certbot's webroot at `/srv/wfsim/acme`.
 
-The website host also runs `wfsim-dcstat.service` as an unprivileged read-only
-process on loopback (`127.0.0.1:40111`) behind `/etc/nginx/sites-available/stats.wfsim.app`,
-serving the pinned audited `Sim.DCStat` build at `https://stats.wfsim.app` on a
-separate origin with no database access and no host-only session cookie sharing.
-It samples only `https://cdn.wfsim.app/stats/contributors.json` hourly with
-engine polling disabled (`DC_ENGINE_ENABLED=0`) and stores its state in
-`/var/lib/wfsim-dcstat`. The independently maintained
-[Sim.DCStat repository](https://github.com/ZTKenan/Sim.DCStat) by kenan holds the
-service source, read-only API, data-flow and retention rules, and maintenance CLI.
+The website host also runs the independently maintained contributor
+statistics service at `https://stats.wfsim.app/` on a separate origin, without
+database access or host-only session-cookie sharing. Its live implementation,
+release and operator details are maintained separately from this repository.
+The earlier review implementation by kenan is archived at
+[Sim.DCStat](https://github.com/ZTKenan/Sim.DCStat); it is an audit snapshot, not
+the deployed source, a release candidate or a record of the live service's API,
+retention or operations.
 `wrangler.acme.jsonc` routes only HTTP validation paths while DNS still points at
 the edge. Its `WEBSITE_ACME_ORIGIN` is the website host's reachable HTTP hostname.
 After DNS changes, nginx serves the same validation files directly.
