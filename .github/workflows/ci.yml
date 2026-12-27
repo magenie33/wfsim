@@ -1514,6 +1514,8 @@ jobs:
         run: node scripts/check_badges.mjs
       - name: Developer honors coexist and community projects link only named profiles
         run: node scripts/check_developer_honors.mjs
+      - name: Read-only OAuth PKCE, personal tokens and Bearer v1 endpoints enforce scope and revocation
+        run: node scripts/check_oauth.mjs
       - name: Computation witnesses retain credit independently of fourteen day details
         run: |
           node scripts/check_compute_attribution.mjs

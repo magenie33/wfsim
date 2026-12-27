@@ -16,7 +16,7 @@ const ACCOUNT_SLOTS = [
   { id: "github", name: "GitHub" },
   { id: "email", name: "Email" },
 ];
-const AUTH_PATHS = { "/login": "login", "/signup": "signup", "/reset": "reset", "/account": "account",
+const AUTH_PATHS = { "/oauth/authorize": "oauth", "/login": "login", "/signup": "signup", "/reset": "reset", "/account": "account",
   "/account/sync": "sync", "/contributors": "contributors", "/compute": "compute", "/clan": "clan", "/community/projects": "community_projects",
   "/notifications": "notifications", "/account/recommendations": "recommendations", "/scope": "scope" };
 /// …and the pages an extension mounts (`EXT.pages`), routed the same way.
@@ -32,7 +32,7 @@ const authKindOf = (raw) => { const path = stripLocalePrefix(raw); return /^\/(?
   : AUTH_PATHS[path.replace(/\/$/, "")] || extKindOf(path.replace(/\/$/, "")); };
 /// EACH PAGE ITS OWN `app.view` KIND, so the way in can be read step by step;
 /// the settings pages carry `account_`, since `sync` alone could be any sync.
-const AUTH_VIEWS = { login: "login", signup: "signup", reset: "reset",
+const AUTH_VIEWS = { oauth: "oauth", login: "login", signup: "signup", reset: "reset",
   account: "account", sync: "account_sync", contributors: "contributors", compute: "compute", clan: "clan", community_projects: "community_projects",
   notifications: "notifications", recommendations: "recommendations", profile: "profile", calculation: "calculation", scope: "scope" };
 const authView = (kind) => AUTH_VIEWS[kind] || (EXT.pages[kind] || {}).view || "other";
@@ -209,7 +209,7 @@ async function loadAgents() {
 function authReturn() {
   const r = new URLSearchParams(location.search).get("return");
   const kind = r && authKindOf(r.split("?")[0]);
-  return r && /^\/(?!\/)/.test(r) && (!kind || isSettings(kind) || EXT.pages[kind]?.open) ? r : "/";
+  return r && /^\/(?!\/)/.test(r) && (!kind || kind === "oauth" || isSettings(kind) || EXT.pages[kind]?.open) ? r : "/";
 }
 const authStart = (p, intent, back) =>
   `/api/auth/${p}/start?intent=${intent}&return=${encodeURIComponent(back)}&attempt=${crypto.getRandomValues(new Uint32Array(4)).join("-")}`;
@@ -238,6 +238,7 @@ function renderAccountEntry() {
   const links = renderExtTopbar(box.hidden ? [] : extTopbarItems(account));
   if (box.hidden) return;
   const here = location.pathname + location.search;
+  const kind = authKindOf(location.pathname);
   box.innerHTML = account
     ? `${links}<button class="avatar${account.display_name_hidden ? " noted" : ""}" id="account-toggle" aria-haspopup="dialog" aria-controls="account-panel" aria-expanded="false" title="${aT("Personal center")}" aria-label="${aT("Personal center")}">${escHtml(accountInitial(account))}</button>
       <div class="account-panel-window" id="acct-menu" hidden><section class="account-panel-dialog" id="account-panel" role="dialog" aria-modal="true" aria-labelledby="account-panel-title">
@@ -256,7 +257,7 @@ function renderAccountEntry() {
           ${extMenuItems(account).map((p) => `<a href="${escHtml(p.path)}?from=menu">${aT(p.label)}</a>`).join("")}
         </nav><button class="ghost-btn small" data-acct="logout">${aT("Sign out")}</button></div>
       </section></div>`
-    : `${links}<a class="signin-btn" href="/login?return=${encodeURIComponent(authKindOf(location.pathname) ? "/" : here)}">${aT("Sign in")}</a>`;
+    : `${links}<a class="signin-btn" href="/login?return=${encodeURIComponent(kind && kind !== "oauth" ? "/" : here)}">${aT("Sign in")}</a>`;
 }
 
 function setAccountPanel(open, restore = true) {
@@ -865,7 +866,7 @@ let accountDeleteNote = "";
 function accountPage(a) {
   return `<div class="settings">${settingsNav(a, "account")}
     <div class="set-main"><h1 class="page">${aT("Account settings")}</h1>
-      ${accountProfileBlock(a)}${accountMethods(a)}${accountEmailBlock(a)}${accountAgentsBlock()}${accountComputeBlock()}${accountDataBlock()}${accountDangerBlock()}</div></div>`;
+      ${accountProfileBlock(a)}${accountMethods(a)}${accountEmailBlock(a)}${accountAgentsBlock()}<div class="block" id="oauth-access"></div>${accountComputeBlock()}${accountDataBlock()}${accountDangerBlock()}</div></div>`;
 }
 
 // ---- drawing a page ------------------------------------------------------------------------
@@ -907,17 +908,12 @@ function renderAuthPage(kind) {
   clearInterval(authTimer);
   if (kind === "scope") { modellingScopePage(main); return; }
   if (!accountState.loaded) { main.innerHTML = ""; return; }
+  if (kind === "oauth") { oauthConsent(main); return; }
   if (kind === "profile" || kind === "calculation") { computationPage(main, kind); return; }
   // THE COMPUTE PAGE IS EVERYONE'S TOO: this browser's half needs no account.
-  if (kind === "compute") {
-    computeDraw(main);
-    return;
-  }
+  if (kind === "compute") { computeDraw(main); return; }
   // EVERY READER'S: reminders and what is said to everyone need no account.
-  if (kind === "notifications") {
-    notificationsPage(main);
-    return;
-  }
+  if (kind === "notifications") { notificationsPage(main); return; }
   if (kind === "community_projects") { communityProjectsPage(main); return; }
   if (kind === "clan") {
     main.innerHTML = clanPage();
@@ -984,6 +980,7 @@ function renderAuthPage(kind) {
       kind === "signup" ? authSignupCard() : kind === "reset" ? authResetCard() : authLoginCard()}</div></div>`;
   if (ext && ext.shown) ext.shown(main);
   if (kind === "account") {
+    oauthSettings($("oauth-access"));
     const del = $("auth-delete");
     if (del) del.addEventListener("input", () => { main.querySelector("[data-auth=delete]").disabled = del.value.trim() !== "DELETE"; });
   }

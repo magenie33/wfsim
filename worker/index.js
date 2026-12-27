@@ -50,6 +50,7 @@ import { verifyRoute } from "./verify.js";
 import { syncRoute } from "./sync.js";
 import { noteFactoryCall } from "./factory_calls.js";
 import { contributionRoute, publishContributors } from "./contribution.js";
+import { oauthCors, oauthRoute } from "./oauth.js";
 import { deviceLinkRoute } from "./device_link.js";
 import { clientRelease, CLI_MANIFEST_PATH } from "./client_release.js";
 import { meritRoute, mintMerit, settleMerit } from "./merit.js";
@@ -835,6 +836,7 @@ export default {
 /// a GET that makes a session), and any change to an account, its devices or
 /// what the paid half keeps for it.
 function accountWrite(request, path) {
+  if (path.startsWith("/api/oauth/")) return request.method === "POST";
   if (path.startsWith("/api/auth/")) return true;
   if (request.method === "GET" || request.method === "HEAD") return false;
   return path === "/api/account" || path.startsWith("/api/account/") || path === "/api/notices/read" || path === "/api/feedback" || path === "/api/recommendations"
@@ -870,10 +872,10 @@ async function serve(request, env, ctx) {
     // tried again; what only reads goes on.
     if (env.ACCOUNTS_PAUSED === "1" && accountWrite(request, path)) {
       return new Response(JSON.stringify({ ok: false, reason: "maintenance" }),
-        { status: 503, headers: { "content-type": "application/json", "retry-after": "120", "cache-control": "no-store" } });
+        { status: 503, headers: { ...(path.startsWith("/api/oauth/") ? oauthCors : {}), "content-type": "application/json", "retry-after": "120", "cache-control": "no-store" } });
     }
     {
-      const r = await communityProjectsRoute(request, env, path) || await contributorProfilesRoute(request, env, path);
+      const r = await oauthRoute(request, env, path) || await communityProjectsRoute(request, env, path) || await contributorProfilesRoute(request, env, path);
       if (r) return r;
     }
     {

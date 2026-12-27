@@ -1,5 +1,8 @@
 # Volunteer compute clients
 
+Community clients can read owner-authorized identity and contribution data
+with [OAuth or personal access tokens](OAUTH.md).
+
 ## Official CLI
 
 The official single-machine host is `client/`, an independent Rust workspace.

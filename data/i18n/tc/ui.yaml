@@ -3,6 +3,22 @@
 # Generated from zh core UI via OpenCC (s2twp) locked to DE official tc
 # Warframe terminology; community PRs welcome for native phrasing polish.
 ui:
+  "Name, public profile, rank and honors": "名稱、公開資料、等級與榮譽"
+  "Contribution totals, devices and hourly history": "貢獻總計、裝置與每小時紀錄"
+  "Access request failed. Check the details and try again.": "存取要求失敗。請檢查資訊後重試。"
+  "Independent community tool, not operated by WFSim. Read-only access; never shares your password, email, or login session.": "這是獨立的社群工具，並非由 WFSim 營運。僅授予唯讀權限，絕不會分享你的密碼、電子郵件地址或登入工作階段。"
+  "Approve": "授權"
+  "Connected apps & access tokens": "已連結的應用程式與存取權杖"
+  "Created": "建立時間"
+  "Expires": "到期時間"
+  "Last used": "上次使用"
+  "Revoke": "撤銷"
+  "Copy this token now. It is shown only once.": "請立即複製此權杖。它只會顯示一次。"
+  "Copy": "複製"
+  "Personal access tokens": "個人存取權杖"
+  "Token name": "權杖名稱"
+  "days": "天"
+  "Create read-only token": "建立唯讀權杖"
   "This device is paused. Its settled points and counts are kept.": "這台裝置已暫停接單。已結算的積分和累計次數都會保留。"
   "The official pool holds {n} points.": "官方公共池共有 {n} 積分。"
   "Linked devices can work on different tasks but cannot verify each other. Rechecks never reduce earned points or lifetime counts.": "關聯裝置可以同時計算不同任務，但不能互相驗算。複核不會扣除已獲得的積分，也不會減少累計次數。"

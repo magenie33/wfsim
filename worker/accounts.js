@@ -18,6 +18,7 @@
 import { explorationKey, explorationHistory, explorationExport } from "./explorations.js";
 import { nameReason, hiddenWhy } from "./names.js";
 import { cloudEnd, cloudExport, cloudIdentity } from "./cloud.js";
+import { oauthMetadata } from "./oauth.js";
 import { contributorAccounts } from "./contributor_identity.js";
 import { agentsOf } from "./agents.js";
 import { noticesExport } from "./notices.js";
@@ -735,7 +736,7 @@ export async function accountRoute(request, env, path) {
     .bind(account).all()).results;
   const developerHonors = (await env.ACCOUNTS.prepare("SELECT honor FROM relation_account_developer_honors WHERE account=? ORDER BY honor").bind(account).all()).results;
   const communityProjects = (await env.ACCOUNTS.prepare("SELECT project FROM relation_community_project_developers WHERE account=? ORDER BY project").bind(account).all()).results;
-  return json({ ok: true, account: await accountView(env, account), agents: await agentsOf(env, account), devices,
+  return json({ ok: true, account: await accountView(env, account), agents: await agentsOf(env, account), devices, oauth: await oauthMetadata(env.ACCOUNTS, account),
     developer_honors: developerHonors.map(row => row.honor), community_projects: communityProjects.map(row => row.project),
     contribution_choice: choice || null, display_name_hold: await heldName(env.ACCOUNTS, account), merit: merit || null, merit_ledger: meritLedger,
     ...(await explorationExport(env, account)),

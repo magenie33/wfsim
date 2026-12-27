@@ -398,12 +398,11 @@ long-term charts):
   site-wide totals, participant counts, distributions and unnamed rank slots,
   and must not stitch anonymous rows across UTC days, infer identity or build
   personal curves for anonymous entries.
-- **Private account and device data stays first-party.** Sessions, account ids,
-  emails, OAuth identities, device ids/labels, IPs, exploration receipts, Merit
-  ledgers and `GET /api/account/ledger` remain strictly inside WFSim. WFSim
-  does not expose internal session checks or revocation callbacks to external
-  services; owner-only or per-device curves read `/api/account/ledger` inside
-  WFSim.
+- **Owner-authorized reads.** [OAuth and personal tokens](OAUTH.md) allow
+  scoped access to the owner’s identity, contribution totals, device labels,
+  shortened device IDs and hourly ledger. Sessions, account IDs, emails,
+  login identities, full device IDs, IPs, exploration receipts and Merit
+  ledgers stay inside WFSim. Session endpoints remain first-party.
 - **Switching back to anonymous.** Turning `named` off or deleting an account
   hides the name, profile link and marks on WFSim immediately and drops `name`
   and `profile` from the next published `contributors.json` (`rankings.all`
