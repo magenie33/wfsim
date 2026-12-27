@@ -53,9 +53,10 @@ export async function qualify(capture,archive,q,cache,native,weapon,ruler,second
  const facts=capture.prepare('SELECT mode,body,verified FROM facts WHERE weapon=? AND ruler=? AND id=? ORDER BY mode');
  const build=capture.prepare('SELECT body FROM builds WHERE id=?');
  cache.exec('CREATE TABLE IF NOT EXISTS descriptors(native TEXT,id TEXT,sha TEXT,body BLOB,checksum TEXT,PRIMARY KEY(native,id)) WITHOUT ROWID');
+ const descNative=native.describeAdapter||native.adapter;
  const descriptor=cache.prepare('SELECT sha,body,checksum FROM descriptors WHERE native=? AND id=?');
  const remember=cache.prepare('INSERT OR REPLACE INTO descriptors VALUES(?,?,?,?,?)');
- const checksum=(id,sha,body)=>createHash('sha256').update(native.adapter+id+sha).update(body).digest('hex');
+ const checksum=(id,sha,body)=>createHash('sha256').update(descNative+id+sha).update(body).digest('hex');
  const add=q.prepare('INSERT INTO rows VALUES(?,?,?,?,?,?,?,?,?)');
  while(!get('rendered')&&Date.now()<end){
   const keys=ids.all(weapon,ruler,get('id')||'');
@@ -65,7 +66,7 @@ export async function qualify(capture,archive,q,cache,native,weapon,ruler,second
    const fs=facts.all(weapon,ruler,id).map(f=>({...unpack(f.body),identity:id,ruler,mode:f.mode,verified:f.verified}));
    reviews.set(id,new Map(fs.map(f=>[f.mode,f.verified])));
    inputs.push({identity:id,record:unpack(build.get(id).body).record,facts:fs});
-   const prev=descriptor.get(native.adapter,id);
+   const prev=descriptor.get(descNative,id);
    if(prev){
     if(checksum(id,prev.sha,prev.body)!==prev.checksum)throw Error('corrupt shared Native descriptor');
     cached.push({identity:id,record_sha256:prev.sha,descriptor:unpack(prev.body)});
@@ -76,7 +77,7 @@ export async function qualify(capture,archive,q,cache,native,weapon,ruler,second
    for(const s of out.sources){
     if(cached.some(v=>v.identity===s.identity&&v.record_sha256===s.record_sha256))continue;
     const body=deflateSync(JSON.stringify(s.descriptor));
-    remember.run(native.adapter,s.identity,s.record_sha256,body,checksum(s.identity,s.record_sha256,body));
+    remember.run(descNative,s.identity,s.record_sha256,body,checksum(s.identity,s.record_sha256,body));
    }
   });
   tx(q,()=>{

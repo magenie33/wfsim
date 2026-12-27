@@ -20,6 +20,26 @@ export async function openBoardOperator(binary,options={}) {
  return operator;
 }
 
+function rulerIndexMap(oldRulers,currentRulers) {
+ if(!Array.isArray(oldRulers)||!Array.isArray(currentRulers)||!currentRulers.length)return null;
+ const byId=new Map(currentRulers.map((r,i)=>[r.id,{i,scene:r.scene}]));
+ const map=[];
+ for(const r of oldRulers){
+  const found=byId.get(r.id);
+  if(!found||found.scene!==r.scene)return null;
+  map.push(found.i);
+ }
+ return map;
+}
+
+function remapAdmitBits(hex,oldToCur) {
+ if(typeof hex!=='string'||!/^[0-9a-f]+$/i.test(hex)||!oldToCur?.length)return hex;
+ const src=BigInt('0x'+hex);
+ let dst=0n;
+ for(let i=0;i<oldToCur.length;i++)if(((src>>BigInt(i))&1n)!==0n)dst|=1n<<BigInt(oldToCur[i]);
+ return dst.toString(16).padStart(Math.max(hex.length,32),'0');
+}
+
 export async function openRankInventoryOperator(binary,{policyBinary,policySha,describeBinary,describeSha}={}) {
  const native=await openBoardOperator(binary);
  let policy,current;
@@ -38,6 +58,10 @@ export async function openRankInventoryOperator(binary,{policyBinary,policySha,d
     throw Error('ranking describe fallback native contract changed');
   }
   if(!policy&&!current)return native;
+  const oldToCur=current&&current.contract.operators.includes('render')
+   ?rulerIndexMap(native.contract.rulers,current.contract.rulers):null;
+  const contract=oldToCur?{...native.contract,rulers:current.contract.rulers}:native.contract;
+  const nativeRulers=new Set((native.contract.rulers||[]).map(r=>r.id));
   const call=async(op,items)=>{
    if(op==='standard_riven')return (policy||native).call(op,items);
    if(op==='describe'&&current){
@@ -47,7 +71,26 @@ export async function openRankInventoryOperator(binary,{policyBinary,policySha,d
     if(!missing.length)return preferred;
     const fallback=await native.call(op,missing.map(i=>items[i]));
     const merged=preferred.slice();
-    for(let i=0;i<missing.length;i++)if(fallback[i]?.candidate!==null)merged[missing[i]]=fallback[i];
+    for(let i=0;i<missing.length;i++){
+     if(fallback[i]?.candidate!==null){
+      const row=fallback[i];
+      merged[missing[i]]=oldToCur&&typeof row.admit==='string'?{...row,admit:remapAdmitBits(row.admit,oldToCur)}:row;
+     }
+    }
+    return merged;
+   }
+   if(op==='render'&&oldToCur){
+    const curIdx=[],natIdx=[];
+    for(let i=0;i<items.length;i++)(nativeRulers.has(items[i]?.benchmark)?natIdx:curIdx).push(i);
+    if(!curIdx.length)return native.call(op,items);
+    if(!natIdx.length)return current.call(op,items);
+    const [natOut,curOut]=await Promise.all([
+     native.call(op,natIdx.map(i=>items[i])),
+     current.call(op,curIdx.map(i=>items[i])),
+    ]);
+    const merged=new Array(items.length);
+    for(let i=0;i<natIdx.length;i++)merged[natIdx[i]]=natOut[i];
+    for(let i=0;i<curIdx.length;i++)merged[curIdx[i]]=curOut[i];
     return merged;
    }
    return native.call(op,items);
@@ -56,7 +99,7 @@ export async function openRankInventoryOperator(binary,{policyBinary,policySha,d
    const ops=[native,policy,current!==policy?current:null].filter(Boolean);
    await Promise.all(ops.map(op=>op.close()));
   };
-  return {...native,policyAdapter:policy?.adapter,describeAdapter:current?.adapter,
+  return {...native,contract,policyAdapter:policy?.adapter,describeAdapter:current?.adapter,
    get healthy(){return native.healthy&&(!policy||policy.healthy)&&(!current||current.healthy);},
    call,close};
  }catch(error){

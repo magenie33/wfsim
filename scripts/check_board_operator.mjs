@@ -61,19 +61,29 @@ try {
   };
   const oldBin=shim('old.mjs',`
 import {createInterface} from 'node:readline';
-console.log(JSON.stringify({v:1,ready:true,max_items:256,operators:['describe','render','floor'],rulers:[]}));
+const rulers=[{id:'standard_single_target',scene:''},{id:'standard_single_target__aimed_half',scene:'aimed_half'}];
+console.log(JSON.stringify({v:1,ready:true,max_items:256,operators:['describe','render','floor'],rulers}));
 for await (const line of createInterface({input:process.stdin})) {
  const req=JSON.parse(line);
- const items=req.items.map(it=>it.id==='old'?{id:it.id,candidate:'old-id'}:it.id==='renamed'?{id:it.id,candidate:'renamed-id',modes:['base']}:{id:it.id,candidate:null});
+ const items=req.op==='render'
+  ?req.items.map(it=>({source:'old',benchmark:it.benchmark}))
+  :req.items.map(it=>it.id==='old'?{id:it.id,candidate:'old-id',admit:'00000000000000000000000000000003'}:it.id==='renamed'?{id:it.id,candidate:'renamed-id',modes:['base']}:{id:it.id,candidate:null});
  console.log(JSON.stringify({ok:true,items}));
 }`);
   const curBin=shim('cur.mjs',`
 import {createInterface} from 'node:readline';
-console.log(JSON.stringify({v:1,ready:true,max_items:256,operators:['describe','standard_riven','render','floor'],rulers:[]}));
+const rulers=[
+ {id:'standard_single_target',scene:''},
+ {id:'standard_single_target__boss',scene:'boss'},
+ {id:'standard_single_target__aimed_half',scene:'aimed_half'},
+ {id:'standard_single_target__aimed_half__boss',scene:'aimed_half__boss'},
+];
+console.log(JSON.stringify({v:1,ready:true,max_items:256,operators:['describe','standard_riven','render','floor'],rulers}));
 for await (const line of createInterface({input:process.stdin})) {
  const req=JSON.parse(line);
  const items=req.op==='standard_riven'?req.items.map(()=>({eligible:true}))
-  :req.items.map(it=>it.id==='new'?{id:it.id,candidate:'new-id'}:it.id==='renamed'?{id:it.id,candidate:'renamed-id',modes:['zoom_2','zoom_1']}:{id:it.id,candidate:null});
+  :req.op==='render'?req.items.map(it=>({source:'cur',benchmark:it.benchmark}))
+  :req.items.map(it=>it.id==='new'?{id:it.id,candidate:'new-id',admit:'0000000000000000000000000000000f'}:it.id==='renamed'?{id:it.id,candidate:'renamed-id',modes:['zoom_2','zoom_1']}:{id:it.id,candidate:null});
  console.log(JSON.stringify({ok:true,items}));
 }`);
   await assert.rejects(()=>openRankInventoryOperator(oldBin.path,{policyBinary:curBin.path,policySha:curBin.sha,describeBinary:curBin.path,describeSha:'bad'}),/pin the ranking describe fallback binary/);
@@ -83,13 +93,26 @@ for await (const line of createInterface({input:process.stdin})) {
    assert.equal(op.adapter,oldBin.sha);
    assert.equal(op.policyAdapter,curBin.sha);
    assert.equal(op.describeAdapter,curBin.sha);
+   assert.deepEqual(op.contract.rulers.map(r=>r.id),['standard_single_target','standard_single_target__boss','standard_single_target__aimed_half','standard_single_target__aimed_half__boss'],'operator contract must expose current superset rulers');
    const merged=await op.call('describe',[{id:'old',record:{}},{id:'new',record:{}},{id:'renamed',record:{}},{id:'bad',record:{}}]);
    assert.deepEqual(merged,[
-    {id:'old',candidate:'old-id'},
-    {id:'new',candidate:'new-id'},
+    // Old bit 0 -> cur bit 0 (1), old bit 1 -> cur bit 2 (4) => 0x5
+    {id:'old',candidate:'old-id',admit:'00000000000000000000000000000005'},
+    {id:'new',candidate:'new-id',admit:'0000000000000000000000000000000f'},
     {id:'renamed',candidate:'renamed-id',modes:['zoom_2','zoom_1']},
     {id:'bad',candidate:null},
    ]);
+   assert.deepEqual(await op.call('render',[
+    {benchmark:'standard_single_target'},
+    {benchmark:'standard_single_target__boss'},
+    {benchmark:'standard_single_target__aimed_half'},
+    {benchmark:'standard_single_target__aimed_half__boss'},
+   ]),[
+    {source:'old',benchmark:'standard_single_target'},
+    {source:'cur',benchmark:'standard_single_target__boss'},
+    {source:'old',benchmark:'standard_single_target__aimed_half'},
+    {source:'cur',benchmark:'standard_single_target__aimed_half__boss'},
+   ],'render must keep old rulers on baseline native and route new rulers to current native');
    assert.deepEqual(await op.call('standard_riven',[{}]),[{eligible:true}]);
   }finally{await op.close();}
   const {cachedRankInputs,storeRankInputs}=await import('./board_rank_inputs.mjs');

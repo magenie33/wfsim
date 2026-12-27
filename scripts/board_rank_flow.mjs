@@ -130,7 +130,7 @@ export async function openBoardRankFlow({sql,source,engine,binary,work,nativeSha
   if(parts.length===1)return baselinePart(parts[0],native);
   // Each partition owns its database checkpoint. The Native process accepts one call at a time.
   let tail=Promise.resolve();
-  const operator={adapter:native.adapter,contract:native.contract,call:(op,items)=>{
+  const operator={adapter:native.adapter,describeAdapter:native.describeAdapter,contract:native.contract,call:(op,items)=>{
    const reply=tail.then(()=>native.call(op,items));tail=reply.catch(()=>{});return reply;
   }};
   const settled=await Promise.allSettled(parts.map(part=>baselinePart(part,operator)));

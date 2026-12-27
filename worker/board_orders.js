@@ -14,6 +14,8 @@ import { catalogSummary, planBoardOrder } from "./board_order_planner.js";
 export const ORDER_POSITION_GAP = 10_000_000;
 export const DEFAULT_ADMIT_SLICE = 1_000;
 export const DEFAULT_MUTATE_SLICE = 2_000;
+export const BOARD_PENDING_KIND = "board_pending";
+export const BOARD_PENDING_FRESH_MS = 15 * 60_000;
 const ORDER_ID = /^[a-z0-9][a-z0-9_-]{1,95}$/;
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -1205,6 +1207,71 @@ export async function inspectQueueAndOrders(env, now = Date.now(), options = {})
     catalog: catalogSummary(options.catalog || BOARD_ORDER_CATALOG),
     ended,
   };
+}
+
+export async function readBoardPendingOwed(db) {
+  const owed = {};
+  const addRows = (rows) => {
+    for (const row of rows || []) {
+      const ruler = String(row.ruler || "");
+      const n = Number(row.n || 0);
+      if (ruler && Number.isFinite(n) && n > 0) owed[ruler] = (owed[ruler] || 0) + n;
+    }
+  };
+  let legacyPresent = true;
+  try {
+    const probe = await db.prepare("SELECT 1 AS has_rows FROM state_board_pending_work LIMIT 1").first();
+    legacyPresent = !!probe;
+  } catch (error) {
+    if (error?.code === "42P01") legacyPresent = false;
+    else if (error?.code !== "42501") throw error;
+  }
+  if (legacyPresent) {
+    const q = await db.prepare(
+      "SELECT ruler, COUNT(*) AS n FROM state_board_effective_pending_work GROUP BY ruler",
+    ).all();
+    addRows(q && q.results);
+  }
+  try {
+    const o = await db.prepare(
+      `SELECT i.ruler, COUNT(*) AS n
+       FROM entity_board_orders o
+       JOIN relation_board_order_items i ON i.order_id = o.id
+       WHERE o.state IN ('active', 'admitting')
+         AND i.state IN ('pending', 'queued')
+       GROUP BY i.ruler`,
+    ).all();
+    addRows(o && o.results);
+  } catch (error) {
+    if (error?.code !== "42P01" && error?.code !== "42501") throw error;
+  }
+  return owed;
+}
+
+export async function refreshBoardPending(env, now = Date.now()) {
+  if (!env?.LIBRARY) return null;
+  const db = env.LIBRARY;
+  const at = iso(now);
+  const owed = await readBoardPendingOwed(db);
+  let count = null;
+  try {
+    const r = await db.prepare(
+      `SELECT (SELECT COUNT(*) FROM record_build_submissions)
+        + COALESCE((SELECT CASE WHEN reltuples > 10000 THEN reltuples::bigint
+            ELSE (SELECT COUNT(*) FROM entity_weapon_builds) END
+          FROM pg_class WHERE relname = 'entity_weapon_builds'), 0) AS n`,
+    ).first();
+    if (r?.n != null && Number.isFinite(Number(r.n))) count = Number(r.n);
+  } catch (_) {
+    count = null;
+  }
+  const body = { count, owed, at };
+  await db.prepare(
+    `INSERT INTO state_factory_findings(kind, body, at)
+     VALUES (?1::text, ?2::text, ?3::text)
+     ON CONFLICT (kind) DO UPDATE SET body = EXCLUDED.body, at = EXCLUDED.at`,
+  ).bind(BOARD_PENDING_KIND, JSON.stringify(body), at).run();
+  return body;
 }
 
 export async function boardOrdersRoute(request, env, path) {

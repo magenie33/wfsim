@@ -42,7 +42,7 @@ import { boardReviewsRoute } from "./board_reviews.js";
 import { familyRoute } from "./board_family.js";
 import { boardTasksRoute } from "./board_tasks.js";
 import { campaignsRoute } from "./campaigns.js";
-import { boardOrdersRoute } from "./board_orders.js";
+import { BOARD_PENDING_KIND, BOARD_PENDING_FRESH_MS, readBoardPendingOwed, boardOrdersRoute } from "./board_orders.js";
 import { boardInventoryRoute } from "./board_inventory.js";
 import { boardPagesRoute } from "./board_pages.js";
 import { boardRequestsRoute } from "./board_requests.js";
@@ -370,41 +370,71 @@ async function pending(request, env, ctx) {
   }
   let count = null;
   let owed = null;
+  let cachedHit = false;
   try {
-    // BOTH TABLES. A submission that has arrived but has not been through
-    // intake yet is in the library as far as the submitter is concerned, and
-    // the sentence this feeds is "N have arrived since this board was scored".
-    let local;
-    try { local = await env.LIBRARY.prepare("SELECT build_inbox_library_count() AS n").first(); }
-    catch (error) { if (error?.code !== '42883') throw error; }
-    if(!local)try { local = await env.LIBRARY.prepare("SELECT raw_inbox_library_count() AS n").first(); }
-    catch (error) { if (error?.code !== '42883') throw error; }
-    const r = local ?? await env.LIBRARY.prepare(
-      "SELECT (SELECT COUNT(*) FROM entity_weapon_builds) + (SELECT COUNT(*) FROM record_build_submissions) AS n",
+    const cached = await env.LIBRARY.prepare(
+      `SELECT body, at FROM state_factory_findings WHERE kind = '${BOARD_PENDING_KIND}'`,
     ).first();
-    if (r?.n != null && Number.isFinite(Number(r.n))) count = Number(r.n);
+    if (cached && typeof cached.body === "string") {
+      const parsed = JSON.parse(cached.body);
+      const stamp = Date.parse(cached.at || parsed?.at || "");
+      if (Number.isFinite(stamp) && Date.now() - stamp <= BOARD_PENDING_FRESH_MS
+          && parsed && parsed.owed && typeof parsed.owed === "object" && !Array.isArray(parsed.owed)) {
+        count = Number.isFinite(Number(parsed.count)) ? Number(parsed.count) : null;
+        owed = { ...parsed.owed };
+        cachedHit = true;
+      }
+    }
   } catch (e) {
-    console.log("library count failed:", (e && e.message) || String(e));
+    if (e?.code !== "42P01" && e?.code !== "42501") {
+      console.log("cached pending read failed:", (e && e.message) || String(e));
+    }
   }
-  try {
-    // …AND WHAT IS STILL OWED, PER RULER. The count above answers "did my
-    // build arrive"; this answers "is this board finished", which is a
-    // different question and the one a reader of the board has. They part
-    // company exactly when a person asks for rows to be measured again: nothing
-    // has arrived, and the board is about to change anyway.
-    //
-    // BY RULER, because the page shows one at a time and the three differ
-    // sixfold in what they have left.
-    const q = await env.LIBRARY.prepare(
-      "SELECT ruler, COUNT(*) AS n FROM state_board_effective_pending_work GROUP BY ruler",
-    ).all();
-    owed = {};
-    for (const row of (q && q.results) || []) owed[String(row.ruler)] = Number(row.n);
-  } catch (e) {
-    // AN ABSENT QUEUE IS NOT ZERO OWED, it is "this cannot be answered" — so
-    // `null` travels and the page says nothing rather than "all done".
-    console.log("queue count failed:", (e && e.message) || String(e));
-    owed = null;
+  if (!cachedHit) {
+    try {
+      // BOTH TABLES. A submission that has arrived but has not been through
+      // intake yet is in the library as far as the submitter is concerned, and
+      // the sentence this feeds is "N have arrived since this board was scored".
+      let local;
+      try { local = await env.LIBRARY.prepare("SELECT build_inbox_library_count() AS n").first(); }
+      catch (error) { if (error?.code !== '42883') throw error; }
+      if(!local)try { local = await env.LIBRARY.prepare("SELECT raw_inbox_library_count() AS n").first(); }
+      catch (error) { if (error?.code !== '42883') throw error; }
+      const r = local ?? await env.LIBRARY.prepare(
+        "SELECT (SELECT COUNT(*) FROM entity_weapon_builds) + (SELECT COUNT(*) FROM record_build_submissions) AS n",
+      ).first();
+      if (r?.n != null && Number.isFinite(Number(r.n))) count = Number(r.n);
+    } catch (e) {
+      console.log("library count failed:", (e && e.message) || String(e));
+    }
+    try {
+      // …AND WHAT IS STILL OWED, PER RULER. Combines active board orders with
+      // any remaining legacy queue rows without scanning empty legacy views.
+      owed = await readBoardPendingOwed(env.LIBRARY);
+    } catch (e) {
+      // AN ABSENT QUEUE IS NOT ZERO OWED, it is "this cannot be answered" — so
+      // `null` travels and the page says nothing rather than "all done".
+      console.log("queue count failed:", (e && e.message) || String(e));
+      owed = null;
+    }
+  }
+  if (owed !== null) {
+    try {
+      const reqs = await env.LIBRARY.prepare(
+        `SELECT r.ruler, COUNT(*) AS n
+         FROM state_board_requests s
+         JOIN entity_board_requests r ON r.id = s.id
+         WHERE s.phase IN ('pending', 'staged')
+         GROUP BY r.ruler`,
+      ).all();
+      for (const row of (reqs && reqs.results) || []) {
+        const ruler = String(row.ruler || "");
+        const n = Number(row.n || 0);
+        if (ruler && Number.isFinite(n) && n > 0) owed[ruler] = (owed[ruler] || 0) + n;
+      }
+    } catch (_) {
+      // Optional requested-board tables may be absent in minimal test databases.
+    }
   }
   const res = new Response(JSON.stringify({ ok: true, count, owed, capped: false }), {
     headers: {

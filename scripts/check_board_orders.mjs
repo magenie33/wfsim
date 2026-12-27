@@ -24,7 +24,9 @@ import {
   createBoardOrderRefill,
   createStaleEngineRollover,
   admitBoardOrderSlice,
+  refreshBoardPending,
 } from "../worker/board_orders.js";
+import worker from "../worker/index.js";
 import {
   AUTOFILL_BASE_ZONE,
   AUTOFILL_FAMILY_ZONE,
@@ -1093,6 +1095,28 @@ export async function boardOrderCases(db) {
     assert.equal(stillIdle.mode, "idle");
     const woke = await wakeFill.step(env, { engine: "eng-auto", now: autoNow + 966_000, dials: mkAutoDials({ board_autofill_max_open: openBase + 500, board_autofill_top_base: 3, board_autofill_top_family: 2 }) });
     assert.notEqual(woke.mode, "idle", `raising top_base/top_family while idle must wake immediately, got ${JSON.stringify(woke)}`);
+
+    // /api/board/pending must surface active entity_board_orders items per ruler
+    // both via live fallback and via the cached board_pending finding.
+    const livePendingRes = await worker.fetch(
+      new Request("https://wfsim.app/api/board/pending"),
+      { LIBRARY: db, ASSETS: { fetch: async () => new Response("site") } },
+    );
+    assert.equal(livePendingRes.status, 200);
+    const livePending = await livePendingRes.json();
+    assert.equal(livePending.ok, true);
+    const liveTotal = Object.values(livePending.owed || {}).reduce((s, v) => s + v, 0);
+    assert.ok(liveTotal >= openBase, `live /api/board/pending must count open board order items (>= ${openBase}), got ${JSON.stringify(livePending.owed)}`);
+
+    const refreshed = await refreshBoardPending(env, Date.now());
+    assert.ok(refreshed && refreshed.owed && Object.values(refreshed.owed).reduce((s, v) => s + v, 0) === liveTotal);
+    const cachedPendingRes = await worker.fetch(
+      new Request("https://wfsim.app/api/board/pending"),
+      { LIBRARY: db, ASSETS: { fetch: async () => new Response("site") } },
+    );
+    assert.equal(cachedPendingRes.status, 200);
+    const cachedPending = await cachedPendingRes.json();
+    assert.deepEqual(cachedPending.owed, refreshed.owed, "cached /api/board/pending must match refreshed board_pending finding");
   }
 
   console.log("board orders: planner, popularity sort, zone merge, in-zone reorder, cross-zone move, lossless cancel rollback, 2-witness rescore overwrite, dual-watermark refill, stale-engine rollover and cross-scenario auto-fill pass");
