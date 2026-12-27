@@ -57,17 +57,27 @@ export async function captureRankBaselineAt(sql,{weapon,ruler,source,native,work
    }
    const meta={kind:'meta',v:1,weapon,ruler,source,native,captured_at,snapshot,...(mailboxFloor==null?{}:{mailbox_floor:String(mailboxFloor)}),
     ...(limits?{scanned_builds:expected}:{})};await append(meta);
+   let rulerFirst=false;
+   if(!limits){
+    const [{rf}]=await query(`SELECT
+     (SELECT count(*) FROM (SELECT 1 FROM state_board_measurement_selection WHERE ruler=$2 LIMIT 50001) r)
+     < (SELECT count(*) FROM (SELECT 1 FROM entity_weapon_builds WHERE weapon=$1 LIMIT 50001) b) AS rf`,[weapon,ruler]);
+    rulerFirst=!!rf;
+   }
    const builds=limits?'(SELECT id,at,record FROM entity_weapon_builds WHERE weapon=$1 LIMIT $3)':'entity_weapon_builds';
+   const sourceJoin=rulerFirst
+    ?`(SELECT DISTINCT s.identity FROM state_board_measurement_selection s WHERE s.ruler=$2) matched JOIN entity_weapon_builds b ON b.id=matched.identity AND b.weapon=$1`
+    :`${builds} b`;
    await query(`DECLARE board_rank_baseline NO SCROLL CURSOR FOR SELECT b.id,b.at,
     CASE WHEN f.rows IS NOT NULL THEN b.record END record,f.rows facts,h.rows headers
-    FROM ${builds} b CROSS JOIN LATERAL(SELECT jsonb_agg(to_jsonb(s) ORDER BY s.mode) rows
+    FROM ${sourceJoin} CROSS JOIN LATERAL(SELECT jsonb_agg(to_jsonb(s) ORDER BY s.mode) rows
      FROM board_facts s WHERE s.identity=b.id AND s.ruler=$2)f CROSS JOIN LATERAL(
       SELECT coalesce(jsonb_agg(jsonb_build_object('scope',m.scope,'key',m.key,'version',m.version::text)),'[]') rows
       FROM(SELECT 'build'::text scope,b.id key WHERE f.rows IS NOT NULL UNION
        SELECT 'measurement',jsonb_build_array(b.id,$2::text,x->>'mode')::text FROM jsonb_array_elements(f.rows)x UNION
        SELECT 'review',x->>'review_id' FROM jsonb_array_elements(f.rows)x WHERE x->>'review_id' IS NOT NULL
       )k CROSS JOIN LATERAL(SELECT scope,key,version FROM state_board_input_mailbox
-       WHERE scope=k.scope AND key=k.key OFFSET 0)m)h${limits?'':' WHERE b.weapon=$1'}`,
+       WHERE scope=k.scope AND key=k.key OFFSET 0)m)h${limits||rulerFirst?'':' WHERE b.weapon=$1'}`,
     limits?[weapon,ruler,limits.scanned_builds+1]:[weapon,ruler]);
    const started=Date.now();
    for(;;){
