@@ -546,9 +546,10 @@ ranking's name and marks, not a separate project-specific name. Public names
 with marks share the identity renderer and its layout across the directory,
 ranking, profile and computation witnesses.
 The directory links to a profile only when that account publishes its name.
-Apply `worker/pg/accounts.sql` before deployment, then apply
-`worker/pg/grant_simfleet_honors.sql` once to bind the inaugural project and
-honors to the repository owner's linked GitHub account. If that login is not
-linked, the operator resolves the recipient with the owner and sets the exact
-account id in the session setting `wfsim.honors_recipient` before granting.
-A conflicting linked GitHub account rejects the grant.
+Apply `worker/pg/accounts.sql` before deployment. Run each project’s grant
+script (`worker/pg/grant_simfleet_honors.sql` or `worker/pg/grant_dcstat_honors.sql`)
+to bind the project and its honors to the repository owner’s linked GitHub
+account. If that login is not linked, the operator resolves the recipient
+with the owner and sets the exact account id in the session setting
+`wfsim.honors_recipient` for that grant only. A conflicting linked GitHub
+account or existing project registration rejects the grant.
