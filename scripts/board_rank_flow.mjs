@@ -161,7 +161,7 @@ export async function openBoardRankFlow({sql,source,engine,binary,work,nativeSha
    return {...await applyRankDirty(sql,claim,part,prepared,{publishWindowSeconds}),stage:'indexing'};
   }catch(error){await retryRankDirty(sql,claim,error);if(!native.healthy)throw error;return {status:'index_error',error:error.message};}
  };
- let pages=0;
+ let pages=0,pubTurn=0;
  const finishPublication=(generation,result)=>{
   context.verified.delete(join(generation.directory,'winners.ndjson'));
   context.verified.delete(join(generation.directory,'rows.ndjson'));
@@ -173,7 +173,9 @@ export async function openBoardRankFlow({sql,source,engine,binary,work,nativeSha
    await yieldRankPublication(sql,publication);publication=null;
   }
   if(!publication){
-   publication=recentInstalled?await claimRankPublication(sql,{source,native:native.adapter,recent:true,catalog}):null;
+   const preferRecent=recentInstalled&&pubTurn++%4!==3;
+   publication=catalog?await claimRankPublication(sql,{source,native:native.adapter,catalog,first:true}):null;
+   if(!publication&&preferRecent)publication=await claimRankPublication(sql,{source,native:native.adapter,recent:true,catalog});
    if(!publication)publication=await claimRankPublication(sql,{source,native:native.adapter,catalog});
    if(!publication)return null;
    pages=0;
