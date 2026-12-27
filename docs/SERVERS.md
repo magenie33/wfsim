@@ -160,7 +160,9 @@ serving the pinned audited `Sim.DCStat` build at `https://stats.wfsim.app` on a
 separate origin with no database access and no host-only session cookie sharing.
 It samples only `https://cdn.wfsim.app/stats/contributors.json` hourly with
 engine polling disabled (`DC_ENGINE_ENABLED=0`) and stores its state in
-`/var/lib/wfsim-dcstat`.
+`/var/lib/wfsim-dcstat`. The independently maintained
+[Sim.DCStat repository](https://github.com/ZTKenan/Sim.DCStat) by kenan holds the
+service source, read-only API, data-flow and retention rules, and maintenance CLI.
 `wrangler.acme.jsonc` routes only HTTP validation paths while DNS still points at
 the edge. Its `WEBSITE_ACME_ORIGIN` is the website host's reachable HTTP hostname.
 After DNS changes, nginx serves the same validation files directly.

@@ -22,7 +22,8 @@ primary, secondary, archgun, melee (with each attack form its own build),
 modular Kitguns and Zaws, companion and exalted weapons, and Incarnon forms —
 alongside Warframe, Companion and Operator builders. Mods, arcanes, evolutions,
 rivens, custom enemies, the Build Library and [leaderboard](docs/BOARD.md),
-Riven Analyst, volunteer computing ([CLI](client/README.md)), and an
+Riven Analyst, volunteer computing ([CLI](client/README.md)),
+[contributor points history](https://stats.wfsim.app), and an
 [MCP server](https://mcp.wfsim.app/mcp) are live. Fights run single-target or
 multi-target formations. Gaps are expected — issues welcome.
 
