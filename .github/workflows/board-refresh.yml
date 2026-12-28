@@ -42,7 +42,7 @@ jobs:
           path: .board-refresh-cursor.json
           key: board-refresh-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: board-refresh-v1-
-      - name: Queue overdue measurements in zone 04
+      - name: Queue overdue measurements in zone 22
         if: steps.gate.outputs.ready == 'true'
         timeout-minutes: 13
         env:

@@ -405,7 +405,7 @@ standing is shown only after the exact cell has loaded.
 The hourly queue supplements missing measurements and repairs interrupted
 score retirements. Periodic refresh runs independently at UTC 00:00, 06:00,
 12:00 and 18:00. Each selected measurement older than the configured age
-(default 14 days) receives a system calculation in zone 04. Explicit
+(default 14 days) receives a system calculation in zone `22`. Explicit
 model-correction rescores retire selected measured rows and request independent
 replacement measurements.
 
@@ -1280,15 +1280,15 @@ the copy in). It writes:
   `scripts/factoryd.mjs`, `createBoardCoverageFill` in
   `worker/board_autofill.js`): when `board_autofill_on` is `1`, scans
   `state_board_rank_winners` in bounded index pages and schedules missing
-  measurements (`force_recalculation = false`) as bounded Zone `02` orders for
+  measurements (`force_recalculation = false`) as bounded Zone `20` orders for
   base benchmarks (`board_autofill_top_base`, default `3` rivenless and `3`
-  riven per weapon) and Zone `03` orders for same-family variant scenarios
+  riven per weapon) and Zone `21` orders for same-family variant scenarios
   (`board_autofill_top_family`, default `2` each, full weak-point aim variants
   first), prioritizing missing partitions and weapon popularity, gated by
   `board_autofill_min_open` (default `0`, low watermark that latches refilling
   up to `board_autofill_max_open`), `board_autofill_max_open` (default `2,000`)
-  and `board_autofill_queue_ceiling` (default `1,500,000`) so Zones `00` and
-  `01` are never preempted;
+  and `board_autofill_queue_ceiling` (default `1,500,000`) so interactive and
+  Merit work retain precedence;
 - settled task detail expires after seven days (`KEPT_MS`), across engines and
   producers. `scripts/pg_task_archive.py` compresses bounded batches into private
   R2 and verifies every object and manifest by full readback before calling
@@ -1412,9 +1412,16 @@ at any call.
 
 ### Queue zones
 
-The queue consists of zones `00`–`99`, each with FIFO order. Human requests use
-`00`, mismatch corrections `00`, and ordinary intake `03`. System commands may
-select a zone explicitly. Dispatch chooses the earliest zone with executable
+The queue has three bands, with FIFO order within each zone.
+
+- `00`–`09` serve interactive requests, corrections and operator orders.
+  Explicit requests and matching-environment corrections use `00`.
+- `10`–`19` serve Merit priority. Personal work defaults to `10` and
+  campaign work to `11`.
+- `20`–`99` serve automatic orders. Base autofill uses `20`, ordinary
+  intake and family autofill use `21`, and periodic refresh uses `22`.
+
+Dispatch chooses the earliest zone with executable
 work, then its earliest eligible entry. A held lease, unsupported capability
 or dependency does not block the next eligible entry. Adding a source to an
 occupied computation may promote it, preserving its lease and joining the
@@ -1511,9 +1518,25 @@ a paid feature or money; it changes no number, score or witness rule.
 
 ### Merit priority
 
-Queue admission does not create Merit priority holds. Existing holds retain
-their settlement and refund records. Queue zones and FIFO determine execution
-order; account status does not move a computation ahead of its zone.
+Run `node scripts/merit_priority_schema.mjs` and apply its SQL output to
+the library. Apply the daemon grants for the library and accounts databases
+before enabling `merit_priority`. Queue admission itself is free.
+
+1. Every minute the daemon stages eligible automatic board tasks for players
+   who enable auto-priority. A selected measurement for the same identity,
+   ruler and mode is free. Tasks already in zones `00`–`19` are also exempt.
+   Staging respects `merit_rows_per_hour` per account, reserves the estimated
+   price with a `spend` entry and records the task in `state_merit_priority_tasks`.
+2. Every ten seconds the daemon promotes staged tasks within the open window
+   set by `merit_share_pct`, `merit_min_open_rows` and `merit_max_open_rows`.
+   A zero share pauses promotion. Personal tasks use `merit_personal_zone`
+   and campaign tasks use `merit_campaign_zone`.
+3. The daemon checks settlement every minute. The watchdog also settles
+   outstanding tasks. Completion before promotion, withdrawal, cancellation
+   and expiry return the full reserve. For a promoted completion, divide
+   verified work by one billion, round up to a multiple of ten Merit and
+   cap the charge at the reserve. Settlement refunds any difference once
+   and clears the payer code.
 
 ## Contributor badges
 

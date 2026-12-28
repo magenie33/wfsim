@@ -74,7 +74,7 @@ export async function buildWorkflowCases(db) {
   await Promise.all(Array.from({length:8},()=>intake(root)));
   assert.equal(await count(root.id),1);
   const original=await nodes(root.id);assert.equal(original.length,2);
-  assert.equal((await db.get('SELECT zone FROM state_compute_work WHERE id=?',original[0].computation)).zone,3);
+  assert.equal((await db.get('SELECT zone FROM state_compute_work WHERE id=?',original[0].computation)).zone,21);
   await intake(await fixture(root.id,'-future'));
   assert.equal(await count(root.id),2,'a known build checks its current boards and joins shared work for missing coverage');
   const invalid=await fixture('invalid-plan');delete invalid.flow.nodes[0].computation;
@@ -227,13 +227,13 @@ async function familyCreationCases() {
     assert.equal(await terminalCount(),1,'the derived output continues its parent');
     const child=await db.get("SELECT * FROM state_build_workflow_nodes WHERE state='queued'");
     assert.equal(child.workflow,optimizer.workflow);
-    assert.equal((await db.get('SELECT zone FROM state_compute_work WHERE id=?',child.computation)).zone,3);
+    assert.equal((await db.get('SELECT zone FROM state_compute_work WHERE id=?',child.computation)).zone,21);
     await f.answerOfficial(env,{device:'official:family-create',owner:'official:family-create'},
       {question:child.computation,engine:'e',result:{score:21,metric:'dps'},work:1});
     assert.equal((await db.get('SELECT score FROM state_board_measurement_selection WHERE identity=?',optimized)).score,21);
     assert.equal((await db.get("SELECT state FROM state_build_workflows WHERE id=?",optimizer.workflow)).state,'succeeded');
     assert.equal((await db.get("SELECT paused FROM state_task_pipeline_controls WHERE name='admission'")).paused,true);
-    console.log('family creation: one 03 scope, existing score reuse, leased optimizer continuation and canonical score delivery pass');
+    console.log('family creation: one zone 21 scope, existing score reuse, leased optimizer continuation and canonical score delivery pass');
   } finally {await db.close();}
 }
 

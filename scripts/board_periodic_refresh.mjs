@@ -10,7 +10,7 @@ import { DIAL_DEFAULTS } from '../worker/dials.js';
 import { DEADLINE_MS, REFRESH_WITHIN_MS } from '../worker/deadlines.js';
 
 const DAY_MS = 86_400_000;
-export const REFRESH_ZONE = 4;
+export const REFRESH_ZONE = 22;
 const PAGE = 64;
 const REASON = 'periodic board refresh';
 

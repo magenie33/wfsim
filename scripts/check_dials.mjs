@@ -23,6 +23,16 @@ forgetDials();
 const d0 = await dialsOf(env, T0);
 check("every dial reads its default from an empty table", Object.keys(DIALS).every((k) => d0[k] === DIAL_DEFAULTS[k]), JSON.stringify(d0));
 check("every default is inside its own bounds", Object.entries(DIALS).every(([, x]) => x.default >= x.min && x.default <= x.max));
+for (const [name, value, min, max] of [
+  ["merit_share_pct", 20, 0, 100],
+  ["merit_personal_zone", 10, 10, 19],
+  ["merit_campaign_zone", 11, 10, 19],
+  ["merit_min_open_rows", 2, 0, 200],
+  ["merit_max_open_rows", 500, 10, 10_000],
+]) {
+  check(name + " has the Merit priority default and bounds",
+    d0[name] === value && DIALS[name].min === min && DIALS[name].max === max);
+}
 check("CLIENTS_PER_FACT is not a dial", !("clients_per_fact" in DIALS));
 forgetDials();
 check("no table at all is the defaults too", (await dialsOf({ LIBRARY: { prepare: () => ({ all: async () => { throw new Error("no table"); } }) } }, T0)).pack_ms === DIAL_DEFAULTS.pack_ms);

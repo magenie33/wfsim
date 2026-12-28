@@ -4,8 +4,9 @@
 // on statement handles over the local socket.
 //   PG_URL=postgres://wfsim_factoryd@localhost/wfsim PG_SOCKET=/var/run/postgresql node scripts/factoryd.mjs
 //   … --once   every tick once, then exit (what a deploy checks)
-// PG_ACCOUNTS_URL supplies read-only witness associations and fair shares.
+// PG_ACCOUNTS_URL supplies witness associations, fair shares and Merit ledger access.
 import { statfs } from "node:fs/promises";
+import { stagePersonalMerit, promoteMeritTasks, settleMeritTasks } from "../worker/merit.js";
 import { admissionBudget } from "../worker/build_admission.js";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -287,7 +288,11 @@ export async function run({ once = false, opened = null, servedNow = served, tar
       .then(writeSignal).finally(()=>{signalFlight=null;});
     return signalFlight;
   };
+  const meritEnv = { ...env, LIBRARY: backgroundEnv.LIBRARY };
   const jobs = {
+    meritStage: () => env.ACCOUNTS ? stagePersonalMerit(meritEnv) : false,
+    meritPromote: () => env.ACCOUNTS ? promoteMeritTasks(meritEnv) : false,
+    meritSettle: () => env.ACCOUNTS ? settleMeritTasks(meritEnv) : false,
     release: async () => {const next=await servedNow();if(next.engine!==release.engine){statistics.changed();engineRollover.changed(next.engine);boardCoverageFill.changed(next.engine);}release=next;forgetDials();},
     engineRollover: async () => {
       if (!release.engine) return false;
@@ -508,7 +513,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
     },
   };
   if (once) {
-    for (const name of ["signal","statistics", "snapshot", "fair", "workflowAdmission", "settle", "delivery", "contribution", "shadow", "admission", "engineRollover", "boardOrderRefill", "boardCoverageFill", "queueMaintenance", "queueCosts", "queueFleet", "demand", "tally", "forget", "past", "prune", "moot"]) await tick(name, jobs[name]);
+    for (const name of ["signal","statistics", "snapshot", "fair", "workflowAdmission", "settle", "delivery", "contribution", "shadow", "admission", "engineRollover", "boardOrderRefill", "boardCoverageFill", "meritStage", "meritPromote", "meritSettle", "queueMaintenance", "queueCosts", "queueFleet", "demand", "tally", "forget", "past", "prune", "moot"]) await tick(name, jobs[name]);
     statistics.stop();
     await close();
     const bad = [...failed].filter(([, n]) => n > 0).map(([k]) => k);
@@ -521,7 +526,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   const every = (ms, name) => {
     clock.add(name,ms,async()=>{
       if (stopping) return;
-      await (["statistics","admission", "engineRollover", "boardOrderRefill", "boardCoverageFill", "queueMaintenance", "queueCosts", "queueFleet", "tally", "forget", "past", "prune", "moot", "shadow"].includes(name)
+      await (["statistics","admission", "engineRollover", "boardOrderRefill", "boardCoverageFill", "meritStage", "meritPromote", "meritSettle", "queueMaintenance", "queueCosts", "queueFleet", "tally", "forget", "past", "prune", "moot", "shadow"].includes(name)
         ? background(() => stopping ? undefined : tick(name, jobs[name])) : tick(name, jobs[name])
       );
     });
@@ -529,6 +534,9 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   every(SNAPSHOT_MS, "heartbeat");
   every(STATISTICS_PUMP_MS,'statistics');
   every(RELEASE_MS, "release"); every(SNAPSHOT_MS, "signal"); every(SNAPSHOT_MS, "snapshot"); every(FAIR_MS, "fair"); every(SETTLE_MS, "settle"); every(FAIR_MS,"queueMaintenance"); every(DEMAND_MS,"queueCosts"); every(DEMAND_MS,"queueFleet"); every(DEMAND_MS, "demand"); every(STATS_TICK_MS, "tally"); every(STATS_TICK_MS, "forget"); every(PAST_MS, "past"); every(PRUNE_MS, "prune"); every(PAST_MS, "moot");
+  every(60_000, "meritStage");
+  every(10_000, "meritPromote");
+  every(60_000, "meritSettle");
   every(SETTLE_MS, "admission");
   every(SETTLE_MS, "engineRollover");
   every(SETTLE_MS, "boardOrderRefill");

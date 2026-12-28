@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Scientific, non-preempting cross-scenario board coverage auto-fill:
 // propagates top rivenless and riven builds across all base benchmarks in
-// zone 02 and across same-family variant scenarios in zone 03, automatically
+// zone 20 and across same-family variant scenarios in zone 21, automatically
 // discovering newly added benchmarks and ladder rungs without starving zones
 // 00 or 01.
 import { iso } from "./instant.js";
@@ -11,8 +11,8 @@ import { admitsBuildForRuler, readWeaponPopularity, simulateComputationId } from
 import { materializeBoardOrder, readyBounds } from "./board_orders.js";
 import { computationCanon } from "./computation_input.js";
 
-export const AUTOFILL_BASE_ZONE = 2;
-export const AUTOFILL_FAMILY_ZONE = 3;
+export const AUTOFILL_BASE_ZONE = 20;
+export const AUTOFILL_FAMILY_ZONE = 21;
 export const AUTOFILL_ORDER_PREFIX = "autofill-";
 
 const DEFAULT_MAX_FLOORS_PER_QUERY = 512;
@@ -87,8 +87,8 @@ export function classifyRulers(catalog = BOARD_ORDER_CATALOG) {
 }
 
 /// Build the priority wave schedule for a sweep:
-/// 1. Zone 02: #1 rivenless -> #1 riven -> top-K base cross-fill across all base benchmarks.
-/// 2. Zone 03: #1 rivenless -> #1 riven -> top-K same-family variants, grouped by aim tier.
+/// 1. Zone 20: #1 rivenless -> #1 riven -> top-K base cross-fill across all base benchmarks.
+/// 2. Zone 21: #1 rivenless -> #1 riven -> top-K same-family variants, grouped by aim tier.
 export function buildAutofillWaves({ topBase = 3, topFamily = 2, baseRulers = [], variantsByBase = new Map() }) {
   const waves = [];
   const kBase = Math.max(1, Math.trunc(Number(topBase) || 1));
@@ -430,7 +430,7 @@ function autofillWhy(wave) {
 
 /// Cursor-driven controller for `wfsim-factoryd` that discovers missing
 /// cross-scenario measurements for top builds in bounded, index-only pages and
-/// schedules small Zone 02/03 board orders without preempting Zones 00 or 01.
+/// schedules small Zone 20/21 board orders without preempting Zones 00 or 01.
 export function createBoardCoverageFill({
   catalog = BOARD_ORDER_CATALOG,
   maxFloorsPerQuery = DEFAULT_MAX_FLOORS_PER_QUERY,
@@ -589,9 +589,9 @@ export function createBoardCoverageFill({
         return { mode: "complete", created: 0 };
       }
 
-      // Periodically recheck Zone 02 after sustained Zone 03 progress so newly
+      // Periodically recheck Zone 20 after sustained Zone 21 progress so newly
       // submitted #1 builds propagate across base benchmarks promptly, while
-      // saving the Zone 03 cursor so family waves resume without starving.
+      // saving the Zone 21 cursor so family waves resume without starving.
       if (waveIdx > 0 && waves[waveIdx]?.zone === AUTOFILL_FAMILY_ZONE
           && familyStepsSinceBase > 0
           && baseCompletedAt > 0 && now - baseCompletedAt >= baseRescanMs) {

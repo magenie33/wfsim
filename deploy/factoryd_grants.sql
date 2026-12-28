@@ -73,3 +73,5 @@ GRANT EXECUTE ON FUNCTION board_admission_seed(bigint,text,bigint),board_admissi
   factory_prune_settled(text,bigint) TO wfsim_factoryd;
 GRANT INSERT ON record_recent_compute_credits TO wfsim_factoryd;
 GRANT INSERT, SELECT ON record_review_attribution TO wfsim_factoryd;
+GRANT SELECT, INSERT, UPDATE ON state_merit_priority_tasks TO wfsim_factoryd;
+GRANT USAGE, SELECT ON SEQUENCE state_merit_priority_tasks_id_seq TO wfsim_factoryd;
