@@ -624,9 +624,18 @@ function headlessBenchmarkParts(meta, id) {
   if (!b) return [];
   const base = all.find((x) => x.id === (b.base || b.id)) || b;
   const axes = b.ladder || [];
+  const sc = b.scenario?.scenes ? Object.values(b.scenario.scenes)[0] : (b.scenario || {});
+  const fixedScene = { axis: "scene", tag: sc.steel_path ? `sp${sc.level}` : `lv${sc.level}`,
+    name: sc.steel_path ? `Lv ${sc.level} SP` : `Lv ${sc.level}`, label: "Enemy strength" };
+  const fixedShot = { axis: "shooting", tag: sc.aiming === false ? "hip_recoil" : "fixed_shot",
+    name: sc.aiming === false && sc.recoil_mode === "aimed_part"
+      ? "Hip-fire · 0% weak-point aim · Realistic recoil" : `${sc.headshot_pct || 0}% weak-point aim`,
+    label: "Operating conditions" };
   return [{ axis: "base", tag: base.id, name: base.name.split(" · ")[0], label: "Board scenario" },
-    ...["scene", "shooting"].flatMap((axis) => axes.filter((x) => x.axis === axis)
-      .map((x) => ({ ...x, label: axis === "scene" ? "Enemy strength" : "Operating conditions" }))),
+    ...(axes.some((x) => x.axis === "scene")
+      ? axes.filter((x) => x.axis === "scene").map((x) => ({ ...x, label: "Enemy strength" })) : [fixedScene]),
+    ...(axes.some((x) => x.axis === "shooting")
+      ? axes.filter((x) => x.axis === "shooting").map((x) => ({ ...x, label: "Operating conditions" })) : [fixedShot]),
     ...(axes.some((x) => !["scene", "shooting"].includes(x.axis))
       ? axes.filter((x) => !["scene", "shooting"].includes(x.axis)).map((x) => ({ ...x, label: "Other conditions" }))
       : [{ axis: "other", tag: "none", name: "Standard conditions", label: "Other conditions" }])];

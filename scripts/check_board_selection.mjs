@@ -79,8 +79,10 @@ try {
     out.multiple = checklist.querySelectorAll('[data-rb]').length === all.length
       && checklist.querySelectorAll('[data-rb]:checked').length === 1;
     const custom = all.find(b => b.ladder.find(x => x.axis === 'scene')?.tag === 'sp200' && b.scenario.headshot_pct === 50);
-    const next = benchChoose(custom.id, 'base', all.find(b => b.base !== custom.base).base);
-    out.preserve = benchSceneOf(all.find(b => b.id === next)) === benchSceneOf(custom);
+    const peerBase = all.find(b => b.base !== custom.base && benchSceneOf(b) === benchSceneOf(custom)).base;
+    const next = benchChoose(custom.id, 'base', peerBase);
+    const crowdBoss = benchChoose('standard_single_target__boss', 'base', 'standard_crowd');
+    out.preserve = benchSceneOf(all.find(b => b.id === next)) === benchSceneOf(custom) && crowdBoss === 'standard_crowd__boss';
     history.pushState(null, '', '/weapons/Torid'); await route(); await loadBoard('torid');
     finder.weapon = null; renderBuildFinder();
     out.allModes = finder.mo === FINDER_EVERY_MODE && !!document.querySelector('#build-finder [data-fseg="mo"][data-v="*"].on');

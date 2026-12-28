@@ -187,8 +187,15 @@ pub fn observation(record: &Value, raw: Option<&Value>) -> Value {
             for field in ["ground_finishers", "sprint_on_reload", "holster_to_refill"] {
                 if object.get(field).and_then(Value::as_bool) == Some(false) { object.remove(field); }
             }
+            if object.get("infinite_health").and_then(Value::as_bool) == Some(true) {
+                object.remove("infinite_health");
+            }
+            if object.get("recoil_mode").and_then(Value::as_str) == Some("off") {
+                object.remove("recoil_mode");
+            }
             for (field, default) in [("overshield_points", 0.0), ("trigger_release_seconds", 0.0),
-                ("airborne_detonation_seconds", 0.0), ("charge_release_pct", -1.0)] {
+                ("airborne_detonation_seconds", 0.0), ("charge_release_pct", -1.0),
+                ("respawn_cooldown_seconds", 0.0), ("retarget_delay_seconds", 0.0)] {
                 if object.get(field).and_then(Value::as_f64) == Some(default) { object.remove(field); }
             }
         }
@@ -527,6 +534,28 @@ mod tests {
         raw["request"]["class_rules"]=json!({"archgun":{"infinite_ammo":true}});
         assert!(crate::fight::parse_fight(&raw["request"]).unwrap().infinite_ammo);
         assert_eq!(observation(&record,Some(&raw))["valid"],false);
+    }
+    #[test]
+    fn default_handling_fields_match_official_observation() {
+        let record=example();
+        let p=plan(&record,"standard_single_target","base",false,None,None);
+        let node=p["nodes"].as_array().unwrap().iter().find(|n|n["ruler"]=="standard_single_target").unwrap();
+        let mut request=p["templates"][node["template"].as_u64().unwrap() as usize].clone();
+        let patch=&p["patches"][node["patch"].as_u64().unwrap() as usize];
+        request.as_object_mut().unwrap().extend(patch["set"].as_object().unwrap().clone());
+        for key in patch["remove"].as_array().unwrap() {request.as_object_mut().unwrap().remove(key.as_str().unwrap());}
+        let mut with_defaults=request.clone();
+        with_defaults["respawn_cooldown_seconds"]=json!(0.0);
+        with_defaults["retarget_delay_seconds"]=json!(0.0);
+        with_defaults["recoil_mode"]=json!("off");
+        with_defaults["infinite_health"]=json!(true);
+        assert_eq!(observation(&record,Some(&json!({"ruler":"standard_single_target","mode":"base","request":with_defaults})))["valid"],true);
+        for (field,val) in [("respawn_cooldown_seconds",json!(5.0)),("retarget_delay_seconds",json!(0.2)),
+            ("recoil_mode",json!("aimed_part")),("infinite_health",json!(false))] {
+            let mut changed=with_defaults.clone();
+            changed[field]=val;
+            assert_eq!(observation(&record,Some(&json!({"ruler":"standard_single_target","mode":"base","request":changed})))["valid"],false,"{field}");
+        }
     }
     #[test]
     fn storage_legality_does_not_require_a_visible_board_row() {
