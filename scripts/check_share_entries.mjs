@@ -74,6 +74,7 @@ const r = await evaluate(`(async () => {
   const decoded = await decodeShare(new URL(urlText, location.origin).searchParams.get(SHARE_PARAM));
   const plainMods = s => mods(s).filter(id => !id.startsWith("riven:") && !id.startsWith("~"));
   out.boardMods = JSON.stringify(plainMods(decoded)) === JSON.stringify(plainMods(buildNamed(activePreset).state));
+  out.boardPolarized = (decoded.slots || []).some(s => !!s.pol);
   const realClipboard = navigator.clipboard.writeText;
   navigator.clipboard.writeText = async () => { throw new Error("clipboard denied"); };
   await panel().querySelector(".sh-text").onclick();
@@ -180,6 +181,7 @@ check("the simulator's result shares the open build as it is, from the bar's pan
   r.simKept && r.simShown && r.simEntry === "simulator", ok([r.simKept, r.simShown, r.simEntry]));
 check("the copied board citation includes its published score, fight, recorded engine and build link", r.citation, r.citationDetail);
 check("the link carries the cited build and denied clipboard access selects the citation", r.boardMods && r.manualCopy);
+check("the finder's shared board build carries planned polarities", r.boardPolarized === true);
 check("the pinned build bar and the preset library cite the same published row", r.pinnedBoard && r.libraryBoard);
 check("an older published row reports its missing version", r.legacy);
 check("each opening starts with the build alone even after a saved result preference", r.optIn);

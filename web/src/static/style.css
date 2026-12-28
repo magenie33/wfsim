@@ -1554,9 +1554,9 @@ body.on-home #home-nav .slotf-search{display:none}
    the page that is about them, and at reading size rather than as a note. */
 .sup-usage{font-size:15px;color:var(--gold);border-left:2px solid var(--gold);
   padding:6px 0 6px 14px;margin:26px 0 0;max-width:760px;line-height:1.6}
-.share-by{margin:0 0 8px;padding:7px 12px;border-radius:9px;font-size:13px;color:var(--text-2);
+.share-by{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;margin:0 0 8px;padding:7px 12px;border-radius:9px;font-size:13px;color:var(--text-2);
   background:var(--panel2);border:1px solid var(--line)}
-.share-by b{color:var(--text)}
+.share-by b,.share-by .user-link{color:var(--text);font-weight:700}
 .sup-costs,.dl-page .sup-costs{list-style:none;margin:0;padding:0;font-size:13px}
 .sup-costs li{padding:7px 0;color:var(--text-2)}
 .sup-costs li+li{border-top:1px solid var(--line)}

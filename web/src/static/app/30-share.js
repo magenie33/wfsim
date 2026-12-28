@@ -318,6 +318,45 @@ async function storedShareUrl(weapon, code, claim, signer) {
 /// WHO SHARED THE BUILD ON SCREEN, when an extension can say (`shareWho`):
 /// drawn over the build bar while that build is open, and only for the link
 /// that names it.
+let autoFormaPending = null;
+const needsShareAutoForma = () =>
+  slots.some((s) => s.mod) && slots.every((s) => !s.pol) && capacityUsed() > builderCap();
+
+/// Plan a polarity-less build's layout in place for any weapon so links shared
+/// from the board, preset library or profile records carry legal polarities.
+async function planUnpolarizedBuild(weapon, build) {
+  const src = build?.state?.slots;
+  if (!Array.isArray(src) || !src.some((s) => s?.mod) || src.some((s) => s?.pol)) return build;
+  const w = weaponInfo(weapon);
+  if (!w) return build;
+  return withPoolOf(w, async () => {
+    const ss = Array.from({ length: 10 }, (_, i) => {
+      const s = src[i] || {};
+      return { mod: s.mod || null, pol: null, rank: s.rank ?? null };
+    });
+    const card = (s) => {
+      if (!s || !s.mod) return null;
+      const m = modById(s.mod);
+      return m ? { drain: modDrain(m, s.rank), polarity: m.polarity, ordered: !!m.elemental } : null;
+    };
+    const hasExilus = w.slot !== "archgun" && w.slot !== "robotic";
+    const st = ss[STANCE]?.mod ? modById(ss[STANCE].mod) : null;
+    const loadout = {
+      main: ss.slice(0, 8).map(card),
+      exilus: hasExilus ? card(ss[EXILUS]) : null,
+      grant: st ? { drain: 5, polarity: st.polarity } : null,
+    };
+    const r = await api("/api/forma/plan", {
+      weapon,
+      rules: { ...formaRules(), fixed_order: true },
+      loadouts: [loadout],
+    });
+    if (!r || !r.ok || !r.fits) return build;
+    placeFormaPlan(ss, r, 0);
+    return { ...build, state: { ...build.state, slots: ss } };
+  });
+}
+
 let shareBy = null;
 let previewDestination = null;
 const buildPreviewActive = () => String(activePreset || "").startsWith("preview:");
@@ -475,6 +514,7 @@ async function importShare(code, preview = false) {
   });
   if (preview) {
     openBuildPreview(state, w.id);
+    if (autoFormaPending) await autoFormaPending;
     track("share.open", w.id);
     if (dropped.length) presetToast(tr("dropped") + " " + dropped.join(", "));
     return true;
@@ -487,6 +527,10 @@ async function importShare(code, preview = false) {
   // door a scenario is set through, so not opening it IS the guarantee — the
   // same rule `check_preset_independence.mjs` asserts for a build being LOADED.
   whileApplying(() => restoreState(state, w.id));
+  if (needsShareAutoForma()) {
+    const r = await autoForma({ alone: true, fixedOrder: true });
+    if (r) renderMods();
+  }
   track("share.open", w.id);
   // NO RESULT: a measurement is a build plus the fight it was made in
   // plus the number, and the fight did not travel. A number without one is not
@@ -611,22 +655,36 @@ async function openSharePanel(bar, from = "bar", build = null, opts = {}) {
   // Each opening owns its async render; a slow link for a previous row cannot replace this one.
   const panel = document.createElement("div");
   slot.replaceChildren(panel);
-  const ref = (from === "bar" || from === "finder") && openedBoardActive(presetWeapon());
+  const ref = (from === "bar" || from === "finder" || from === "preset") && openedBoardActive(presetWeapon());
   const pinned = ref && openedBoardBuild(ref);
   const current = pinned && presetId(pinned) === activePreset ? pinned : null;
   const linkedBuild = build || current;
   const citation = shareBoardCitation(linkedBuild?.board);
-  const openBuild = !build || (from === "finder" && current && sameBoardRef(boardRef(build), ref));
+  const openBuild = !build || ((from === "finder" || from === "preset") && current && sameBoardRef(boardRef(build), ref));
   const weapon = linkedBuild?.state.weapon || presetWeapon();
-  const prepared = prepareShare(linkedBuild);
+  let shareSource = openBuild ? null : linkedBuild;
+  let prepared = prepareShare(shareSource);
   const openIdentity = openBuild ? cardBuildIdentity() : null;
   const original = openBuild && incomingShare && incomingShare.preset === activePreset && incomingShare.key === prepared.key ? incomingShare.url : "";
   let signer, signing = false, measured = null, run = null, revision = 0;
   let bUrl = prepared.plainUrl || inlineShareUrl(weapon, prepared.inline);
   let baseUrl = bUrl;
-  const linesReady = shareText(linkedBuild, prepared.inline);
+  const linesReady = shareText(shareSource, prepared.inline);
   const signerReady = extHook("shareSigner");
-  const plainReady = prepared.code.then(code => storedShareUrl(weapon, code)).then(url => {
+  const active = () => panel.isConnected && !slot.hidden && slot.firstChild === panel;
+  const finalReady = (async () => {
+    if (openBuild) {
+      if (autoFormaPending) {
+        await autoFormaPending;
+        if (active()) prepared = prepareShare(null);
+      }
+    } else if (shareSource?.state?.slots?.some((s) => s?.mod) && !shareSource.state.slots.some((s) => s?.pol)) {
+      shareSource = await planUnpolarizedBuild(weapon, shareSource);
+      if (active()) prepared = prepareShare(shareSource);
+    }
+    return prepared;
+  })();
+  const plainReady = finalReady.then((p) => p.code.then((code) => storedShareUrl(weapon, code))).then(url => {
     if (url.includes("/s/")) prepared.plainUrl = url;
     return url;
   });
@@ -637,7 +695,6 @@ async function openSharePanel(bar, from = "bar", build = null, opts = {}) {
   const standingReady = SHARE_CARD_ENABLED && openBuild && accountState.account && showcasePick({ ranks: {} }).on
     ? showcaseStanding().catch(() => null)
     : null;
-  const active = () => panel.isConnected && !slot.hidden && slot.firstChild === panel;
   const draw = () => {
     const native = typeof navigator.share === "function";
     const cachedRec = openBuild && !measured && typeof matchingResult === "function" ? matchingResult() : null;
@@ -826,7 +883,7 @@ async function openSharePanel(bar, from = "bar", build = null, opts = {}) {
       panel.querySelector(".sh-url").value = bUrl;
     }
     const url = measured || signing
-      ? await storedShareUrl(weapon, await prepared.code, measured?.claim, signing ? signer : null)
+      ? await storedShareUrl(weapon, await (await finalReady).code, measured?.claim, signing ? signer : null)
       : await plainReady;
     if (version !== revision || !active()) return;
     if (!measured) baseUrl = url;
@@ -952,7 +1009,7 @@ async function openShareClaim(panel, url, measured, weapon = $("weapon").value, 
     copy.disabled = download.disabled = true;
     if (cardBuildIdentity() !== identity) { status.textContent = tr("Build changed"); return; }
     const currentBuild = buildKey();
-    const opts = { measured: measured?.card, by: by && { name: by.name, mark: by.mark || "" },
+    const opts = { measured: measured?.card, by: by && { name: by.name, mark: by.mark || "", rank: by.rank ?? null },
       theme: by?.theme || "", showcase: standing && showcaseOf(standing, pick, by?.mark) };
     const key = JSON.stringify([currentBuild, cardUrl, opts, [...images].filter(([, image]) => !image).map(([src]) => src)]);
     let card = SHARE_CARD_CACHE.get(key);

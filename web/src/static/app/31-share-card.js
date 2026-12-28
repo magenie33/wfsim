@@ -568,6 +568,14 @@ async function drawShareCard(canvas, url, opts = {}, images = null) {
     g.font = `700 15px ${t.body}`; g.fillStyle = t.text;
     g.fillText(opts.by.name, bx, fy + 98);
     bx += g.measureText(opts.by.name).width + 10;
+    if (opts.by.rank != null) {
+      const rt = tr("Contributor rank {n}").replace("{n}", opts.by.rank);
+      g.font = `600 12px ${t.body}`;
+      const rw = g.measureText(rt).width + 18;
+      g.fillStyle = t.line; roundRect(g, bx, fy + 84, rw, 20, 10); g.fill();
+      g.fillStyle = t.text; g.fillText(rt, bx + 9, fy + 98);
+      bx += rw + 10;
+    }
     if (opts.by.mark) {
       g.font = `600 12px ${t.body}`;
       const mw = g.measureText(opts.by.mark).width + 18;

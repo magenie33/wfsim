@@ -841,6 +841,12 @@ and on the card. An extension that can sign offers it in the share panel
 its own here, so where nothing is mounted a link names nobody
 (docs/UI.md §Extensions).
 
+**POLARITY-LESS SHARES LAND LEGALLY POLARIZED.** Board, preset-library and
+profile share entries plan the build's Forma layout in place before encoding
+when the source carries no polarities. Opening a polarity-less share link whose
+raw drain exceeds capacity also runs in-place Forma planning (`fixedOrder: true`)
+so every mod stays in its shared slot without overflowing capacity.
+
 **THE SHARER'S RESULT MAY TRAVEL BESIDE THE LINK, NEVER IN IT.** A scenario is
 always selected, so the panel offers "include my result in this scenario" (off
 for each opening until selected). The result is a CLAIM stored in

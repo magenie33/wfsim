@@ -486,8 +486,19 @@ function restoreState(st, weapon) {
   // the question answerable here.
   //
   // Nothing of yours is at risk: a benchmark build is read-only and has no
-  // hand-set polarity to overwrite.
-  if (officialBuildActive()) autoForma({ alone: true }).then((r) => { if (r) renderMods(); });
+  // hand-set polarity to overwrite. A shared preview that carries no polarities
+  // at all and exceeds capacity is planned in place (`fixedOrder: true`) so
+  // every mod stays in its shared slot while landing legally polarized.
+  const needsAutoForma = officialBuildActive()
+    || (buildPreviewActive() && needsShareAutoForma());
+  if (needsAutoForma) {
+    const fixedOrder = !officialBuildActive();
+    const pending = autoForma({ alone: true, fixedOrder }).then((r) => { if (r) renderMods(); return r; });
+    autoFormaPending = pending;
+    pending.finally(() => { if (autoFormaPending === pending) autoFormaPending = null; });
+  } else {
+    autoFormaPending = null;
+  }
   renderAssembly();
   renderWielder(); renderWeaponName();
   renderMods(); renderArcanes(); renderEvo(); renderMode(); renderValence(); renderEmissive(); renderSim(); renderOpt(); refreshPanel();

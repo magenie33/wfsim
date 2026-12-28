@@ -431,4 +431,25 @@ const deferred = await evaluate(`(async () => {
 check("a pending short link has a usable inline build and repeated opens share its write",
   deferred.usable && deferred.writes === 1 && deferred.reused, JSON.stringify(deferred));
 
+// A polarity-less build link whose raw drain exceeds capacity auto-plans in place
+// on open so every mod stays in its shared slot without overflowing capacity.
+const unpolarized = await evaluate(`(async () => {
+  const payload = [2, "torid", 0, [
+    "serration", "split_chamber", "point_strike", "vital_sense",
+    "primed_cryo_rounds", "malignant_force", "hellfire", "vile_acceleration", 0
+  ], ["primary_deadhead"], [], []];
+  const code = "0" + b64urlEnc(new TextEncoder().encode(JSON.stringify(payload)));
+  const ok = await importShare(code, true);
+  return {
+    ok,
+    used: capacityUsed(),
+    cap: builderCap(),
+    polarized: slots.some((s) => !!s.pol),
+    keptOrder: slots[0].mod === "serration" && slots[4].mod === "primed_cryo_rounds" && slots[7].mod === "vile_acceleration",
+  };
+})()`);
+check("an unpolarized over-capacity share preview auto-plans polarities in place",
+  unpolarized.ok && unpolarized.polarized && unpolarized.used <= unpolarized.cap && unpolarized.keptOrder,
+  JSON.stringify(unpolarized));
+
 await app.finish("a shared link lands whole, on screen, first time");

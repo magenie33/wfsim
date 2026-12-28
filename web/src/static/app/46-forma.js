@@ -182,7 +182,7 @@ function weaponFormaPartners() {
 /// build changed while the engine was thinking and the answer is not for it.
 /// `onto`: a layout already chosen (the optimizer's point) — the builds are
 /// placed on it for no further Forma, and its own bill is what is shown.
-async function autoForma({ alone = false, onto = null } = {}) {
+async function autoForma({ alone = false, onto = null, fixedOrder = false } = {}) {
   if (absentOf(BUILDS, activePreset).length) {
     noteInline(tr("Forma planning needs every mod in this build to be available."));
     return null;
@@ -193,7 +193,7 @@ async function autoForma({ alone = false, onto = null } = {}) {
   const before = sig();
   const partners = alone ? [] : weaponFormaPartners();
   const names = [presetLabel(buildNamed(activePreset)) || tr("this build"), ...partners.map(presetLabel)];
-  const rules = formaRules();
+  const rules = fixedOrder ? { ...formaRules(), fixed_order: true } : formaRules();
   const r = await api("/api/forma/plan", {
     weapon: w,
     rules: onto ? { ...rules, forma_limit: 0 } : rules,
