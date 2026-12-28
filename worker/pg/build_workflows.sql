@@ -295,7 +295,7 @@ BEGIN
         'deadlines',coalesce(prior.source->'deadlines','{}'::jsonb)||jsonb_build_object(prior.kind,prior.due_at));
     END IF;
     IF EXISTS(SELECT 1 FROM record_build_workflow_triggers WHERE id=trigger_key) THEN CONTINUE; END IF;
-    IF compute_order_pending_cancelled(coalesce((input->>'zone')::bigint,3),coalesce((input#>>'{admission_positions,0}')::bigint,9223372036854775807),input->>'id',coalesce(input->>'admission_at',input->>'at'))
+    IF compute_order_pending_cancelled(coalesce((input->>'zone')::bigint,21),coalesce((input#>>'{admission_positions,0}')::bigint,9223372036854775807),input->>'id',coalesce(input->>'admission_at',input->>'at'))
       AND input#>>'{flow_source,workflow}' IS NULL THEN CONTINUE; END IF;
     parent:=input#>>'{flow_source,workflow}';node_key:=input#>>'{flow_source,node}';
     IF parent IS NOT NULL THEN
@@ -316,7 +316,7 @@ BEGIN
     reason:=NULL;
     IF recovery IS NOT NULL THEN reason:=prior.kind;priority:=CASE WHEN prior.kind='correction' THEN factory_default_zone('board_review') ELSE prior.zone END;
     ELSIF jsonb_typeof(input->'system_source')='object' THEN reason:='system';priority:=coalesce((input->>'zone')::bigint,0);
-    ELSIF input->>'family_creation'='true' THEN reason:='intake';priority:=3;
+    ELSIF input->>'family_creation'='true' THEN reason:='intake';priority:=21;
     ELSIF build_intake_matches_observation(input) THEN
       reason:='correction';priority:=factory_default_zone('board_review');
     ELSE
@@ -327,7 +327,7 @@ BEGIN
         OR EXISTS(SELECT 1 FROM state_build_workflows WHERE scope_key=captured_key AND state='active')
         OR (EXISTS(SELECT 1 FROM jsonb_array_elements(plan->'nodes') n WHERE n->>'kind'='optimize')
           AND NOT EXISTS(SELECT 1 FROM state_build_workflows WHERE scope_key=captured_key AND state='succeeded')) THEN
-        reason:='intake';priority:=3;
+        reason:='intake';priority:=21;
       END IF;
     END IF;
     IF reason IS NULL THEN
@@ -361,7 +361,7 @@ BEGIN
     ELSE
       UPDATE state_build_workflows SET zone=least(zone,priority),due_at=least(due_at,coalesce(input#>>ARRAY['deadlines',reason],at)) WHERE id=flow_id;
       -- C collation bounds every original match: the bare workflow or its pipe-prefixed refs.
-      UPDATE relation_task_consumers d SET zone=least(coalesce(d.zone,3),priority),due_at=least(d.due_at,coalesce(input#>>ARRAY['deadlines',reason],at))
+      UPDATE relation_task_consumers d SET zone=least(coalesce(d.zone,21),priority),due_at=least(d.due_at,coalesce(input#>>ARRAY['deadlines',reason],at))
         WHERE d.producer='build_workflow' AND d.ref>=flow_id AND d.ref<flow_id||'}'
           AND split_part(d.ref,'|',1)=flow_id AND d.state='live';
       PERFORM factory_restate(node.computation) FROM state_build_workflow_nodes node WHERE node.workflow=flow_id AND node.state='queued' ORDER BY node.computation;
@@ -605,7 +605,7 @@ BEGIN
     SELECT coalesce(jsonb_agg(position ORDER BY ordinal),'[]'::jsonb) INTO positions
       FROM(SELECT ordinality ordinal,nextval('compute_queue_position') position FROM jsonb_array_elements(input#>'{flow,nodes}') WITH ORDINALITY) reserved;
     priority:=CASE WHEN jsonb_typeof(input->'system_source')='object' THEN coalesce((input->>'zone')::bigint,0)
-      WHEN input#>>'{observation,valid}'='true' THEN factory_default_zone('board_review') ELSE 3 END;
+      WHEN input#>>'{observation,valid}'='true' THEN factory_default_zone('board_review') ELSE 21 END;
     lane:=CASE WHEN input->>'initiator'='anonymous' OR input->>'initiator' LIKE 'user:%' OR input->>'initiator' LIKE 'bot:%'
       OR input#>>'{observation,valid}'='true' THEN 'requested' ELSE 'bulk' END;
     INSERT INTO entity_build_intake_intents(id,build_id,plan_id,input,created_at)
@@ -687,7 +687,7 @@ BEGIN
   IF jsonb_typeof($1::jsonb) IS DISTINCT FROM 'array' OR jsonb_array_length($1::jsonb)>64 THEN
     RAISE EXCEPTION 'invalid periodic refresh batch'; END IF;
   IF EXISTS(SELECT 1 FROM jsonb_array_elements($1::jsonb) p
-    WHERE p->>'zone' IS DISTINCT FROM '4' OR p->>'initiator' IS DISTINCT FROM 'system'
+    WHERE p->>'zone' IS DISTINCT FROM '22' OR p->>'initiator' IS DISTINCT FROM 'system'
       OR p#>>'{system_source,reason}' IS DISTINCT FROM 'periodic board refresh'
       OR jsonb_array_length(p#>'{flow,nodes}') IS DISTINCT FROM 1
       OR p#>>'{flow,nodes,0,kind}' IS DISTINCT FROM 'measure'

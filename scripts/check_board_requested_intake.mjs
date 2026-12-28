@@ -123,13 +123,13 @@ try{
  const held=await heldResponse.json();assert.equal(held.pack?.tasks.length,2);
  assert.equal(held.pack.tasks[0].question,retained[0],'ordinary retained work is really ahead before promotion');
  const sharedBefore=await db.get('SELECT * FROM state_compute_scheduling WHERE id=?',retained[1]);
- assert.equal(sharedBefore.zone,3);assert.equal(sharedBefore.lease,held.pack.lease);
+ assert.equal(sharedBefore.zone,21);assert.equal(sharedBefore.lease,held.pack.lease);
  await db.run('SELECT compute_register_tasks(?::text,?::text,?::text)',JSON.stringify([
   {id:cancelled,verb:'simulate',request:'{}',due_at:old,producer:'new_build',waits:0,zone:99}]),engine,old);
  const cutoff=(await db.get('SELECT max(id) n FROM entity_compute_tasks')).n;
  const cutAt=(await db.get('SELECT board_input_timestamp(clock_timestamp()) at')).at;
  await db.run('SELECT compute_order_cut_stage((?::text)::jsonb)',JSON.stringify({id:'requested-active-cut',
-  cut_at:cutAt,task_cutoff:cutoff,keep_boundary:[3,sharedBefore.zone_position,sharedBefore.id],source:{fixture:true}}));
+  cut_at:cutAt,task_cutoff:cutoff,keep_boundary:[21,sharedBefore.zone_position,sharedBefore.id],source:{fixture:true}}));
  await db.run('SELECT compute_order_cut_capture(?::text)','requested-active-cut');
  await db.run('SELECT compute_order_cut_activate(?::text,?::bigint,?::text)','requested-active-cut',0,createHash('sha256').update('').digest('hex'));
  const cut=await db.all('SELECT * FROM entity_compute_order_cuts');
@@ -190,7 +190,7 @@ try{
    SELECT workflow,'unrelated-fixture',expansion,definition||'{"kind":"optimize"}'::jsonb,'pending',retry_at,nextval('compute_queue_position')
    FROM state_build_workflow_nodes WHERE workflow=? LIMIT 1`,sharedNode.workflow);
  await assert.rejects(pass(),/requested workflow includes unrelated computations/);
- assert.equal((await db.get('SELECT zone FROM state_compute_scheduling WHERE id=?',retained[1])).zone,3,'an ambiguous legacy scope cannot promote existing work');
+ assert.equal((await db.get('SELECT zone FROM state_compute_scheduling WHERE id=?',retained[1])).zone,21,'an ambiguous legacy scope cannot promote existing work');
  assert.equal((await requestRow(id)).phase,'staged');
  await db.run("DELETE FROM state_build_workflow_nodes WHERE workflow=? AND id='unrelated-fixture'",sharedNode.workflow);
  await db.run('UPDATE state_board_requests SET retry_at=board_input_timestamp(clock_timestamp()) WHERE id=?',id);
@@ -205,7 +205,7 @@ try{
  assert(sharedAfter.zone_position>sharedBefore.zone_position,'promotion joins the new zone tail');
  for(const key of ['task_id','lease','lease_until','leased_to','leased_at','lease_prev','leased_to_prev','lease_prev_until'])
   assert.equal(sharedAfter[key],sharedBefore[key],'priority resolution preserves the held '+key);
- assert.equal((await db.get('SELECT zone FROM state_compute_scheduling WHERE id=?',retained[0])).zone,3,'the older ordinary prefix keeps its priority');
+ assert.equal((await db.get('SELECT zone FROM state_compute_scheduling WHERE id=?',retained[0])).zone,21,'the older ordinary prefix keeps its priority');
  assert.deepEqual(await db.all("SELECT * FROM state_task_pipeline_controls WHERE name='admission'"),fences);
  assert.equal((await db.get("SELECT value FROM state_factory_parameters WHERE name='board_admission'")).value,0);
  const inputNode=normalized.flow.nodes[0],patch=normalized.flow.patches[inputNode.patch];
@@ -217,7 +217,7 @@ try{
   if(got)assert.equal(got.status,200);const dispatched=got?await got.json():held;
   assert(dispatched.pack?.tasks?.length,'a fresh request must reach actual public work dispatch under the active cut: '+JSON.stringify(dispatched));
   const work=dispatched.pack.tasks.find(task=>task.identity===identity&&task.ruler===ruler);assert(work);
-  if(got)assert.equal(dispatched.pack.tasks[0].question,work.question,'the new requested task advances ahead of retained zone03 work');
+  if(got)assert.equal(dispatched.pack.tasks[0].question,work.question,'the new requested task advances ahead of retained zone 21 work');
   assert(dispatched.pack.tasks.every(task=>task.question!==cancelled));
   const replied=await post('/api/board/answers',{verifier,engine,lease:dispatched.pack.lease,done:true,
    answers:[{question:work.question,score,metric:'kpm',work:100}]},headers);
@@ -506,7 +506,7 @@ try{
  let optimizer;
  for(let i=0;i<96&&!optimizer;i++){await familyBoardPass(runner,{binary});optimizer=await findOptimizer();}
  assert(optimizer,'the separate family pass admits the incompatible variant while general admission is paused');
- assert.equal((await db.get('SELECT zone FROM state_compute_work WHERE id=?',optimizer.computation)).zone,3);
+ assert.equal((await db.get('SELECT zone FROM state_compute_work WHERE id=?',optimizer.computation)).zone,21);
  assert(optimizer.definition.request.starts[0].slots.includes(null));
  assert(!optimizer.definition.request.starts[0].slots.includes('gilded_truth'));
  const witnesses=factory({verbs:{optimize_report:{cap:3,lease_ms:60000,canon}},producers:{build_workflow:BUILD_WORKFLOW_PRODUCER}});

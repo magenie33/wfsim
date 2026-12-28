@@ -41,6 +41,7 @@ import { watchdog, WATCHDOG_CRON, officialRoute } from "./factory.js";
 import { boardReviewsRoute } from "./board_reviews.js";
 import { familyRoute } from "./board_family.js";
 import { boardTasksRoute } from "./board_tasks.js";
+import { campaignsRoute } from "./campaigns.js";
 import { boardOrdersRoute } from "./board_orders.js";
 import { boardInventoryRoute } from "./board_inventory.js";
 import { boardPagesRoute } from "./board_pages.js";
@@ -839,6 +840,7 @@ function accountWrite(request, path) {
   if (path.startsWith("/api/oauth/")) return request.method === "POST";
   if (path.startsWith("/api/auth/")) return true;
   if (request.method === "GET" || request.method === "HEAD") return false;
+  if (path === "/api/campaigns" || /^\/api\/campaigns\/[^/]+\/(join|leave|wish|pledge)$/.test(path)) return true;
   return path === "/api/account" || path.startsWith("/api/account/") || path === "/api/notices/read" || path === "/api/feedback" || path === "/api/recommendations"
     || (cloudPath(path) && !READ_ONLY_CLOUD.has(path));
 }
@@ -902,6 +904,7 @@ async function serve(request, env, ctx) {
       const r = await recommendationsRoute(request, env, path, ctx);
       if (r) return r;
     }
+    if (path === "/api/campaigns" || path.startsWith("/api/campaigns/")) return campaignsRoute(request, env, path);
     if (path === "/api/merit" || path === "/api/account/merit") return meritRoute(request, env, path);
     if (path.startsWith("/api/auth/") || path === "/api/account" || path.startsWith("/api/account/")) {
       const r = await accountRoute(request, env, path);

@@ -274,6 +274,18 @@ own Postgres database, `wfsim_accounts`, under its own role (binding
 other back, and because nothing personal may reach the public
 build export, which reads only the build library in `wfsim`.
 
+## Compute campaigns
+
+`GET /api/campaigns` exposes aggregate progress and support. Only a signed-in
+reader receives their joined campaign, today's wishes and their pledges in
+`mine`. Same-origin account requests create community campaigns and join,
+leave, wish or pledge. Official creation and state changes require the
+factory bearer token.
+
+The account export includes `campaign_join` with the campaign ID and join time
+and `campaign_pledges` with each pledge's ID, campaign ID, amount, spent and
+refunded Merit, state, creation time and settlement time.
+
 ## On the page
 
 | surface | what it is |

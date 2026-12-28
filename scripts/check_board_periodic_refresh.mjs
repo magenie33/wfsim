@@ -91,11 +91,11 @@ try {
   const tasks = await db.all('SELECT * FROM state_compute_work WHERE state<>\'withdrawn\'');
   assert.equal(tasks.length, 1, 'a changed baseline is skipped before task creation');
   const held = tasks[0];
-  assert.equal(held.zone, 4);
+  assert.equal(held.zone, 22);
   assert.equal((await score(ref)).score, 10);
   assert.equal((await score(ref)).finished_at, old);
   assert.equal((await db.get('SELECT retired_at FROM board_facts WHERE identity=?',ref)).retired_at,null);
-  console.log('old scores stay visible, fresh scores and races are skipped, and only one periodic task enters zone 04');
+  console.log('old scores stay visible, fresh scores and races are skipped, and only one periodic task enters zone 22');
 
   const response = await boardReviewsRoute(new Request('https://wfsim.test/api/board/review',{
     method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({

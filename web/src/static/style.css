@@ -4555,6 +4555,14 @@ body.on-build-library #quick-calc,body.on-build-library #share-by,body.on-build-
 .compute-toggle{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
 .compute-toggle input{width:auto;margin:0;accent-color:var(--accent)}
 .compute-overview-controls>[hidden]{display:none}
+.campaign-row{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.campaign-tag{font-size:11px;color:var(--accent);border:1px solid currentColor;border-radius:4px;padding:1px 4px}
+.campaign-actions,.campaign-progress{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap}
+.campaign-actions select{flex:1 1 120px;min-width:0;max-width:100%}
+.campaign-actions input{width:100px}
+.campaign-progress{font-size:12px;font-variant-numeric:tabular-nums}
+.campaign-progress progress{flex:1;min-width:60px;accent-color:var(--accent)}
+#compute-campaigns summary{cursor:pointer;font-size:13px}
 .compute-community-totals{display:grid;grid-template-columns:1fr 2fr;gap:16px;margin-bottom:14px}
 .compute-community-totals>div{display:flex;flex-direction:column;gap:4px;min-width:0}
 .compute-community-totals b{font-size:22px;font-variant-numeric:tabular-nums}

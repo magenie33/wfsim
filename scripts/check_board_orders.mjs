@@ -689,14 +689,15 @@ export async function boardOrderCases(db) {
     assert.equal((await db.get("SELECT required_engine FROM state_compute_scheduling WHERE id = ?", reviewQ)).required_engine, "eng-next");
   }
 
-  // 11. Scientific cross-scenario coverage auto-fill (Zone 02 base cross-fill +
-  //     Zone 03 same-family variant fill): verifies catalog family metadata,
+  // 11. Scientific cross-scenario coverage auto-fill (Zone 20 base cross-fill +
+  //     Zone 21 same-family variant fill): verifies catalog family metadata,
   //     graceful no_rank_index fallback, wfsim_factoryd grants, missing-partition
   //     boost, rank-1-rivenless-first & popularity & aim-tier ordering, same-family
   //     isolation, deduplication against measured & Zone 01 items, anti-preemption
   //     against Zones 00/01, buffer cap, idle zero-DB cooldown, and automatic
   //     discovery of newly added benchmarks and ladder rungs.
   {
+    assert.deepEqual([AUTOFILL_BASE_ZONE, AUTOFILL_FAMILY_ZONE], [20, 21]);
     const autoNow = baseNow + 360_000;
     const realTopology = classifyRulers(BOARD_ORDER_CATALOG);
     assert.ok(realTopology.baseRulers.length >= 4, "catalog must expose all base benchmarks");
@@ -841,7 +842,7 @@ export async function boardOrderCases(db) {
     assert.equal(disabledRes.mode, "disabled");
     assert.equal(disabledRes.created, 0);
 
-    // Run Wave 1 (Zone 02 base #1 rivenless) under deployed wfsim_factoryd role!
+    // Run Wave 1 (Zone 20 base #1 rivenless) under deployed wfsim_factoryd role!
     let w1;
     await db.exec("SET ROLE wfsim_factoryd");
     try {
@@ -849,7 +850,7 @@ export async function boardOrderCases(db) {
     } finally {
       await db.exec("RESET ROLE");
     }
-    assert.equal(w1.mode, "created", `Wave 1 should create a Zone 02 order: ${JSON.stringify(w1)}`);
+    assert.equal(w1.mode, "created", `Wave 1 should create a Zone 20 order: ${JSON.stringify(w1)}`);
     assert.equal(w1.zone, AUTOFILL_BASE_ZONE);
     const w1Items = await db.all(
       "SELECT ordinal, identity, ruler, mode, force_recalculation FROM relation_board_order_items WHERE order_id = ? ORDER BY ordinal",
@@ -869,13 +870,13 @@ export async function boardOrderCases(db) {
     assert.equal(w1Items[2].ruler, "standard_multi_target");
     assert.ok(w1Items.every((x) => !x.force_recalculation), "auto-fill must never force recalculation");
 
-    // Anti-preemption: Zones 00/01 MUST always dispatch ahead of Zone 02 auto-fill!
+    // Anti-preemption: Zones 00/01 MUST always dispatch ahead of Zone 20 auto-fill!
     await db.run("SELECT factory_build_phase_page(1000)");
     const z1First = await facts().nextPack(env, { device: "dev-auto-1", owner: "own-auto-1", net: "net-auto-1", lanes: 4 }, "eng-auto", {
       n: 20, lease_ms: 60_000, producer: "board_order",
     }, autoNow + 2_000);
     assert.ok(z1First && z1First.questions.length >= 2);
-    assert.ok(Number(z1First.questions[0].zone) < AUTOFILL_BASE_ZONE, `Zone 00/01 must dispatch before Zone 02 auto-fill (got zone ${z1First.questions[0].zone})`);
+    assert.ok(Number(z1First.questions[0].zone) < AUTOFILL_BASE_ZONE, `Zone 00/01 must dispatch before Zone 20 auto-fill (got zone ${z1First.questions[0].zone})`);
     for (let i = 1; i < z1First.questions.length; i++) {
       assert.ok(Number(z1First.questions[i - 1].zone) <= Number(z1First.questions[i].zone), "dispatch order must remain monotonically non-decreasing by zone");
     }
@@ -893,19 +894,19 @@ export async function boardOrderCases(db) {
       await db.exec("RESET ROLE");
     }
 
-    // Verify Zone 02 waves all preceded Zone 03 waves, and Zone 03 aim tiers came in 0 -> 1 -> 2 order!
-    const z2Waves = createdWaves.filter((w) => w.zone === AUTOFILL_BASE_ZONE);
-    const z3Waves = createdWaves.filter((w) => w.zone === AUTOFILL_FAMILY_ZONE);
-    assert.ok(z2Waves.length >= 2, `Expected Zone 02 rivenless + riven + rank2 waves: ${JSON.stringify(z2Waves)}`);
-    assert.ok(z3Waves.length >= 3, `Expected Zone 03 aim-tier 0, 1, 2 waves: ${JSON.stringify(z3Waves)}`);
-    const lastZ2Idx = createdWaves.findLastIndex((w) => w.zone === AUTOFILL_BASE_ZONE);
-    const firstZ3Idx = createdWaves.findIndex((w) => w.zone === AUTOFILL_FAMILY_ZONE);
-    assert.ok(lastZ2Idx < firstZ3Idx, "All Zone 02 base waves must precede Zone 03 family waves");
+    // Verify Zone 20 waves all preceded Zone 21 waves, and Zone 21 aim tiers came in 0 -> 1 -> 2 order!
+    const baseWaves = createdWaves.filter((w) => w.zone === AUTOFILL_BASE_ZONE);
+    const familyWaves = createdWaves.filter((w) => w.zone === AUTOFILL_FAMILY_ZONE);
+    assert.ok(baseWaves.length >= 2, `Expected Zone 20 rivenless + riven + rank2 waves: ${JSON.stringify(baseWaves)}`);
+    assert.ok(familyWaves.length >= 3, `Expected Zone 21 aim-tier 0, 1, 2 waves: ${JSON.stringify(familyWaves)}`);
+    const lastBaseIdx = createdWaves.findLastIndex((w) => w.zone === AUTOFILL_BASE_ZONE);
+    const firstFamilyIdx = createdWaves.findIndex((w) => w.zone === AUTOFILL_FAMILY_ZONE);
+    assert.ok(lastBaseIdx < firstFamilyIdx, "All Zone 20 base waves must precede Zone 21 family waves");
 
-    // Verify same-family isolation in Zone 03:
+    // Verify same-family isolation in Zone 21:
     // torid's SST winner (800...01) must only fill standard_single_target__*, NEVER standard_multi_target__*!
     // torid's SMT winner (800...04) must only fill standard_multi_target__*, NEVER standard_single_target__*!
-    const z3Rows = await db.all(
+    const familyRows = await db.all(
       `SELECT o.id AS order_id, o.order_base, i.identity, i.ruler, i.mode
        FROM entity_board_orders o
        JOIN relation_board_order_items i ON i.order_id = o.id
@@ -913,17 +914,17 @@ export async function boardOrderCases(db) {
        ORDER BY o.order_base ASC, i.ordinal ASC`,
       AUTOFILL_FAMILY_ZONE,
     );
-    const sstBuildZ3 = z3Rows.filter((r) => r.identity === "80000000000000000000000000000001").map((r) => r.ruler);
-    const smtBuildZ3 = z3Rows.filter((r) => r.identity === "80000000000000000000000000000004").map((r) => r.ruler);
-    assert.deepEqual(sstBuildZ3, [
+    const sstBuildFamily = familyRows.filter((r) => r.identity === "80000000000000000000000000000001").map((r) => r.ruler);
+    const smtBuildFamily = familyRows.filter((r) => r.identity === "80000000000000000000000000000004").map((r) => r.ruler);
+    assert.deepEqual(sstBuildFamily, [
       "standard_single_target__sp200",
       "standard_single_target__aimed_half",
       "standard_single_target__aimed_body",
-    ], `SST winner must fill SST variants in aim-tier order 0 -> 1 -> 2, got ${JSON.stringify(sstBuildZ3)}`);
-    assert.deepEqual(smtBuildZ3, [
+    ], `SST winner must fill SST variants in aim-tier order 0 -> 1 -> 2, got ${JSON.stringify(sstBuildFamily)}`);
+    assert.deepEqual(smtBuildFamily, [
       "standard_multi_target__sp200",
       "standard_multi_target__aimed_body",
-    ], `SMT winner must fill only SMT variants in aim-tier order 0 -> 2, got ${JSON.stringify(smtBuildZ3)}`);
+    ], `SMT winner must fill only SMT variants in aim-tier order 0 -> 2, got ${JSON.stringify(smtBuildFamily)}`);
 
     // Idle after complete sweep must perform ZERO DB queries.
     let autoDbTouched = false;
@@ -972,17 +973,17 @@ export async function boardOrderCases(db) {
       JSON.stringify(futureOrderIds),
     ) : [];
     assert.ok(futureItems.some((x) => x.zone === AUTOFILL_BASE_ZONE && x.ruler === "acolyte" && x.identity === "80000000000000000000000000000001"),
-      "newly added base benchmark (acolyte) must be auto-discovered in Zone 02");
+      "newly added base benchmark (acolyte) must be auto-discovered in Zone 20");
     assert.ok(futureItems.some((x) => x.zone === AUTOFILL_FAMILY_ZONE && x.ruler === "standard_single_target__sp500" && x.identity === "80000000000000000000000000000001"),
-      "newly added ladder rung (standard_single_target__sp500) must be auto-discovered in Zone 03");
+      "newly added ladder rung (standard_single_target__sp500) must be auto-discovered in Zone 21");
     // Ensure waves helper stays deterministic across repeated calls.
     assert.equal(buildAutofillWaves({ topBase: 3, topFamily: 2, baseRulers: realTopology.baseRulers, variantsByBase: realTopology.variantsByBase }).length, 16);
 
-    // Rescan livelock & Zone 03 cursor preservation ratchet:
-    // Even when a Zone 02 pass takes longer than baseRescanMs, auto-fill must
-    // advance into Zone 03 (never reset immediately back to wave 0), and when a
-    // later Zone 02 recheck triggers after Zone 03 progress, finishing Zone 02
-    // must resume Zone 03 at its saved cursor rather than restarting wave 0 of Zone 03.
+    // Rescan livelock & Zone 21 cursor preservation ratchet:
+    // Even when a Zone 20 pass takes longer than baseRescanMs, auto-fill must
+    // advance into Zone 21 (never reset immediately back to wave 0), and when a
+    // later Zone 20 recheck triggers after Zone 21 progress, finishing Zone 20
+    // must resume Zone 21 at its saved cursor rather than restarting wave 0 of Zone 21.
     const slowCatalog = {
       ...miniCatalog,
       rulers: [
@@ -1006,7 +1007,7 @@ export async function boardOrderCases(db) {
     let sawBaseRecheck = false;
     let resumedWaveAfterRecheck = null;
     for (let i = 0; i < 120; i++) {
-      // Every step takes 3s so a full 12-step Zone 02 pass takes 36s > baseRescanMs (10s).
+      // Every step takes 3s so a full 12-step Zone 20 pass takes 36s > baseRescanMs (10s).
       slowNow += 3_000;
       const before = slowFill.state();
       const res = await slowFill.step(env, { engine: "eng-auto", now: slowNow, dials: slowDials });
@@ -1020,11 +1021,11 @@ export async function boardOrderCases(db) {
       }
       if (res.mode === "complete" || res.mode === "idle") break;
     }
-    assert.ok(seenFamilyWaves.includes("fam-a0-r1-nl"), `slow Zone 02 sweep must reach Zone 03 wave fam-a0-r1-nl, saw ${JSON.stringify(seenFamilyWaves)}`);
-    assert.ok(seenFamilyWaves.includes("fam-a1-r1-nl"), `Zone 03 must progress past aimTier 0 to fam-a1-r1-nl without livelock, saw ${JSON.stringify(seenFamilyWaves)}`);
-    assert.ok(seenFamilyWaves.includes("fam-a2-r1-nl"), `Zone 03 must reach aimTier 2 (fam-a2-r1-nl) across base rechecks, saw ${JSON.stringify(seenFamilyWaves)}`);
-    assert.equal(sawBaseRecheck, true, "periodic Zone 02 recheck must still trigger after Zone 03 progress");
-    assert.notEqual(resumedWaveAfterRecheck, "fam-a0-r1-nl", `after Zone 02 recheck, Zone 03 must resume at saved cursor instead of restarting fam-a0-r1-nl (got ${resumedWaveAfterRecheck})`);
+    assert.ok(seenFamilyWaves.includes("fam-a0-r1-nl"), `slow Zone 20 sweep must reach Zone 21 wave fam-a0-r1-nl, saw ${JSON.stringify(seenFamilyWaves)}`);
+    assert.ok(seenFamilyWaves.includes("fam-a1-r1-nl"), `Zone 21 must progress past aimTier 0 to fam-a1-r1-nl without livelock, saw ${JSON.stringify(seenFamilyWaves)}`);
+    assert.ok(seenFamilyWaves.includes("fam-a2-r1-nl"), `Zone 21 must reach aimTier 2 (fam-a2-r1-nl) across base rechecks, saw ${JSON.stringify(seenFamilyWaves)}`);
+    assert.equal(sawBaseRecheck, true, "periodic Zone 20 recheck must still trigger after Zone 21 progress");
+    assert.notEqual(resumedWaveAfterRecheck, "fam-a0-r1-nl", `after Zone 20 recheck, Zone 21 must resume at saved cursor instead of restarting fam-a0-r1-nl (got ${resumedWaveAfterRecheck})`);
 
     // Dual-watermark hysteresis & immediate wave-depth wakeup ratchet:
     // When board_autofill_min_open > 0, auto-fill stays idle in buffer_ok while

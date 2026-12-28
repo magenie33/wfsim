@@ -188,7 +188,7 @@ async function checkQueryBounds(input) {
     const rows=result.flatMap(part=>part.rows||part),plan=rows.find(row=>row['QUERY PLAN'])?.['QUERY PLAN'];
     assert(plan,'missing actual prepared query plan: '+name);return flatten(plan[0].Plan);
   };
-  const consumer=await explain('bounds_consumer',update,'text,bigint,text',[workflow,3,at]);
+  const consumer=await explain('bounds_consumer',update,'text,bigint,text',[workflow,21,at]);
   assert(consumer.some(node=>node['Relation Name']==='relation_task_consumers' && /producer/.test(node['Index Cond']||'') && /ref >= \$1/.test(node['Index Cond']||'') && /ref < /.test(node['Index Cond']||'')),
     'consumer update must seek both reference bounds through the existing index under a generic plan');
   const capture=await body('build_workflow_capture(text,text,jsonb,text,jsonb)');
@@ -218,7 +218,7 @@ async function checkQueryBounds(input) {
   await db.run('SELECT build_intake_register(?::text)',JSON.stringify([{...input,from:['query-bounds-repeat'],deadlines:{intake:due}}]));
   const after=await db.all('SELECT producer,ref,state,zone,due_at FROM relation_task_consumers ORDER BY producer,ref');
   assert.deepEqual(after,before.map(row=>row.producer==='build_workflow' && row.state==='live' && row.ref.split('|')[0]===workflow
-    ? {...row,zone:Math.min(row.zone??3,3),due_at:row.due_at<due?row.due_at:due}:row));
+    ? {...row,zone:Math.min(row.zone??21,21),due_at:row.due_at<due?row.due_at:due}:row));
   const held=await db.all('SELECT workflow,id,state,task_id FROM state_build_workflow_nodes WHERE expansion<>? ORDER BY workflow,id',workflow+':bounded');
   const processed=await db.get('SELECT build_workflow_admit_nodes(?::text,1,?::text) n',workflow+':bounded',at);assert.equal(Number(processed.n),1);
   assert.deepEqual(await db.all('SELECT workflow,id,state,task_id FROM state_build_workflow_nodes WHERE expansion<>? ORDER BY workflow,id',workflow+':bounded'),held);

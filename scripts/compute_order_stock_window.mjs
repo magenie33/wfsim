@@ -134,7 +134,7 @@ async function admitPage(writer, { id, key, cut, page }) {
       WHERE t.xmin=pg_current_xact_id()::xid
     ), placed AS (
       UPDATE state_compute_scheduling q SET zone_position=p.position FROM physical p
-      WHERE (q.id,q.task_id)=(p.computation,p.id) AND q.state='open' AND q.zone=3 AND p.position IS NOT NULL
+      WHERE (q.id,q.task_id)=(p.computation,p.id) AND q.state='open' AND q.zone IN (3, 21) AND p.position IS NOT NULL
       RETURNING q.task_id
     ) INSERT INTO state_compute_order_stock_holds SELECT task_id,$2 FROM placed RETURNING task_id`,
     [JSON.stringify(tasks), key]);

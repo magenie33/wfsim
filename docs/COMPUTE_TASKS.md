@@ -97,9 +97,16 @@ it cannot add another queue entry or replace the held lease. Independent
 witnesses are execution attempts under that entry. Engine changes neither
 reopen results nor recreate disputes.
 
-The queue consists of zones `00` through `99`. Explicit human calculations use
-`00`, matching-environment corrections use `00`, ordinary intake uses `03`, and periodic board refresh uses `04`.
-A system source may select any zone. Dispatch selects the first executable
+The queue has three bands, with FIFO order within each zone.
+
+- `00`–`09` serve interactive requests, corrections and operator orders.
+  Explicit requests and matching-environment corrections use `00`.
+- `10`–`19` serve Merit priority. Personal work defaults to `10` and
+  campaign work to `11`.
+- `20`–`99` serve automatic orders. Base autofill uses `20`, ordinary
+  intake and family autofill use `21`, and periodic refresh uses `22`.
+
+Dispatch selects the first executable
 entry by zone, then FIFO position within that zone. A source promotion joins
 the destination tail. Dependencies, unsupported capabilities and held leases
 are eligibility constraints. They do not block other executable entries.
@@ -313,7 +320,7 @@ without advancing the accepted-result continuation.
 Family expansion is captured in the transaction that first creates a submitted
 canonical build. The creation key is the submitted identity, including when the
 original requested measurement uses a separate public riven corner. Family
-work uses zone `03` and the same intake, computation and publication boundaries.
+work uses zone `21` and the same intake, computation and publication boundaries.
 Ordinary admission leaves family rows for the independent family consumer.
 
 | Table | Contents |
@@ -510,7 +517,7 @@ normal build inbox, including intermediate candidates and final results.
 Collection uses library legality independently of board eligibility and retains
 paired riven rolls. Upload consent and durable outbox delivery remain unchanged.
 Intermediate search scores are not correction observations. New and known builds
-check current coverage and enter missing ordinary work in zone `03`. Completed user-visible finalists also pass their frozen final replay and
+check current coverage and enter missing ordinary work in zone `21`. Completed user-visible finalists also pass their frozen final replay and
 measured number to the existing simulation review entry. Only an exact official
 fight with the same runs and seed and a differing current baseline creates
 correction work in zone `00`. Cancelled, rough and refused rows do not qualify.
@@ -668,7 +675,7 @@ an absent initiator. Only newly inserted calculations increase a pipeline batch'
 A unique index enforces the calculation key. Existing pending legacy rows
 continue to execute. The periodic refresh generator selects old valid measurements
 in bounded pages, captures only the measured row using Native intake, and
-registers a zone 04 system workflow. Its source key includes the baseline
+registers a zone `22` system workflow. Its source key includes the baseline
 measurement time. Admission checks that the baseline is still selected;
 fact delivery uses the ordinary review's compare-and-update rule.
 Explicit board corrections join the same computation and can promote its round.
@@ -1113,8 +1120,8 @@ withdrawn through `factory_restate`.
 reads ruler families (`base` and `cell`) from `worker/board_order_catalog.js`
 and `state_board_rank_winners` by `board_rank_winner_floor`, automatically
 discovering newly added benchmarks and ladder rungs. It schedules missing
-measurements as bounded `autofill-*` `entity_board_orders` waves in Zone `02`
-(top builds across all base benchmarks) and Zone `03` (each family's top builds
+measurements as bounded `autofill-*` `entity_board_orders` waves in Zone `20`
+(top builds across all base benchmarks) and Zone `21` (each family's top builds
 across its sibling scenario variants, full weak-point aim first), ordered by
 missing partition, rank, rivenless-first and 30-day weapon popularity, gated by
 `board_autofill_on`, `board_autofill_min_open`, `board_autofill_max_open`,
@@ -1232,6 +1239,29 @@ operator, reason, time, engine counts and question/task/result keys under
 witnesses and selection history remain subject to normal archive retention.
 A failed page leaves prior receipts intact. Repeat the preview for skipped
 locks or remaining work.
+
+## Campaign dispatch
+
+Apply the SQL from `node scripts/compute_campaigns_schema.mjs library` to
+the library and `node scripts/compute_campaigns_schema.mjs accounts` to the
+accounts database. Install the matching `worker/pg/sync.sql` functions and
+daemon grants before enabling `campaigns_on`. Community creation has its own
+switch, `campaigns_community_create_on`.
+
+`syncCampaigns` projects active work into `state_campaign_open_tasks`.
+For a linked device, `campaignDispatch` selects a fraction of pack requests
+using `campaign_pref_share_pct`. Under operator load the fraction becomes
+`campaign_pref_floor_pct`. With `campaign_yield_to_zone00` enabled, eligible
+zone `00` work takes precedence. Personal exploration retains its preference.
+The picker checks witness independence for both first computations and
+verification, then fills spare slots from `factory_phase_candidates` without
+duplicating a question.
+
+Campaign preference leaves the shared queue order intact. Merit crowdfunding
+can promote individual rows into zone `11`. The preferred lease record in
+`state_campaign_preferred_leases` lets settlement release the whole reserve
+for a volunteer completion. See [Compute campaigns](BOARD.md#compute-campaigns)
+for pledge refunds.
 
 ## Volunteer dispatch phases
 

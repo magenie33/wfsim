@@ -27,6 +27,7 @@
 // asked because the code that answers it is the current code, and a tab left
 // open on an older one would answer it with the old arithmetic.
 
+import { campaignDispatch, recordCampaignPreferredLease } from "./campaigns.js";
 import { explorationDispatch } from "./explorations.js";
 import { witnessOf } from "./tasks.js";
 import { MAX_COMPUTE_LANES, MIN_PACE_MS, dialsOf, clientDials, DIAL_DEFAULTS, DIALS } from "./dials.js";
@@ -244,7 +245,8 @@ async function work(request, env) {
   const lanes = ahead ? 0 : Number.isInteger(b.lanes) && b.lanes > 0 && b.lanes <= MAX_COMPUTE_LANES ? b.lanes : 1;
   const pace = Number.isInteger(b.pace_ms) && b.pace_ms >= MIN_PACE_MS && b.pace_ms <= d.lease_ms ? b.pace_ms : null;
   const who = await witnessOf(env, id);
-  const w = { device: id, owner: who.owner, siblings: [...who.siblings, ...["calculation-reports-v1","fixed-board-input-v1"].filter(c=>b.capabilities?.includes(c)).map(c=>"cap:"+c), ...await explorationDispatch(env,who,id)], net: await netOf(request, env), lanes };
+  const camp = !grace ? await campaignDispatch(env, who, id, d, now) : null;
+  const w = { device: id, owner: who.owner, siblings: [...who.siblings, ...(camp?.tokens || []), ...["calculation-reports-v1","fixed-board-input-v1"].filter(c=>b.capabilities?.includes(c)).map(c=>"cap:"+c), ...await explorationDispatch(env,who,id)], net: await netOf(request, env), lanes };
   const f = facts();
   const [, , held, me, fair, head] = await db.batch([
     // THE CLIENT, remembered by the id it made and nothing else; its day kept,
@@ -289,6 +291,7 @@ async function work(request, env) {
   const p = await f.nextPack(env, w, engine, { n, lease_ms, most: ahead ? d.packs_held : 1, exclude: grace && !grace.join ? grace.changed : null, join: grace && grace.join ? served.engine : null,
     producer: null }, now);
   const tasks = p ? p.questions.map(packTaskOf).filter(Boolean) : [];
+  if (camp?.campaignId) await recordCampaignPreferredLease(env, camp.campaignId, p?.lease, tasks, at);
   if (single) {
     const t = tasks[0];
     return say({ ok: true, kept: true, release, work: t ? { lease: p.lease, identity: t.identity, record: t.record, ruler: t.ruler, mode: t.mode } : null });
