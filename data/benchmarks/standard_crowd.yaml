@@ -2,7 +2,7 @@ id: standard_crowd
 
 name: "Standard Crowd · 100 Half-Ring at 3 m · Thrax Centurion Lv 200 SP · 0% weak-point aim · Hip-fire · Realistic Recoil · {conditions} · 180 s · KPM"
 
-standard: "Standard Crowd measures room-clear reach and handling at the opposite pole from Standard Single Target: one hundred level-200 Steel Path Thrax Centurions arranged in a forward 180-degree golden-angle half-ring at 3 m average spacing, hip-fired at center mass with realistic weapon recoil recovery and a 5-second per-body respawn cooldown. {conditions}"
+standard: "Standard Crowd measures room-clear reach and handling at the opposite pole from Standard Single Target: one hundred level-200 Steel Path Thrax Centurions arranged in a forward 180-degree golden-angle half-ring at 3 m average spacing, hip-fired at center mass with realistic weapon recoil recovery and a 5-second per-body respawn cooldown."
 
 rules:
   - "Combat uses three-dimensional collisions. Ranged weapons begin 10 m from the nearest target; melee weapons begin at controller contact. Shots are hip-fired at body center (0% weak-point aim) with no deliberate misses."
