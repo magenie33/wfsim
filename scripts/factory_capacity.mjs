@@ -35,7 +35,7 @@ export function backgroundLane() {
 export function capacity({ env = process.env, sample = resources, critical = {} } = {}) {
   const duty = bounded(Number(env.WFSIM_BACKGROUND_DUTY_PCT), 1, 25, 5) / 100;
   const statisticsCatchupDuty = bounded(Number(env.FACTORY_STATISTICS_CATCHUP_DUTY_PCT), 1, 25, 0) / 100;
-  const autofillDuty = bounded(Number(env.WFSIM_AUTOFILL_DUTY_PCT), 1, 35, 25) / 100;
+  const autofillDuty = bounded(Number(env.WFSIM_AUTOFILL_DUTY_PCT), 1, 50, 35) / 100;
   const ceiling = bounded(Number(env.WFSIM_BACKGROUND_MAX_MS), 60_000, 3_600_000, 3_600_000);
   const fixed = env.WFSIM_BACKGROUND_AUTO !== "0";
   const jobs = new Map();

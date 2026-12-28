@@ -583,3 +583,45 @@ END $$;
 DROP TRIGGER IF EXISTS witness_claim_changed ON relation_account_compute_devices;
 CREATE TRIGGER witness_claim_changed AFTER INSERT OR UPDATE OF account OR DELETE ON relation_account_compute_devices
   FOR EACH ROW EXECUTE FUNCTION track_witness_claim();
+
+CREATE TABLE IF NOT EXISTS entity_oauth_grants (
+  id TEXT COLLATE "C" PRIMARY KEY,
+  account TEXT COLLATE "C" NOT NULL REFERENCES entity_accounts (id) ON DELETE CASCADE,
+  client_id TEXT COLLATE "C" NOT NULL,
+  scopes TEXT COLLATE "C" NOT NULL,
+  created_at TEXT COLLATE "C" NOT NULL,
+  updated_at TEXT COLLATE "C" NOT NULL,
+  revoked_at TEXT COLLATE "C"
+);
+CREATE UNIQUE INDEX IF NOT EXISTS oauth_active_grant ON entity_oauth_grants (account, client_id) WHERE revoked_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS state_oauth_authorization_codes (
+  code_hash TEXT COLLATE "C" PRIMARY KEY,
+  account TEXT COLLATE "C" NOT NULL REFERENCES entity_accounts (id) ON DELETE CASCADE,
+  grant_id TEXT COLLATE "C" NOT NULL REFERENCES entity_oauth_grants (id) ON DELETE CASCADE,
+  client_id TEXT COLLATE "C" NOT NULL,
+  redirect_uri TEXT COLLATE "C" NOT NULL,
+  scopes TEXT COLLATE "C" NOT NULL,
+  code_challenge TEXT COLLATE "C" NOT NULL,
+  created_at TEXT COLLATE "C" NOT NULL,
+  expires_at TEXT COLLATE "C" NOT NULL,
+  used_at TEXT COLLATE "C"
+);
+CREATE INDEX IF NOT EXISTS oauth_codes_expiry ON state_oauth_authorization_codes (expires_at);
+
+CREATE TABLE IF NOT EXISTS entity_oauth_tokens (
+  id TEXT COLLATE "C" PRIMARY KEY,
+  token_hash TEXT COLLATE "C" NOT NULL UNIQUE,
+  account TEXT COLLATE "C" NOT NULL REFERENCES entity_accounts (id) ON DELETE CASCADE,
+  kind TEXT COLLATE "C" NOT NULL CHECK (kind IN ('oauth','pat')),
+  grant_id TEXT COLLATE "C" REFERENCES entity_oauth_grants (id) ON DELETE CASCADE,
+  client_id TEXT COLLATE "C",
+  name TEXT COLLATE "C",
+  scopes TEXT COLLATE "C" NOT NULL,
+  created_at TEXT COLLATE "C" NOT NULL,
+  expires_at TEXT COLLATE "C" NOT NULL,
+  last_used_at TEXT COLLATE "C",
+  revoked_at TEXT COLLATE "C"
+);
+CREATE INDEX IF NOT EXISTS oauth_account_tokens ON entity_oauth_tokens (account, kind);
+CREATE INDEX IF NOT EXISTS oauth_tokens_expiry ON entity_oauth_tokens (expires_at);

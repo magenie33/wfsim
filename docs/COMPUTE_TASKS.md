@@ -1117,9 +1117,9 @@ measurements as bounded `autofill-*` `entity_board_orders` waves in Zone `02`
 (top builds across all base benchmarks) and Zone `03` (each family's top builds
 across its sibling scenario variants, full weak-point aim first), ordered by
 missing partition, rank, rivenless-first and 30-day weapon popularity, gated by
-`board_autofill_on`, `board_autofill_max_open`, `board_autofill_batch`,
-`board_autofill_top_base`, `board_autofill_top_family` and
-`board_autofill_queue_ceiling`.
+`board_autofill_on`, `board_autofill_min_open`, `board_autofill_max_open`,
+`board_autofill_batch`, `board_autofill_top_base`, `board_autofill_top_family`
+and `board_autofill_queue_ceiling`.
 `scripts/check_board_orders.mjs` verifies these invariants on PGlite.
 
 

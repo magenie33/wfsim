@@ -50,9 +50,19 @@ const set1 = await setDial(env, "pack_ms", 120_000, "owner", T0);
 const set2 = await setDial(env, "pack_ms", 300_000, "owner", T0 + 1000);
 check("a set in bounds is taken", set1.ok && set2.ok);
 check("...and in force at once in the isolate that set it", (await dialsOf(env, T0 + 1000)).pack_ms === 300_000);
-const autofillSet = await setDial(env, "board_autofill_max_open", 100_000, "owner", T0 + 2000);
-check("board_autofill_max_open accepts 100,000 open items",
-  autofillSet.ok && (await dialsOf(env, T0 + 2000)).board_autofill_max_open === 100_000, JSON.stringify(autofillSet));
+const autofillSet = await setDial(env, "board_autofill_max_open", 200_000, "owner", T0 + 2000);
+check("board_autofill_max_open accepts 200,000 open items",
+  autofillSet.ok && (await dialsOf(env, T0 + 2000)).board_autofill_max_open === 200_000, JSON.stringify(autofillSet));
+const autofillMinSet = await setDial(env, "board_autofill_min_open", 100_000, "owner", T0 + 2100);
+check("board_autofill_min_open accepts 100,000 low watermark",
+  autofillMinSet.ok && (await dialsOf(env, T0 + 2100)).board_autofill_min_open === 100_000, JSON.stringify(autofillMinSet));
+const autofillTopBase = await setDial(env, "board_autofill_top_base", 20, "owner", T0 + 2200);
+const autofillTopFamily = await setDial(env, "board_autofill_top_family", 20, "owner", T0 + 2300);
+check("board_autofill_top_base and top_family accept 20 builds",
+  autofillTopBase.ok && autofillTopFamily.ok
+  && (await dialsOf(env, T0 + 2300)).board_autofill_top_base === 20
+  && (await dialsOf(env, T0 + 2300)).board_autofill_top_family === 20,
+  JSON.stringify({ autofillTopBase, autofillTopFamily }));
 const log = await L.all("SELECT value_before, value_after, set_by FROM record_factory_parameter_changes WHERE name = 'pack_ms' ORDER BY id");
 check("every change is logged with the value before and after, and who set it",
   log.length === 2 && log[0].value_before === null && log[0].value_after === 120_000 && log[1].value_before === 120_000

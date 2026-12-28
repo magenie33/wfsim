@@ -314,7 +314,7 @@ export async function devicePointsOf(env, verifier, since) {
 const HOUR = /^\d{4}-\d\d-\d\dT\d\d$/;
 const LEDGER_DAYS = 30;
 /// The first hour a ledger lists: the one asked, "" for all of it, else the last `LEDGER_DAYS`.
-const ledgerFrom = (f) => (f === "" || HOUR.test(f || "") ? f : since(LEDGER_DAYS) + "T00");
+export const ledgerFrom = (f) => (f === "" || HOUR.test(f || "") ? f : since(LEDGER_DAYS) + "T00");
 
 /// `verifier`'s ledger as `me` reads it: every hour from `from`, the all-time
 /// split by holder, and its results that earned nothing in the window — those
@@ -371,7 +371,7 @@ async function ownLedger(env, account, b) {
 
 /// WHAT CAME IN TO THE ACCOUNT, hour by hour and device by device — its spans'
 /// hours alone, a removed device's included, each named by its six characters.
-async function accountLedger(env, account, from) {
+export async function accountLedger(env, account, from) {
   const [{ results: spans }, { results: listed }] = await Promise.all([
     env.ACCOUNTS.prepare("SELECT verifier, from_hour, until_hour FROM record_compute_device_ownership_intervals WHERE account = ?1").bind(account).all(),
     env.ACCOUNTS.prepare("SELECT verifier, label FROM relation_account_compute_devices WHERE account = ?1").bind(account).all(),

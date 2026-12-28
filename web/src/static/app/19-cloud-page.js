@@ -277,3 +277,89 @@ onTyped(document, (e) => {
   computePages["home-presets"] = 0;
   renderCloudList();
 });
+
+const oauthBase = "/api/account/oauth";
+const oauthScope = scope => `<code>${escHtml(scope)}</code> · ${scope === "identity:read"
+  ? aT("Name, public profile, rank and honors") : aT("Contribution totals, devices and hourly history")}`;
+const oauthFailure = () => tr("Access request failed. Check the details and try again.");
+
+async function oauthConsent(main) {
+  main.innerHTML = `<div class="auth-page"><div class="auth-card">${loadingHtml()}</div></div>`;
+  const card = main.querySelector(".auth-card");
+  if (!accountState.account) {
+    card.innerHTML = `<a class="run-btn" href="/login?return=${encodeURIComponent(location.pathname + location.search)}">${aT("Sign in")}</a>`;
+    return;
+  }
+  const params = Object.fromEntries(new URLSearchParams(location.search));
+  const review = await accountCall("POST", oauthBase + "/authorize/review", params);
+  if (!card.isConnected || main.hidden) return;
+  if (!review?.ok) { card.textContent = oauthFailure(); return; }
+  card.innerHTML = `<h2><a data-native target="_blank" rel="noreferrer" href="${escHtml(review.client.homepage)}">${escHtml(review.client.name)}</a></h2>
+    <p>${aT("Independent community tool, not operated by WFSim. Read-only access; never shares your password, email, or login session.")}</p>
+    <strong>${escHtml(accountName(accountState.account))}</strong>
+    <ul>${review.scopes.map(s => `<li>${oauthScope(s)}</li>`).join("")}</ul>
+    <p class="set-note" style="overflow-wrap:anywhere">${escHtml(review.redirect_uri)}</p>
+    <button class="run-btn">${aT("Approve")}</button><button class="ghost-btn">${aT("Cancel")}</button>
+    <p role="status"></p>`;
+  const [approve, cancel] = card.querySelectorAll("button");
+  cancel.onclick = () => {
+    const url = new URL(review.redirect_uri);
+    url.searchParams.set("error", "access_denied");
+    if (params.state !== undefined) url.searchParams.set("state", params.state);
+    location.assign(url.href);
+  };
+  approve.onclick = async () => {
+    approve.disabled = cancel.disabled = true;
+    const result = await accountCall("POST", oauthBase + "/authorize/approve", params);
+    if (!card.isConnected || main.hidden) return;
+    if (result?.ok) location.assign(result.redirect_to);
+    else {
+      approve.disabled = cancel.disabled = false;
+      card.querySelector("[role=status]").textContent = oauthFailure();
+    }
+  };
+}
+
+async function oauthSettings(block, secret) {
+  block.innerHTML = `<div class="bh"><h2>${aT("Connected apps & access tokens")}</h2></div><div class="bb">${loadingHtml()}</div>`;
+  const panel = block.querySelector(".bb");
+  const data = await accountCall("GET", oauthBase);
+  const date = at => at ? new Date(at).toLocaleDateString(accountLocale()) : "—";
+  const rows = (items, kind) => items.map(item => `<div class="kv"><dt>${escHtml(item.name)}</dt>
+    <dd>${escHtml(item.scopes.join(", "))}${kind === "token" ? `<br>${aT("Created")} ${date(item.created_at)}
+      · ${aT("Expires")} ${date(item.expires_at)} · ${aT("Last used")} ${date(item.last_used_at)}` : ""}</dd>
+    <button class="ghost-btn btn-sm" data-kind="${kind}" data-key="${escHtml(item.id)}">${aT("Revoke")}</button></div>`).join("");
+  panel.innerHTML = `${secret ? `<p>${aT("Copy this token now. It is shown only once.")}</p>
+    <input readonly value="${escHtml(secret)}"><button class="ghost-btn" data-copy-token>${aT("Copy")}</button>` : ""}
+    <p role="status"></p>`;
+  const status = panel.querySelector("[role=status]");
+  if (secret) panel.querySelector("[data-copy-token]").onclick = async e => {
+    const button = e.currentTarget;
+    try { await navigator.clipboard.writeText(secret); button.textContent = tr("Copied"); }
+    catch { panel.querySelector("input").select(); }
+  };
+  if (!data?.ok) { status.textContent = oauthFailure(); return; }
+  panel.insertAdjacentHTML("beforeend", `<dl class="kvs">${rows(data.grants, "grant")}</dl>
+    <h3>${aT("Personal access tokens")}</h3><dl class="kvs">${rows(data.tokens, "token")}</dl>
+    <form><label>${aT("Token name")} <input name="label" required maxlength="40"></label>
+      ${data.scopes.map(s => `<p><label><input type="checkbox" name="scope" value="${escHtml(s)}"> ${oauthScope(s)}</label></p>`).join("")}
+      <label>${aT("Expires")} <select name="days">${[30, 90, 365].map(n =>
+        `<option value="${n}" ${n === 90 ? "selected" : ""}>${n} ${aT("days")}</option>`).join("")}</select></label>
+      <button class="run-btn">${aT("Create read-only token")}</button></form>`);
+  async function change(action, body) {
+    const buttons = panel.querySelectorAll("button");
+    buttons.forEach(b => b.disabled = true);
+    const result = await accountCall("POST", oauthBase + action, body);
+    if (result?.ok) return oauthSettings(block, result.token);
+    buttons.forEach(b => b.disabled = false);
+    status.textContent = oauthFailure();
+  }
+  for (const button of panel.querySelectorAll("[data-kind]")) {
+    button.onclick = () => change("/revoke", { id: button.dataset.key, kind: button.dataset.kind });
+  }
+  panel.querySelector("form").onsubmit = e => {
+    e.preventDefault();
+    const values = new FormData(e.target);
+    change("/tokens", { name: values.get("label"), scopes: values.getAll("scope"), expires_days: Number(values.get("days")) });
+  };
+}

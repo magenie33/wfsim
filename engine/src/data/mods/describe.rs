@@ -322,3 +322,37 @@ pub fn lower_ranks_unmodelled(id: &str) -> bool {
         .map(|mf| mf.id)
         .collect()).contains(split_rank(id).0)
 }
+
+/// Modeled engine effect lines at every rank `0..=max_rank`, using the exact
+/// `effect_at_rank` + `effect` + `ModEffect::describe` pipeline as [`at_rank`]
+/// without leaking ranked `ModDef` instances. Absent for single-rank cards,
+/// `lower_ranks_unmodelled` cards, and cards whose modeled lines do not vary.
+pub fn describe_ranks(id: &str) -> Option<&'static [Vec<String>]> {
+    static RANKS: OnceLock<BTreeMap<String, Vec<Vec<String>>>> = OnceLock::new();
+    RANKS
+        .get_or_init(|| {
+            let mut map = BTreeMap::new();
+            for (_, text) in crate::data::files_under("mods/") {
+                let Ok(mf) = serde_norway::from_str::<ModFile>(text) else { continue };
+                if mf.max_rank == 0 || mf.lower_ranks_unmodelled || mf.effects.is_empty() {
+                    continue;
+                }
+                let ranks: Vec<Vec<String>> = (0..=mf.max_rank)
+                    .map(|r| {
+                        mf.effects
+                            .iter()
+                            .map(|e| super::parse::effect_at_rank(e, r, mf.max_rank))
+                            .filter_map(|e| super::parse::effect(&mf.id, &e))
+                            .map(|e| e.describe())
+                            .collect()
+                    })
+                    .collect();
+                if ranks.windows(2).any(|w| w[0] != w[1]) {
+                    map.insert(mf.id, ranks);
+                }
+            }
+            map
+        })
+        .get(split_rank(id).0)
+        .map(Vec::as_slice)
+}

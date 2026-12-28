@@ -1284,9 +1284,11 @@ the copy in). It writes:
   base benchmarks (`board_autofill_top_base`, default `3` rivenless and `3`
   riven per weapon) and Zone `03` orders for same-family variant scenarios
   (`board_autofill_top_family`, default `2` each, full weak-point aim variants
-  first), prioritizing missing partitions and weapon popularity, capped by
-  `board_autofill_max_open` (default `2,000`) and `board_autofill_queue_ceiling`
-  (default `1,500,000`) so Zones `00` and `01` are never preempted;
+  first), prioritizing missing partitions and weapon popularity, gated by
+  `board_autofill_min_open` (default `0`, low watermark that latches refilling
+  up to `board_autofill_max_open`), `board_autofill_max_open` (default `2,000`)
+  and `board_autofill_queue_ceiling` (default `1,500,000`) so Zones `00` and
+  `01` are never preempted;
 - settled task detail expires after seven days (`KEPT_MS`), across engines and
   producers. `scripts/pg_task_archive.py` compresses bounded batches into private
   R2 and verifies every object and manifest by full readback before calling

@@ -65,7 +65,7 @@ console.log("ok: an explicit catch-up duty applies only to unsealed statistics w
 const autofillCap = capacity({ env: {}, sample: () => ({ ...host, io_pct: 20 }), critical: { settle: 2000 } });
 autofillCap.observe("settle", 500);
 autofillCap.observe("boardCoverageFill", 2000);
-assert.equal(autofillCap.interval("boardCoverageFill", 2000, undefined, { catchup: true }), 9600);
+assert.equal(autofillCap.interval("boardCoverageFill", 2000, undefined, { catchup: true }), 6857);
 assert.equal(autofillCap.interval("boardCoverageFill", 2000), 48000);
 autofillCap.observe("boardCoverageFill", 2000, true);
 assert.equal(autofillCap.interval("boardCoverageFill", 2000, undefined, { catchup: true }), 96000);

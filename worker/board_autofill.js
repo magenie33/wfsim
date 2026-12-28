@@ -16,11 +16,11 @@ export const AUTOFILL_FAMILY_ZONE = 3;
 export const AUTOFILL_ORDER_PREFIX = "autofill-";
 
 const DEFAULT_MAX_FLOORS_PER_QUERY = 512;
-const DEFAULT_MAX_PAGES_PER_STEP = 6;
+const DEFAULT_MAX_PAGES_PER_STEP = 10;
 const DEFAULT_RECHECK_MS = 10 * 60_000;
 const DEFAULT_BASE_RESCAN_MS = 60 * 60_000;
 const DEFAULT_POPULARITY_TTL_MS = 10 * 60_000;
-const MAX_KNOWN_OCCUPIED = 250_000;
+const MAX_KNOWN_OCCUPIED = 500_000;
 
 function rulerBaseOf(ruler) {
   if (typeof ruler.base === "string" && ruler.base) return ruler.base;
@@ -302,7 +302,13 @@ export async function scanAutofillSlice(db, {
          WHERE s.identity = x.identity AND s.ruler = x.ruler AND s.mode = x.mode
        )`
     ).bind(JSON.stringify(slice)).all();
-    for (const r of results) measured.add(`${r.identity}|${r.ruler}|${r.mode}`);
+    for (const r of results) {
+      const triple = `${r.identity}|${r.ruler}|${r.mode}`;
+      measured.add(triple);
+      if (knownOccupied && knownOccupied.size < MAX_KNOWN_OCCUPIED) {
+        knownOccupied.add(triple);
+      }
+    }
   }
   const unmeasured = candidates.filter((c) => !measured.has(`${c.identity}|${c.ruler}|${c.mode}`));
   if (!unmeasured.length) return [];
@@ -444,6 +450,7 @@ export function createBoardCoverageFill({
   let baseCompletedAt = 0;
   let familyStepsSinceBase = 0;
   let familyResume = null;
+  let refilling = false;
   let activeEngine = "";
   let cachedPop = new Map();
   let cachedPopAt = -Infinity;
@@ -464,6 +471,7 @@ export function createBoardCoverageFill({
       });
       waveIdx = 0;
       weaponIdx = 0;
+      nextSweepAt = 0;
       baseCompletedAt = 0;
       familyStepsSinceBase = 0;
       familyResume = null;
@@ -478,6 +486,7 @@ export function createBoardCoverageFill({
     baseCompletedAt = 0;
     familyStepsSinceBase = 0;
     familyResume = null;
+    refilling = false;
     knownOccupied.clear();
   };
 
@@ -513,6 +522,7 @@ export function createBoardCoverageFill({
       waveCount: waves.length,
       scanning: nextSweepAt === 0,
       nextSweepAt,
+      refilling,
       familyResume: familyResume ? { ...familyResume } : null,
       engine: activeEngine,
     }),
@@ -536,8 +546,11 @@ export function createBoardCoverageFill({
 
       const d = dials || await dialsOf(env, now);
       if (d.board_autofill_on !== 1) {
+        refilling = false;
         return { mode: "disabled", created: 0 };
       }
+
+      ensureWaves(d.board_autofill_top_base, d.board_autofill_top_family);
       if (now < nextSweepAt) {
         return { mode: "idle", next_sweep_at: nextSweepAt, created: 0 };
       }
@@ -549,15 +562,28 @@ export function createBoardCoverageFill({
 
       const bounds = await readyBounds(env.LIBRARY);
       if (bounds && bounds.min >= d.board_autofill_queue_ceiling) {
+        refilling = false;
         return { mode: "queue_full", ready_min: bounds.min, ceiling: d.board_autofill_queue_ceiling, created: 0 };
       }
 
       const openAutofill = await countOpenAutofillItems(env.LIBRARY);
-      if (openAutofill >= d.board_autofill_max_open) {
-        return { mode: "buffer_full", open: openAutofill, max_open: d.board_autofill_max_open, created: 0 };
+      const maxOpen = d.board_autofill_max_open;
+      const minOpen = Math.min(Math.max(0, Number(d.board_autofill_min_open) || 0), Math.max(0, maxOpen - 1));
+      if (openAutofill >= maxOpen) {
+        refilling = false;
+        return { mode: "buffer_full", open: openAutofill, min_open: minOpen, max_open: maxOpen, refilling, created: 0 };
+      }
+      if (minOpen > 0) {
+        if (!refilling) {
+          if (openAutofill >= minOpen) {
+            return { mode: "buffer_ok", open: openAutofill, min_open: minOpen, max_open: maxOpen, refilling, created: 0 };
+          }
+          refilling = true;
+        }
+      } else {
+        refilling = true;
       }
 
-      ensureWaves(d.board_autofill_top_base, d.board_autofill_top_family);
       if (!waves.length || !calibratedWeapons.length) {
         nextSweepAt = now + recheckMs;
         return { mode: "complete", created: 0 };

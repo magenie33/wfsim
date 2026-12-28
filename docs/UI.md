@@ -1518,7 +1518,7 @@ language. A URL meant to be found or pasted gets its own served file
 
 Every modelled Mod, Arcane, Weapon, Warframe, Companion and Enemy resolves
 inside WFSim on click (`89-placeholder.js`). Warframe Wiki (general reference)
-and `warframe.market` (trading) appear as explicit secondary courtesy links.
+and `warframe.market` (trading) appear as explicit secondary external links.
 
 - **In-site inspector drawer (`#ent-drawer`)**: Plain left-clicking any Mod or
   Arcane link in builder slots, pickers, Build Library cards (`data-entity`),
@@ -1526,7 +1526,7 @@ and `warframe.market` (trading) appear as explicit secondary courtesy links.
   without losing build state. The drawer provides an interactive rank stepper,
   official description, WFSim engine rules, mutually exclusive family siblings,
   published board adoption across riven-free leaders, official drop sources,
-  16-language official names, and secondary courtesy links to Warframe Wiki and
+  16-language official names, and secondary external links to Warframe Wiki and
   `warframe.market`.
 - **Standalone entity routes**: `/mods`, `/mods/<Wiki_Name>`, `/arcanes`, and
   `/arcanes/<Wiki_Name>` serve prerendered HTML pages (`scripts/build_site_app.py`)

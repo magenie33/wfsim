@@ -6,6 +6,11 @@ const projects = [{
   description: "An independent command-line client for contributing compute to WFSim.",
   links: { source: "https://github.com/superexboom/simfleet" },
   verified: true,
+}, {
+  id: "sim_dcstat", name: "Sim.DCStat",
+  description: "An independent contributor-points statistics tool for WFSim.",
+  links: { source: "https://github.com/ZTKenan/Sim.DCStat" },
+  verified: true,
 }];
 
 export async function communityProjectsRoute(request, env, path) {

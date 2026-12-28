@@ -6,6 +6,22 @@
 # localized strings in descriptions.yaml, whole sentences at a time.
 
 ui:
+  "Name, public profile, rank and honors": "名称、公开资料、等级与荣誉"
+  "Contribution totals, devices and hourly history": "贡献总计、设备与每小时记录"
+  "Access request failed. Check the details and try again.": "访问请求失败。请检查信息后重试。"
+  "Independent community tool, not operated by WFSim. Read-only access; never shares your password, email, or login session.": "这是独立的社区工具，并非由 WFSim 运营。仅授予只读权限，绝不会分享你的密码、电子邮箱或登录会话。"
+  "Approve": "授权"
+  "Connected apps & access tokens": "已连接的应用与访问令牌"
+  "Created": "创建时间"
+  "Expires": "到期时间"
+  "Last used": "上次使用"
+  "Revoke": "撤销"
+  "Copy this token now. It is shown only once.": "请立即复制此令牌。它只会显示一次。"
+  "Copy": "复制"
+  "Personal access tokens": "个人访问令牌"
+  "Token name": "令牌名称"
+  "days": "天"
+  "Create read-only token": "创建只读令牌"
   "Each direct hit branches out to nearby targets.": "每次直接命中都会从命中点向附近目标分叉。"
   "Weak Point Damage": "弱点伤害"
   "Adds to Weak Point Damage from mods against scanned enemies. Normal body hits are unchanged.": "对已扫描敌人的弱点伤害与 MOD 加成相加。命中普通部位时伤害不变。"
@@ -2955,7 +2971,6 @@ ui:
   "Weekly ranking": 周榜
   "Monthly ranking": 月榜
   "All-time ranking": 总榜
-  "Historical statistics": 历史统计
   "Show me on the card": 在卡片上展示我
   "Contribution ranking": 贡献榜
   "Demand and compute": 需求与算力
@@ -3970,7 +3985,7 @@ ui:
   "Drop table": "官方掉落"
   "16-lang Dictionary": "16 语词典"
   "Copy link": "复制链接"
-  "External": "友好外链"
+  "External": "外部链接"
   "Effects & Engine Rules": "效果与引擎规则"
   "WFSim engine rules": "WFSim 引擎规则"
   "Compatibility & Rules": "兼容性与互斥规则"

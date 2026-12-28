@@ -304,7 +304,7 @@ async function route() {
   // bilingual title the site build wrote, because Google indexes the title
   // it rendered, not the one it fetched (docs/UI.md §Page titles).
   const what = { w: tr("Warframe build & DPS"), wf: tr("Warframe build"), comp: tr("Companion"), mod: tr("Warframe Mod"), arcane: tr("Warframe Arcane") };
-  const title = authKind ? `${tr({ login: "Sign in", signup: "Create an account", reset: "Reset your password",
+  const title = authKind ? `${tr({ oauth: "Connected apps & access tokens", login: "Sign in", signup: "Create an account", reset: "Reset your password",
     account: "Account settings", sync: "Cloud sync", compute: "Compute together",
     contributors: "Contributors", honours: "Honours", community_projects: "Community Projects", clan: "Clan", notifications: "Notifications", recommendations: "My recommendations", scope: "Modelling scope" }[authKind] || (EXT.pages[authKind] || {}).title || "")} | WFSim`
     : support ? `${tr("Support WFSim")}`
