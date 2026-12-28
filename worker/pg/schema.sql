@@ -1826,3 +1826,54 @@ CREATE INDEX IF NOT EXISTS exploration_waiting ON record_private_explorations(ho
  WHERE prefer AND task_id IS NOT NULL AND score IS NULL;
 CREATE INDEX IF NOT EXISTS exploration_measure ON record_private_explorations(identity,ruler,mode) WHERE score IS NULL;
 CREATE INDEX IF NOT EXISTS exploration_ranks ON record_private_explorations(weapon,ruler,mode,mods_key) WHERE best_place IS DISTINCT FROM 1;
+
+CREATE TABLE IF NOT EXISTS entity_compute_campaigns (
+  id TEXT COLLATE "C" PRIMARY KEY,
+  weapon TEXT COLLATE "C" NOT NULL,
+  ruler TEXT COLLATE "C" NOT NULL,
+  kind TEXT COLLATE "C" NOT NULL CHECK (kind IN ('official', 'community')),
+  order_id TEXT COLLATE "C",
+  state TEXT COLLATE "C" NOT NULL DEFAULT 'active' CHECK (state IN ('active', 'completed', 'archived')),
+  pinned BOOLEAN NOT NULL DEFAULT false,
+  why TEXT COLLATE "C" NOT NULL DEFAULT '' CHECK (kind = 'official' OR why = ''),
+  creator_code TEXT COLLATE "C" NOT NULL DEFAULT '',
+  total_tasks BIGINT NOT NULL DEFAULT 0 CHECK (total_tasks >= 0),
+  settled_tasks BIGINT NOT NULL DEFAULT 0 CHECK (settled_tasks >= 0),
+  open_tasks BIGINT NOT NULL DEFAULT 0 CHECK (open_tasks >= 0),
+  participant_count BIGINT NOT NULL DEFAULT 0 CHECK (participant_count >= 0),
+  wish_count BIGINT NOT NULL DEFAULT 0 CHECK (wish_count >= 0),
+  merit_escrowed BIGINT NOT NULL DEFAULT 0 CHECK (merit_escrowed >= 0),
+  merit_spent BIGINT NOT NULL DEFAULT 0 CHECK (merit_spent >= 0),
+  created_at TEXT COLLATE "C" NOT NULL,
+  updated_at TEXT COLLATE "C" NOT NULL,
+  last_progress_at TEXT COLLATE "C" NOT NULL,
+  completed_at TEXT COLLATE "C"
+);
+CREATE UNIQUE INDEX IF NOT EXISTS compute_campaigns_active_scope ON entity_compute_campaigns (weapon, ruler) WHERE state = 'active';
+CREATE INDEX IF NOT EXISTS compute_campaigns_listing ON entity_compute_campaigns (state, pinned DESC, kind, participant_count DESC, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS state_campaign_open_tasks (
+  campaign_id TEXT COLLATE "C" NOT NULL REFERENCES entity_compute_campaigns(id) ON DELETE CASCADE,
+  question TEXT COLLATE "C" NOT NULL,
+  task_id BIGINT NOT NULL,
+  position BIGINT NOT NULL,
+  PRIMARY KEY (campaign_id, question)
+);
+CREATE INDEX IF NOT EXISTS campaign_open_tasks_pick ON state_campaign_open_tasks (campaign_id, position, question);
+
+CREATE TABLE IF NOT EXISTS state_campaign_preferred_leases (
+  question TEXT COLLATE "C" NOT NULL,
+  task_id BIGINT NOT NULL,
+  lease TEXT COLLATE "C" NOT NULL,
+  campaign_id TEXT COLLATE "C" NOT NULL,
+  leased_at TEXT COLLATE "C" NOT NULL,
+  PRIMARY KEY (question, task_id, lease)
+);
+CREATE INDEX IF NOT EXISTS campaign_preferred_leases_task ON state_campaign_preferred_leases (question, task_id);
+
+DO $compute_campaigns_grants$
+BEGIN
+  IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'wfsim_factoryd') THEN
+    GRANT SELECT, INSERT, UPDATE, DELETE ON entity_compute_campaigns, state_campaign_open_tasks, state_campaign_preferred_leases TO wfsim_factoryd;
+  END IF;
+END $compute_campaigns_grants$;

@@ -1240,6 +1240,29 @@ witnesses and selection history remain subject to normal archive retention.
 A failed page leaves prior receipts intact. Repeat the preview for skipped
 locks or remaining work.
 
+## Campaign dispatch
+
+Apply the SQL from `node scripts/compute_campaigns_schema.mjs library` to
+the library and `node scripts/compute_campaigns_schema.mjs accounts` to the
+accounts database. Install the matching `worker/pg/sync.sql` functions and
+daemon grants before enabling `campaigns_on`. Community creation has its own
+switch, `campaigns_community_create_on`.
+
+`syncCampaigns` projects active work into `state_campaign_open_tasks`.
+For a linked device, `campaignDispatch` selects a fraction of pack requests
+using `campaign_pref_share_pct`. Under operator load the fraction becomes
+`campaign_pref_floor_pct`. With `campaign_yield_to_zone00` enabled, eligible
+zone `00` work takes precedence. Personal exploration retains its preference.
+The picker checks witness independence for both first computations and
+verification, then fills spare slots from `factory_phase_candidates` without
+duplicating a question.
+
+Campaign preference leaves the shared queue order intact. Merit crowdfunding
+can promote individual rows into zone `11`. The preferred lease record in
+`state_campaign_preferred_leases` lets settlement release the whole reserve
+for a volunteer completion. See [Compute campaigns](BOARD.md#compute-campaigns)
+for pledge refunds.
+
 ## Volunteer dispatch phases
 
 The current task round and its linked candidate answers own the result. The

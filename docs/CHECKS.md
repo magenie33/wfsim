@@ -1444,6 +1444,15 @@ went ahead of someone is charged, one that went ahead of nobody or was
 withdrawn refunded, once, and a settled hold keeps no code; a row someone waits
 on is never held.
 
+## `check_campaigns`
+
+Run `node scripts/check_campaigns.mjs` against in-memory PGlite. The check
+covers campaign switches, official authorization, community limits, unique
+active scopes, joins, daily wishes and account export. It exercises pack
+preference under operator load, independent verification, zone `00` precedence,
+partial packs and personal exploration. It follows pledged Merit through
+zone `11` promotion, preferred volunteer savings and repeat settlement.
+
 ## `check_board_verify`
 
 Plain node on PGlite (`worker/pg/*.sql`): a board row as a

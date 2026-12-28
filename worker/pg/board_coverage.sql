@@ -22,7 +22,7 @@ DECLARE
 BEGIN
   UPDATE state_build_admission_work w
     SET lease=token, lease_until=to_char((admitted_at::timestamptz+interval '1 minute') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
-    WHERE (w.kind,w.key)=(work_kind,work_key) AND w.lease IS NULL AND w.lane='bulk' AND w.zone=3 AND NOT w.family
+    WHERE (w.kind,w.key)=(work_kind,work_key) AND w.lease IS NULL AND w.lane='bulk' AND w.zone IN (3, 21) AND NOT w.family
       AND EXISTS(SELECT 1 FROM state_build_effective_admission_work e WHERE (e.kind,e.key)=(w.kind,w.key));
   IF NOT FOUND THEN RAISE EXCEPTION 'no exact unheld coverage work'; END IF;
   reply:=build_admission_run(work_kind,work_key,token,width,admitted_at);
@@ -234,7 +234,7 @@ BEGIN
           THEN RAISE EXCEPTION 'grouped coverage reopened existing work'; END IF;
           outcome:='joined_shared_task';
         ELSIF observed.generation IS DISTINCT FROM 1 OR observed.created_in IS DISTINCT FROM pg_current_xact_id()::xid
-          OR observed.zone IS DISTINCT FROM 3 OR observed.task_state IS DISTINCT FROM 'open'
+          OR observed.zone IS NULL OR observed.zone NOT IN (3, 21) OR observed.task_state IS DISTINCT FROM 'open'
         THEN RAISE EXCEPTION 'new grouped coverage task was not inserted here';
         ELSIF observed.task_id=ANY(counted) THEN outcome:='joined_shared_task';
         ELSE

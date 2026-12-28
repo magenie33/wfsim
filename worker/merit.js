@@ -66,7 +66,7 @@ async function mine(env, account, now = Date.now()) {
   const d = await dialsOf(env, now), today = iso(now).slice(0, 10);
   const [m, l] = await env.ACCOUNTS.batch([
     env.ACCOUNTS.prepare("SELECT balance, points_seen, day, minted_today, auto_priority FROM state_account_priority_credit WHERE account = ?").bind(account),
-    env.ACCOUNTS.prepare("SELECT at, kind, amount, balance FROM record_priority_credit_entries WHERE account = ? ORDER BY id DESC LIMIT ?").bind(account, LEDGER_SHOWN),
+    env.ACCOUNTS.prepare("SELECT at, kind, amount, balance FROM record_priority_credit_entries WHERE account = ? AND amount > 0 ORDER BY id DESC LIMIT ?").bind(account, LEDGER_SHOWN),
   ]);
   const row = m.results[0] || null;
   const caps = meritCaps(row ? Number(row.points_seen) : 0, d);
@@ -118,7 +118,7 @@ const PRICE_SCAN = 200_000;
 /// WHAT A ROW COSTS: the median work of the recent paid answers on its ruler
 /// and mode, in points, up to the next ten; dial `merit_price_default` where
 /// none is recent.
-async function pricesOf(db, keys, d) {
+export async function pricesOf(db, keys, d) {
   const { results } = await db.prepare(`WITH s AS (SELECT question, work FROM record_candidate_answers
         WHERE id > (SELECT coalesce(max(id), 0) FROM record_candidate_answers) - ?2::bigint AND official = 0 AND credited = 1)
       SELECT k.ruler, k.mode, percentile_cont(0.5) WITHIN GROUP (ORDER BY s.work) AS w
@@ -237,10 +237,47 @@ export async function settleMerit(env, now = Date.now()) {
 }
 
 
+export async function returnCampaignMerit(env, id, amount, at, note) {
+  // A zero-value receipt guards a return to escrow across retries of library settlement.
+  const A = env.ACCOUNTS;
+  const [locked] = await A.batch([
+    A.prepare("SELECT campaign_id, state FROM record_campaign_merit_pledges WHERE id = ? FOR UPDATE").bind(id),
+    A.prepare(`WITH pledge AS (
+      SELECT id, account, state FROM record_campaign_merit_pledges WHERE id = ?1::bigint
+        AND NOT EXISTS (SELECT 1 FROM record_priority_credit_entries e
+          WHERE e.account = record_campaign_merit_pledges.account AND e.kind = 'escrow' AND e.note = ?4::text)
+    ), receipt AS (
+      INSERT INTO record_priority_credit_entries (account, at, kind, amount, balance, note)
+      SELECT account, ?2::text, CASE WHEN credit = 0 THEN 'escrow' ELSE 'refund' END, credit, balance + credit, ?4::text
+      FROM (SELECT account, CASE WHEN state = 'active' THEN 0 ELSE ?3::bigint END AS credit FROM pledge) p
+      JOIN state_account_priority_credit USING(account)
+      ON CONFLICT (note) WHERE kind = 'refund' DO NOTHING RETURNING account, amount
+    ), restored AS (
+      UPDATE record_campaign_merit_pledges p SET spent = greatest(0, p.spent - ?3::bigint),
+        refunded = p.refunded + r.amount FROM receipt r WHERE p.id = ?1::bigint
+    )
+    UPDATE state_account_priority_credit b SET balance = b.balance + r.amount
+      FROM receipt r WHERE b.account = r.account AND r.amount > 0`)
+      .bind(id, at, amount, note),
+  ]);
+  const pledge = locked.results[0];
+  if (!pledge || pledge.state === "active") return;
+  // Closed campaigns no longer receive periodic progress updates.
+  const totals = await env.ACCOUNTS.prepare(`SELECT sum(amount - refunded) AS escrow, sum(spent) AS spent
+    FROM record_campaign_merit_pledges WHERE campaign_id = ?`).bind(pledge.campaign_id).first();
+  await env.LIBRARY.prepare(`UPDATE entity_compute_campaigns SET merit_escrowed = ?, merit_spent = ?
+    WHERE id = ? AND state <> 'active'`).bind(totals.escrow || 0, totals.spent || 0, pledge.campaign_id).run();
+}
+
 /// A personal reservation references its spend entry so opting out can remove
 /// the priority code without losing the route for a pending refund.
-async function refundTask(A, row, amount, at, failed = false) {
+async function refundTask(env, row, amount, at, failed = false) {
+  const A = env.ACCOUNTS;
   const note = failed ? 'merit_insert:' + row.source_ref : 'merit_task:' + row.id;
+  if (row.source_kind === "campaign" && /^pledge:\d+$/.test(row.source_ref)) {
+    await returnCampaignMerit(env, row.source_ref.slice(7), amount, at, note);
+    return;
+  }
   await A.prepare(`WITH payer AS (
       SELECT account FROM record_priority_credit_entries WHERE id = ?1::bigint AND kind = 'spend'
       UNION ALL SELECT account FROM relation_account_priority_codes WHERE ?1::bigint IS NULL AND code = ?2::text
@@ -312,7 +349,7 @@ export async function stagePersonalMerit(env, now = Date.now()) {
         ON CONFLICT (computation, task_id) DO NOTHING RETURNING id`)
         .bind(q.id, q.task_id, ref, q.initiator, q.ruler, q.mode, cost, at).first();
     } catch (error) {
-      await refundTask(A, reservation, cost, at, true);
+      await refundTask(env, reservation, cost, at, true);
       throw error;
     }
     if (inserted) {
@@ -320,7 +357,7 @@ export async function stagePersonalMerit(env, now = Date.now()) {
       payer.remaining--;
       result.staged++;
     } else {
-      await refundTask(A, reservation, cost, at, true);
+      await refundTask(env, reservation, cost, at, true);
       result.skipped++;
     }
   }
@@ -384,6 +421,8 @@ export async function settleMeritTasks(env, now = Date.now()) {
   // the expiry boundary must apply the same refund as the first attempt.
   const { results } = await L.prepare(`WITH due AS (
       SELECT m.id, m.reserved_merit, a.work,
+        (m.source_kind = 'campaign' AND EXISTS (SELECT 1 FROM state_campaign_preferred_leases l
+          WHERE l.question = m.computation AND l.task_id = m.task_id)) AS via_campaign_pref,
         (q.id IS NULL OR q.state IN ('withdrawn','cancelled','canceled') OR m.created_at < ?1::text OR m.state = 'staged') AS refund
       FROM state_merit_priority_tasks m
       LEFT JOIN state_compute_work q ON (q.id,q.task_id) = (m.computation,m.task_id)
@@ -398,12 +437,12 @@ export async function settleMeritTasks(env, now = Date.now()) {
       ORDER BY m.created_at, m.id LIMIT 500 FOR UPDATE OF m
     )
     UPDATE state_merit_priority_tasks m SET actual_merit = coalesce(m.actual_merit,
-      CASE WHEN due.refund THEN 0 WHEN due.work IS NULL THEN due.reserved_merit
+      CASE WHEN due.refund OR due.via_campaign_pref THEN 0 WHEN due.work IS NULL THEN due.reserved_merit
         ELSE least(due.reserved_merit, greatest(10, ceil(due.work / 10000000000.0) * 10))::bigint END)
       FROM due WHERE m.id = due.id RETURNING m.*`).bind(iso(now - d.merit_hold_max_ms)).all();
   for (const row of results) {
     const delta = Number(row.reserved_merit) - Number(row.actual_merit);
-    if (delta > 0) await refundTask(A, row, delta, at);
+    if (delta > 0) await refundTask(env, row, delta, at);
     const state = Number(row.actual_merit) ? "charged" : "refunded";
     const done = await L.prepare(`UPDATE state_merit_priority_tasks SET state = ?2::text, settled_at = ?3::text, payer_code = ''
       WHERE id = ?1::bigint AND state IN ('staged','promoted') RETURNING id`).bind(row.id, state, at).first();

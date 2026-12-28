@@ -388,6 +388,76 @@ function computeHereHtml() {
       aT("The browser put this page to sleep a moment ago, and computing together stopped while it slept. To keep it computing while you are away, add wfsim.app to the sites your browser keeps active: in Edge, Settings › System and performance › Never put these sites to sleep; in Chrome, Settings › Performance › Always keep these sites active.")}</p>` : ""}</div></div>`;
 }
 
+let campaignData = null, campaignOwner, campaignRequest = 0;
+async function loadComputeCampaigns() {
+  const owner = accountState.account?.id, seq = ++campaignRequest;
+  const data = await accountCall("GET", "/api/campaigns", null, 10000);
+  if (seq !== campaignRequest || accountState.account?.id !== owner) return;
+  campaignOwner = owner;
+  campaignData = data?.ok && data.enabled === true ? data : null;
+}
+
+function computeCampaignsHtml() {
+  if (!campaignData || campaignOwner !== accountState.account?.id || !META) return "";
+  const { campaigns, mine, community_create, merit_pledge } = campaignData;
+  const balance = merit_pledge ? Number(meritState?.balance || 0) : 0;
+  const button = (action, label, disabled = false) => `<button class="ghost-btn btn-sm" data-auth="compute-campaign-${action}"${disabled ? " disabled" : ""}>${aT(label)}</button>`;
+  const options = (items, name) => items.map(x => `<option value="${escHtml(x.id)}">${escHtml(name(x))}</option>`).join("");
+  const create = campaignOwner && mine && community_create ? `<div class="campaign-actions">
+    <select aria-label="${aT("Weapon")}" name="weapon">${options(META.weapons || [], w => w.name)}</select>
+    <select aria-label="${aT("Ruler")}" name="ruler">${options(benchList(), b => benchmarkName(b.id))}</select>
+    ${button("create", "Start campaign")}</div>` : "";
+  const row = c => {
+    const joined = mine?.joined_campaign_id === c.id;
+    const wished = mine?.wished_ids.includes(c.id);
+    const pledge = balance >= 10 ? `<input type="number" min="10" step="10" max="${balance}" required name="${escHtml(c.id)}"
+      aria-label="${aT("Merit")}" placeholder="10–${Math.floor(balance / 10) * 10}">${button("pledge", "Pledge Merit")}` : "";
+    const actions = campaignOwner && mine && c.state === "active" ? `<div class="campaign-actions" data-campaign="${escHtml(c.id)}">
+      ${joined ? button("leave", "Joined (Leave)") : button("join", "Join campaign")}
+      ${button("wish", wished ? "Wished" : "Wish", wished)}${pledge}</div>` : "";
+    const board = COMPUTE_KINDS.board;
+    return `<div class="campaign-row">
+      ${c.kind === "official" ? `<span class="campaign-tag">${aT("Official campaign")}</span> ` : ""}
+      <a href="${escHtml(board.href(c))}">${escHtml(board.what(c))}</a>
+      ${c.why ? `<div class="set-note">${escHtml(c.why)}</div>` : ""}
+      <div class="campaign-progress"><progress max="${Number(c.total_tasks) || 1}" value="${Number(c.settled_tasks)}"></progress>
+        ${Number(c.settled_tasks)} / ${Number(c.total_tasks)}</div>
+      <div class="set-note">${aT("Participants")} ${Number(c.participant_count)} · ${aT("Wishes")} ${Number(c.wish_count)}
+        ${c.merit_escrowed > 0 ? ` · ${aT("Merit pledged")} ${Number(c.merit_escrowed)}` : ""}</div>${actions}</div>`;
+  };
+  const active = campaigns.filter(c => c.state === "active").sort((a, b) => Number(b.kind === "official" && !!b.pinned) - Number(a.kind === "official" && !!a.pinned));
+  const done = campaigns.filter(c => c.state === "completed");
+  return `<div class="block" id="compute-campaigns" data-owner="${escHtml(campaignOwner || "")}"><div class="bh"><h2>${aT("Compute campaigns")}</h2></div>
+    <div class="bb">${create}<div role="status"></div>${active.map(row).join("") || `<p class="set-note">${aT("No active campaigns")}</p>`}
+    ${done.length ? `<details><summary>${aT("Recently completed")} (${done.length})</summary>${done.map(row).join("")}</details>` : ""}</div></div>`;
+}
+
+async function computeCampaignAct(el, action) {
+  const root = $("compute-campaigns"), owner = accountState.account?.id;
+  if (!owner || !root || root.dataset.busy) return;
+  const group = el.closest(".campaign-actions"), input = group.querySelector("input");
+  if (action === "pledge" && !input.reportValidity()) return;
+  const path = action === "create" ? "" : `/${encodeURIComponent(group.dataset.campaign)}/${action}`;
+  const body = action === "create" ? { weapon: group.querySelector("[name=weapon]").value, ruler: group.querySelector("[name=ruler]").value }
+    : action === "pledge" ? { amount: input.valueAsNumber } : {};
+  root.dataset.busy = "yes"; el.disabled = true;
+  const result = await accountCall("POST", "/api/campaigns" + path, body, 15000);
+  if (result?.ok && accountState.account?.id === owner) {
+    if (action === "pledge") input.value = "";
+    await Promise.all([loadComputeCampaigns(), action === "pledge" ? loadDevices() : null]);
+  }
+  delete root.dataset.busy; el.disabled = false;
+  if (!root.isConnected || accountState.account?.id !== owner) return;
+  if (result?.ok) computeRedraw();
+  const status = $("compute-campaigns")?.querySelector("[role=status]");
+  if (!status) return;
+  status.className = result?.ok ? "set-note" : "auth-err";
+  status.textContent = result?.ok ? tr("Campaign updated")
+    : result?.reason === "insufficient_gap" ? tr("Too few open tasks for this campaign.")
+    : result?.reason === "campaign_limit" ? tr("Active campaign limit reached.")
+    : tr("Campaign request failed. Try again.");
+}
+
 function computeCommunityHtml() {
   const signed = !!accountState.account, d = signed ? devicesState : devicePoints;
   const points = d && (signed || !d.claimed) ? `<div class="kv"><dt>${aT(signed ? "Account" : "This device")}</dt><dd><b>${computePts(d.points)}</b> ${aT("Points")}
@@ -590,6 +660,13 @@ function computeDraw(main) {
       const old = el.id && document.getElementById(el.id);
       if (!old || !col.contains(old)) { col.append(el); continue; }
       if (["rt-live", "compute-history"].includes(el.id) || (old.dataset.owner === el.dataset.owner && old.contains(document.activeElement) && document.activeElement.matches("input, textarea, select, [contenteditable]"))) continue;
+      if (el.id === "compute-campaigns") {
+        if (old.dataset.owner !== el.dataset.owner) { old.replaceWith(el); continue; }
+        if (old.dataset.busy) continue;
+        const values = new Map([...old.querySelectorAll("[name]")].map(field => [field.name, field.value]));
+        for (const field of el.querySelectorAll("[name]")) if (values.has(field.name)) field.value = values.get(field.name);
+        if (old.querySelector("details[open]")) el.querySelector("details")?.setAttribute("open", "");
+      }
       if (el.id === "compute-community") {
         const identity = old.querySelector("[data-community-identity]"), next = el.querySelector("[data-community-identity]").innerHTML;
         if (identity.innerHTML !== next) identity.innerHTML = next;
@@ -1102,7 +1179,7 @@ setInterval(navComputing, COMPUTING_EVERY_MS);
 addEventListener("visibilitychange", navComputing);
 
 function computePage() {
-  const cards = [computeDemandHtml(), computeOverviewHtml(), computeCommunityHtml(), computeHereHtml(), computeDevicesHtml(), computeCliHtml(), computeRecentHtml(), ledgerHereHtml(), ledgerAccountHtml()]
+  const cards = [computeDemandHtml(), computeOverviewHtml(), computeCommunityHtml(), computeCampaignsHtml(), computeHereHtml(), computeDevicesHtml(), computeCliHtml(), computeRecentHtml(), ledgerHereHtml(), ledgerAccountHtml()]
     .map((html, i) => html.replace('id="', `data-layout-order="${i}" id="`)).join("");
   return `<div id="compute-workspace" class="compute-workspace" data-card-layout data-lang="${escHtml(LANG)}">
     <div id="compute-intro" class="compute-intro" data-layout-header><div><h1 class="page">${aT("Compute together")}</h1>
@@ -1127,18 +1204,19 @@ function computeOpened() {
   }, 1000);
   const who = accountState.account && accountState.account.id;
   if (who) deviceGuessReady();
+  if (computeTimer && computeAskedFor && !who) { computeAskedFor = null; loadComputeCampaigns().then(computeRedraw); }
   if (who && computeAskedFor !== who) { computeAskedFor = who; computeRefresh(); }
   // ONCE A VISIT, NEVER A RENDER: this runs on every redraw, and a redraw asked
   // for here redrew for ever — the page froze.
   if (!computeTimer) {
     computeTimer = setInterval(computeRefresh, 30000);
-    Promise.all([loadComputeDemand(), navComputing(), loadTaskStates(), loadLedgers(), Date.now() - tallyAt >= TALLY_EVERY_MS ? loadHomeTally() : null]).then(computeRedraw);
+    Promise.all([loadComputeDemand(), navComputing(), loadTaskStates(), who ? null : loadComputeCampaigns(), loadLedgers(), Date.now() - tallyAt >= TALLY_EVERY_MS ? loadHomeTally() : null]).then(computeRedraw);
   }
 }
 async function computeRefresh() {
   if (authKindOf(location.pathname) !== "compute") { clearInterval(computeTimer); computeTimer = null; computeAskedFor = null; return; }
   const ledgers = Date.now() - ledgerAskedAt >= LEDGER_EVERY_MS || ledgerAskedFor !== ((accountState.account || {}).id || null);
-  await Promise.all([loadComputeDemand(), navComputing(), loadTaskStates(), ledgers ? loadLedgers() : null]);
+  await Promise.all([loadComputeDemand(), navComputing(), loadTaskStates(), loadComputeCampaigns(), ledgers ? loadLedgers() : null]);
   if (!accountState.account) return computeRedraw();
   const owner = accountState.account.id;
   await loadDevices();
@@ -1156,6 +1234,7 @@ async function computeRefresh() {
 
 /// THE PAGE'S BUTTONS, through the account pages' one click handler.
 async function computeAct(el, what) {
+  if (what.startsWith("compute-campaign-")) return computeCampaignAct(el, what.slice("compute-campaign-".length));
   if (what.startsWith("device-bulk-")) return deviceBatchAct(what.slice("device-bulk-".length));
   if (what === "compute-device-link-approve") return deviceLinkApprove();
   const id = el.dataset.id;

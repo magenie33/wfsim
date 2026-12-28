@@ -24,13 +24,23 @@ const d0 = await dialsOf(env, T0);
 check("every dial reads its default from an empty table", Object.keys(DIALS).every((k) => d0[k] === DIAL_DEFAULTS[k]), JSON.stringify(d0));
 check("every default is inside its own bounds", Object.entries(DIALS).every(([, x]) => x.default >= x.min && x.default <= x.max));
 for (const [name, value, min, max] of [
+  ["campaigns_on", 0, 0, 1],
+  ["campaigns_community_create_on", 0, 0, 1],
+  ["campaign_pref_share_pct", 80, 0, 100],
+  ["campaign_pref_floor_pct", 50, 0, 100],
+  ["campaign_yield_to_zone00", 1, 0, 1],
+  ["campaigns_max_active", 50, 1, 500],
+  ["campaign_idle_days", 14, 1, 90],
+  ["campaign_min_gap", 1, 1, 1000],
+  ["campaign_max_created_per_account", 1, 1, 20],
+  ["campaign_pledge_max", 50_000, 10, 10_000_000],
   ["merit_share_pct", 20, 0, 100],
   ["merit_personal_zone", 10, 10, 19],
   ["merit_campaign_zone", 11, 10, 19],
   ["merit_min_open_rows", 2, 0, 200],
   ["merit_max_open_rows", 500, 10, 10_000],
 ]) {
-  check(name + " has the Merit priority default and bounds",
+  check(name + " has the expected default and bounds",
     d0[name] === value && DIALS[name].min === min && DIALS[name].max === max);
 }
 check("CLIENTS_PER_FACT is not a dial", !("clients_per_fact" in DIALS));

@@ -17,6 +17,7 @@
 //         pack: { lease, lease_ms, tasks } | null, work, states, points?, early?, banned?, until?,
 //         stale?, busy?, paused?, fallback?, engine?, accepted_until?, join?, dials }
 
+import { campaignDispatch, recordCampaignPreferredLease } from "./campaigns.js";
 import { explorationDispatch } from "./explorations.js";
 import { witnessOf, newLease, OFFICIAL_STATES, PRODUCER_MEAN_SHARE } from "./tasks.js";
 import { MAX_COMPUTE_LANES, MIN_PACE_MS, dialsOf, clientDials, SYNC_CLIENT_DIALS, SYNC_BODY, SYNC_RESULTS_MAX, HELD_MAX, STATES_MAX, REFUSED_MAX, packSlots, readRcsPilot } from "./dials.js";
@@ -179,7 +180,8 @@ async function sync(request, env, onReply) {
   const pace = Number.isInteger(b.pace_ms) && b.pace_ms >= MIN_PACE_MS && b.pace_ms <= d.sync_lease_ms ? b.pace_ms : null;
   const requested = Number.isInteger(b.want_ms) && b.want_ms >= 0 ? Math.min(b.want_ms, d.pack8_ms) : d.pack8_ms;
   const who = await witness(env, id, now, requested > 0 || p.results.length > 0, typeof b.since === "string");
-  const w = { device: id, owner: who.owner, siblings: [...who.siblings, ...["calculation-reports-v1","fixed-board-input-v1"].filter(c=>b.capabilities?.includes(c)).map(c=>"cap:"+c), ...await explorationDispatch(env,who,id)], net: await netOf(request, env), lanes };
+  const camp = consented && !stale && requested > 0 && !grace ? await campaignDispatch(env, who, id, d, now) : null;
+  const w = { device: id, owner: who.owner, siblings: [...who.siblings, ...(camp?.tokens || []), ...["calculation-reports-v1","fixed-board-input-v1"].filter(c=>b.capabilities?.includes(c)).map(c=>"cap:"+c), ...await explorationDispatch(env,who,id)], net: await netOf(request, env), lanes };
   const f = facts();
 
   const room = HELD_MAX - p.held.length;
@@ -192,7 +194,7 @@ async function sync(request, env, onReply) {
     ...(queuedPack ? { horizon: d.pack8_ms, since: iso(now - Math.min(d.sync_lease_ms, d.pack8_ms)),
       sample_limit: SYNC_RESULTS_MAX + 1, low: d.sync_low_ms,
       slots: packsHeld, want, pace, first: d.pack_first, row_max: rowMax } : {}) };
-  const x = { budget, rcs, queuedPack, twoSpares, packsHeld, packMax, request, env, b, p, d, db, now, at, id, ms, say, served, release, grace, stale, consented, lanes, pace, want, who, w, f };
+  const x = { camp, budget, rcs, queuedPack, twoSpares, packsHeld, packMax, request, env, b, p, d, db, now, at, id, ms, say, served, release, grace, stale, consented, lanes, pace, want, who, w, f };
 
   // THE CLIENT, ITS YES, ITS DAY, ITS IDLE HOURS — one batch, as `/work` writes them.
   const seen = () => [
@@ -358,13 +360,14 @@ async function alone(x, base, idle) {
 }
 
 /// THE PACK HANDED OUT, and when to come back.
-async function packed({ db, now, id, ms, say, d, grace, served, pace, queuedPack }, base, idle, lease, lease_ms, questions, wrote = false) {
+async function packed({ env, camp, at, db, now, id, ms, say, d, grace, served, pace, queuedPack }, base, idle, lease, lease_ms, questions, wrote = false) {
   const tasks = questions.map(q => {
     const task = packTaskOf(q);
     if (task && q.review != null) task.dispatch_phase = q.review ? "verification" : "first";
     return task;
   }).filter(Boolean);
   if (!tasks.length) return idle();
+  if (camp?.campaignId) await recordCampaignPreferredLease(env, camp.campaignId, lease, tasks, at);
   const next = queuedPack ? now : now + ms(Math.min(d.sync_floor_ms, Math.max(0, tasks.length * (pace || 0) - d.sync_low_ms)));
   if (!wrote) await db.prepare("UPDATE entity_compute_devices SET next_at = ? WHERE id = ?").bind(iso(next), id).run();
   // A queued-pack client can fill its spare slot as soon as this pack starts.

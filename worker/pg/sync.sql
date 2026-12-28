@@ -125,7 +125,7 @@ $$;
 -- rows in each bucket before merging FIFO prefixes. Only the final prefix is locked.
 CREATE OR REPLACE FUNCTION factory_phase_candidates(at_time text, lanes bigint, served text, siblings text,
   owner_id text, network_id text, due_before text, ceiling_s bigint, grace_s bigint, verbs text,
-  wanted bigint, excluded text, from_producer text, lock_rows boolean)
+  wanted bigint, excluded text, from_producer text, lock_rows boolean, picked_ids text[])
 RETURNS SETOF state_compute_work LANGUAGE plpgsql SET jit=off AS $$
 DECLARE tier record; item record; remaining bigint:=wanted; last_pos bigint; last_id text; scanned bigint;
 BEGIN
@@ -147,6 +147,7 @@ BEGIN
             CROSS JOIN LATERAL (SELECT e.* FROM factory_eligible(at_time,0,lanes,served,siblings,owner_id,network_id,
               due_before,ceiling_s,grace_s) e WHERE e.id=p.question AND e.task_id=p.task_id AND e.state='open' OFFSET 0) q
             WHERE (p.zone,p.engine,p.anchor,p.witness_owner,p.witness_net)=(tier.zone,b.engine,b.anchor,b.witness_owner,b.witness_net)
+              AND p.question <> ALL(picked_ids)
               AND (last_pos IS NULL OR (p.position,p.question)>(last_pos,last_id COLLATE "C"))
               AND (tier.reviewing OR b.engine='' OR NOT EXISTS(SELECT FROM state_compute_dispatch_phases current
                 WHERE current.question=p.question AND current.engine=served))
@@ -185,6 +186,9 @@ END $$;
 CREATE OR REPLACE FUNCTION factory_candidates(text,bigint,bigint,text,text,text,text,text,bigint,bigint,text,text,bigint,text,text,text,boolean)
 RETURNS SETOF state_compute_work LANGUAGE plpgsql SET jit=off AS $function$
 DECLARE personal record; prefix_pick text;tail_pick text;found_count bigint;remaining bigint:=$13;cutoff bigint;indexed_tail boolean:=false;
+allow_preference boolean:=$2=0 AND $17 AND $12 IS NOT NULL AND $14 IS NULL AND $15 IS NULL AND $16 IS NULL
+    AND $11::jsonb ? 'open';
+explorer text; preferred_campaign text; yield0 boolean; preferred state_compute_work; picked_ids text[]:='{}';
 post_cut_pick text:=$post$
     (SELECT candidate.* FROM LATERAL(SELECT q.* FROM (
         SELECT guard.id,guard.task_id,coalesce(guard.zone,factory_default_zone(guard.producer)) AS zone,
@@ -205,7 +209,7 @@ $post$;
 pick text:=$pick$
   WITH cut AS MATERIALIZED(SELECT * FROM compute_order_cut()),
     eligible AS NOT MATERIALIZED(SELECT q.* FROM /* source */ q
-      WHERE q.state IN(SELECT jsonb_array_elements_text($11::jsonb))
+      WHERE q.state IN(SELECT jsonb_array_elements_text($11::jsonb)) AND q.id <> ALL($18)
         AND ($2=0 OR q.state<>'open' OR q.due_at<$1)
         AND ($12 IS NULL OR q.waits=0 AND q.verb IN(SELECT jsonb_array_elements_text($12::jsonb)))
         AND ($14 IS NULL OR coalesce(q.request::jsonb#>>'{record,weapon}',q.request::jsonb->>'weapon') NOT IN(SELECT jsonb_array_elements_text($14::jsonb)))
@@ -262,12 +266,14 @@ BEGIN
   IF $13 IS NULL OR $13<1 OR $13>100000 THEN RAISE EXCEPTION 'invalid candidate bound';END IF;
   -- A linked volunteer may take their own unleased first calculation.
   -- This changes only that device's next ordinary pack. No reservation or queue write.
-  IF $2=0 AND $17 AND $12 IS NOT NULL AND $14 IS NULL AND $15 IS NULL AND $16 IS NULL
-    AND $11::jsonb ? 'open' AND ($5::jsonb->>-1) LIKE 'explore:%' THEN
+  IF allow_preference THEN
+    SELECT val INTO explorer FROM jsonb_array_elements_text($5::jsonb) val WHERE val LIKE 'explore:%' LIMIT 1;
+  END IF;
+  IF explorer IS NOT NULL THEN
     FOR personal IN
       WITH recent AS MATERIALIZED (
         SELECT e.question,e.task_id FROM record_private_explorations e
-        WHERE e.holder=($5::jsonb->>-1) AND e.prefer AND e.score IS NULL AND e.task_id IS NOT NULL
+        WHERE e.holder=explorer AND e.prefer AND e.score IS NULL AND e.task_id IS NOT NULL
           AND e.submitted_at >= to_char(($1::timestamptz - interval '24 hours') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
         ORDER BY e.submitted_at DESC LIMIT 64
       )
@@ -284,9 +290,37 @@ BEGIN
       IF FOUND THEN RETURN; END IF;
     END LOOP;
   END IF;
+  -- Campaign preference uses the same eligibility rules for both witnesses.
+  IF allow_preference THEN
+    SELECT substr(val,10) INTO preferred_campaign FROM jsonb_array_elements_text($5::jsonb) val
+      WHERE val LIKE 'campaign:%' LIMIT 1;
+    yield0:=$5::jsonb ? 'campaign_yield0';
+    IF preferred_campaign IS NOT NULL AND NOT (yield0 AND EXISTS (
+      SELECT FROM state_compute_scheduling guard
+      CROSS JOIN LATERAL (SELECT e.* FROM factory_eligible($1,0,$3,$4,$5,$6,$7,$8,$9,$10) e
+        WHERE e.id=guard.id AND e.task_id=guard.task_id OFFSET 0) q
+      WHERE guard.state='open' AND coalesce(guard.zone,factory_default_zone(guard.producer))=0
+        AND factory_takeable(guard.lease_until,guard.leased_at,$1,$9) AND q.waits=0 AND $12::jsonb ? q.verb
+    )) THEN
+      FOR preferred IN
+        SELECT q.* FROM state_campaign_open_tasks t
+        JOIN state_compute_scheduling guard ON (guard.id,guard.task_id)=(t.question,t.task_id)
+        CROSS JOIN LATERAL (SELECT e.* FROM factory_eligible($1,0,$3,$4,$5,$6,$7,$8,$9,$10) e
+          WHERE e.id=t.question AND e.task_id=t.task_id OFFSET 0) q
+        WHERE t.campaign_id=preferred_campaign AND guard.state='open'
+          AND factory_takeable(guard.lease_until,guard.leased_at,$1,$9) AND q.waits=0 AND $12::jsonb ? q.verb
+        ORDER BY t.position,t.question LIMIT remaining FOR UPDATE OF guard SKIP LOCKED
+      LOOP
+        RETURN NEXT preferred;
+        remaining:=remaining-1;
+        IF remaining<=0 THEN RETURN; END IF;
+        picked_ids:=array_append(picked_ids,preferred.id);
+      END LOOP;
+    END IF;
+  END IF;
   IF $2=0 AND $15 IS NULL AND (SELECT ready FROM state_compute_dispatch_build WHERE id=1) THEN
     IF NOT coalesce($11::jsonb ? 'open',false) THEN RETURN; END IF;
-    RETURN QUERY SELECT * FROM factory_phase_candidates($1,$3,$4,$5,$6,$7,$8,$9,$10,$12,$13,$14,$16,$17);
+    RETURN QUERY SELECT * FROM factory_phase_candidates($1,$3,$4,$5,$6,$7,$8,$9,$10,$12,remaining,$14,$16,$17,picked_ids);
     RETURN;
   END IF;
   SELECT c.task_cutoff INTO cutoff FROM compute_order_cut() c;
@@ -334,7 +368,7 @@ BEGIN
       ORDER BY q.zone,q.zone_position,q.id LIMIT $13 /* grace lock */
 $grace$;
     pick:=replace(pick,'/* grace lock */',CASE WHEN $17 THEN 'FOR UPDATE OF guard SKIP LOCKED' ELSE '' END);
-    RETURN QUERY EXECUTE pick USING $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,cutoff;
+    RETURN QUERY EXECUTE pick USING $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,remaining,$14,$15,$16,cutoff,picked_ids;
     RETURN;
   END IF;
   IF $2=0 AND cutoff IS NOT NULL THEN
@@ -355,10 +389,10 @@ $prefix$;
         'FROM eligible q JOIN state_compute_scheduling guard ON guard.id=q.id');
     END IF;
     prefix_pick:=replace(prefix_pick,'/* lock */',CASE WHEN $17 THEN 'FOR UPDATE OF guard SKIP LOCKED' ELSE '' END);
-    RETURN QUERY EXECUTE prefix_pick USING $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16;
+    RETURN QUERY EXECUTE prefix_pick USING $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,remaining,$14,$15,$16,cutoff,picked_ids;
     GET DIAGNOSTICS found_count=ROW_COUNT;
-    IF found_count=$13 THEN RETURN;END IF;
-    remaining:=$13-found_count;
+    remaining:=remaining-found_count;
+    IF remaining<=0 THEN RETURN;END IF;
     pick:=replace(pick,'/* prefix enabled */ true','false');
     IF NOT indexed_tail AND $15 IS NULL AND remaining<=1024 THEN
       -- A full pack from the first indexed range is final; a sparse range uses the exact merge.
@@ -383,12 +417,12 @@ $prefix$;
       SELECT (t.picked).* FROM taken t WHERE (SELECT count(*) FROM taken)=$13 ORDER BY t.z,t.pos,t.id
 $tail$;
       tail_pick:=replace(tail_pick,'/* lock */',CASE WHEN $17 THEN 'FOR UPDATE OF guard SKIP LOCKED' ELSE '' END);
-      RETURN QUERY EXECUTE tail_pick USING $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,remaining,$14,$15,$16;
+      RETURN QUERY EXECUTE tail_pick USING $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,remaining,$14,$15,$16,cutoff,picked_ids;
       GET DIAGNOSTICS found_count=ROW_COUNT;
       IF found_count=remaining THEN RETURN;END IF;
     END IF;
   END IF;
-  RETURN QUERY EXECUTE pick USING $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,remaining,$14,$15,$16,cutoff;
+  RETURN QUERY EXECUTE pick USING $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,remaining,$14,$15,$16,cutoff,picked_ids;
 END $function$;
 
 CREATE OR REPLACE FUNCTION factory_head(text, bigint, bigint, text, text, text, text, text, bigint, bigint, text, text)

@@ -1021,6 +1021,9 @@ jobs:
       - name: Merit mints from contribution points within the day's and the balance's caps, and an account sees only its own
         if: matrix.group == 'inventory-2'
         run: node scripts/check_merit.mjs
+      - name: Compute campaigns prefer joined targets under operator bounds and settle crowdfunded Merit
+        if: matrix.group == 'inventory-2'
+        run: node scripts/check_campaigns.mjs
       - name: A row its page still computes is kept for it, and only a silent one loses it
         if: matrix.group == 'inventory-2'
         run: node scripts/check_renew.mjs

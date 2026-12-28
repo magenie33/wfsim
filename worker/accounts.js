@@ -739,6 +739,9 @@ export async function accountRoute(request, env, path) {
   return json({ ok: true, account: await accountView(env, account), agents: await agentsOf(env, account), devices, oauth: await oauthMetadata(env.ACCOUNTS, account),
     developer_honors: developerHonors.map(row => row.honor), community_projects: communityProjects.map(row => row.project),
     contribution_choice: choice || null, display_name_hold: await heldName(env.ACCOUNTS, account), merit: merit || null, merit_ledger: meritLedger,
+    campaign_join: await env.ACCOUNTS.prepare("SELECT campaign_id, joined_at FROM relation_account_campaign_joins WHERE account = ?").bind(account).first(),
+    campaign_pledges: (await env.ACCOUNTS.prepare(`SELECT id, campaign_id, amount, spent, refunded, state, created_at, settled_at
+      FROM record_campaign_merit_pledges WHERE account = ? ORDER BY id`).bind(account).all()).results,
     ...(await explorationExport(env, account)),
     ...(await noticesExport(env, account)),
     ...(await feedbackExport(env, account)),

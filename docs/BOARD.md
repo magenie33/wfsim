@@ -1538,6 +1538,28 @@ before enabling `merit_priority`. Queue admission itself is free.
    cap the charge at the reserve. Settlement refunds any difference once
    and clears the payer code.
 
+### Compute campaigns
+
+On `/compute`, a campaign groups open board calculations for one weapon and
+ruler. Only one active campaign can cover a pair. Official campaigns can be
+pinned and explain the goal. Community campaigns accept only a weapon and
+ruler. Opening one requires `campaigns_community_create_on`, at least
+`campaign_min_gap` open tasks and room under both `campaigns_max_active`
+and the creator's `campaign_max_created_per_account` limit.
+
+Joining directs a share of the account's volunteer packs to the campaign.
+An account can join one campaign at a time and wish once per campaign per
+UTC day. A wish records interest. Neither action spends Merit. Progress
+counts settled tasks, so two witnesses confirming a row advance it once.
+
+A pledge sets aside Merit from the contributor's balance. The daemon stages
+eligible rows against that pledge and promotes them to zone `11`, after
+operator work and personal Merit in zone `10`. A row completed through a
+joined volunteer's preferred lease costs zero. The reserve becomes available
+for other campaign rows. Other promoted results use the verified-work price
+above. When the campaign ends, settlement returns unspent Merit to each
+contributor once.
+
 ## Contributor badges
 
 A closed week or month is archived from the hourly credit ledger into

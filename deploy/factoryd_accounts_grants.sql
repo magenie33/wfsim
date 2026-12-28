@@ -7,3 +7,5 @@ GRANT SELECT ON relation_account_priority_codes TO wfsim_factoryd;
 GRANT SELECT, UPDATE ON state_account_priority_credit TO wfsim_factoryd;
 GRANT SELECT, INSERT ON record_priority_credit_entries TO wfsim_factoryd;
 GRANT USAGE, SELECT ON SEQUENCE record_priority_credit_entries_id_seq TO wfsim_factoryd;
+GRANT SELECT ON relation_account_campaign_joins, record_campaign_wishes TO wfsim_factoryd;
+GRANT SELECT, UPDATE ON record_campaign_merit_pledges TO wfsim_factoryd;

@@ -6,6 +6,7 @@
 //   … --once   every tick once, then exit (what a deploy checks)
 // PG_ACCOUNTS_URL supplies witness associations, fair shares and Merit ledger access.
 import { statfs } from "node:fs/promises";
+import { syncCampaigns, stageCampaignMerit } from "../worker/campaigns.js";
 import { stagePersonalMerit, promoteMeritTasks, settleMeritTasks } from "../worker/merit.js";
 import { admissionBudget } from "../worker/build_admission.js";
 import { readFileSync } from "node:fs";
@@ -290,6 +291,8 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   };
   const meritEnv = { ...env, LIBRARY: backgroundEnv.LIBRARY };
   const jobs = {
+    campaignSync: () => syncCampaigns(meritEnv),
+    campaignMeritStage: () => stageCampaignMerit(meritEnv),
     meritStage: () => env.ACCOUNTS ? stagePersonalMerit(meritEnv) : false,
     meritPromote: () => env.ACCOUNTS ? promoteMeritTasks(meritEnv) : false,
     meritSettle: () => env.ACCOUNTS ? settleMeritTasks(meritEnv) : false,
@@ -513,7 +516,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
     },
   };
   if (once) {
-    for (const name of ["signal","statistics", "snapshot", "fair", "workflowAdmission", "settle", "delivery", "contribution", "shadow", "admission", "engineRollover", "boardOrderRefill", "boardCoverageFill", "meritStage", "meritPromote", "meritSettle", "queueMaintenance", "queueCosts", "queueFleet", "demand", "tally", "forget", "past", "prune", "moot"]) await tick(name, jobs[name]);
+    for (const name of ["signal","statistics", "snapshot", "fair", "workflowAdmission", "settle", "delivery", "contribution", "shadow", "admission", "engineRollover", "boardOrderRefill", "boardCoverageFill", "campaignSync", "meritStage", "campaignMeritStage", "meritPromote", "meritSettle", "queueMaintenance", "queueCosts", "queueFleet", "demand", "tally", "forget", "past", "prune", "moot"]) await tick(name, jobs[name]);
     statistics.stop();
     await close();
     const bad = [...failed].filter(([, n]) => n > 0).map(([k]) => k);
@@ -526,7 +529,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   const every = (ms, name) => {
     clock.add(name,ms,async()=>{
       if (stopping) return;
-      await (["statistics","admission", "engineRollover", "boardOrderRefill", "boardCoverageFill", "meritStage", "meritPromote", "meritSettle", "queueMaintenance", "queueCosts", "queueFleet", "tally", "forget", "past", "prune", "moot", "shadow"].includes(name)
+      await (["statistics","admission", "engineRollover", "boardOrderRefill", "boardCoverageFill", "campaignSync", "meritStage", "campaignMeritStage", "meritPromote", "meritSettle", "queueMaintenance", "queueCosts", "queueFleet", "tally", "forget", "past", "prune", "moot", "shadow"].includes(name)
         ? background(() => stopping ? undefined : tick(name, jobs[name])) : tick(name, jobs[name])
       );
     });
@@ -534,6 +537,8 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   every(SNAPSHOT_MS, "heartbeat");
   every(STATISTICS_PUMP_MS,'statistics');
   every(RELEASE_MS, "release"); every(SNAPSHOT_MS, "signal"); every(SNAPSHOT_MS, "snapshot"); every(FAIR_MS, "fair"); every(SETTLE_MS, "settle"); every(FAIR_MS,"queueMaintenance"); every(DEMAND_MS,"queueCosts"); every(DEMAND_MS,"queueFleet"); every(DEMAND_MS, "demand"); every(STATS_TICK_MS, "tally"); every(STATS_TICK_MS, "forget"); every(PAST_MS, "past"); every(PRUNE_MS, "prune"); every(PAST_MS, "moot");
+  every(30_000, "campaignSync");
+  every(60_000, "campaignMeritStage");
   every(60_000, "meritStage");
   every(10_000, "meritPromote");
   every(60_000, "meritSettle");
