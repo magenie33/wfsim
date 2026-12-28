@@ -2898,10 +2898,20 @@ of a very large radius is a question for a ruler about reach, not this one.
 
 ### A crowd in three numbers, expanded ONCE
 
-`formation_grid: {cols, rows, spacing_m}` becomes an ordinary `formation` list
-in `board::benchmarks`, at the moment the yaml is parsed — not at simulate time.
-A crowd written out is a line per body nobody can check by reading, and a ruler
-whose terms cannot be argued with is not a ruler.
+`formation_grid: {cols, rows, spacing_m}` and
+`formation_half_ring: {count, spacing_m, min_distance_m?, clearance_m?}`
+(`Formation::half_ring_around`, a forward 180-degree golden-angle half-ring
+avoiding regular-grid punch-through alignment) become an ordinary `formation`
+list in `board::benchmarks` when YAML is parsed, and `parse_fight` also expands
+`formation_half_ring` for direct custom requests.
+
+`data/benchmarks/standard_crowd.yaml` (`Standard Crowd`, ladder `[conditions]`)
+measures room-clear reach and handling against 100 level-200 Steel Path Thrax
+Centurions in a forward 180-degree golden-angle half-ring at 3 m average
+spacing (ranged 10 m, melee contact), hip-fired at center mass (`aiming: false`,
+`headshot_pct: 0`, `weakpoint_aim_pct: 0`) with realistic native camera spring
+recovery (`recoil_mode: aimed_part`), 5 s per-body respawn cooldown
+(`respawn_cooldown_seconds: 5.0`), and `infinite_health: true`.
 
 **Why there and not in `parse_fight`:** the PAGE has to draw the crowd. The
 arena is the source — what you see is what gets simulated — and it reads

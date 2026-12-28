@@ -546,7 +546,10 @@ function mountArenaCanvas(host, s, en, opts) {
          title="${escHtml(tr("keep two bodies out of the same ground - the engine's own contact rule"))}">${
         escHtml(tr("collide"))}</button>`
       + `<button class="arc-opt" data-opt="fit" title="${escHtml(tr("frame everything"))}">${
-        escHtml(tr("fit"))}</button>`;
+        escHtml(tr("fit"))}</button>`
+      + `<button class="arc-opt" data-opt="halfring"${dis()}
+         title="${escHtml(tr("place 100 targets in a 180° golden-angle half-ring at 3 m spacing from 10 m"))}">${
+        escHtml(tr("100 half-ring"))}</button>`;
   }
 
   const changed = () => {
@@ -652,6 +655,17 @@ function mountArenaCanvas(host, s, en, opts) {
     if (b.dataset.opt === "snap") snapGrid = !snapGrid;
     else if (b.dataset.opt === "collide") collide = !collide;
     else if (b.dataset.opt === "fit") fit();
+    else if (b.dataset.opt === "halfring" && !ro()) {
+      s.player_at = [0, 0];
+      s.target_at = [0, 10];
+      s.aim_at = null;
+      s.formation = (META?.half_ring_preset || []).map((f) => ({ at: [...f.at], enemy: s.enemy, level: null }));
+      s.scene_3d = { ...(s.scene_3d || { preset: "source_standard" }), placement: { kind: "supplied" } };
+      sel.clear();
+      fit();
+      changed();
+      return;
+    }
     paintRail(); draw();
   });
   chipbox.addEventListener("click", (e) => {

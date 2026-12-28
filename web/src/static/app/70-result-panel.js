@@ -730,6 +730,7 @@ function speedMarkup(r) {
     ${r.incoming_damage?.overhealing ? metricCell("Overhealing", n(r.incoming_damage.overhealing)) : ""}
     ${r.incoming_damage?.blocked ? metricCell("Blocked damage", n(r.incoming_damage.blocked)) : ""}
     ${r.incoming_damage?.wielder ? metricCell("Incoming damage to wielder", n(r.incoming_damage.wielder)) : ""}
+    ${r.incoming_damage?.reload_health_paid ? metricCell("Reload health paid", n(r.incoming_damage.reload_health_paid)) : ""}
     ${r.incoming_damage?.ally ? metricCell("Incoming damage to allies", n(r.incoming_damage.ally)) : ""}
     ${metricCell("Not firing", secs(r.downtime), tr("reloads and transforms"))}
   </div>`;

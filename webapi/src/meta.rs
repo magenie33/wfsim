@@ -1328,6 +1328,14 @@ pub fn meta_json() -> Value {
         // axis-list bug this file guards against: two declarations of one fact,
         // and the day one moves the other is silently wrong.
         "max_bodies": wfsim_engine::formation::MAX_BODIES,
+        "max_bodies_3d": 625,
+        "recoil_modes": ["off", "uncompensated", "aimed_part"],
+        "enemy_models": ["standard_dummy"],
+        "half_ring_preset": wfsim_engine::formation::Formation::half_ring_around(
+            wfsim_engine::rules::space::Vec2::ORIGIN,
+            wfsim_engine::rules::space::Vec2::new(0.0, 10.0),
+            100, 3.15, 10.0, 2.8,
+        ).into_iter().skip(1).map(|p| json!({ "at": [p.x, p.y] })).collect::<Vec<_>>(),
         "scene_3d_source_default": crate::scene_profiles::source_default_choices(),
         // …AND HOW MANY GUNS, for the same reason and out of the same rule.
         // The roster is a list on the page and a `Vec` in the fight, and the
@@ -1484,6 +1492,10 @@ pub fn meta_json() -> Value {
             // max-rank neutral Warframe" is doing none of them and wearing
             // nothing.
             "aiming": true,
+            "recoil_mode": "off",
+            "respawn_cooldown_seconds": 0.0,
+            "retarget_delay_seconds": 0.0,
+            "infinite_health": true,
             "invisible": false,
             "airborne": false,
             "sliding": false,

@@ -199,8 +199,12 @@ function fightCardHtml(s = sim) {
   const emp = empowermentLabel(s.steel_path, s.empowered, true);
   const enemy = [chip(`${en.name || s.enemy} Lv ${s.level}${emp ? ` (${emp})` : ""}`)];
   if (s.eximus) enemy.push(chip(tr("Eximus")));
+  if (s.scene_3d?.enemy_model) enemy.push(chip(tr(s.scene_3d.enemy_model === "standard_dummy" ? "Standard Dummy (1.8 m)" : s.scene_3d.enemy_model)));
+  const recoilLabels = { off: "Perfect compensation", uncompensated: "Uncompensated", aimed_part: "Realistic recoil" };
   const play = [
     chip(`${s.duration} s`),
+    ...(Number(s.respawn_cooldown_seconds) > 0 ? [chip(`${tr("Respawn cooldown")} ${s.respawn_cooldown_seconds} s`)] : []),
+    ...(Number(s.retarget_delay_seconds) > 0 ? [chip(`${tr("Retarget delay")} ${s.retarget_delay_seconds} s`)] : []),
     ...(Number(interval) > 0
       ? [chip(`${tr("Estimated attack interval (s)")}: ${Number(interval.toFixed(3))}`)] : []),
     chip(s.scene_3d ? `${tr("Weak-point aim %")} ${s.weakpoint_aim_pct ?? s.headshot_pct}%` : `${s.headshot_pct}% ${tr("headshots")}`),
@@ -208,6 +212,7 @@ function fightCardHtml(s = sim) {
     ...(s.gauge_charging_headshots && (weaponInfo($("weapon").value) || {}).has_cycle
       ? [chip(tr(s.scene_3d ? "Aim at the head while charging" : "headshots while charging"))] : []),
     chip(tr(s.aiming ? "Aiming" : "hip-fire")),
+    ...(s.recoil_mode && s.recoil_mode !== "off" ? [chip(tr(recoilLabels[s.recoil_mode] || s.recoil_mode))] : []),
     chip(`${Math.round(gap * 10) / 10} m`),
     chip(metricLabel(metricOf(s.metric))),
   ];
@@ -218,6 +223,7 @@ function fightCardHtml(s = sim) {
   if (s.sliding) play.push(chip(tr("sliding")));
   if (s.aim_gliding) play.push(chip(tr("aim gliding")));
   if (!s.infinite_ammo) play.push(chip(tr("ammo counts")));
+  if (s.infinite_health === false) play.push(chip(tr("health counts")));
   const squad = (s.also_acting || []).map((ref) => chip(weaponExists(ref.weapon) ? tf(weaponInfo(ref.weapon).name) : ref.weapon));
   const frame = (META.warframes || []).find((f) => f.id === s.frame);
   const wf = [
@@ -503,6 +509,10 @@ function renderScenarioFields(ids, opts = {}) {
             ${guardianField()}
             ${protectorField()}
             ${squadField(en)}
+            <label title="${escHtml(tr("override the 3D collision body geometry while keeping the target's stats"))}">${escHtml(tr("Collision model"))} <select data-scene3d-model>
+              <option value=""${!sim.scene_3d?.enemy_model ? " selected" : ""}>${escHtml(tr("Target's own model"))}</option>
+              <option value="standard_dummy"${sim.scene_3d?.enemy_model === "standard_dummy" ? " selected" : ""}>${escHtml(tr("Standard Dummy (1.8 m)"))}</option>
+            </select></label>
           </div>
           ${brushNote(sim)}
         </div>
@@ -510,6 +520,8 @@ function renderScenarioFields(ids, opts = {}) {
       `<div class="field-grid">
         ${deployField(w, sim)}
         <label>${escHtml(tr("Duration (s)"))} <input type="number" data-k="duration" min="1" max="3600" value="${sim.duration}"></label>
+        <label title="${escHtml(tr("seconds a killed body waits before respawning in place; 0 respawns immediately"))}">${escHtml(tr("Respawn cooldown (s)"))} <input type="number" data-k="respawn_cooldown_seconds" min="0" max="3600" step="0.5" value="${Number(sim.respawn_cooldown_seconds) || 0}"></label>
+        <label title="${escHtml(tr("seconds spent switching aim to the next live target after a kill"))}">${escHtml(tr("Retarget delay (s)"))} <input type="number" data-k="retarget_delay_seconds" min="0" max="60" step="0.05" value="${Number(sim.retarget_delay_seconds) || 0}"></label>
       </div>`;
     const pick = $(`${ids.target}-pick`);
     if (pick && !opts.readonly) pick.onclick = (e) => { e.stopPropagation(); openEnemyPicker(pick); };
@@ -541,6 +553,11 @@ function renderScenarioFields(ids, opts = {}) {
   if (ids.technique) {
     $(ids.technique).innerHTML = `
       ${aimField(w, sim)}
+      <label title="${escHtml(tr("how camera recoil affects subsequent shots: perfect compensation ignores recoil climb, realistic recoil waits for the weapon spring to settle back onto the aimed body part"))}">${escHtml(tr("Recoil mode"))} <select data-k="recoil_mode">${[
+        ["off", tr("Perfect compensation")],
+        ["aimed_part", tr("Realistic recoil")],
+        ["uncompensated", tr("Uncompensated")],
+      ].map(([v, t]) => `<option value="${v}"${(sim.recoil_mode || "off") === v ? " selected" : ""}>${escHtml(t)}</option>`).join("")}</select></label>
       ${w.has_charge_release_input ? `<label>${escHtml(tr("Release at charge (%, -1 follows mode)"))} <input type="number" data-k="charge_release_pct" min="-1" max="100" step="1" value="${sim.charge_release_pct ?? -1}"></label>` : ""}
       ${w.airborne_detonation ? `<label>${escHtml(tr("Detonate after release (s, 0 for impact)"))} <input type="number" data-k="airborne_detonation_seconds" min="0" max="10" step="0.01" value="${Number(sim.airborne_detonation_seconds) || 0}"></label>` : ""}
       ${w.has_trigger_spool ? `<label>${escHtml(tr("Trigger release between shots (s)"))} <input type="number" data-k="trigger_release_seconds" min="0" max="10" step="0.01" value="${Number(sim.trigger_release_seconds) || 0}"></label>` : ""}
@@ -583,7 +600,8 @@ function renderScenarioFields(ids, opts = {}) {
   // is a statement about what this run does not model, and the things that
   // will join it are the same kind of statement.
   if (ids.limits) {
-    $(ids.limits).innerHTML = ammoField(w, sim) + pickupFields(sim) + houseRulesRow(w) + `<div class="scenario-trigger-rules">${buffTriggersField()}</div>`;
+    const infHealth = `<label class="check" title="${escHtml(tr("keep firing through health-draining reloads while still recording total reload health paid"))}"><input type="checkbox" data-k="infinite_health"${sim.infinite_health !== false ? " checked" : ""}> ${escHtml(tr("Infinite health"))}</label>`;
+    $(ids.limits).innerHTML = ammoField(w, sim) + infHealth + pickupFields(sim) + houseRulesRow(w) + `<div class="scenario-trigger-rules">${buffTriggersField()}</div>`;
   }
 
   // ---- 3b. THE FIGHT'S OWN STAT BONUSES --------------------------------
@@ -632,7 +650,7 @@ function renderScenarioFields(ids, opts = {}) {
   if (opts.readonly) {
     boxes.forEach((box) => {
       wireBuffTriggerControls(box, true);
-      box.querySelectorAll("[data-k],[data-xk]").forEach((el) => {
+      box.querySelectorAll("[data-k],[data-xk],[data-scene3d-model]").forEach((el) => {
         if (el.dataset.some) el.indeterminate = true;
         el.disabled = true;
         el.title = tr("edit this in the Simulator");
@@ -641,6 +659,16 @@ function renderScenarioFields(ids, opts = {}) {
     return;
   }
   refreshFightReadouts();
+  boxes.forEach((box) =>
+    box.querySelectorAll("[data-scene3d-model]").forEach((el) =>
+      el.addEventListener("change", () => {
+        const next = { ...(sim.scene_3d || { preset: "source_standard" }) };
+        if (el.value) next.enemy_model = el.value; else delete next.enemy_model;
+        sim.scene_3d = next;
+        markScenarioDirty();
+        if (opts.after) opts.after();
+        renderSim();
+      })));
   boxes.forEach((box) =>
     box.querySelectorAll("[data-cr]").forEach((el) =>
       el.addEventListener("change", () => { applyClassRule(el); renderSim(); })));

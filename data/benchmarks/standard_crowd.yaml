@@ -1,0 +1,77 @@
+id: standard_crowd
+
+name: "Standard Crowd · 100 Half-Ring at 3 m · Thrax Centurion Lv 200 SP · 0% weak-point aim · Hip-fire · Realistic Recoil · {conditions} · 180 s · KPM"
+
+standard: "Standard Crowd measures room-clear reach and handling at the opposite pole from Standard Single Target: one hundred level-200 Steel Path Thrax Centurions arranged in a forward 180-degree golden-angle half-ring at 3 m average spacing, hip-fired at center mass with realistic weapon recoil recovery and a 5-second per-body respawn cooldown. {conditions}"
+
+rules:
+  - "Combat uses three-dimensional collisions. Ranged weapons begin 10 m from the nearest target; melee weapons begin at controller contact. Shots are hip-fired at body center (0% weak-point aim) with no deliberate misses."
+  - "The target is a formation of 100 Thrax Centurions at level 200 on Steel Path, laid out in a forward 180-degree golden-angle half-ring spaced 3 m on average (10 m to 27 m for ranged weapons) so no single line of bodies artificially rewards pure punch-through. The fight lasts 180 seconds."
+  - "Each defeated body waits 5 seconds before respawning where it stood, and aim automatically moves to the nearest live body within reach."
+  - "Weapon recoil follows each firearm's native camera spring without manual compensation; the wielder waits for the spring to settle back onto the aimed body part before firing the next shot."
+  - "{conditions}"
+  - "Direct hits and punch-through use the actual contacted body part. A chain hop and a damage cloud cannot be a weak point hit. A Blast detonation carries the weak-point and critical multipliers of the hit that applied the stack (MEASUREMENTS M54)."
+  - "The score is kills per minute across the whole formation, counting the fraction of each target already gone."
+  - "Every main slot is filled, every evolution tier the entry has is taken, every arcane seat it has is filled. The Exilus slot is optional: a row may wear one and a row without one is not a lesser build, so the two sit on the same board and the better number wins."
+  - "The stance slot is optional too, and it is not a discount but a GRANT: a stance hands the weapon 10 mod capacity on a matching polarity, 5 on a bare slot and 4 on the wrong colour. A row without one is not a lesser build; it is a build that spent the capacity elsewhere."
+  - "Investment is not ranked: every entry is scored at full Forma, at max rank, and at the maximum roll of any bonus a player can raise by farming duplicates."
+  - "The reserve is not spent: every entry fires as if it were being resupplied, so nothing here ranks ammo economy. An entry that cannot be resupplied at all runs on its own reserve. Health-draining reloads are recorded without halting fire."
+  - "The melee weapon is DRAWN, not quick-melee: a card that says \"With Melee Weapon Equipped\" pays here. A build swung out of a gun is a different fight and the simulator has a switch for it; the ruler does not."
+  - "An entry that can be played more than one way is ranked once per way, and the way it was played is part of the row."
+  - "A buff starts the fight FULL only if it is permanent — no timer, and not spent by being used. Every other buff starts at zero and is earned in the fight."
+  - "Nobody submits a number. A submission is a BUILD, and its score is computed here by this engine under the pinned seed above, so any row can be reproduced exactly by anyone with the repo."
+
+build:
+  mods: full
+  evolutions: full
+  arcanes: full
+  exilus: optional
+  valence: full
+
+ladder: [conditions]
+scenario: &crowd_fight
+  enemy: thrax_centurion
+  level: 200
+  steel_path: true
+  spectral_form: false
+  player_at: [0, 0]
+  target_at: [0, 0.5]
+  formation_half_ring:
+    count: 100
+    spacing_m: 3.15
+    clearance_m: 2.8
+  duration: 180
+  runs: 1000
+  seed: 12648430
+  metric: kpm
+  infinite_ammo: true
+  infinite_health: true
+  headshot_pct: 0
+  weakpoint_aim_pct: 0
+  miss_pct: 0
+  aiming: false
+  recoil_mode: aimed_part
+  respawn_cooldown_seconds: 5.0
+  retarget_delay_seconds: 0.0
+  invisible: false
+  airborne: false
+  sliding: false
+  aim_gliding: false
+  overshields: false
+  channeling: false
+  melee_equipped: true
+  solo_weapon: false
+  buff_triggers_off: []
+  wf_energy_pct: 1.0
+  extra_stats: {}
+
+scene_selection:
+  weapon_types: {primary: ranged, secondary: ranged, archgun: ranged, melee: melee}
+scenes:
+  ranged:
+    <<: *crowd_fight
+    target_at: [0, 10]
+    scene_3d: {preset: source_standard, placement: {kind: center_distance, distance: 10}}
+  melee:
+    <<: *crowd_fight
+    scene_3d: {preset: source_standard, placement: {kind: contact}}

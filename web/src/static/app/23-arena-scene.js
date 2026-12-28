@@ -40,7 +40,7 @@ function arenaControllerRadius(s, enemy) {
   }
   const model = scene.enemies?.[enemy]?.controller;
   return model ? model.radius * (model.scale ?? 1)
-    : profiles?.enemy_controller_radii_m?.[unitAt(s, enemy)] || BODY_R_M;
+    : profiles?.enemy_controller_radii_m?.[scene.enemy_model || unitAt(s, enemy)] || BODY_R_M;
 }
 
 function arenaDisplayPlacement(s) {

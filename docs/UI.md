@@ -1520,6 +1520,28 @@ Every modelled Mod, Arcane, Weapon, Warframe, Companion and Enemy resolves
 inside WFSim on click (`89-placeholder.js`). Warframe Wiki (general reference)
 and `warframe.market` (trading) appear as explicit secondary external links.
 
+## Custom Simulator Fight Settings
+
+The Simulator panel (`64-sim.js`, `24-arena-editor.js`, `70-result-panel.js`)
+exposes the engine's spatial crowd and handling controls on editable custom
+scenarios while keeping official rulers read-only:
+
+- **Respawn cooldown (`respawn_cooldown_seconds`)**: seconds each killed body
+  waits before respawning in place (`0` respawns immediately).
+- **Retarget delay (`retarget_delay_seconds`)**: seconds spent switching aim
+  to the nearest live target after a kill.
+- **Recoil mode (`recoil_mode`)**: `off` (perfect compensation), `aimed_part`
+  (native camera spring waits to settle back onto the aimed body part), or
+  `uncompensated`.
+- **Infinite health (`infinite_health`)**: keeps firing through health-draining
+  reloads while recording total `reload_health_paid` in the Pace result block.
+- **Collision model (`scene_3d.enemy_model`)**: keeps the selected enemy's
+  stats while optionally overriding 3D hit geometry with `standard_dummy`
+  (1.8 m standard humanoid cylinder + head sphere).
+- **Arena 100 half-ring layout (`100 half-ring`)**: places the player at
+  `[0, 0]`, main target at `[0, 10]`, and 99 neighbors from `/api/meta`'s
+  `half_ring_preset` (forward 180-degree golden-angle half-ring at 3 m spacing).
+
 - **In-site inspector drawer (`#ent-drawer`)**: Plain left-clicking any Mod or
   Arcane link in builder slots, pickers, Build Library cards (`data-entity`),
   or stats panel attribution rows opens an in-site drawer over the workspace

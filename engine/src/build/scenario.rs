@@ -299,6 +299,9 @@ pub const SCENARIO_AXES: &[ScenarioAxis] = &[
     },
     ScenarioAxis { id: "landscape", kind: AxisKind::Flag, group: Group::Engagement, requires: FREE },
     ScenarioAxis { id: "buff_triggers_off", kind: AxisKind::Structured, group: Group::Engagement, requires: FREE },
+    ScenarioAxis { id: "respawn_cooldown_seconds", kind: AxisKind::Number { min: 0.0, max: 3600.0 }, group: Group::Engagement, requires: FREE },
+    ScenarioAxis { id: "retarget_delay_seconds", kind: AxisKind::Number { min: 0.0, max: 60.0 }, group: Group::Engagement, requires: FREE },
+    ScenarioAxis { id: "infinite_health", kind: AxisKind::Flag, group: Group::Engagement, requires: FREE },
     ScenarioAxis {
         id: "infinite_ammo",
         kind: AxisKind::Flag,
@@ -320,6 +323,7 @@ pub const SCENARIO_AXES: &[ScenarioAxis] = &[
         // case one rule per axis could not express.
         requires: &[Requirement { cap: Capability::ChoosesAim, absent: AxisValue::Flag(true) }],
     },
+    ScenarioAxis { id: "recoil_mode", kind: AxisKind::Id, group: Group::Wielder, requires: FREE },
     ScenarioAxis {
         id: "headshot_pct",
         kind: AxisKind::Number { min: 0.0, max: 100.0 },

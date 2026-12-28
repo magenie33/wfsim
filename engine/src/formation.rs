@@ -180,6 +180,58 @@ impl Formation {
         out
     }
 
+    /// A FRONT 180° GOLDEN-ANGLE HALF-RING AROUND THE PLAYER, index 0 being
+    /// the aimed body at `player + forward_unit * min_distance`.
+    ///
+    /// Places `count` bodies total (aimed body plus `count - 1` neighbours) in
+    /// the forward half-plane at radial distance `r >= min_distance`, using
+    /// `r = (spacing / sqrt(pi)) * sqrt(k)` and skipping any point within
+    /// `clearance` metres of the aimed body. Rounding to 1 mm keeps YAML
+    /// expansion, JSON payloads and the arena canvas identical.
+    pub fn half_ring_around(
+        player: Vec2,
+        forward: Vec2,
+        count: usize,
+        spacing: f64,
+        min_distance: f64,
+        clearance: f64,
+    ) -> Vec<Vec2> {
+        let len = forward.x.hypot_portable(forward.y);
+        let (fx, fy) = if len > 0.0 { (forward.x / len, forward.y / len) } else { (0.0, 1.0) };
+        let (rx, ry) = (fy, -fx);
+        let round_mm = |v: f64| (v * 1000.0).round() / 1000.0;
+        let mut out = Vec::with_capacity(count);
+        if count == 0 {
+            return out;
+        }
+        out.push(Vec2::new(
+            round_mm(player.x + fx * min_distance),
+            round_mm(player.y + fy * min_distance),
+        ));
+        if count == 1 || spacing <= 0.0 {
+            return out;
+        }
+        let golden = std::f64::consts::PI * (3.0 - 5.0_f64.sqrt());
+        let scale = spacing / std::f64::consts::PI.sqrt();
+        let mut k: usize = 1;
+        while out.len() < count {
+            let r = scale * (k as f64).sqrt();
+            if r >= min_distance {
+                let (s, c) = ((k as f64) * golden).sin_cos_portable();
+                let lx = r * s;
+                let ly = r * c;
+                if ly >= 0.0 && lx.hypot_portable(ly - min_distance) >= clearance {
+                    out.push(Vec2::new(
+                        round_mm(player.x + rx * lx + fx * ly),
+                        round_mm(player.y + ry * lx + fy * ly),
+                    ));
+                }
+            }
+            k += 1;
+        }
+        out
+    }
+
     pub fn grid(
         params: crate::target::Foe,
         body_parts: Vec<crate::target::BodyPart>,
@@ -290,5 +342,24 @@ mod tests {
         };
         assert!((total(2.3) - 3.2881).abs() < 1e-3, "{}", total(2.3));
         assert!((total(2.3 * 1.44) - 13.1524).abs() < 1e-3, "{}", total(2.3 * 1.44));
+    }
+
+    #[test]
+    fn half_ring_around_lays_deterministic_front_golden_angle_crowd() {
+        let pts = Formation::half_ring_around(
+            Vec2::ORIGIN,
+            Vec2::new(0.0, 10.0),
+            100,
+            3.15,
+            10.0,
+            2.8,
+        );
+        assert_eq!(pts.len(), 100);
+        assert_eq!(pts[0], Vec2::new(0.0, 10.0));
+        for p in &pts[1..] {
+            assert!(p.y >= 0.0, "behind player: {p:?}");
+            assert!(p.distance(Vec2::ORIGIN) >= 9.999, "inside min distance: {p:?}");
+            assert!(p.distance(pts[0]) >= 2.799, "inside aimed clearance: {p:?}");
+        }
     }
 }

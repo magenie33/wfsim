@@ -12,9 +12,27 @@ const result = await evaluate(`(async () => {
   const all = benchList(), bases = all.filter(b => b.id === b.base);
   const failures = [];
   const want = (ok, why) => { if (!ok) failures.push(why); };
-  want(all.length === 96 && bases.length === 4, 'four fights, four scenes, three shooting conditions, two condition sets');
+  want(all.length === 98 && bases.length === 5, 'five fights: four full-ladder 24-cell rulers plus two-cell standard_crowd');
   for (const base of bases) {
     const mine = all.filter(b => b.base === base.id);
+    if (base.id === 'standard_crowd') {
+      want(mine.length === 2, 'standard_crowd: two condition cells');
+      for (const b of mine) {
+        benchPick = b.id;
+        renderBenchBoard();
+        const cond = (b.ladder || []).find(r => r.axis === 'conditions');
+        const conds = [...document.querySelectorAll('[data-axis="conditions"]')];
+        want(conds.length === 2, b.id + ': condition controls');
+        want(b.scenario.aiming === false && b.scenario.headshot_pct === 0 && b.scenario.recoil_mode === 'aimed_part' && b.scenario.respawn_cooldown_seconds === 5, b.id + ': crowd fields');
+        if (!cond) { failures.push(b.id + ': missing conditions metadata'); continue; }
+        benchPick = b.id;
+        benchWriteUrl();
+        benchPick = null;
+        benchReadUrl();
+        want(benchCurrent().id === b.id, b.id + ': URL round trip');
+      }
+      continue;
+    }
     want(mine.length === 24, base.id + ': twenty-four cells');
     for (const b of mine) {
       benchPick = b.id;
@@ -51,6 +69,7 @@ const result = await evaluate(`(async () => {
         benchPick = b.id;
         renderBenchBoard();
         for (const next of document.querySelectorAll('[data-bench]')) {
+          if (next.dataset.bench === 'standard_crowd') continue;
           next.click();
           want(benchCurrent().cell_dir === b.cell_dir, b.id + ': fight keeps all axes');
         }
@@ -66,11 +85,11 @@ const result = await evaluate(`(async () => {
   if (pick) { benchPick = pick.id; benchWriteUrl(); }
   return { failures, selected: pick && pick.id, path: location.pathname + location.search };
 })()`);
-check("all 96 cells have independent controls and stable URLs", result.failures.length === 0, JSON.stringify(result.failures));
+check("all 98 cells have independent controls and stable URLs", result.failures.length === 0, JSON.stringify(result.failures));
 if (result.selected) {
   await send("Page.navigate", { url: BASE + result.path });
   await sleep(11000);
   const cold = await evaluate(`benchCurrent().id`);
   check("a cold link restores all axes", cold === result.selected, cold);
 }
-await app.finish("scene, shooting and condition choices remain independent across all 96 cells");
+await app.finish("scene, shooting and condition choices remain independent across all 98 cells");

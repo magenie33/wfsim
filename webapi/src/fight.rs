@@ -803,7 +803,7 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
         Vec::new()
     };
 
-    let formation = formation_from(v, &specs, enemy_id, level, steel_path, empowered, squad_size, headshot_pct)?;
+    let formation = formation_from(v, &specs, enemy_id, level, steel_path, empowered, squad_size, headshot_pct, player_at, target_at)?;
     let body_count = formation.len() + 1;
     simulation_budget(duration, body_count, runs)?;
     if let Some(source) = tenno.incoming_hits.iter().filter_map(|hit| hit.source_body).find(|&i| i >= body_count) {
@@ -836,8 +836,11 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
             && ["airborne", "sliding", "aim_gliding"].iter().any(|flag| get_bool(v, flag, false)) {
             return Err("scene_3d source-default preset requires a standing shooter".to_string());
         }
-        let roster = v.get("formation").and_then(Value::as_array).into_iter().flatten();
-        let models = roster.zip(&others).map(|(entry, body)| (formation_enemy(entry, enemy_id), body.at));
+        let roster = v.get("formation").and_then(Value::as_array);
+        let models = others.iter().enumerate().map(|(i, body)| {
+            let id = roster.and_then(|a| a.get(i)).map_or(enemy_id, |entry| formation_enemy(entry, enemy_id));
+            (id, body.at)
+        });
         let ads = get_bool(v, "aiming", true);
         let crouched = get_bool(v, "sliding", false);
         crate::scene_profiles::source_default(raw, info, &tenno.id, player_at, (enemy_id, target_at), models, aim_at, ads, crouched)
@@ -1273,9 +1276,35 @@ fn formation_from(
     empowered: Option<(wfsim_engine::rules::scaling::Empowered, u32)>,
     squad_size: u32,
     headshot_pct: f64,
+    player_at: wfsim_engine::rules::space::Vec2,
+    target_at: wfsim_engine::rules::space::Vec2,
 ) -> Result<Vec<wfsim_engine::formation::FoeSpec>, Value> {
     let mut formation: Vec<wfsim_engine::formation::FoeSpec> = Vec::new();
-    if let Some(list) = v.get("formation").and_then(Value::as_array) {
+    let expanded_half_ring: Option<Vec<Value>> = if v.get("formation").is_none() {
+        if let Some(h) = v.get("formation_half_ring") {
+            let count = h.get("count").and_then(Value::as_f64).unwrap_or(0.0) as usize;
+            let spacing = h.get("spacing_m").and_then(Value::as_f64).unwrap_or(0.0);
+            if count == 0 || spacing <= 0.0 {
+                return Err(err_json("formation_half_ring needs count and a positive spacing_m"));
+            }
+            let min_dist = h.get("min_distance_m").and_then(Value::as_f64).unwrap_or_else(|| target_at.distance(player_at));
+            let clearance = h.get("clearance_m").and_then(Value::as_f64).unwrap_or(2.8);
+            let fwd = wfsim_engine::rules::space::Vec2::new(target_at.x - player_at.x, target_at.y - player_at.y);
+            Some(
+                wfsim_engine::formation::Formation::half_ring_around(player_at, fwd, count, spacing, min_dist, clearance)
+                    .into_iter()
+                    .skip(1)
+                    .map(|p| json!({ "at": [p.x, p.y] }))
+                    .collect(),
+            )
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    let list_ref = v.get("formation").and_then(Value::as_array).or(expanded_half_ring.as_ref());
+    if let Some(list) = list_ref {
         // FIFTY, and it is DECLARED IN THE ENGINE (`formation::MAX_BODIES`),
         // because that is who pays for it: every body is a full target with its
         // own pools, procs and DoTs, a chain resolves against all of them on

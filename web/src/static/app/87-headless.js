@@ -450,6 +450,10 @@ function headlessDefaultScenario(meta, contact, metric) {
     headshot_pct: d.headshot_pct, weakpoint_aim_pct: d.headshot_pct ?? 100,
     miss_pct: 0, scene_3d: { preset: "source_standard" },
     aiming: d.aiming !== false,
+    recoil_mode: d.recoil_mode || "off",
+    respawn_cooldown_seconds: Number(d.respawn_cooldown_seconds) || 0,
+    retarget_delay_seconds: Number(d.retarget_delay_seconds) || 0,
+    infinite_health: d.infinite_health !== false,
     // WHERE THE TWO OF THEM STAND, metres. Contact by default — as close as
     // two bodies can be, which is what point blank means once they have a size.
     player_at: [...(d.player_at || [0, 0])],

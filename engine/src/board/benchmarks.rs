@@ -389,9 +389,9 @@ pub fn scenario_for(scenario: &serde_json::Value, weapon: &str) -> serde_json::V
         let scene = found.as_str().map_or_else(|| found.clone(), |json| {
             serde_json::from_str(json).expect("validated named fight")
         });
-        if scene.get("formation_grid").is_some() {
+        if scene.get("formation_grid").is_some() || scene.get("formation_half_ring").is_some() {
             let mut scene = serde_norway::to_value(scene).expect("scene");
-            expand_formation_grid(&mut scene).expect("validated formation grid");
+            expand_formation_shorthands(&mut scene).expect("validated formation");
             return serde_json::to_value(scene).expect("scene");
         }
         return scene;
@@ -414,7 +414,7 @@ pub fn scenario_for_display(scenario: &serde_norway::Value) -> serde_norway::Val
             if let Some(json) = scene.as_str() {
                 *scene = serde_json::from_str(json).expect("validated named fight");
             }
-            expand_formation_grid(scene).expect("validated formation grid");
+            expand_formation_shorthands(scene).expect("validated formation");
         }
     }
     display
@@ -422,7 +422,7 @@ pub fn scenario_for_display(scenario: &serde_norway::Value) -> serde_norway::Val
 
 fn prepare_scenes(scenario: &mut serde_norway::Value) -> Result<(), String> {
     let metric = core_metric(scenario)?.id;
-    expand_formation_grid(scenario)?;
+    expand_formation_shorthands(scenario)?;
     let selection = scenario.get("scene_selection").cloned();
     let Some(scenes) = scenario.as_mapping_mut().and_then(|m| m.get_mut("scenes")) else {
         return if selection.is_some() { Err("scene_selection needs scenes".into()) } else { Ok(()) };
@@ -435,7 +435,7 @@ fn prepare_scenes(scenario: &mut serde_norway::Value) -> Result<(), String> {
         if scene.get("scenes").is_some() || scene.get("scene_selection").is_some() {
             return Err("a named scene must be a complete fight".into());
         }
-        expand_formation_grid(&mut scene.clone())?;
+        expand_formation_shorthands(&mut scene.clone())?;
     }
     if let Some(selection) = selection {
         for (category, entries) in selection.as_mapping().ok_or("scene_selection must be a mapping")? {
@@ -525,6 +525,68 @@ fn expand_formation_grid(sc: &mut serde_norway::Value) -> Result<(), String> {
         all.extend(bodies);
         m.insert(Value::String("formation".into()), Value::Sequence(all));
         m.remove(Value::String("formation_grid".into()));
+    }
+    Ok(())
+}
+
+fn expand_formation_shorthands(sc: &mut serde_norway::Value) -> Result<(), String> {
+    expand_formation_grid(sc)?;
+    expand_formation_half_ring(sc)
+}
+
+/// A FRONT 180° GOLDEN-ANGLE HALF-RING IN FOUR NUMBERS, expanded HERE so the
+/// page canvas, payload, `parse_fight` and board scorer see the same bodies.
+fn expand_formation_half_ring(sc: &mut serde_norway::Value) -> Result<(), String> {
+    use serde_norway::Value;
+    let Some(h) = sc.get("formation_half_ring").cloned() else { return Ok(()) };
+    let n = |k: &str| h.get(k).and_then(Value::as_f64);
+    let count = n("count").unwrap_or(0.0) as usize;
+    let spacing = n("spacing_m").unwrap_or(0.0);
+    if count == 0 || spacing <= 0.0 {
+        return Err("formation_half_ring needs count and a positive spacing_m".into());
+    }
+    let point = |k: &str, d: [f64; 2]| -> crate::rules::space::Vec2 {
+        sc.get(k)
+            .and_then(Value::as_sequence)
+            .filter(|a| a.len() == 2)
+            .map_or(crate::rules::space::Vec2::new(d[0], d[1]), |a| {
+                crate::rules::space::Vec2::new(
+                    a[0].as_f64().unwrap_or(d[0]),
+                    a[1].as_f64().unwrap_or(d[1]),
+                )
+            })
+    };
+    let player = point("player_at", [0.0, 0.0]);
+    let target = point("target_at", [0.0, crate::rules::space::CONTACT_RANGE_M]);
+    let forward = crate::rules::space::Vec2::new(target.x - player.x, target.y - player.y);
+    let min_distance = n("min_distance_m").unwrap_or_else(|| target.distance(player));
+    let clearance = n("clearance_m").unwrap_or(2.8);
+    let bodies: Vec<Value> = crate::formation::Formation::half_ring_around(
+        player, forward, count, spacing, min_distance, clearance,
+    )
+    .into_iter()
+    .skip(1)
+    .map(|p| {
+        let mut m = serde_norway::Mapping::new();
+        m.insert(
+            Value::String("at".into()),
+            Value::Sequence(vec![
+                Value::Number(p.x.into()),
+                Value::Number(p.y.into()),
+            ]),
+        );
+        Value::Mapping(m)
+    })
+    .collect();
+    if let Some(m) = sc.as_mapping_mut() {
+        let mut all = m
+            .get(Value::String("formation".into()))
+            .and_then(Value::as_sequence)
+            .cloned()
+            .unwrap_or_default();
+        all.extend(bodies);
+        m.insert(Value::String("formation".into()), Value::Sequence(all));
+        m.remove(Value::String("formation_half_ring".into()));
     }
     Ok(())
 }
@@ -965,8 +1027,8 @@ scene_selection:
         assert_eq!(conditions.len(), 2);
         assert_eq!(conditions[0].set.get("buff_triggers_off").and_then(|v| v.as_sequence()).map(|a| a.len()), Some(0));
         assert_eq!(conditions[1].tag, "boss");
-        assert_eq!(rulers.len(), 4 * 4 * 3 * 2);
-        for base in rulers.iter().filter(|b| b.id == b.base) {
+        assert_eq!(rulers.len(), 4 * 4 * 3 * 2 + 2);
+        for base in rulers.iter().filter(|b| b.id == b.base && b.ladder.len() == 3) {
             for (i, scene) in scenes.iter().enumerate() {
                 let old_id = if i == 0 { base.id.clone() } else { format!("{}__{}", base.id, scene.tag) };
                 let original = get(&old_id).expect("existing ruler id retained");

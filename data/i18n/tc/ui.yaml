@@ -4149,6 +4149,28 @@ ui:
   "① Starts": "① 起點"
   "② Limits": "② 限制"
 
+  "Standard Crowd": "標準清圖群體"
+  "Collision model": "碰撞體型"
+  "Target's own model": "目標原版體型"
+  "Standard Dummy (1.8 m)": "標準科學木樁（1.8 公尺）"
+  "override the 3D collision body geometry while keeping the target's stats": "保留目標數值面板，僅替換 3D 碰撞體型"
+  "Respawn cooldown (s)": "刷怪重生冷卻（秒）"
+  "Respawn cooldown": "重生冷卻"
+  "seconds a killed body waits before respawning in place; 0 respawns immediately": "敵人死亡後原地復活前的等待秒數；0 表示立即復活"
+  "Retarget delay (s)": "轉火反應時間（秒）"
+  "Retarget delay": "轉火延遲"
+  "seconds spent switching aim to the next live target after a kill": "擊殺後將準星切向下一個存活目標的反應時間"
+  "Recoil mode": "後座力模式"
+  "Perfect compensation": "完美壓槍"
+  "Realistic recoil": "真實後座力"
+  "Uncompensated": "無壓槍"
+  "how camera recoil affects subsequent shots: perfect compensation ignores recoil climb, realistic recoil waits for the weapon spring to settle back onto the aimed body part": "後座力對後續射擊的影響：完美壓槍忽略上跳；真實後座力等待槍械原生彈簧回正到所瞄部位後再開火"
+  "Infinite health": "無限生命"
+  "keep firing through health-draining reloads while still recording total reload health paid": "裝填消耗生命時不中斷射擊，同時完整記錄累計消耗血量"
+  "health counts": "計算生命消耗"
+  "Reload health paid": "裝填累計耗血"
+  "100 half-ring": "100 體半環"
+  "place 100 targets in a 180° golden-angle half-ring at 3 m spacing from 10 m": "在前方 180° 內以 3 公尺均距（10 公尺起）布設 100 體黃金角半環陣型"
 effect_phrases:
   - ["Up to ([0-9]+) targets", "最多 $1 目標"]
   - ["([0-9.]+)×([0-9.]+) m tendrils \\(([0-9.]+)°\\)", "$1×$2m 觸鬚 ($3°)"]
