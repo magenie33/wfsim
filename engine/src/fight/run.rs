@@ -149,15 +149,15 @@ pub(super) fn step_recoil_spring(
     vy: &mut f64,
     ix: &mut f64,
     iy: &mut f64,
-    dt: f64,
+    frame_seconds: f64,
     stiffness: f64,
     dampening: f64,
 ) {
-    if dt <= 0.0 {
+    if frame_seconds <= 0.0 {
         return;
     }
     let max_h = (1.0 / 60.0_f64).min(if dampening > 50.0 { 0.5 / dampening } else { 1.0 / 60.0 });
-    let mut rem = dt;
+    let mut rem = frame_seconds;
     while rem > 1e-12 {
         let h = rem.min(max_h);
         let wx = *vx - (stiffness * *px * h + *ix);
