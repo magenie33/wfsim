@@ -187,8 +187,15 @@ try {
   const inventoryStorage = await app.evaluate("[presetListKey(BUILDS),presetListKey(RIVENS)].map(key=>[key,localStorage.getItem(key)])");
   await app.evaluate("document.querySelector('.profile-build .home-record').open=true");
   await app.evaluate("document.querySelector('[data-profile-share]').click()");
-  await until("!!document.querySelector('.profile-build .sh-url')");
-  check("Unpublished verified builds use the existing working share panel", await app.evaluate("new URL(document.querySelector('.profile-build .sh-url').value).searchParams.get(SHARE_PARAM) === new URL(document.querySelector('.profile-build [data-profile-build-link]').href).searchParams.get(SHARE_PARAM)"));
+  await until("document.querySelector('.profile-build .sh-url')?.dataset.ready === '1'");
+  check("Unpublished verified builds use the existing working share panel", await app.evaluate(`(async () => {
+    const shareCode = new URL(document.querySelector('.profile-build .sh-url').value).searchParams.get(SHARE_PARAM);
+    const linkCode = new URL(document.querySelector('.profile-build [data-profile-build-link]').href).searchParams.get(SHARE_PARAM);
+    const shared = await decodeShare(shareCode), linked = await decodeShare(linkCode);
+    if (!shared || !linked || !shared.slots.some(s => s && s.pol)) return false;
+    const stripPol = (d) => ({ ...d, slots: d.slots.map(s => s ? { ...s, pol: null } : s) });
+    return JSON.stringify(stripPol(shared)) === JSON.stringify(stripPol(linked));
+  })()`));
   check("Viewing and sharing verification history creates no presets or rivens", await app.evaluate("JSON.stringify([loadPresetList(BUILDS),loadPresetList(RIVENS)])") === inventory);
   const buildUrl = await app.evaluate("document.querySelector('.profile-build [data-profile-build-link]').getAttribute('href')");
   await app.load(buildUrl, 1800);

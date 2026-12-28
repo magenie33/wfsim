@@ -334,18 +334,25 @@ async function planUnpolarizedBuild(weapon, build) {
       const s = src[i] || {};
       return { mod: s.mod || null, pol: null, rank: s.rank ?? null };
     });
+    const rivens = build.rivens && typeof build.rivens === "object" ? build.rivens : null;
+    let unresolved = false;
     const card = (s) => {
       if (!s || !s.mod) return null;
-      const m = modById(s.mod);
-      return m ? { drain: modDrain(m, s.rank), polarity: m.polarity, ordered: !!m.elemental } : null;
+      const m = rivens && Object.prototype.hasOwnProperty.call(rivens, s.mod)
+        ? rivenModOf(rivens[s.mod], weapon)
+        : modById(s.mod);
+      if (!m) { unresolved = true; return null; }
+      return { drain: modDrain(m, s.rank), polarity: m.polarity, ordered: !!m.elemental };
     };
     const hasExilus = w.slot !== "archgun" && w.slot !== "robotic";
     const st = ss[STANCE]?.mod ? modById(ss[STANCE].mod) : null;
+    if (ss[STANCE]?.mod && !st) unresolved = true;
     const loadout = {
       main: ss.slice(0, 8).map(card),
       exilus: hasExilus ? card(ss[EXILUS]) : null,
       grant: st ? { drain: 5, polarity: st.polarity } : null,
     };
+    if (unresolved) return build;
     const r = await api("/api/forma/plan", {
       weapon,
       rules: { ...formaRules(), fixed_order: true },
@@ -888,7 +895,9 @@ async function openSharePanel(bar, from = "bar", build = null, opts = {}) {
     if (version !== revision || !active()) return;
     if (!measured) baseUrl = url;
     bUrl = url;
-    panel.querySelector(".sh-url").value = url;
+    const input = panel.querySelector(".sh-url");
+    input.value = url;
+    input.dataset.ready = "1";
     actions.forEach(button => { button.disabled = false; });
   };
   draw();
