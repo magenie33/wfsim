@@ -1795,7 +1795,7 @@ ui:
   "Block selected trigger × retention rule": 按所选触发×留存整类禁用
   "No triggered effects match the current filter.": 当前筛选条件下没有匹配的触发效果。
   "Effect {i} of {n} on this card": 该卡牌的第 {i} / {n} 项效果词条
-  "Effect #{i}": 效果 #{i}
+  "Effect #{i}": "效果 #{i}"
   "equipped": 已装备
   "{n} triggered effects blocked ({w} on this weapon)": 已禁用 {n} 项触发效果（当前武器生效 {w} 项）
   "All triggered buffs and effects are active": 当前未禁用任何触发增益或效果

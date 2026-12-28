@@ -17,6 +17,7 @@ const LOCALE_BCP47 = { en: "en-US", zh: "zh-CN", cn: "zh-CN", tc: "zh-TW", pt: "
 const LOCALE_HTML_LANG = { en: "en", zh: "zh-Hans", cn: "zh-Hans-CN", tc: "zh-Hant", pt: "pt-BR", es: "es", ja: "ja", ko: "ko", ru: "ru" };
 const LOCALE_BASE = { cn: "zh" };
 const baseLocale = (l = LANG) => LOCALE_BASE[l] || l;
+const localeBcp47 = (l = LANG) => LOCALE_BCP47[l] || "en-US";
 const isZhLocale = (l = LANG) => l === "zh" || l === "cn";
 const URL_LOCALE_RE = /^\/(zh|cn|tc|pt|es|ja|ko|ru)(?=\/|$)/;
 function urlLocaleOf(path = location.pathname) {

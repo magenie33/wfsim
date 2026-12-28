@@ -1427,16 +1427,13 @@ def measured_record(row) -> str:
 
 
 
+_LOCALES_SPEC = json.loads((ROOT / "data" / "locales.json").read_text(encoding="utf-8"))["locales"]
 # Edge-localized SEO routes (`/<lang>/...` served by `worker/pages.js`).
-SEO_LOCALES = (
-    ("zh", "zh-Hans", "zh-Hans"),
-    ("tc", "zh-Hant", "zh-Hant"),
-    ("ja", "ja", "ja"),
-    ("ko", "ko", "ko"),
-    ("pt", "pt-BR", "pt"),
-    ("es", "es", "es"),
-    ("ru", "ru", "ru"),
+SEO_LOCALES = tuple(
+    (x["code"], x["html_lang"], x["hreflang"])
+    for x in _LOCALES_SPEC if x.get("seo")
 )
+_NON_EN_CODES = [x["code"] for x in _LOCALES_SPEC if x["code"] != "en"]
 
 SEO_TEMPLATES = {
     "zh": {
@@ -2982,7 +2979,9 @@ def ship_privacy(flagged: str) -> None:
 # /method, each locale that translates it at /<code>/method, each with its
 # markdown twin. A locale's name as its own readers write it, as the app's
 # language menu lists it (`10-weapon-search.js`).
-LOCALE_NAMES = {"en": "English", "zh": "简体中文", "cn": "简体中文（国服）", "tc": "繁體中文", "pt": "Português", "es": "Español", "ja": "日本語", "ko": "한국어", "ru": "Русский"}
+LOCALE_NAMES = {x["code"]: x["label"] for x in _LOCALES_SPEC}
+LOCALE_HTML_LANG = {x["code"]: x["html_lang"] for x in _LOCALES_SPEC}
+LOCALE_HREFLANG = {x["code"]: x["hreflang"] for x in _LOCALES_SPEC}
 SOURCE = "https://github.com/magenie33/wfsim/blob/main/"
 
 
@@ -3069,11 +3068,15 @@ def ship_method(flagged: str, release: str) -> list[str]:
     style = re.search(r'href="(/asset/style\.[^"]+\.css)"', flagged).group(1)
     tongues = method_locales(m)
     at = lambda code: "/method" if code == "en" else f"/{code}/method"
-    alternates = "".join(f'<link rel="alternate" hreflang="{c}" href="{SITE}{at(c)}">\n' for c in tongues)
+    alternates = (
+        "".join(f'<link rel="alternate" hreflang="{LOCALE_HREFLANG[c]}" href="{SITE}{at(c)}">\n' for c in tongues)
+        + f'<link rel="alternate" hreflang="x-default" href="{SITE}/method">\n'
+    )
     for code, tr in tongues.items():
-        others = " · ".join(f'<a href="{at(c)}" lang="{c}">{LOCALE_NAMES[c]}</a>' for c in tongues if c != code)
+        others = " · ".join(f'<a href="{at(c)}" lang="{LOCALE_HTML_LANG[c]}">{LOCALE_NAMES[c]}</a>' for c in tongues if c != code)
+        home_href = "/" if code == "en" else f"/{code}"
         put(APP / at(code).lstrip("/") / "index.html", f"""<!doctype html>
-<html lang="{code}">
+<html lang="{LOCALE_HTML_LANG[code]}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3088,7 +3091,7 @@ def ship_method(flagged: str, release: str) -> list[str]:
 </head>
 <body>
 <main class="legal">
-<p><a href="/">WFSim</a>{' · ' + others if others else ''}</p>
+<p><a href="{home_href}">WFSim</a>{' · ' + others if others else ''}</p>
 {method_html(m, tr)}
 <p><a href="/support#usage">{html_mod.escape(tr("Usage statistics"))}</a></p></main>
 {mechanics_site.article_usage_tag(code, "method", release)}
@@ -3640,9 +3643,10 @@ def main() -> None:
     line = next(l for l in flagged.split("\n") if quote_attr(f"/pkg/{pkg['wasm']}") in l)
     views = [line.replace(f"/pkg/{pkg['wasm']}", f"/pkg/{pkg['views']['/api/meta']}")]
     engine = [line, *[line.replace(f"/pkg/{pkg['wasm']}", f"/pkg/{n}") for n in page_packs(pkg)]]
+    defer_re = "|".join(_NON_EN_CODES)
     flagged = flagged.replace(line, "\n".join([*views, '<template id="engine-preloads">', *engine, '</template>',
-        r"""<script>
-          window.__wfsimDeferEngine = /^(?:\/(?:zh|tc|ja|ko|pt|es|ru))?\/(?:weapons|warframes|companions)\/[^/]+(?:\/(?:build-library|benchmark))?\/?$/.test(location.pathname);
+        f"""<script>
+          window.__wfsimDeferEngine = /^(?:\\/(?:{defer_re}))?\\/(?:weapons|warframes|companions)\\/[^/]+(?:\\/(?:build-library|benchmark))?\\/?$/.test(location.pathname);
           const preloads = document.getElementById("engine-preloads");
           if (!window.__wfsimDeferEngine) document.head.append(preloads.content);
           preloads.remove();

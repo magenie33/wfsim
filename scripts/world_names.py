@@ -30,7 +30,12 @@ CACHE = ROOT / "vendor" / "export-plus"
 CLIENT_DICT = ROOT / "vendor" / "client-dict"
 OUT = ROOT / "worker" / "world_names.json"
 SOURCE = "https://browse.wf/warframe-public-export-plus/{file}"
-FILES = ("ExportRegions.json", "dict.en.json", "dict.zh.json")
+DE_LANGS = tuple(
+    x["de_export"]
+    for x in json.loads((ROOT / "data" / "locales.json").read_text(encoding="utf-8"))["locales"]
+    if x.get("de_export")
+)
+FILES = ("ExportRegions.json", *(f"dict.{lang}.json" for lang in DE_LANGS))
 UA = {"User-Agent": "wfsim-data/1.0"}
 
 # THE FISSURE TIERS, in the order the world state numbers them: `VoidT1` is
@@ -85,18 +90,26 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-fetch", action="store_true", help="rebuild from vendor/ without downloading")
     got = load_local() if parser.parse_args().no_fetch else fetch()
-    regions, en, zh = got["ExportRegions.json"], dict(got["dict.en.json"]), dict(got["dict.zh.json"])
-    for lang, target in (("en", en), ("zh", zh)):
+    regions = got["ExportRegions.json"]
+    dicts = {lang: dict(got[f"dict.{lang}.json"]) for lang in DE_LANGS}
+    for lang, target in dicts.items():
         override = CLIENT_DICT / f"dict.{lang}.json"
         if override.exists():
             target.update(json.loads(override.read_bytes()))
+    en = dicts["en"]
 
     def both(key: str, words=lambda s: s) -> dict | None:
         if key not in en:
             return None
-        # A KEY CHINESE DOES NOT HAVE IS LEFT OUT, never filled from English:
-        # the page then shows the English, which is what the game would.
-        return {"en": words(en[key]), **({"zh": zh[key]} if zh.get(key) else {})}
+        en_val = words(en[key])
+        out = {"en": en_val}
+        for lang in DE_LANGS:
+            if lang == "en":
+                continue
+            val = dicts[lang].get(key)
+            if val and val != en_val:
+                out[lang] = display(val) if words is display and val.isupper() else val
+        return out
 
     # A NODE'S PLANET is its `systemName` key, never `systemIndex`: a Proxima
     # shares its planet's index, which would make Earth Proxima Earth.

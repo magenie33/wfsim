@@ -1940,6 +1940,11 @@ warframe_mod_descriptions:
     - "O esquadrão receberá 50% de dano adicional para Companheiros e Invocações."
     - "O esquadrão receberá 62.5% de dano adicional para Companheiros e Invocações."
     - "O esquadrão receberá 75% de dano adicional para Companheiros e Invocações."
+  sure_footed:
+    - "+15% de Chance de Resistir Contra Derrubadas"
+    - "+30% de Chance de Resistir Contra Derrubadas"
+    - "+45% de Chance de Resistir Contra Derrubadas"
+    - "+60% de Chance de Resistir Contra Derrubadas"
   surging_blades:
     - "Ampliação - Lâminas Aquáticas: reconjurar a habilidade disparará uma única lâmina. Lâminas arremessadas receberão 5% de dano sempre que a habilidade atingir um inimigo. Custo de conjuração anulado ao pilotar a Merulina."
     - "Ampliação - Lâminas Aquáticas: reconjurar a habilidade disparará uma única lâmina. Lâminas arremessadas receberão 6% de dano sempre que a habilidade atingir um inimigo. Custo de conjuração anulado ao pilotar a Merulina."
@@ -4257,6 +4262,7 @@ warframe_passives:
   khora_prime: "A feroz Kavat Venari batalha junto à Khora, aumentando sua Velocidade de Movimento em 15% enquanto estiver ativa. Se for morta, Venari reaparecerá após 45s."
   koumei: "A cada 60s, uma das armas da Koumei infligirá Efeitos de Status aleatórios durante 60s."
   kullervo: "Kullervo concederá +75% de Eficiência do Ataque Pesado e +100% de Velocidade de Preparação do Ataque Pesado para todas as armas corpo a corpo."
+  kullervo_prime: "Kullervo concederá +75% de Eficiência do Ataque Pesado e +100% de Velocidade de Preparação do Ataque Pesado para todas as armas corpo a corpo."
   lavos: "Orbes de Energia e Orbes Universais fornecem imunidade aos Efeitos de Status para o Lavos durante 10s.\n\nSegure o botão de qualquer habilidade para imbuir a próxima conjuração com Dano Elemental e Status adicionais."
   lavos_prime: "Orbes de Energia e Orbes Universais fornecem imunidade aos Efeitos de Status para o Lavos durante 10s.\n\nSegure o botão de qualquer habilidade para imbuir a próxima conjuração com Dano Elemental e Status adicionais."
   limbo: "Utilize a esquiva para entrar e sair da dimensão alternativa. Entrar na dimensão alternativa abrirá um pequeno portal durante 5s. A Energia é recarregada lentamente dentro da dimensão alternativa, e cada inimigo eliminado dentro dela também fornecerá 10 de Energia."

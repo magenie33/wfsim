@@ -114,8 +114,16 @@ const tongues = ["/method", ...readdirSync(localeDir, { withFileTypes: true })
 const page = (t) => (existsSync(resolve(ROOT, `site${t}/index.html`)) ? read(`${t.slice(1)}/index.html`) : "");
 check("the method is served in English and each language it is translated into",
   tongues.length > 1 && tongues.every((t) => page(t) && existsSync(resolve(ROOT, `site${t}.md`))), tongues);
+const localeHreflang = Object.fromEntries(
+  JSON.parse(readFileSync(resolve(ROOT, "data/locales.json"), "utf8")).locales.map((l) => [l.code, l.hreflang])
+);
 check("...and each of its pages names every language's", tongues.every((t) =>
-  tongues.every((u) => page(t).includes(`hreflang="${u === "/method" ? "en" : u.split("/")[1]}" href="${SITE}${u}"`))));
+  tongues.every((u) => {
+    const code = u === "/method" ? "en" : u.split("/")[1];
+    const hl = localeHreflang[code] || code;
+    return page(t).includes(`hreflang="${hl}" href="${SITE}${u}"`)
+      || page(t).includes(`hreflang="${code}" href="${SITE}${u}"`);
+  })));
 check("llms.txt and the skill point at the method", read("llms.txt").includes(`${SITE}/method.md`)
   && read(".well-known/agent-skills/wfsim-weapon-builds/SKILL.md").includes(`${SITE}/method#ruler`));
 check("mechanics reference is served in English and Chinese with markdown twins and llms.txt entry",

@@ -8,6 +8,7 @@
 //! - `/api/i18n/names` — every locale's name and riven-word tables (cross-locale search and MCP).
 //! - `/api/i18n` — every locale's combined overlay (kept for full-dump callers).
 
+use std::collections::HashMap;
 use serde_json::{json, Map, Value};
 use wfsim_engine::data::i18n::LocaleSpec;
 
@@ -46,7 +47,6 @@ fn names_map(l: &LocaleSpec) -> Map<String, Value> {
     m.insert("companion_mods".into(), json!(l.companion_mods));
     m.insert("companions".into(), json!(l.companions));
     m.insert("companion_parts".into(), json!(l.companion_parts));
-    m.insert("catalogue".into(), json!(l.catalogue));
     m.insert("effect_phrases".into(), json!(l.effect_phrases));
     m.insert("riven_words".into(), json!(l.riven_words));
     m.insert("riven_query_words".into(), json!(l.riven_query_words));
@@ -62,6 +62,7 @@ fn names_map(l: &LocaleSpec) -> Map<String, Value> {
 
 fn core_map(l: &LocaleSpec) -> Map<String, Value> {
     let mut m = names_map(l);
+    m.insert("catalogue".into(), json!(l.catalogue));
     m.insert("evolutions".into(), json!(l.evolutions));
     m.insert("ui".into(), json!(l.ui));
     m
@@ -102,10 +103,57 @@ pub fn i18n_json() -> Value {
 }
 
 /// Every locale's lightweight name and riven-word tables (no UI or card text).
+/// Selectable weapons keep only names that differ from English (omitting attack
+/// sub-forms and untranslated proper nouns), and child overlays (like `cn`
+/// extending `zh`) omit entries identical to their parent because every caller
+/// unions across locales with English as the base.
 pub fn i18n_names_json() -> Value {
+    let all = wfsim_engine::data::i18n::locales();
+    let en_weapons: HashMap<&str, &str> = crate::registry::weapons()
+        .iter()
+        .map(|w| (w.id.as_str(), w.name.as_str()))
+        .collect();
+    let prune_weapons = |map: &mut Map<String, Value>| {
+        if let Some(Value::Object(ws)) = map.get_mut("weapons") {
+            ws.retain(|id, val| {
+                en_weapons
+                    .get(id.as_str())
+                    .is_some_and(|en| val.as_str() != Some(*en))
+            });
+        }
+    };
+    let zh = all.iter().find(|(c, _)| c == "zh").map(|(_, l)| {
+        let mut m = names_map(l);
+        prune_weapons(&mut m);
+        m
+    });
     let mut out = Map::new();
-    for (code, l) in wfsim_engine::data::i18n::locales() {
-        out.insert(code.clone(), Value::Object(names_map(l)));
+    for (code, l) in all {
+        let mut map = names_map(l);
+        prune_weapons(&mut map);
+        if code == "cn" {
+            if let Some(base) = &zh {
+                for (table, val) in map.iter_mut() {
+                    if let Some(base_val) = base.get(table) {
+                        match (val, base_val) {
+                            (Value::Object(child_obj), Value::Object(base_obj)) => {
+                                child_obj.retain(|k, v| base_obj.get(k) != Some(v));
+                            }
+                            (Value::Array(arr), Value::Array(base_arr)) if arr == base_arr => {
+                                arr.clear();
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
+        }
+        map.retain(|_, v| match v {
+            Value::Object(m) => !m.is_empty(),
+            Value::Array(a) => !a.is_empty(),
+            _ => true,
+        });
+        out.insert(code.clone(), Value::Object(map));
     }
     Value::Object(out)
 }
@@ -152,7 +200,7 @@ mod tests {
         let names = i18n_names_json();
         let zh = names.get("zh").and_then(Value::as_object).expect("zh names");
         assert!(zh.contains_key("weapons"));
-        assert!(zh.contains_key("warframes"));
+        assert!(!zh.contains_key("warframes"), "empty tables are pruned from /api/i18n/names");
         assert!(zh.contains_key("mods"));
         assert!(zh.contains_key("riven_words"));
         assert!(zh.contains_key("effect_phrases"));
@@ -160,5 +208,23 @@ mod tests {
         assert!(ui.len() <= SEARCH_UI_KEYS.len());
         assert!(!zh.contains_key("mod_descriptions"));
         assert!(!zh.contains_key("warframe_mod_descriptions"));
+        assert!(!zh.contains_key("catalogue"));
+        let zh_weapons = zh.get("weapons").and_then(Value::as_object).expect("zh weapons");
+        assert!(zh_weapons.len() <= crate::registry::weapons().len());
+        let ja_weapons = names
+            .get("ja")
+            .and_then(|v| v.get("weapons"))
+            .and_then(Value::as_object)
+            .expect("ja weapons");
+        assert!(ja_weapons.len() < 100, "ja should omit English-identical weapon names");
+        for code in ["tc", "pt", "es", "ja", "ko", "ru"] {
+            let loc = names.get(code).and_then(Value::as_object).expect(code);
+            assert!(loc.contains_key("weapons"), "{code} weapons");
+            assert!(loc.contains_key("riven_words"), "{code} riven_words");
+        }
+        let cn = names.get("cn").and_then(Value::as_object).expect("cn names");
+        assert!(cn.contains_key("warframes"), "cn retains translated warframe names");
+        let cn_weapons = cn.get("weapons").and_then(Value::as_object).map_or(0, Map::len);
+        assert!(cn_weapons < zh_weapons.len(), "cn should omit zh-identical weapon names");
     }
 }

@@ -9,6 +9,9 @@
 //   POST /api/feedback  { text, route?, share?, release?, lang?, images?: [jpeg data url] } → { ok, id }
 import { sessionAccount, sameSite, json, no, now } from "./accounts.js";
 import { cloudTell } from "./cloud.js";
+import LOCALES_DATA from "../data/locales.json" with { type: "json" };
+
+const VALID_LANGS = new Set(LOCALES_DATA.locales.map((l) => l.code));
 
 export const FEEDBACK_TEXT_MAX = 4000;
 export const FEEDBACK_IMAGES_MAX = 3;
@@ -50,7 +53,7 @@ export async function feedbackRoute(request, env, path) {
   const route = line(b.route, 300);
   const share = line(b.share, SHARE_MAX);
   const release = line(b.release, 64);
-  const lang = b.lang === "zh" || b.lang === "cn" ? b.lang : "en";
+  const lang = VALID_LANGS.has(b.lang) ? b.lang : "en";
 
   const row = await env.ACCOUNTS.prepare(`INSERT INTO entity_feedback (account, created_at, text, route, share, release, lang, images)
       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) RETURNING id`)

@@ -1,0 +1,95 @@
+{
+  "locales": [
+    {
+      "code": "en",
+      "label": "English",
+      "bcp47": "en-US",
+      "html_lang": "en",
+      "hreflang": "en",
+      "seo": false,
+      "cjk_or_cyrillic": false,
+      "de_export": "en"
+    },
+    {
+      "code": "zh",
+      "label": "简体中文",
+      "bcp47": "zh-CN",
+      "html_lang": "zh-Hans",
+      "hreflang": "zh-Hans",
+      "seo": true,
+      "cjk_or_cyrillic": true,
+      "de_export": "zh"
+    },
+    {
+      "code": "cn",
+      "label": "简体中文（国服）",
+      "bcp47": "zh-CN",
+      "html_lang": "zh-Hans-CN",
+      "hreflang": "zh-Hans-CN",
+      "base": "zh",
+      "seo": false,
+      "cjk_or_cyrillic": true,
+      "de_export": null
+    },
+    {
+      "code": "tc",
+      "label": "繁體中文",
+      "bcp47": "zh-TW",
+      "html_lang": "zh-Hant",
+      "hreflang": "zh-Hant",
+      "seo": true,
+      "cjk_or_cyrillic": true,
+      "de_export": "tc"
+    },
+    {
+      "code": "pt",
+      "label": "Português",
+      "bcp47": "pt-BR",
+      "html_lang": "pt-BR",
+      "hreflang": "pt",
+      "seo": true,
+      "cjk_or_cyrillic": false,
+      "de_export": "pt"
+    },
+    {
+      "code": "es",
+      "label": "Español",
+      "bcp47": "es-ES",
+      "html_lang": "es",
+      "hreflang": "es",
+      "seo": true,
+      "cjk_or_cyrillic": false,
+      "de_export": "es"
+    },
+    {
+      "code": "ja",
+      "label": "日本語",
+      "bcp47": "ja-JP",
+      "html_lang": "ja",
+      "hreflang": "ja",
+      "seo": true,
+      "cjk_or_cyrillic": true,
+      "de_export": "ja"
+    },
+    {
+      "code": "ko",
+      "label": "한국어",
+      "bcp47": "ko-KR",
+      "html_lang": "ko",
+      "hreflang": "ko",
+      "seo": true,
+      "cjk_or_cyrillic": true,
+      "de_export": "ko"
+    },
+    {
+      "code": "ru",
+      "label": "Русский",
+      "bcp47": "ru-RU",
+      "html_lang": "ru",
+      "hreflang": "ru",
+      "seo": true,
+      "cjk_or_cyrillic": true,
+      "de_export": "ru"
+    }
+  ]
+}

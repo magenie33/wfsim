@@ -383,6 +383,265 @@ def coverage(locale_dir: Path) -> int:
     return gaps
 
 
+# Official DE client damage type names (transcribed from DE's ExportUpgrades
+# and <DT_*_COLOR> localization strings).
+DAMAGE_TYPES_BY_LOCALE = {
+    "tc": {
+        "impact": "衝擊", "puncture": "穿刺", "slash": "切割",
+        "cold": "冰凍", "electricity": "電擊", "heat": "火焰", "toxin": "毒素",
+        "blast": "爆炸", "corrosive": "腐蝕", "gas": "毒氣", "magnetic": "磁力",
+        "radiation": "輻射", "viral": "病毒", "true": "真實", "void": "虛空",
+        "tau": "Tau", "tau_impact": "Tau 衝擊", "tau_puncture": "Tau 穿刺", "tau_slash": "Tau 切割",
+    },
+    "ja": {
+        "impact": "衝撃", "puncture": "貫通", "slash": "切断",
+        "cold": "冷気", "electricity": "電気", "heat": "火炎", "toxin": "毒",
+        "blast": "爆発", "corrosive": "腐食", "gas": "ガス", "magnetic": "磁気",
+        "radiation": "放射線", "viral": "感染", "true": "トゥルー", "void": "Void",
+        "tau": "Tau", "tau_impact": "Tau 衝撃", "tau_puncture": "Tau 貫通", "tau_slash": "Tau 切断",
+    },
+    "ko": {
+        "impact": "충격", "puncture": "관통", "slash": "베기",
+        "cold": "냉기", "electricity": "전기", "heat": "화염", "toxin": "독성",
+        "blast": "폭발", "corrosive": "부식", "gas": "가스", "magnetic": "자성",
+        "radiation": "방사능", "viral": "바이러스", "true": "트루", "void": "보이드",
+        "tau": "타우", "tau_impact": "타우 충격", "tau_puncture": "타우 관통", "tau_slash": "타우 베기",
+    },
+    "ru": {
+        "impact": "Удар", "puncture": "Пронзание", "slash": "Разрез",
+        "cold": "Холод", "electricity": "Электричество", "heat": "Огонь", "toxin": "Токсин",
+        "blast": "Взрыв", "corrosive": "Коррозия", "gas": "Газ", "magnetic": "Магнит",
+        "radiation": "Радиация", "viral": "Вирус", "true": "Истинный", "void": "Бездна",
+        "tau": "Тау", "tau_impact": "Тау Удар", "tau_puncture": "Тау Пронзание", "tau_slash": "Тау Разрез",
+    },
+    "es": {
+        "impact": "Impacto", "puncture": "Perforación", "slash": "Cortante",
+        "cold": "Frío", "electricity": "Electricidad", "heat": "Calor", "toxin": "Toxina",
+        "blast": "Explosión", "corrosive": "Corrosivo", "gas": "Gas", "magnetic": "Magnético",
+        "radiation": "Radiación", "viral": "Viral", "true": "Verdadero", "void": "Vacío",
+        "tau": "Tau", "tau_impact": "Tau Impacto", "tau_puncture": "Tau Perforación", "tau_slash": "Tau Cortante",
+    },
+    "pt": {
+        "impact": "Colisivo", "puncture": "Perfurante", "slash": "Cortante",
+        "cold": "Glacial", "electricity": "Elétrico", "heat": "Ígneo", "toxin": "Tóxico",
+        "blast": "Explosivo", "corrosive": "Corrosivo", "gas": "Gasoso", "magnetic": "Magnético",
+        "radiation": "Radioativo", "viral": "Viral", "true": "Verdadeiro", "void": "Void",
+        "tau": "Tau", "tau_impact": "Tau Colisivo", "tau_puncture": "Tau Perfurante", "tau_slash": "Tau Cortante",
+    },
+}
+
+# Official DE "Incarnon Form" label (/Lotus/Language/Mods/ZarimanRifleAltFireUnlockEvo).
+INCARNON_FORM_BY_LOCALE = {
+    "tc": "應感形態",
+    "ja": "インカーノン・フォーム",
+    "ko": "인카논 폼",
+    "ru": "Форма Инкарнон",
+    "es": "Forma Incarnon",
+    "pt": "Aspecto Encarnado",
+}
+
+# Archon Shard socket effect lines in each locale's official DE stat wording.
+SHARD_EFFECTS_BY_LOCALE = {
+    "tc": {
+        "amber_archon_shard/energy_on_spawn": "初始能量",
+        "amber_archon_shard/health_orbs": "生命球效果",
+        "amber_archon_shard/energy_orbs": "能量球效果",
+        "amber_archon_shard/casting_speed": "施放速度",
+        "amber_archon_shard/parkour_velocity": "跑酷速度",
+        "azure_archon_shard/max_health": "生命值",
+        "azure_archon_shard/shield_capacity": "護盾容量",
+        "azure_archon_shard/energy_max": "能量上限",
+        "azure_archon_shard/armor": "護甲",
+        "azure_archon_shard/health_regen": "每秒生命恢復",
+        "crimson_archon_shard/melee_crit_damage": "近戰暴擊傷害",
+        "crimson_archon_shard/primary_status_chance": "主要武器觸發機率",
+        "crimson_archon_shard/secondary_crit_chance": "次要武器暴擊機率",
+        "crimson_archon_shard/ability_strength": "技能強度",
+        "crimson_archon_shard/ability_duration": "技能持續時間",
+        "emerald_archon_shard/toxin_status_damage": "毒素狀態效果傷害",
+        "emerald_archon_shard/toxin_health_steal": "毒素狀態每跳回復生命",
+        "emerald_archon_shard/corrosion_ability_damage": "對受腐蝕影響敵人的技能傷害",
+        "emerald_archon_shard/corrosion_stack_cap": "腐蝕狀態最大層數上限",
+        "topaz_archon_shard/blast_kill_health": "爆炸擊殺獲得最大生命",
+        "topaz_archon_shard/blast_kill_shield": "爆炸擊殺回復護盾",
+        "topaz_archon_shard/heat_kill_crit": "火焰異常擊殺獲得次要武器暴擊機率",
+        "topaz_archon_shard/radiation_ability_damage": "對受輻射影響敵人的技能傷害",
+        "violet_archon_shard/electricity_ability_damage": "對受電擊影響敵人的技能傷害",
+        "violet_archon_shard/primary_electricity_damage": "主要武器電擊傷害",
+        "violet_archon_shard/melee_crit_damage": "近戰暴擊傷害",
+        "violet_archon_shard/orb_conversion": "生命球與能量球互相轉換",
+    },
+    "ja": {
+        "amber_archon_shard/energy_on_spawn": "ミッション開始時エネルギー",
+        "amber_archon_shard/health_orbs": "ヘルスオーブ効果",
+        "amber_archon_shard/energy_orbs": "エネルギーオーブ効果",
+        "amber_archon_shard/casting_speed": "アビリティ発動速度",
+        "amber_archon_shard/parkour_velocity": "パルクール速度",
+        "azure_archon_shard/max_health": "最大ヘルス",
+        "azure_archon_shard/shield_capacity": "シールド容量",
+        "azure_archon_shard/energy_max": "最大エネルギー",
+        "azure_archon_shard/armor": "装甲値",
+        "azure_archon_shard/health_regen": "毎秒ヘルス回復",
+        "crimson_archon_shard/melee_crit_damage": "近接クリティカルダメージ",
+        "crimson_archon_shard/primary_status_chance": "プライマリ状態異常確率",
+        "crimson_archon_shard/secondary_crit_chance": "セカンダリクリティカル率",
+        "crimson_archon_shard/ability_strength": "アビリティ威力",
+        "crimson_archon_shard/ability_duration": "アビリティ効果時間",
+        "emerald_archon_shard/toxin_status_damage": "毒状態異常ダメージ",
+        "emerald_archon_shard/toxin_health_steal": "毒状態異常ごとのヘルス回復",
+        "emerald_archon_shard/corrosion_ability_damage": "腐食状態の敵へのアビリティダメージ",
+        "emerald_archon_shard/corrosion_stack_cap": "腐食状態異常の最大スタック上限",
+        "topaz_archon_shard/blast_kill_health": "爆発キルごとの最大ヘルス",
+        "topaz_archon_shard/blast_kill_shield": "爆発キルごとのシールド回復",
+        "topaz_archon_shard/heat_kill_crit": "火炎状態異常キルごとのセカンダリクリティカル率",
+        "topaz_archon_shard/radiation_ability_damage": "放射線状態の敵へのアビリティダメージ",
+        "violet_archon_shard/electricity_ability_damage": "電気状態の敵へのアビリティダメージ",
+        "violet_archon_shard/primary_electricity_damage": "プライマリ電気ダメージ",
+        "violet_archon_shard/melee_crit_damage": "近接クリティカルダメージ",
+        "violet_archon_shard/orb_conversion": "ヘルス・エネルギーオーブ相互変換",
+    },
+    "ko": {
+        "amber_archon_shard/energy_on_spawn": "시작 시 최대 에너지 충전",
+        "amber_archon_shard/health_orbs": "체력 오브 효과",
+        "amber_archon_shard/energy_orbs": "에너지 오브 효과",
+        "amber_archon_shard/casting_speed": "시전 속도",
+        "amber_archon_shard/parkour_velocity": "파쿠르 속도",
+        "azure_archon_shard/max_health": "최대 체력",
+        "azure_archon_shard/shield_capacity": "실드량",
+        "azure_archon_shard/energy_max": "최대 에너지",
+        "azure_archon_shard/armor": "방어력",
+        "azure_archon_shard/health_regen": "초당 체력 재생",
+        "crimson_archon_shard/melee_crit_damage": "근접 치명타 피해",
+        "crimson_archon_shard/primary_status_chance": "주무기 상태 이상 확률",
+        "crimson_archon_shard/secondary_crit_chance": "보조 무기 치명타 확률",
+        "crimson_archon_shard/ability_strength": "어빌리티 위력",
+        "crimson_archon_shard/ability_duration": "어빌리티 지속 시간",
+        "emerald_archon_shard/toxin_status_damage": "독성 상태 이상 피해",
+        "emerald_archon_shard/toxin_health_steal": "독성 상태 이상 틱당 체력 회복",
+        "emerald_archon_shard/corrosion_ability_damage": "부식 상태의 적에게 어빌리티 피해",
+        "emerald_archon_shard/corrosion_stack_cap": "부식 상태 이상 최대 중첩 증가",
+        "topaz_archon_shard/blast_kill_health": "폭발 처치당 최대 체력",
+        "topaz_archon_shard/blast_kill_shield": "폭발 처치당 실드 재생",
+        "topaz_archon_shard/heat_kill_crit": "화염 상태 이상 처치당 보조 무기 치명타 확률",
+        "topaz_archon_shard/radiation_ability_damage": "방사능 상태의 적에게 어빌리티 피해",
+        "violet_archon_shard/electricity_ability_damage": "전기 상태의 적에게 어빌리티 피해",
+        "violet_archon_shard/primary_electricity_damage": "주무기 전기 피해",
+        "violet_archon_shard/melee_crit_damage": "근접 치명타 피해",
+        "violet_archon_shard/orb_conversion": "체력·에너지 오브 상호 전환",
+    },
+    "ru": {
+        "amber_archon_shard/energy_on_spawn": "Начальный запас энергии",
+        "amber_archon_shard/health_orbs": "Эффективность сфер здоровья",
+        "amber_archon_shard/energy_orbs": "Эффективность сфер энергии",
+        "amber_archon_shard/casting_speed": "Скорость применения способностей",
+        "amber_archon_shard/parkour_velocity": "Скорость паркура",
+        "azure_archon_shard/max_health": "Макс. здоровье",
+        "azure_archon_shard/shield_capacity": "Объём щитов",
+        "azure_archon_shard/energy_max": "Макс. энергия",
+        "azure_archon_shard/armor": "Броня",
+        "azure_archon_shard/health_regen": "Восстановление здоровья в сек.",
+        "crimson_archon_shard/melee_crit_damage": "Крит. урон ближнего боя",
+        "crimson_archon_shard/primary_status_chance": "Шанс статуса основного оружия",
+        "crimson_archon_shard/secondary_crit_chance": "Шанс крита вторичного оружия",
+        "crimson_archon_shard/ability_strength": "Сила способностей",
+        "crimson_archon_shard/ability_duration": "Длительность способностей",
+        "emerald_archon_shard/toxin_status_damage": "Урон статуса Токсина",
+        "emerald_archon_shard/toxin_health_steal": "Лечение за тик статуса Токсина",
+        "emerald_archon_shard/corrosion_ability_damage": "Урон способностей по врагам с Коррозией",
+        "emerald_archon_shard/corrosion_stack_cap": "Макс. зарядов статуса Коррозии",
+        "topaz_archon_shard/blast_kill_health": "Макс. здоровье за убийство Взрывом",
+        "topaz_archon_shard/blast_kill_shield": "Щиты за убийство Взрывом",
+        "topaz_archon_shard/heat_kill_crit": "Шанс крита вторичного за убийство Огнём",
+        "topaz_archon_shard/radiation_ability_damage": "Урон способностей по врагам с Радиацией",
+        "violet_archon_shard/electricity_ability_damage": "Урон способностей по врагам с Электричеством",
+        "violet_archon_shard/primary_electricity_damage": "Урон Электричеством основного оружия",
+        "violet_archon_shard/melee_crit_damage": "Крит. урон ближнего боя",
+        "violet_archon_shard/orb_conversion": "Взаимная конвертация сфер здоровья и энергии",
+    },
+    "es": {
+        "amber_archon_shard/energy_on_spawn": "Energía máxima al aparecer",
+        "amber_archon_shard/health_orbs": "Efectividad de orbes de salud",
+        "amber_archon_shard/energy_orbs": "Efectividad de orbes de energía",
+        "amber_archon_shard/casting_speed": "Velocidad de lanzamiento",
+        "amber_archon_shard/parkour_velocity": "Velocidad de parkour",
+        "azure_archon_shard/max_health": "Salud máxima",
+        "azure_archon_shard/shield_capacity": "Capacidad de escudos",
+        "azure_archon_shard/energy_max": "Energía máxima",
+        "azure_archon_shard/armor": "Armadura",
+        "azure_archon_shard/health_regen": "Salud regenerada por segundo",
+        "crimson_archon_shard/melee_crit_damage": "Daño crítico cuerpo a cuerpo",
+        "crimson_archon_shard/primary_status_chance": "Probabilidad de estado primaria",
+        "crimson_archon_shard/secondary_crit_chance": "Probabilidad crítica secundaria",
+        "crimson_archon_shard/ability_strength": "Fuerza de habilidad",
+        "crimson_archon_shard/ability_duration": "Duración de habilidad",
+        "emerald_archon_shard/toxin_status_damage": "Daño de efectos de estado de toxina",
+        "emerald_archon_shard/toxin_health_steal": "Salud recuperada por cada efecto de toxina",
+        "emerald_archon_shard/corrosion_ability_damage": "Daño de habilidad contra enemigos con corrosión",
+        "emerald_archon_shard/corrosion_stack_cap": "Aumenta el máximo de acumulaciones de corrosión",
+        "topaz_archon_shard/blast_kill_health": "Salud máxima por baja con explosión",
+        "topaz_archon_shard/blast_kill_shield": "Escudo regenerado por baja con explosión",
+        "topaz_archon_shard/heat_kill_crit": "Probabilidad crítica secundaria por baja con calor",
+        "topaz_archon_shard/radiation_ability_damage": "Daño de habilidad contra enemigos con radiación",
+        "violet_archon_shard/electricity_ability_damage": "Daño de habilidad contra enemigos con electricidad",
+        "violet_archon_shard/primary_electricity_damage": "Daño de electricidad primario",
+        "violet_archon_shard/melee_crit_damage": "Daño crítico cuerpo a cuerpo",
+        "violet_archon_shard/orb_conversion": "Los orbes de salud dan energía y viceversa",
+    },
+    "pt": {
+        "amber_archon_shard/energy_on_spawn": "Energia Máxima ao entrar na missão",
+        "amber_archon_shard/health_orbs": "Eficiência de Orbes de Vida",
+        "amber_archon_shard/energy_orbs": "Eficiência de Orbes de Energia",
+        "amber_archon_shard/casting_speed": "Velocidade de Conjuração",
+        "amber_archon_shard/parkour_velocity": "Velocidade de Parkour",
+        "azure_archon_shard/max_health": "Vida Máxima",
+        "azure_archon_shard/shield_capacity": "Capacidade de Escudo",
+        "azure_archon_shard/energy_max": "Energia Máxima",
+        "azure_archon_shard/armor": "Armadura",
+        "azure_archon_shard/health_regen": "Regeneração de Vida por segundo",
+        "crimson_archon_shard/melee_crit_damage": "Dano Crítico Corpo a Corpo",
+        "crimson_archon_shard/primary_status_chance": "Chance de Status Primária",
+        "crimson_archon_shard/secondary_crit_chance": "Chance Crítica Secundária",
+        "crimson_archon_shard/ability_strength": "Força de Habilidade",
+        "crimson_archon_shard/ability_duration": "Duração de Habilidade",
+        "emerald_archon_shard/toxin_status_damage": "Dano de Status Tóxico",
+        "emerald_archon_shard/toxin_health_steal": "Vida recuperada por dano de Status Tóxico",
+        "emerald_archon_shard/corrosion_ability_damage": "Dano de Habilidade em inimigos sob Corrosivo",
+        "emerald_archon_shard/corrosion_stack_cap": "Aumenta o máximo de acúmulos de Corrosivo",
+        "topaz_archon_shard/blast_kill_health": "Vida Máxima por eliminação com Explosivo",
+        "topaz_archon_shard/blast_kill_shield": "Escudo regenerado por eliminação com Explosivo",
+        "topaz_archon_shard/heat_kill_crit": "Chance Crítica Secundária por eliminação com Ígneo",
+        "topaz_archon_shard/radiation_ability_damage": "Dano de Habilidade em inimigos sob Radioativo",
+        "violet_archon_shard/electricity_ability_damage": "Dano de Habilidade em inimigos sob Elétrico",
+        "violet_archon_shard/primary_electricity_damage": "Dano Elétrico Primário",
+        "violet_archon_shard/melee_crit_damage": "Dano Crítico Corpo a Corpo",
+        "violet_archon_shard/orb_conversion": "Orbes de Vida concedem Energia e vice-versa",
+    },
+}
+
+
+def _load_dictionary(locale: str) -> dict[str, str]:
+    """English lowercase -> official localized name from `warframe-dictionary.json`."""
+    p = ROOT / "web" / "src" / "static" / "warframe-dictionary.json"
+    if not p.exists():
+        return {}
+    wd = json.loads(p.read_text(encoding="utf-8"))
+    langs = [c for c, _ in wd.get("languages") or []]
+    if locale not in langs:
+        return {}
+    idx = langs.index(locale) + 2
+    out = {}
+    for row in wd.get("rows") or []:
+        en = (row[2] or "").strip().lower()
+        val = (row[idx] or "").strip() if idx < len(row) else ""
+        if en and val and en not in out:
+            out[en] = val
+    return out
+
+
+def _yaml_key(k: str) -> str:
+    return json.dumps(k, ensure_ascii=False) if k in ("true", "false", "null", "yes", "no") or ":" in k else k
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["check", "fill", "descriptions", "bootstrap"])
@@ -397,8 +656,11 @@ def main() -> int:
     if args.mode in ("descriptions", "bootstrap"):
         locale_dir.mkdir(parents=True, exist_ok=True)
         if args.mode == "bootstrap":
-            # Generate a complete DE-backed names.yaml for a new locale, covering
-            # every entity whose `internal_name` joins against DE's Public Export.
+            # Generate a complete DE-backed names.yaml for a locale, covering
+            # every entity whose `internal_name` joins against DE's Public Export,
+            # supplemented by DE's official multilingual dictionary and weapon form
+            # inheritance (`transform_group`).
+            dict_names = _load_dictionary(args.locale)
             by_unique_ab = {}
             for entry in export.values():
                 e = (entry or {}).get(args.locale, {})
@@ -410,11 +672,85 @@ def main() -> int:
             for section in SECTIONS:
                 hits, _ = export_names(export, args.locale, section)
                 named_tables[section] = hits
+            # Fill weapon forms that share a base weapon's `transform_group`
+            # (all melee/exalted forms plus `(Incarnon Form)` variants).
+            weapons_meta = {}
+            for f in sorted(ROOT.glob("data/weapons/**/*.yaml")):
+                txt = f.read_text(encoding="utf-8")
+                m_id = re.search(r"^id:\s*(\S+)", txt, re.M)
+                m_name = re.search(r"^name:\s*[\"']?(.+?)[\"']?\s*$", txt, re.M)
+                m_grp = re.search(r"^transform_group:\s*(\S+)", txt, re.M)
+                if m_id and m_name:
+                    weapons_meta[m_id.group(1)] = (m_name.group(1), m_grp.group(1) if m_grp else None)
+            incarnon_label = INCARNON_FORM_BY_LOCALE.get(args.locale, "Incarnon Form")
+            for wid, (wname, grp) in sorted(weapons_meta.items()):
+                if wid in named_tables["weapons"]:
+                    continue
+                if wname.lower() in dict_names and dict_names[wname.lower()] != wname:
+                    named_tables["weapons"][wid] = dict_names[wname.lower()]
+                elif grp and grp in named_tables["weapons"]:
+                    base_loc = named_tables["weapons"][grp]
+                    base_en = weapons_meta.get(grp, ("", None))[0]
+                    if wname == base_en:
+                        named_tables["weapons"][wid] = base_loc
+                    elif wname == f"{base_en} (Incarnon Form)":
+                        named_tables["weapons"][wid] = f"{base_loc} ({incarnon_label})"
+            if args.locale in DAMAGE_TYPES_BY_LOCALE:
+                named_tables["damage_types"] = dict(DAMAGE_TYPES_BY_LOCALE[args.locale])
+            # Abilities (`data/abilities/*.yaml`): DE official name + Helminth suffix.
+            ab_buffs = {}
+            for f in sorted(ROOT.glob("data/abilities/*.yaml")):
+                d = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+                aid, aname = d.get("id"), d.get("name")
+                if not aid or not aname:
+                    continue
+                if aname.endswith(" (Helminth)"):
+                    base = aname[:-11]
+                    loc = dict_names.get(base.lower())
+                    if loc:
+                        ab_buffs[aid] = f"{loc} (Helminth)"
+                elif aname.lower() in dict_names:
+                    ab_buffs[aid] = dict_names[aname.lower()]
+            if ab_buffs:
+                named_tables["abilities"] = ab_buffs
+            # Artifact arcanes (`data/artifact_arcanes/*.yaml`).
+            aa_hits = {}
+            for f in sorted(ROOT.glob("data/artifact_arcanes/*.yaml")):
+                d = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+                aid, aname = d.get("id"), d.get("name")
+                if aid and aname and aname.lower() in dict_names:
+                    aa_hits[aid] = dict_names[aname.lower()]
+            if aa_hits:
+                named_tables["artifact_arcanes"] = aa_hits
+            # Archon Shards (6 colours from DE dictionary + 27 socket lines).
+            shard_hits = {}
+            for f in sorted(ROOT.glob("data/shards/*.yaml")):
+                d = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+                sid, sname = d.get("id"), d.get("name")
+                if sid and sname and sname.lower() in dict_names:
+                    shard_hits[sid] = dict_names[sname.lower()]
+            shard_hits.update(SHARD_EFFECTS_BY_LOCALE.get(args.locale, {}))
+            if shard_hits:
+                named_tables["shards"] = shard_hits
+            # Enemies (`data/enemies/**/*.yaml`) from DE official dictionary.
+            enemy_hits = {}
+            for f in sorted(ROOT.glob("data/enemies/**/*.yaml")):
+                d = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+                eid, ename = d.get("id"), d.get("name")
+                if eid and ename and ename.lower() in dict_names:
+                    enemy_hits[eid] = dict_names[ename.lower()]
+            if enemy_hits:
+                named_tables["enemies"] = enemy_hits
             comp_hits = {}
             for idv, iname in sorted(our_ids("data/companions/*.yaml").items()):
                 n = export.get(iname, {}).get(args.locale, {}).get("name")
                 if n:
                     comp_hits[idv] = n
+            for f in sorted(ROOT.glob("data/companions/*.yaml")):
+                d = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+                cid, cname = d.get("id"), d.get("name")
+                if cid and cid not in comp_hits and cname and cname.lower() in dict_names:
+                    comp_hits[cid] = dict_names[cname.lower()]
             named_tables["companions"] = comp_hits
             parts_raw = yaml.safe_load((ROOT / "data" / "companion_parts.yaml").read_text(encoding="utf-8")) or {}
             part_hits = {}
@@ -441,7 +777,7 @@ def main() -> int:
                     continue
                 lines.append(f"{tbl}:")
                 for idv, name in sorted(rows.items()):
-                    lines.append(f"  {idv}: {json.dumps(name, ensure_ascii=False)}")
+                    lines.append(f"  {_yaml_key(idv)}: {json.dumps(name, ensure_ascii=False)}")
                 lines.append("")
             (locale_dir / "names.yaml").write_text("\n".join(lines), encoding="utf-8", newline="\n")
             print(f"wrote {locale_dir / 'names.yaml'} (" + ", ".join(f"{k}={len(v)}" for k, v in named_tables.items() if v) + ")")

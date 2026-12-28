@@ -226,6 +226,8 @@ With `WFSIM_SCORE_INPUTS_PG_URL` naming a local test database, the same check
 runs through the production `postgres.js` driver in an isolated schema. CI
 runs both backends; the wire path verifies JSON parameter serialization.
 `check_rescore_paths.mjs` rejects full inventory prerequisites in scoring.
+`check_locales.mjs` verifies every frontend, worker, wrangler, script, and overlay directory agrees with `data/locales.json` and rejects binary zh/en date-format fallbacks.
+`check_i18n_coverage.py` enforces 100% UI key parity against `zh`, `{placeholder}` preservation, brand casing, required DE entity tables, `effect_phrases`, `riven_words`, and 8-locale `worker/world_names.json` coverage across all standalone locales.
 
 `check_board_admission.mjs` verifies atomic registration, source revisions,
 interrupted claims, persistent historical progress, registration backpressure,

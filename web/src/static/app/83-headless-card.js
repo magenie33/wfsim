@@ -799,8 +799,10 @@ function headlessRivenGrade(score, free, riven) {
 
 /// WHAT THE GRADE STOOD ON, every term of it: the formula, the two numbers it
 /// divides, how many rivens the board had, when, and what is approximate.
+const HEADLESS_LOCALE_BCP47 = { en: "en-US", zh: "zh-CN", cn: "zh-CN", tc: "zh-TW", pt: "pt-BR", es: "es-ES", ja: "ja-JP", ko: "ko-KR", ru: "ru-RU" };
+
 function headlessRivenGradeNotes(say, v) {
-  const locale = say.lang === "zh" || say.lang === "cn" ? "zh-CN" : "en-US";
+  const locale = HEADLESS_LOCALE_BCP47[say.lang] || "en-US";
   const when = (t) => {
     const zone = new Intl.DateTimeFormat(locale, { timeZoneName: "short", timeZone: say.zone }).formatToParts(new Date(t)).find((x) => x.type === "timeZoneName");
     return `${measuredText(t, say.zone)}${zone ? ` (${zone.value})` : ""}`;

@@ -69,12 +69,12 @@ const NOTICE_WORDS = {
   account_deleting: (p) => ({ title: trF("Your account will be deleted on {date}. You can still cancel.", { date: noticeDay(p.at) }), link: "/account" }),
 };
 /// A DAY OR A MOMENT in the reader's own time zone; the site keeps UTC.
-const noticeDay = (iso) => new Date(iso).toLocaleDateString(isZhLocale() ? "zh-CN" : "en-GB", { year: "numeric", month: "long", day: "numeric" });
-const noticeWhen = (iso) => new Date(iso).toLocaleString(isZhLocale() ? "zh-CN" : "en-GB", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const noticeDay = (iso) => new Date(iso).toLocaleDateString(localeBcp47(), { year: "numeric", month: "long", day: "numeric" });
+const noticeWhen = (iso) => new Date(iso).toLocaleString(localeBcp47(), { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /// ONE NOTICE IN WORDS, or null for one this page cannot say.
 function noticeWorded(n) {
-  if (n.text) return { title: n.text[LANG] || n.text.en, link: n.link };
+  if (n.text) return { title: n.text[LANG] || n.text[baseLocale(LANG)] || n.text.en, link: n.link };
   const w = NOTICE_WORDS[n.kind];
   return w ? { ...w(n.params || {}), ...(n.link ? { link: n.link } : {}) } : null;
 }
@@ -178,7 +178,7 @@ function noticesRead() {
 const noticeRowHtml = (r, now) => {
   const fresh = r.unread || noticesFresh.has(r.key);
   const tag = r.link ? "a" : "div";
-  const when = r.at_ms === Infinity ? "" : new Date(r.at_ms).toLocaleString(isZhLocale() ? "zh-CN" : "en-GB", { dateStyle: "short", timeStyle: "short" });
+  const when = r.at_ms === Infinity ? "" : new Date(r.at_ms).toLocaleString(localeBcp47(), { dateStyle: "short", timeStyle: "short" });
   const right = r.ends_at_ms == null ? ""
     : r.ends_at_ms > now ? `<span class="bscore" data-ends="${r.ends_at_ms}">${utilityLeft(r.ends_at_ms - now)}</span>`
       : `<span class="bnone">${escHtml(tr("ended"))}</span>`;

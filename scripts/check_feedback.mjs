@@ -76,9 +76,12 @@ check("the owner is told who, where and the words", t && t.text.includes(`#${j.i
 check("the screenshots go with the message", t && t.files?.length === 2 && Buffer.from(t.files[1].base64, "base64").length === 30 && t.files[0].type === "image/jpeg");
 
 tellOk = false;
-const r2 = await send(bob, { text: "the font here is ugly", route: "/" });
-check("a message that cannot go out is still kept, and answered ok", r2.status === 200 && (await r2.json()).ok === true
-  && (await A.prepare("SELECT COUNT(*) AS n FROM entity_feedback WHERE account = 'bob'").first()).n == 1);
+const r2 = await send(bob, { text: "the font here is ugly", route: "/", lang: "ja" });
+const j2 = await r2.json();
+const row2 = await A.prepare("SELECT * FROM entity_feedback WHERE id = ?1").bind(j2.id).first();
+check("a message that cannot go out is still kept, and answered ok", r2.status === 200 && j2.ok === true
+  && (await A.prepare("SELECT COUNT(*) AS n FROM entity_feedback WHERE account = 'bob'").first()).n == 1
+  && row2 && row2.lang === "ja");
 check("no screenshot sends no files", !("files" in told.at(-1)));
 
 tellOk = true;

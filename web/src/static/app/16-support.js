@@ -279,7 +279,7 @@ const PARTNERS = [
 ];
 
 const PARTNER_CONTACT_EMAIL = "magenie33@moginlabs.com";
-const reusePolicyHref = () => (LANG && LANG !== "en" ? `/${LANG}/reuse` : "/reuse");
+const reusePolicyHref = () => (LANG && LANG !== "en" ? `/${baseLocale(LANG)}/reuse` : "/reuse");
 
 let partnersBizOpen = false;
 const partnerSubject = (id, slot) => `${String(id || "").toLowerCase().replace(/[^a-z0-9_]+/g, "_")}_${slot}`.slice(0, 64);

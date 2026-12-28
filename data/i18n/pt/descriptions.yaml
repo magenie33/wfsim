@@ -60,6 +60,13 @@ mod_descriptions:
     - "+10% de Velocidade de Movimento ao Mirar"
     - "+15% de Velocidade de Movimento ao Mirar"
     - "+20% de Velocidade de Movimento ao Mirar"
+  air_recon:
+    - "-10% de Zoom durante o Planar e Mirar"
+    - "-20% de Zoom durante o Planar e Mirar"
+    - "-30% de Zoom durante o Planar e Mirar"
+    - "-40% de Zoom durante o Planar e Mirar"
+    - "-50% de Zoom durante o Planar e Mirar"
+    - "-60% de Zoom durante o Planar e Mirar"
   amalgam_argonak_metal_auger:
     - "+0.5 de Penetração\nDano com Adagas reduzirá a Armadura inimiga em 1.\nInimigos serão revelados por Penetração."
     - "+1 de Penetração\nDano com Adagas reduzirá a Armadura inimiga em 2.\nInimigos serão revelados por Penetração."
@@ -82,12 +89,12 @@ mod_descriptions:
     - "+62.5% de Multiplicador de Acertos de Precisão\n+2.5% de Roubo de Vida para Nikanas\n50% de chance de pegar flechas usadas."
     - "+75% de Multiplicador de Acertos de Precisão\n+3% de Roubo de Vida para Nikanas\n60% de chance de pegar flechas usadas."
   amalgam_furax_body_count:
-    - "+2.5s de Duração do Combo\n+8% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito de Status Explosivo em inimigos dentro de 15m"
-    - "+5s de Duração do Combo\n+15% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito de Status Explosivo em inimigos dentro de 15m"
-    - "+7.5s de Duração do Combo\n+23% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito de Status Explosivo em inimigos dentro de 15m"
-    - "+10s de Duração do Combo\n+30% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito de Status Explosivo em inimigos dentro de 15m"
-    - "+12.5s de Duração do Combo\n+38% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito de Status Explosivo em inimigos dentro de 15m"
-    - "+15s de Duração do Combo\n+45% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito de Status Explosivo em inimigos dentro de 15m"
+    - "+2.5s de Duração do Combo\n+8% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito Explosivo em inimigos dentro de 15m"
+    - "+5s de Duração do Combo\n+15% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito Explosivo em inimigos dentro de 15m"
+    - "+7.5s de Duração do Combo\n+23% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito Explosivo em inimigos dentro de 15m"
+    - "+10s de Duração do Combo\n+30% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito Explosivo em inimigos dentro de 15m"
+    - "+12.5s de Duração do Combo\n+38% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito Explosivo em inimigos dentro de 15m"
+    - "+15s de Duração do Combo\n+45% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito Explosivo em inimigos dentro de 15m"
   amalgam_javlok_magazine_warp:
     - "+7.5% de Capacidade do Carregador\n+16.7% de Chance de Incrementar o Combo durante o Bloqueio com Escudos"
     - "+15% de Capacidade do Carregador\n+33.3% de Chance de Incrementar o Combo durante o Bloqueio com Escudos"
@@ -3589,6 +3596,11 @@ mod_descriptions:
     - "Ao Recarregar:\n+50% de Cadência de Tiro ao Mirar por 6s"
     - "Ao Recarregar:\n+62.5% de Cadência de Tiro ao Mirar por 8s"
     - "Ao Recarregar:\n+75% de Cadência de Tiro ao Mirar por 9s"
+  spry_sights:
+    - "+5% de Velocidade de Movimento ao Mirar"
+    - "+10% de Velocidade de Movimento ao Mirar"
+    - "+15% de Velocidade de Movimento ao Mirar"
+    - "+20% de Velocidade de Movimento ao Mirar"
   stabilizer:
     - "-15% de Recuo da Arma"
     - "-30% de Recuo da Arma"
@@ -3623,6 +3635,11 @@ mod_descriptions:
     - "+60% de Elétrico"
     - "+75% de Elétrico"
     - "+90% de Elétrico"
+  strafing_slide:
+    - "-5% de Recuo da Arma\ne +5% de Precisão ao Deslizar"
+    - "-10% de Recuo da Arma\ne +10% de Precisão ao Deslizar"
+    - "-15% de Recuo da Arma\ne +15% de Precisão ao Deslizar"
+    - "-20% de Recuo da Arma\ne +20% de Precisão ao Deslizar"
   strain_infection:
     - "Ataques Corpo a Corpo receberão +5% de Dano Crítico por Cisto."
     - "Ataques Corpo a Corpo receberão +10% de Dano Crítico por Cisto."
@@ -4191,6 +4208,26 @@ arcane_descriptions:
     - "Eliminar um inimigo afetado pelo Status Magnético fornecerá 35% de chance de atrair os inimigos em um raio de 18m."
     - "Eliminar um inimigo afetado pelo Status Magnético fornecerá 40% de chance de atrair os inimigos em um raio de 18m."
     - "Eliminar um inimigo afetado pelo Status Magnético fornecerá 45% de chance de atrair os inimigos em um raio de 18m."
+  pax_bolt:
+    - "Na Eliminação com Acerto de Precisão:\n+7.5% de Eficiência da Habilidade e +7.5% de Força da Habilidade na próxima Habilidade conjurada dentro de 4s."
+    - "Na Eliminação com Acerto de Precisão:\n+15% de Eficiência da Habilidade e +15% de Força da Habilidade na próxima Habilidade conjurada dentro de 4s."
+    - "Na Eliminação com Acerto de Precisão:\n+22.5% de Eficiência da Habilidade e +22.5% de Força da Habilidade na próxima Habilidade conjurada dentro de 4s."
+    - "Na Eliminação com Acerto de Precisão:\n+30% de Eficiência da Habilidade e +30% de Força da Habilidade na próxima Habilidade conjurada dentro de 4s."
+  pax_charge:
+    - "O Atraso na Recarga da bateria é reduzido em +12.5%"
+    - "O Atraso na Recarga da bateria é reduzido em +25%"
+    - "O Atraso na Recarga da bateria é reduzido em +37.5%"
+    - "O Atraso na Recarga da bateria é reduzido em +50%"
+  pax_seeker:
+    - "Na Eliminação com Acerto de Precisão:\n1 Projéteis emanam do alvo e procuram pelas cabeças dos inimigos próximos."
+    - "Na Eliminação com Acerto de Precisão:\n2 Projéteis emanam do alvo e procuram pelas cabeças dos inimigos próximos."
+    - "Na Eliminação com Acerto de Precisão:\n3 Projéteis emanam do alvo e procuram pelas cabeças dos inimigos próximos."
+    - "Na Eliminação com Acerto de Precisão:\n4 Projéteis emanam do alvo e procuram pelas cabeças dos inimigos próximos."
+  pax_soar:
+    - "+12.5% de Precisão enquanto no Ar\n-12.5% de Recuo da Arma enquanto estiver no Ar\n+1.3s de Duração do Planar e Mirar/Segurar na Parede"
+    - "+25% de Precisão enquanto no Ar\n-25% de Recuo da Arma enquanto estiver no Ar\n+2.5s de Duração do Planar e Mirar/Segurar na Parede"
+    - "+37.5% de Precisão enquanto no Ar\n-37.5% de Recuo da Arma enquanto estiver no Ar\n+3.8s de Duração do Planar e Mirar/Segurar na Parede"
+    - "+50% de Precisão enquanto no Ar\n-50% de Recuo da Arma enquanto estiver no Ar\n+5s de Duração do Planar e Mirar/Segurar na Parede"
   primary_blight:
     - "Ao Aplicar um Efeito de Status Tóxico:\nBônus de +0.6% de Dano Crítico e +0.3% de Tiro Múltiplo durante 12s. Acumula até 40x."
     - "Ao Aplicar um Efeito de Status Tóxico:\nBônus de +1.2% de Dano Crítico e +0.6% de Tiro Múltiplo durante 12s. Acumula até 40x."
@@ -4289,6 +4326,26 @@ arcane_descriptions:
     - "Ao Recarregar: aumentará o Dano causado por cada recarga de munição com base no tamanho máximo do carregador. Duração de 6s."
     - "Ao Recarregar: aumentará o Dano causado por cada recarga de munição com base no tamanho máximo do carregador. Duração de 8s."
     - "Ao Recarregar: aumentará o Dano causado por cada recarga de munição com base no tamanho máximo do carregador. Duração de 10s."
+  residual_boils:
+    - "Ao Eliminar Inimigos com Kitguns:\n20% de chance de gerar colmeias voláteis durante 3s, que explodirão caso os inimigos se aproximem, causando 80 de Dano Ígneo, em um raio de 10m. Permanecer na sua área aplicará o Dano Ígneo aos Arcanos Teorema."
+    - "Ao Eliminar Inimigos com Kitguns:\n20% de chance de gerar colmeias voláteis durante 6s, que explodirão caso os inimigos se aproximem, causando 80 de Dano Ígneo, em um raio de 10m. Permanecer na sua área aplicará o Dano Ígneo aos Arcanos Teorema."
+    - "Ao Eliminar Inimigos com Kitguns:\n20% de chance de gerar colmeias voláteis durante 9s, que explodirão caso os inimigos se aproximem, causando 80 de Dano Ígneo, em um raio de 10m. Permanecer na sua área aplicará o Dano Ígneo aos Arcanos Teorema."
+    - "Ao Eliminar Inimigos com Kitguns:\n20% de chance de gerar colmeias voláteis durante 12s, que explodirão caso os inimigos se aproximem, causando 80 de Dano Ígneo, em um raio de 10m. Permanecer na sua área aplicará o Dano Ígneo aos Arcanos Teorema."
+  residual_malodor:
+    - "Ao Eliminar Inimigos com Kitguns:\n20% de chance de criar uma névoa gélida durante 3s, que causará 40 de Dano Glacial/s. Permanecer na sua área aplicará o Dano Glacial aos Arcanos Teorema."
+    - "Ao Eliminar Inimigos com Kitguns:\n20% de chance de criar uma névoa gélida durante 6s, que causará 40 de Dano Glacial/s. Permanecer na sua área aplicará o Dano Glacial aos Arcanos Teorema."
+    - "Ao Eliminar Inimigos com Kitguns:\n20% de chance de criar uma névoa gélida durante 9s, que causará 40 de Dano Glacial/s. Permanecer na sua área aplicará o Dano Glacial aos Arcanos Teorema."
+    - "Ao Eliminar Inimigos com Kitguns:\n20% de chance de criar uma névoa gélida durante 12s, que causará 40 de Dano Glacial/s. Permanecer na sua área aplicará o Dano Glacial aos Arcanos Teorema."
+  residual_shock:
+    - "Ao Eliminar Inimigos com Kitguns:\n20% de chance de gerar uma estaca eletrificada durante 3s, que causará 200 de Dano Elétrico aos inimigos, em um raio de 10m. Permanecer na sua área aplicará o Dano Elétrico aos Arcanos Teorema."
+    - "Ao Eliminar Inimigos com Kitguns:\n20% de chance de gerar uma estaca eletrificada durante 6s, que causará 200 de Dano Elétrico aos inimigos, em um raio de 10m. Permanecer na sua área aplicará o Dano Elétrico aos Arcanos Teorema."
+    - "Ao Eliminar Inimigos com Kitguns:\n20% de chance de gerar uma estaca eletrificada durante 9s, que causará 200 de Dano Elétrico aos inimigos, em um raio de 10m. Permanecer na sua área aplicará o Dano Elétrico aos Arcanos Teorema."
+    - "Ao Eliminar Inimigos com Kitguns:\n20% de chance de gerar uma estaca eletrificada durante 12s, que causará 200 de Dano Elétrico aos inimigos, em um raio de 10m. Permanecer na sua área aplicará o Dano Elétrico aos Arcanos Teorema."
+  residual_viremia:
+    - "Ao Eliminar Inimigos com Kitguns:\n20% de chance de criar uma poça de sangue tóxico durante 3s, que causará 40 de Dano Tóxico/s. Permanecer na sua área aplicará o Dano Tóxico aos Arcanos Teorema."
+    - "Ao Eliminar Inimigos com Kitguns:\n20% de chance de criar uma poça de sangue tóxico durante 6s, que causará 40 de Dano Tóxico/s. Permanecer na sua área aplicará o Dano Tóxico aos Arcanos Teorema."
+    - "Ao Eliminar Inimigos com Kitguns:\n20% de chance de criar uma poça de sangue tóxico durante 9s, que causará 40 de Dano Tóxico/s. Permanecer na sua área aplicará o Dano Tóxico aos Arcanos Teorema."
+    - "Ao Eliminar Inimigos com Kitguns:\n20% de chance de criar uma poça de sangue tóxico durante 12s, que causará 40 de Dano Tóxico/s. Permanecer na sua área aplicará o Dano Tóxico aos Arcanos Teorema."
   secondary_cryogenic:
     - "Ao causar Dano  Perfurante: aplicará 1 acúmulos do Efeito de Status  Glacial aos alvos dentro de 10m."
     - "Ao causar Dano  Perfurante: aplicará 1 acúmulos do Efeito de Status  Glacial aos alvos dentro de 11m."
@@ -4387,6 +4444,13 @@ arcane_descriptions:
     - "Ao Quebrar os Escudos:\nDurante 3 segundos, as eliminações em Pontos Fracos restaurarão +32% dos Escudos máximos."
     - "Ao Quebrar os Escudos:\nDurante 3 segundos, as eliminações em Pontos Fracos restaurarão +40% dos Escudos máximos."
     - "Ao Quebrar os Escudos:\nDurante 3 segundos, as eliminações em Pontos Fracos restaurarão +48% dos Escudos máximos."
+  shotgun_chipflip:
+    - "Acertos em Pontos Fracos com 8 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 8 projéteis: +200% de Dano em Pontos Fracos por 4s."
+    - "Acertos em Pontos Fracos com 7 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 7 projéteis: +200% de Dano em Pontos Fracos por 4s."
+    - "Acertos em Pontos Fracos com 6 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 6 projéteis: +200% de Dano em Pontos Fracos por 4s."
+    - "Acertos em Pontos Fracos com 5 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 5 projéteis: +200% de Dano em Pontos Fracos por 4s."
+    - "Acertos em Pontos Fracos com 4 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 4 projéteis: +200% de Dano em Pontos Fracos por 4s."
+    - "Acertos em Pontos Fracos com 3 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 3 projéteis: +200% de Dano em Pontos Fracos por 4s."
   shotgun_vendetta:
     - "Ao eliminar um alvo dentro de 5m com uma Escopeta:\n+30% de Tiro Múltiplo e +12.5% de Velocidade de Recarga durante 15s."
     - "Ao eliminar um alvo dentro de 5m com uma Escopeta:\n+60% de Tiro Múltiplo e +25% de Velocidade de Recarga durante 15s."

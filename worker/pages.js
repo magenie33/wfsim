@@ -9,7 +9,12 @@
 // the twin to `Accept: text/markdown`, and names it and the discovery documents
 // in a `Link` header either way — docs/AGENT.md §Machine-readable.
 
-const ARTICLE_PAGE = /^(?:\/(?:zh|tc|ja|ko|pt|es|ru))?\/(?:method|reuse|mechanics(?:\/[a-z0-9-]+)?)$/;
+import LOCALES_DATA from "../data/locales.json" with { type: "json" };
+
+const SEO_CODES = LOCALES_DATA.locales.filter((l) => l.seo).map((l) => l.code);
+const NON_EN_CODES = LOCALES_DATA.locales.filter((l) => l.code !== "en").map((l) => l.code);
+const ARTICLE_PAGE = new RegExp(`^(?:\\/(?:${SEO_CODES.join("|")}))?\\/(?:method|reuse|mechanics(?:\\/[a-z0-9-]+)?)$`);
+const LEGACY_ARTICLE = new RegExp(`^\\/(mechanics|method|reuse)\\/(${SEO_CODES.join("|")})((?:\\/[a-z0-9-]+)?(?:\\.md)?)(?:\\/index\\.html|\\/)?$`);
 
 /// The twin of a page that has one, or null.
 function markdownTwin(path) {
@@ -91,8 +96,8 @@ const HASHED = ["/asset/", "/pkg/", "/ocr/"];
 
 // A module opens at its own address with the weapon's document and canonical.
 const WEAPON_MODULE = /^(\/weapons\/[^/]+)\/(builder|build-library|simulator|optimizer|rivens|riven-analyst|enemies|benchmark|card)\/?$/;
-const SEO_LOCALE = /^\/(zh|cn|tc|ja|ko|pt|es|ru)(?:\/(.*))?$/;
-export const SHORT_SHARE_PATH = /^(?:\/(zh|cn|tc|ja|ko|pt|es|ru))?\/weapons\/([^/]+)\/s\/([0-9A-Za-z]{10})(?:\/[0-9A-Za-z]{8})?\/?$/;
+const SEO_LOCALE = new RegExp(`^\\/(${NON_EN_CODES.join("|")})(?:\\/(.*))?$`);
+export const SHORT_SHARE_PATH = new RegExp(`^(?:\\/(${NON_EN_CODES.join("|")}))?\\/weapons\\/([^/]+)\\/s\\/([0-9A-Za-z]{10})(?:\\/[0-9A-Za-z]{8})?\\/?$`);
 const EN_MODULE_TITLES = {
   builder: "{name} Build Editor & Stats Calculator | WFSim",
   simulator: "{name} 3D Combat & DPS Simulator | WFSim",
@@ -100,7 +105,7 @@ const EN_MODULE_TITLES = {
   rivens: "{name} Riven Mod Simulator | WFSim",
   "riven-analyst": "{name} Riven Analyst & Roll Calculator | WFSim",
 };
-const CJK_CYR = new Set(["zh", "cn", "tc", "ja", "ko", "ru"]);
+const CJK_CYR = new Set(LOCALES_DATA.locales.filter((l) => l.cjk_or_cyrillic).map((l) => l.code));
 const SITE_ORIGIN = "https://wfsim.app";
 
 let seoI18nCache = null;
@@ -257,7 +262,7 @@ export async function edgeServe(request, env) {
     url.pathname = dst;
     return Response.redirect(url.toString(), 308);
   }
-  const legacy = read && /^\/(mechanics|method|reuse)\/(zh|tc|ja|ko|pt|es|ru)((?:\/[a-z0-9-]+)?(?:\.md)?)(?:\/index\.html|\/)?$/.exec(path);
+  const legacy = read && LEGACY_ARTICLE.exec(path);
   if (legacy) {
     url.pathname = `/${legacy[2]}/${legacy[1]}${legacy[3]}`;
     return Response.redirect(url.toString(), 308);
