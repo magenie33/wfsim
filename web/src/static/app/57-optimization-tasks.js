@@ -287,6 +287,7 @@ function renderOptimizationTask(redraw = false) {
 }
 async function openOptimizationReport(id) {
   if (!id) { optimizationReport = null; return; }
+  optimizationShown = null;
   const weapon = $("weapon").value;
   optimizationReport = { id, unavailable: true };
   history.replaceState(null, "", localizedAppPath(`${weaponPath(weapon)}/optimizer?task-result=${encodeURIComponent(id)}`));
@@ -316,7 +317,7 @@ function renderOptimizationRecord(record) {
 function leaveOptimizationReport() {
   if (!optimizationReport) return;
   optimizationReport = null;
-  history.replaceState(null, "", `${weaponPath($("weapon").value)}/optimizer`);
+  history.replaceState(null, "", localizedAppPath(`${weaponPath($("weapon").value)}/optimizer`));
 }
 window.addEventListener("wfsim:ready", () => {
   for (const id of ["opt-block", "opt-runbar"]) {

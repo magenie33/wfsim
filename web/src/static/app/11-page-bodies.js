@@ -31,7 +31,8 @@ function ensurePageBodies(id) {
   const el = document.getElementById(id);
   if (!el || el.childElementCount || pageBodiesSettled) return null;
   if (!pageBodiesAsk) {
-    pageBodiesAsk = fetch(PAGE_BODIES_URL)
+    const opts = typeof timeoutSignal === "function" ? { signal: timeoutSignal(15000) } : undefined;
+    pageBodiesAsk = fetch(PAGE_BODIES_URL, opts)
       .then((r) => (r.ok ? r.json() : null))
       .then((bodies) => {
         if (!bodies) return;

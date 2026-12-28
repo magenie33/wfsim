@@ -68,6 +68,17 @@ function scheduleUserTasks(kind) {
 const userTaskLabel = (state) => tr(({ queued: "Waiting", running: "Running", succeeded: "Completed",
   failed: "Failed", cancelled: "Cancelled", interrupted: "Interrupted", ready: "Ready" })[state] || state);
 const userTaskActive = (task) => ["queued", "running"].includes(task.state);
+/// Single-window shells (the desktop webview and standalone PWAs) have no
+/// browser tabs, so saved task results route in-app instead of target="_blank".
+const taskResultOpensInPlace = () => !!window.__WFSIM_DESKTOP__
+  || !!window.matchMedia?.("(display-mode: standalone)").matches
+  || navigator.standalone === true;
+function closeUserTaskPanel(restoreFocus = true) {
+  if (!userTaskPanelOpen) return;
+  userTaskPanelOpen = false;
+  renderUserTasks();
+  if (restoreFocus) $("user-tasks-toggle")?.focus({ preventScroll: true });
+}
 function userTaskItems() {
   const stored = userTasks ? userTasks.view().map((task) => ({ ...task, ...USER_TASK_EXECUTORS.get(task.destination || "local")?.observe?.(task) })) : [];
   const transient = [...userTaskSources].flatMap(([kind, source]) => source().map((task) => ({ ...task, kind, transient: true })));
@@ -98,7 +109,11 @@ function userTaskRow(task, waiting) {
     }
     if (["failed", "cancelled", "interrupted"].includes(task.state) && type
         && task.request_schema === type.schema && USER_TASK_EXECUTORS.get(task.destination || "local")?.supports(type)) actions += action("retry", "Retry");
-    if (task.result_ref && type?.resultLink) actions += `<a class="ghost-btn task-result" data-native target="_blank" rel="noopener" href="${escHtml(type.resultLink(task))}">${escHtml(tr("View result"))}</a>`;
+    if (task.result_ref && type?.resultLink) {
+      const href = localizedAppPath(type.resultLink(task));
+      const attrs = taskResultOpensInPlace() ? "" : ' data-native target="_blank" rel="noopener"';
+      actions += `<a class="ghost-btn task-result"${attrs} href="${escHtml(href)}">${escHtml(tr("View result"))}</a>`;
+    }
     if (!userTaskActive(task)) actions += action("remove", "Remove from list");
     if (task.delivery_pending) actions += action("deliver", "Retry delivery");
     if (task.state === "queued" && USER_TASK_EXECUTORS.get(task.destination || "local")?.reorder) {
@@ -204,6 +219,8 @@ function wireUserTasks() {
   if (!toggle || !panel) return;
   toggle.onclick = () => { userTaskPanelOpen = !userTaskPanelOpen; renderUserTasks(); if (userTaskPanelOpen) userTasks?.markRead().catch(userTaskFailed); };
   panel.onclick = (event) => {
+    const resultLink = event.target.closest("a.task-result");
+    if (resultLink) { if (taskResultOpensInPlace()) closeUserTaskPanel(false); return; }
     const filter = event.target.closest("[data-user-task-filter]");
     if (filter) { userTaskFilter = filter.dataset.userTaskFilter; renderUserTasks(); return; }
     const action = event.target.closest("[data-user-task-action]");

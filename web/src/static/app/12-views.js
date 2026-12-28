@@ -57,11 +57,20 @@ function servedTitleKept() {
   return false;
 }
 let routeGen = 0;
+extReady.then(() => {
+  if (!bootRouted) return;
+  if (!Object.keys(EXT.pages).length && !Object.keys(EXT.hooks).length && !Object.keys(EXT.strings).length) return;
+  if (typeof renderAccountEntry === "function") renderAccountEntry();
+  if (typeof renderPartners === "function") renderPartners();
+  if (!$("support-page")?.hidden && typeof renderSupport === "function") renderSupport();
+});
 async function route() {
   // BOOT DRAWS THE FIRST PAGE, from whatever address a redirect left by then.
   if (!bootRouted) return;
+  const gen = ++routeGen;
   normalizeUserProfileAddress();
   setAccountPanel(false, false);
+  if (typeof closeUserTaskPanel === "function") closeUserTaskPanel(false);
   closeProfileWeaponPicker(false);
   $("riven-quick-edit")?.close();
   closeArenaEditor(false);
@@ -69,8 +78,6 @@ async function route() {
   libraryBeforeRoute();
   normalizeLibraryAddress();
   normalizeWarframeLibraryAddress();
-  // AN EXTENSION'S PAGES ARE ROUTES TOO, so nothing is routed before it mounts.
-  if (!extSettled) await extReady;
   leaveStartEdit();
   // A RIVEN APPRAISAL'S LINK (81-appraisal.js) becomes its weapon's optimizer.
   const appraiseCode = location.pathname.match(/^\/appraise\/([A-Za-z0-9]{3,12})\/?$/);
@@ -147,7 +154,7 @@ async function route() {
   if (util && !utilRoute[1]) history.replaceState(history.state, "", `${lp}/utility/${util}`);
   // `/login`, `/signup`, `/reset`, `/account` — the account's pages, which
   // belong to no weapon (`17-account.js`) — and any page an extension mounts.
-  const authKind = authKindOf(appPath);
+  let authKind = authKindOf(appPath);
   // `/warframes/<Wiki_Name>` — the Warframe builder, a page of its own that
   // belongs to no weapon. Matched by id or by the wiki name, like a weapon.
   const wfRoute = appPath.match(/^\/warframes\/([^/]+?)(?:\/(?:builder|build-library|exalted|simulator))?\/?$/);
@@ -177,6 +184,7 @@ async function route() {
       let rawSlug = entMatch[2];
       try { rawSlug = decodeURIComponent(rawSlug); } catch (_) {}
       const ent = await resolveEntity(kind, rawSlug, true);
+      if (gen !== routeGen) return;
       if (ent) entRoute = { kind, index: false, entity: ent };
     }
   }
@@ -184,9 +192,14 @@ async function route() {
   const stub = entRoute ? null : placeholderSlots().find((sl) => appPath.replace(/\/$/, "").toLowerCase() === placeholderPath(sl)) || null;
   const m = (support || bench || dl || util || wfHit || opRoute || compHit || entRoute || stub || authKind) ? null : appPath.match(/^\/weapons\/([^/]+?)(\/builder|\/build-library|\/simulator|\/optimizer|\/rivens|\/riven-analyst|\/enemies|\/benchmark|\/card)?\/?$/);
   const w = m && headlessWeaponAt(META.weapons || [], m[1]);
+  // Only paths unmatched by built-in routes wait for extension page mounting.
+  if (!extSettled && appPath !== "/" && !support && !bench && !dl && !util && !wfHit && !opRoute && !compHit && !entRoute && !stub && !w && !authKind) {
+    await extReady;
+    if (gen !== routeGen) return;
+    authKind = authKindOf(appPath);
+  }
   // The active module: "" = builder, "simulator", "optimizer".
   const mod = w ? (m[2] === "/builder" ? "" : m[2] ? m[2].slice(1) : "build-library") : "";
-  const gen = ++routeGen;
   beginPageTiming();
   releaseBoardCache(w ? w.id : null);
   if (w) {
@@ -273,7 +286,7 @@ async function route() {
     : bench ? "bench-page" : null;
   if (away) {
     const ask = ensurePageBodies(away);
-    if (ask) ask.then(() => route());
+    if (ask) ask.then(() => { if (gen === routeGen) route(); });
   }
   $("home-page").hidden = !!w || support || bench || dl || util || !!wfHit || opRoute || !!compHit || !!entRoute || !!stub || !!authKind;
   placeHomeSearch();

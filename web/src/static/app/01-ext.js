@@ -74,18 +74,22 @@ if (typeof document.addEventListener === "function") {
   document.addEventListener("auxclick", (e) => { if (e.button === 1) trackExtOut(e); });
 }
 
+/// Bound extension fetches so a stalled network never blocks routing.
+const EXT_TIMEOUT_MS = 5000;
 /// Once settled, a route starts synchronously as it always has.
 let extSettled = false;
-/// MOUNTED ONCE, BEFORE THE FIRST ROUTE: `route` waits on this, so an
-/// extension's address opens its page rather than the home grid. It is in
-/// flight while the engine boots, so the wait is the slower of the two. A
-/// SERVER ERROR IS TRIED ONCE MORE: without the bundle the page lives a whole
+/// MOUNTED ONCE, BEFORE THE FIRST ROUTE: `route` waits on this only for paths
+/// no built-in route owns, so a stalled extension never blocks built-in pages.
+/// A SERVER ERROR IS TRIED ONCE MORE: without the bundle the page lives a whole
 /// session with no paid pages and no marks beside a name. A 503 is a site with
 /// no paid half, and asking it twice only delays the first route.
-const extReady = (async () => {
+let extReady = (async () => {
   for (let tries = 0; tries < 2; tries++) {
     let r = null;
-    try { r = await fetch("/api/cloud/page.js", { credentials: "same-origin" }); } catch (_) { return; }
+    const opts = typeof timeoutSignal === "function"
+      ? { credentials: "same-origin", signal: timeoutSignal(EXT_TIMEOUT_MS) }
+      : { credentials: "same-origin" };
+    try { r = await fetch("/api/cloud/page.js", opts); } catch (_) { return; }
     if (r.ok && /javascript/.test(r.headers.get("content-type") || "")) {
       const s = document.createElement("script");
       const bootScript = document.querySelector("script[nonce]");

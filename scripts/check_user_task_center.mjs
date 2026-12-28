@@ -126,6 +126,60 @@ try {
   await app.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await evaluate("userTaskPanelOpen = true; renderUserTasks()");
   check("the phone keeps the entry and list inside its viewport", await evaluate("document.documentElement.scrollWidth <= innerWidth && document.querySelector('.task-center').getBoundingClientRect().right <= innerWidth && document.querySelector('#user-tasks-toggle').getBoundingClientRect().right <= innerWidth"));
+  const desktopView = await evaluate(`(async () => {
+    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+    const queue = await initUserTasks();
+    const attempt = 'desktop-opt-result-probe';
+    const artifact = {
+      id: attempt, task: 'desktop-opt-task', kind: 'optimization', engine: ENGINE_ID,
+      computation: { local: true, engine: ENGINE_ID, completed_at: new Date().toISOString() },
+      request: { weapon: 'torid', starts: [], finalists: 1 },
+      origin: { weapon: 'torid', preset_name: 'Probe', scenario: activeScenario },
+      result: { metric: 'kills', duration: 60, final_runs: 2, target: { name: 'Dummy', level: 100, steel_path: true }, results: [] },
+      at: new Date().toISOString(),
+    };
+    await queue.store.value('artifact:' + attempt, artifact);
+    await queue.store.change(state => {
+      state.tasks.push({ id: 'desktop-opt-task', kind: 'optimization', state: 'succeeded', attempt, result_ref: attempt,
+        engine: ENGINE_ID, request_schema: 1, destination: 'local', request: artifact.request, origin: artifact.origin,
+        created_at: artifact.at, updated_at: artifact.at });
+    });
+    await queue.refresh();
+    const prevDesktop = window.__WFSIM_DESKTOP__;
+    try {
+      window.__WFSIM_DESKTOP__ = false;
+      userTaskPanelOpen = true;
+      document.getElementById('user-tasks-panel').dataset.signature = '';
+      renderUserTasks();
+      const webLink = document.querySelector('#user-tasks-panel a.task-result');
+      const webBlank = !!webLink && webLink.hasAttribute('data-native') && webLink.getAttribute('target') === '_blank';
+      window.__WFSIM_DESKTOP__ = true;
+      document.getElementById('user-tasks-panel').dataset.signature = '';
+      renderUserTasks();
+      const dtLink = document.querySelector('#user-tasks-panel a.task-result');
+      const dtInPlace = !!dtLink && !dtLink.hasAttribute('data-native') && !dtLink.hasAttribute('target');
+      let opened = false, panelClosed = false, landed = false;
+      if (dtInPlace) {
+        dtLink.click();
+        for (let i = 0; i < 60; i++) {
+          if (optimizationReport && optimizationReport.id === attempt) break;
+          await sleep(100);
+        }
+        panelClosed = !userTaskPanelOpen && document.getElementById('user-tasks-panel').hidden;
+        landed = location.pathname.endsWith('/weapons/Torid/optimizer') && new URLSearchParams(location.search).get('task-result') === attempt;
+        opened = !!optimizationReport && optimizationReport.id === attempt;
+      }
+      return { webBlank, dtInPlace, panelClosed, landed, opened };
+    } finally {
+      window.__WFSIM_DESKTOP__ = prevDesktop;
+      await queue.store.change(state => { state.tasks = state.tasks.filter(t => t.id !== 'desktop-opt-task'); });
+      await queue.store.writeValues([{ key: 'artifact:' + attempt, remove: true }]);
+      await queue.refresh();
+    }
+  })()`);
+  check("browser task center opens saved results in a new tab", desktopView.webBlank === true, JSON.stringify(desktopView));
+  check("desktop task center opens saved optimization results in-app without target=_blank",
+    desktopView.dtInPlace && desktopView.panelClosed && desktopView.landed && desktopView.opened, JSON.stringify(desktopView));
   process.exitCode = app.failures ? 1 : 0;
   console.log(app.failures ? `\n${app.failures} failed` : "\nthe task center uses real calculations and preserves their owners");
 } finally { await app.close(); }

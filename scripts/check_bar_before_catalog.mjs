@@ -18,6 +18,19 @@ const settled = await runInNewContext(extension + "\nextReady.then(() => extSett
   document: {createElement:() => ({}), querySelector:() => null},
 });
 check("an interrupted extension body leaves routing available", settled);
+const timedOut = await Promise.race([
+  runInNewContext(extension + "\nextReady.then(() => extSettled, () => false)", {
+    timeoutSignal: () => { const c = new AbortController(); setTimeout(() => c.abort(), 20); return c.signal; },
+    fetch: (_url, init) => new Promise((_res, rej) => {
+      if (!init?.signal) return;
+      init.signal.addEventListener("abort", () => rej(new Error("aborted")), { once: true });
+    }),
+    document: {createElement:() => ({}), querySelector:() => null},
+    setTimeout, clearTimeout,
+  }),
+  new Promise((r) => setTimeout(() => r("hung"), 250)),
+]);
+check("a stalled extension fetch times out instead of hanging routing", timedOut === true, String(timedOut));
 
 const r = await evaluate(`(async () => {
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -95,7 +108,22 @@ const r = await evaluate(`(async () => {
   const other = presetWeapon();
   row.querySelector('[data-library-open]').click();
   const opened = other !== w.id && presetWeapon() === other && cfg.active() === saved.id && wfExState?.weapon === w.id;
-  return { frame, host, loose, routed, retry, recovered, guarded, preview, drawn, opened };
+  // Built-in routes must not freeze while /api/cloud/page.js is still pending.
+  const prevExtReady = extReady;
+  let releaseExt = null;
+  extSettled = false;
+  extReady = new Promise((res) => { releaseExt = res; });
+  const homeNav = await Promise.race([nav('/').then(() => 'ok'), sleep(400).then(() => 'hung')]);
+  const homeRenderedWhileExtPending = homeNav === 'ok' && !$('home-page').hidden && document.body.classList.contains('on-home');
+  const weaponNav = await Promise.race([nav('/weapons/Torid').then(() => 'ok'), sleep(400).then(() => 'hung')]);
+  const weaponRenderedWhileExtPending = weaponNav === 'ok' && location.pathname === '/weapons/Torid'
+    && $('home-page').hidden && !document.querySelector('.config-page').hidden
+    && document.body.classList.contains('on-build-library');
+  releaseExt();
+  extReady = prevExtReady;
+  extSettled = true;
+  return { frame, host, loose, routed, retry, recovered, guarded, preview, drawn, opened,
+    homeRenderedWhileExtPending, weaponRenderedWhileExtPending };
 })()`);
 console.log(JSON.stringify(r, null, 1));
 for (const [what, x] of [["the Warframe page", r.frame], ["a companion page", r.host]]) {
@@ -109,5 +137,8 @@ check("a valid retry redraws both panels", r.recovered);
 check("presets without info omit preview controls", r.guarded);
 check("saved exalted presets have dropdown and library previews", r.preview && r.drawn);
 check("Open applies the exalted preset with a different weapon active", r.opened);
+check("built-in routes render without blocking on a pending extension fetch",
+  r.homeRenderedWhileExtPending && r.weaponRenderedWhileExtPending,
+  JSON.stringify({ home: r.homeRenderedWhileExtPending, weapon: r.weaponRenderedWhileExtPending }));
 check("no promise was left rejected", !r.loose.length, JSON.stringify(r.loose));
 await app.finish("a build bar redrawn before its page has a build");
