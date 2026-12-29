@@ -1277,6 +1277,7 @@ body.on-card #card-page{display:block;width:720px;margin:0 auto;padding:22px 24p
 .lc-box{margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .lc-head{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
 .lc-rank,.lc-score,.lc-gain{font-size:19px}
+.lc-of{font-size:13px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
 .lc-gain{color:var(--good-text)}
 .lc-foot{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:10px;border-top:1px solid var(--line);color:var(--text-2);font-size:12px}
 .lc-qr svg{display:block;width:64px;height:64px}
@@ -1554,9 +1555,9 @@ body.on-home #home-nav .slotf-search{display:none}
    the page that is about them, and at reading size rather than as a note. */
 .sup-usage{font-size:15px;color:var(--gold);border-left:2px solid var(--gold);
   padding:6px 0 6px 14px;margin:26px 0 0;max-width:760px;line-height:1.6}
-.share-by{margin:0 0 8px;padding:7px 12px;border-radius:9px;font-size:13px;color:var(--text-2);
+.share-by{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;margin:0 0 8px;padding:7px 12px;border-radius:9px;font-size:13px;color:var(--text-2);
   background:var(--panel2);border:1px solid var(--line)}
-.share-by b{color:var(--text)}
+.share-by b,.share-by .user-link{color:var(--text);font-weight:700}
 .sup-costs,.dl-page .sup-costs{list-style:none;margin:0;padding:0;font-size:13px}
 .sup-costs li{padding:7px 0;color:var(--text-2)}
 .sup-costs li+li{border-top:1px solid var(--line)}
@@ -2326,6 +2327,8 @@ a.run-btn{display:flex;align-items:center;justify-content:center;text-decoration
 /* A PAGE OF ITS OWN with no settings column beside it — the ranking, the compute page. */
 .settings.solo{grid-template-columns:1fr;max-width:760px}
 /* THE CONTRIBUTION RANKING: place, who with their marks on one line, points aligned. */
+.rank-block>.bh{flex-wrap:wrap}
+.rank-block>.bh .sub,.rank-place{font-variant-numeric:tabular-nums}
 .rank-list{list-style:none;margin:0;padding:0}
 .rank-row{display:grid;grid-template-columns:3.2em 1fr auto;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line)}
 .rank-row:first-child{border-top:0}
@@ -2355,7 +2358,8 @@ a.user-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px;tex
 .profile-tabs a[aria-current]{color:var(--accent);border-color:var(--accent)}
 .profile-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12px}
 .profile-eyebrow{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}
-.profile-private{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 12px}
+.profile-private{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0 12px}
+.profile-private .ghost-btn{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 10px;font-size:12.5px;line-height:1;box-sizing:border-box}
 .profile-private a{text-decoration:none}
 .profile-inline-editor{max-width:580px;margin:18px 0}
 .profile-owner-section{margin-top:36px;padding-top:24px;border-top:1px solid var(--line);scroll-margin-top:115px}
@@ -4554,6 +4558,14 @@ body.on-build-library #quick-calc,body.on-build-library #share-by,body.on-build-
 .compute-toggle{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
 .compute-toggle input{width:auto;margin:0;accent-color:var(--accent)}
 .compute-overview-controls>[hidden]{display:none}
+.campaign-row{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.campaign-tag{font-size:11px;color:var(--accent);border:1px solid currentColor;border-radius:4px;padding:1px 4px}
+.campaign-actions,.campaign-progress{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap}
+.campaign-actions select{flex:1 1 120px;min-width:0;max-width:100%}
+.campaign-actions input{width:100px}
+.campaign-progress{font-size:12px;font-variant-numeric:tabular-nums}
+.campaign-progress progress{flex:1;min-width:60px;accent-color:var(--accent)}
+#compute-campaigns summary{cursor:pointer;font-size:13px}
 .compute-community-totals{display:grid;grid-template-columns:1fr 2fr;gap:16px;margin-bottom:14px}
 .compute-community-totals>div{display:flex;flex-direction:column;gap:4px;min-width:0}
 .compute-community-totals b{font-size:22px;font-variant-numeric:tabular-nums}
@@ -4982,3 +4994,49 @@ body:has(.config-page[data-route-pending]:not([hidden])) #booting{display:none}
   .ent-drawer{width:100vw;border-left:0}
   .ent-ext-group{margin-left:0}
 }
+/* Contributor badges: pills, the detail popover, the account picker and honours. */
+.badge-pill{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 10px;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:700;line-height:1;letter-spacing:.02em;white-space:nowrap;vertical-align:middle}
+button.badge-pill{cursor:pointer}
+button.badge-pill:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
+.badge-glyph{display:inline-flex;width:16px;height:16px;flex:none}
+.badge-glyph svg{width:100%;height:100%;display:block}
+.badge-glyph.badge-glyph-crown,.badge-glyph.badge-glyph-gold{color:light-dark(#b07f08,#ffe680)}
+.badge-glyph.badge-glyph-silver{color:light-dark(#6f7a87,#c0cad6)}
+.badge-glyph.badge-glyph-bronze{color:light-dark(#6f421c,#8f5f35)}
+.badge-pill.badge-week,.badge-pill.badge-month,.badge-pill.badge-day{color:light-dark(#657f00,#c4e75a)}
+.badge-row{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;vertical-align:middle}
+.badge-plain{font-size:12px;color:var(--text-2);white-space:nowrap}
+.badge-edit-link{white-space:nowrap}
+.profile-badges{margin:10px 0 4px}
+.badge-detail-pop{position:fixed;z-index:80;width:min(340px,calc(100vw - 16px));padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:inherit;box-shadow:0 10px 30px #0005;font-size:13px;line-height:1.45}
+.badge-detail-head{margin-bottom:8px}
+.badge-detail-pop p{margin:0 0 8px}
+.badge-detail-list{margin:0;padding:0 0 0 16px;display:flex;flex-direction:column;gap:3px}
+.badge-detail-list a{color:inherit}
+.badge-pick-table{width:100%;border-collapse:collapse}
+.badge-pick-table th{text-align:left;font-size:12px;font-weight:600;color:var(--text-2);padding:0 10px 6px 0;border-bottom:1px solid var(--line)}
+.badge-pick-table td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.badge-pick-table tr:last-child td{border-bottom:0}
+.badge-pick-main{min-width:0}
+.badge-pick-cell{display:inline-flex;flex-direction:row;align-items:center;gap:5px;white-space:nowrap;margin:0}
+.badge-slot{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 3px;border-radius:4px;background:var(--panel2);font-size:11px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.badge-pick-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.badge-pick-actions .run-btn{width:auto;margin-top:0;padding:9px 18px;font-size:14px}
+.honours-page .bh .oseg{margin-top:0}
+.honours-pick{margin-left:auto;display:inline-flex;flex-direction:row;align-items:center;gap:6px;white-space:nowrap;flex:none;font-size:12px;line-height:1;color:var(--text-2)}
+.honours-pick select{width:auto;height:22px;padding:0 22px 0 6px;border-radius:7px;font-size:12px;line-height:1;background-position:right 6px center}
+.honours-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.honours-when{font-size:13px;color:var(--text-2)}
+.honours-head .ghost-btn{margin-left:auto}
+.honours-tier{margin-bottom:16px}
+.honours-tier h3{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:13px;flex-wrap:wrap}
+.honours-tier h3 .set-note{margin:0;line-height:22px}
+.honours-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.honours-row{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:7px}
+.honours-row .rank-n{min-width:36px;color:var(--muted);font-variant-numeric:tabular-nums}
+.honours-row .rank-who{flex:1;min-width:0}
+.honours-row .public-identity{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.honours-row .rank-pts{font-variant-numeric:tabular-nums;font-weight:700}
+.honours-other .rank-who{color:var(--muted)}
+.badge-tier-name{font-weight:700}
+.honours-key .kv{grid-template-columns:minmax(0,auto) 1fr;align-items:start}
