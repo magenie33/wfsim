@@ -642,11 +642,39 @@ async function resultToState(res) {
   return st;
 }
 
+// The scoped collection and readOnlyRiven both enforce family and class.
+// Compare only the fields read by riven_specs_from, including bonus order.
+function resultRivenKey(state) {
+  const line = s => s && [s.id, s.roll ?? 1];
+  return JSON.stringify([(state.bonuses || state.positives || []).map(line),
+    line(state.malus ?? state.curse ?? null), state.rank ?? rivenRules().max_rank, state.polarity || "madurai"]);
+}
+
+function resultRivenPreference(res) {
+  const id = (res.replay?.mods || res.mods || []).find(isRivenId);
+  if (!id) return null;
+  const aliases = optLast?.riven_aliases || {};
+  const equipped = optLast?.equipped_riven;
+  if (equipped && (!aliases[equipped] || aliases[equipped] === id)) return equipped;
+  const originals = Object.keys(aliases).filter(ref => aliases[ref] === id && !isReadOnlyRivenId(ref));
+  return originals.length === 1 ? originals[0] : null;
+}
+
 // "+ add" (not load): the result becomes a NEW preset
 // appended after the existing builds; the build being edited is never
 // clobbered. It takes the next available numeric preset label.
 async function addResult(res, btn) {
-  const state = materialiseReferencedRivens(await resultToState(res));
+  const preferred = resultRivenPreference(res);
+  const result = await resultToState(res);
+  for (const slot of result.slots) {
+    const source = readOnlyRiven(slot.mod);
+    if (!source) continue;
+    const key = resultRivenKey(source.state);
+    const matches = loadPresetList(RIVENS).filter(p => p.state && resultRivenKey(p.state) === key);
+    const owned = matches.length === 1 ? matches[0] : matches.find(p => RIVEN_PREFIX + p.id === preferred);
+    if (owned) slot.mod = RIVEN_PREFIX + owned.id;
+  }
+  const state = materialiseReferencedRivens(result);
   const ps = loadPresetList(BUILDS);
   const e = presetEntry(newPresetName(ps, BUILDS), state);
   ps.push(e);

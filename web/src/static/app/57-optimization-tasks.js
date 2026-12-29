@@ -10,13 +10,18 @@ function frozenTaskBuild(state, request, aliases = {}) {
   }
   return captured;
 }
+const equippedOwnedRiven = build =>
+  build?.slots?.find(s => isRivenId(s?.mod) && !isReadOnlyRivenId(s.mod))?.mod;
+
 function captureOptimizationOrigin() {
   const context = taskClone(boardBuildContext());
   context.rivens = Object.fromEntries(rivenPayload().map((r) => [RIVEN_PREFIX + r.id, headlessRivenShape(r.spec)]));
+  // Freezing the build and normalizing identical cards both erase the equipped id.
+  const build = taskClone(snapshotState());
   return { weapon: presetWeapon(), preset: activeOptPreset, preset_name: (loadOptPresets().find((p) => p.id === activeOptPreset) || {}).name,
     board_upload: boardConsent() === "yes",
     scenario: activeScenario, scenario_name: (scenarioNamed(activeScenario) || {}).name, board: context,
-    build: taskClone(snapshotState()), fight: taskClone(sim), search: taskClone(snapshotOpt()),
+    build, equipped_riven: equippedOwnedRiven(build), fight: taskClone(sim), search: taskClone(snapshotOpt()),
     appraisal: null };
 }
 
@@ -310,7 +315,10 @@ async function openOptimizationReport(id) {
 
 function renderOptimizationRecord(record) {
   const search = record.result.search || record.result;
-  renderOptResults({ ...search, wielder_link: record.origin?.build?.wielder ?? null });
+  const origin = record.origin;
+  const equipped = origin?.equipped_riven || equippedOwnedRiven(origin?.build);
+  renderOptResults({ ...search, wielder_link: origin?.build?.wielder ?? null,
+    equipped_riven: equipped, riven_aliases: origin?.input_aliases });
   if (record.kind === "appraisal") renderSavedAppraisal(record);
 }
 

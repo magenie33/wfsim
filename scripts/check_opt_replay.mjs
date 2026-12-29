@@ -65,7 +65,20 @@ const runFor = (w) => evaluate(`(async () => {
     ...theFight(),
     duration: 30, runs: 12, finalists: 3, threads: 1, buffs: {},
   };
-  const r0 = await api('/api/optimize', body);
+  let origin, original;
+  if (W.riven) {
+    const spec = { bonuses: [{ id: "damage", roll: 1.03 }, { id: "critical_chance", roll: 0.94 }],
+      malus: { id: "zoom", roll: 0.97 }, rank: 7, polarity: "vazarin" };
+    original = { id: "mine", name: "Mine", state: headlessWithDrafts(META, spec) };
+    storePresetList(RIVENS, [{ ...original, id: "twin" }, original]);
+    slots[0].mod = "riven:mine";
+    body.mods["riven:mine"] = "fixed";
+    body.rivens = rivenPayload();
+    origin = captureOptimizationOrigin();
+    origin.build = frozenTaskBuild(origin.build, body);
+  }
+  const input = W.riven ? await api("/api/computation/input", { kind: "optimization", request: body }) : null;
+  const r0 = await api('/api/optimize', input ? input.request : body);
   const job = { id: r0.job_id, ...(r0.job_token ? { job_token: r0.job_token } : {}) };
   let s = r0;
   for (let i = 0; i < 800 && !s?.done && !['done', 'cancelled', 'error'].includes(s?.phase) && s?.ok !== false; i++) {
@@ -76,6 +89,50 @@ const runFor = (w) => evaluate(`(async () => {
   const row = ((res || {}).results || [])[0];
   if (!row) return { weapon: W.id, err: (s && s.error) || 'no ranking' };
   if (!row.replay) return { weapon: W.id, err: 'no replay on the row' };
+
+  if (W.riven) {
+    origin.input_aliases = input.aliases;
+    renderOptimizationRecord({ origin, result: res });
+    const cards = () => loadPresetList(RIVENS);
+    const ref = state => state.slots.find(s => isRivenId(s.mod))?.mod;
+    const add = async () => {
+      const id = await addResult(row);
+      return ref(loadPresetList(BUILDS).find(b => b.id === id).state);
+    };
+    const frozen = await resultToState(row);
+    const measured = readOnlyRiven(ref(frozen)).state;
+    const copied = (id, count) => cards().length === count + 1 && cards().some(c =>
+      RIVEN_PREFIX + c.id === id && c.id !== "mine" && c.id !== "twin"
+        && JSON.stringify(c.state) === JSON.stringify(measured));
+    original.name = "Renamed";
+    original.state.drafts["2"].bonuses[0].id = "heat";
+    storePresetList(RIVENS, [original]);
+    const checks = {};
+    const first = await add(), second = await add();
+    checks.repeat = first === "riven:mine" && second === first && cards().length === 1;
+    const twin = { ...original, id: "twin" };
+    storePresetList(RIVENS, [twin, original]);
+    checks.preferred = (await add()) === "riven:mine" && cards().length === 2;
+    renderOptimizationRecord({ origin: {}, result: res });
+    storePresetList(RIVENS, [twin, original]);
+    checks.ambiguous = copied(await add(), 2);
+    storePresetList(RIVENS, [twin]);
+    checks.unique = (await add()) === "riven:twin" && cards().length === 1;
+    storePresetList(RIVENS, [twin]);
+    checks.import = copied(ref(materialiseReferencedRivens(frozen)), 1);
+    renderOptimizationRecord({ origin, result: res });
+    for (const edit of ["bonus", "malus", "rank", "polarity", "deleted"]) {
+      const card = taskClone(original);
+      if (edit === "bonus") card.state.bonuses[0].roll = 1.04;
+      if (edit === "malus") card.state.malus.roll = 0.98;
+      if (edit === "rank") card.state.rank = 8;
+      if (edit === "polarity") card.state.polarity = "madurai";
+      const owned = edit === "deleted" ? [] : [card];
+      storePresetList(RIVENS, owned);
+      checks[edit] = copied(await add(), owned.length);
+    }
+    return { checks };
+  }
 
   // ---- 1. THE ROW'S OWN REQUEST REPRODUCES THE ROW ----------------------
   // POST it and nothing else. If it needs assembly, it is not the contract.
@@ -199,6 +256,9 @@ const band = (a, b, sa, sb) => {
 const n4 = (x) => (x == null ? "—" : Number(x).toFixed(4));
 
 try {
+  const rivens = await runFor({ ...WEAPONS[1], riven: true });
+  check("optimizer replay equips a measured Riven", !!rivens.checks, rivens.err);
+  for (const [name, ok] of Object.entries(rivens.checks || {})) check("optimizer Riven identity " + name, ok);
   let anyLive = false;
   let anySharp = false;
   for (const w of WEAPONS) {
