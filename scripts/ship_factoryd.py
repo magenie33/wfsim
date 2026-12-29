@@ -46,7 +46,7 @@ SIGNAL_URL = "https://cdn.wfsim.app/work.json"
 SIGNAL_S = 60
 # WHAT THE DAEMON RUNS: the worker, and the two scripts of its own.
 DAEMON_FILES = ["scripts/factoryd.mjs", "scripts/factory_capacity.mjs", "scripts/sigv4.mjs", "scripts/task_pipeline.mjs", "scripts/pipeline_clock.mjs",
-                "scripts/statistics_schema.mjs", "deploy/statistics_grants.sql"]
+                "scripts/statistics_schema.mjs", "deploy/statistics_grants.sql", "data/locales.json"]
 REMOTE = "/opt/wfsim-factoryd"
 SERVICE = "wfsim-factoryd"
 UNIT = ROOT / "deploy" / f"{SERVICE}.service"

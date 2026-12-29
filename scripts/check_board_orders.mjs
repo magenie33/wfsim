@@ -506,6 +506,17 @@ export async function boardOrderCases(db) {
     };
     const priorQuestion = await questionId("simulate", priorReq);
     const priorAt = iso(cutNow - 60_000);
+    const prunedBuildId = "6000000000000000000000000000000b";
+    const prunedRec = { weapon: "torid", mods: fullMods("speed_trigger"), evolutions: ["evo1", "evo2", "evo3", "evo4"], arcanes: ["primary_merciless"] };
+    await db.run("INSERT INTO entity_weapon_builds (id, at, record) VALUES (?, '2026-11-10', ?)", prunedBuildId, JSON.stringify(prunedRec));
+    const prunedReq = { record: prunedRec, ruler: "standard_single_target", mode: "cycle" };
+    const prunedQuestion = await questionId("simulate", prunedReq);
+    await db.run("INSERT INTO entity_compute_specs (id, verb, request) VALUES (?, 'simulate', ?)", prunedQuestion, canon(prunedReq));
+    await db.run(
+      "INSERT INTO entity_compute_tasks (computation, generation, created_at, reason) VALUES (?, 1, ?, 'request')",
+      prunedQuestion,
+      priorAt,
+    );
     await db.run("INSERT INTO entity_compute_specs (id, verb, request) VALUES (?, 'simulate', ?)", priorQuestion, canon(priorReq));
     const priorTask = await db.get(
       "INSERT INTO entity_compute_tasks (computation, generation, created_at, reason) VALUES (?, 1, ?, 'legacy_sweep') RETURNING id",
@@ -574,6 +585,27 @@ export async function boardOrderCases(db) {
       priorTask.id,
     );
     assert.equal(cancelledRow?.cut_id, "cut-refill-role");
+
+    // Post-cut Zone >= keep_zone orders must admit computations whose pre-cut
+    // scheduling row was archived while entity_compute_specs/tasks remained.
+    const postCutAutofill = await createBoardOrder(env, {
+      order_id: "order-refill-cut-pruned",
+      zone: 21,
+      why: "post-cut autofill over archived pre-cut task",
+      engine: "eng-new",
+      admit_limit: 10,
+      specification: {
+        policy: "missing",
+        build_ids: [prunedBuildId],
+        rulers: ["standard_single_target"],
+        modes: ["cycle"],
+      },
+    }, cutNow + 20_000);
+    assert.equal(postCutAutofill.admitted_items, 1);
+    assert.equal(postCutAutofill.state, "active");
+    const prunedSched = await db.get("SELECT state, zone FROM state_compute_scheduling WHERE id = ?", prunedQuestion);
+    assert.equal(prunedSched?.state, "open");
+    assert.equal(Number(prunedSched?.zone), 21);
   }
 
   // 10. Stale required_engine rollover on engine release: open board_order and

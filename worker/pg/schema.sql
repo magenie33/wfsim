@@ -387,7 +387,7 @@ BEGIN
     END IF;
     SELECT * INTO held FROM state_compute_scheduling WHERE id=x.id FOR UPDATE;
     IF NOT FOUND THEN
-      IF EXISTS(SELECT 1 FROM compute_order_cut() c WHERE coalesce(x.zone,factory_default_zone(x.producer))>=c.keep_zone
+      IF EXISTS(SELECT 1 FROM compute_order_cut() c WHERE $3<=c.cut_at AND coalesce(x.zone,factory_default_zone(x.producer))>=c.keep_zone
         AND EXISTS(SELECT 1 FROM entity_compute_tasks t WHERE t.computation=x.id AND t.id<=c.task_cutoff)) THEN CONTINUE;END IF;
       INSERT INTO entity_compute_tasks(computation,generation,created_at,reason,requested_engine)
         SELECT x.id,COALESCE(max(generation),0)+1,$3,'request',$2 FROM entity_compute_tasks WHERE computation=x.id
