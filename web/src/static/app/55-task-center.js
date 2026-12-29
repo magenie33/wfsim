@@ -4,8 +4,8 @@ let userTaskPanelOpen = false, userTaskFilter = "all", userTaskDetails = null, u
 let userTaskFrame = null, userTaskRenderState = false, userTaskDeliveryTimer = null;
 const userTaskSources = new Map();
 const userTaskLocks = new Map();
-const userTaskLock = (name, work) => {
-  if (navigator.locks) return navigator.locks.request(`wfsim-user-tasks:${name}`, work);
+const userTaskLock = (name, work, options = {}) => {
+  if (navigator.locks) return navigator.locks.request(`wfsim-user-tasks:${name}`, options, work);
   const next = (userTaskLocks.get(name) || Promise.resolve()).catch(() => {}).then(work);
   userTaskLocks.set(name, next);
   return next;
@@ -22,7 +22,7 @@ async function initUserTasks() {
     if (store.persistent && typeof BroadcastChannel === "function") {
       userTaskChannel = new BroadcastChannel("wfsim-user-tasks");
     }
-    userTasks = new UserTaskQueue({ store, types: USER_TASK_TYPES, engine: ENGINE_ID, lock: userTaskLock,
+    userTasks = new UserTaskQueue({ store, types: USER_TASK_TYPES, engine: ENGINE_ID, lock: userTaskLock, visible: () => !document.hidden,
       normalize: async (kind, request) => {
         if (!["simulation", "optimization", "appraisal"].includes(kind)) return { request };
         const normalized = await api("/api/computation/input", { kind: kind === "simulation" ? "simulation" : "optimization", request });
@@ -30,6 +30,12 @@ async function initUserTasks() {
         return normalized;
       },
       changed: scheduleUserTasks, retryDelivery: retryUserTaskDelivery, publish: (message) => userTaskChannel?.postMessage(message) });
+    if (store.persistent) {
+      await userTasks.holdTab();
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) userTasks.refresh().then(() => userTasks.wake()).catch(userTaskFailed);
+      });
+    }
     initOptimizationBuildUploads(userTasks);
     if (userTaskChannel) userTaskChannel.onmessage = (event) => {
       if (event.data.kind === "progress") userTasks.hearProgress(event.data);

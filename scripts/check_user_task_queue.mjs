@@ -17,13 +17,13 @@ const locks = () => {
     return next;
   };
 };
-function fixture({ run = async () => ({ value: 1 }), implementation = classes(), store, lock = locks() } = {}) {
+function fixture({ run = async () => ({ value: 1 }), implementation = classes(), store, lock = locks(), tabId, visible } = {}) {
   const artifacts = new Map();
   const type = { schema: 1, validate: (request) => { if (!(request.count > 0)) throw new Error("Invalid request"); },
     execute: run, save: async (task, value) => { artifacts.set(task.attempt, value); return task.attempt; },
     recover: async (task) => artifacts.has(task.attempt) ? task.attempt : null };
   store ||= new implementation.UserTaskMemoryStore();
-  const queue = new implementation.UserTaskQueue({ store, types: new Map([["new-calculation", type]]), engine: "engine-a", lock });
+  const queue = new implementation.UserTaskQueue({ store, types: new Map([["new-calculation", type]]), engine: "engine-a", lock, tabId, visible });
   queue.wake = () => {};
   return { queue, store, type, artifacts };
 }
@@ -32,6 +32,107 @@ const create = (queue, count = 5) => queue.create("new-calculation", { count, ne
 const deferred = () => { let resolve; const promise = new Promise((done) => { resolve = done; }); return { promise, resolve }; };
 let passed = 0;
 async function check(name, run) { await run(); passed++; console.log(`  ok  ${name}`); }
+
+function tabs() {
+  const implementation = classes(), store = new implementation.UserTaskMemoryStore(), lock = locks();
+  const requests = [], runs = [];
+  async function open(id, visible = true, execute = async () => ({})) {
+    const closed = deferred();
+    const { queue } = fixture({ implementation, store, tabId: id, visible: () => visible, lock: (name, work) => {
+      if (name === "runner:local") requests.push(id);
+      return lock(name, work);
+    }, run: async task => { runs.push([id, task.request.count]); return execute(); } });
+    await queue.holdTab(closed.promise);
+    queue.close = closed.resolve;
+    return queue;
+  }
+  return { open, requests, runs, store };
+}
+async function observe(queue) {
+  delete queue.wake;
+  await queue.refresh();
+  queue.wake();
+  await new Promise(resolve => setImmediate(resolve));
+}
+await check("an observer never requests the local runner for a live owner's work", async () => {
+  const { open, requests, runs, store } = tabs(), finish = deferred();
+  const a = await open("a", true, () => finish.promise), b = await open("b");
+  const task = await create(a);
+  await observe(b);
+  assert.deepEqual(requests, []);
+  assert.equal(task.owner_tab, "a");
+  await observe(a);
+  await observe(b);
+  assert.deepEqual(requests, ["a"]);
+  b.close();
+  assert.equal((await store.read()).tasks[0].state, "running");
+  finish.resolve({});
+  assert.equal((await a.wait(task.id)).state, "succeeded");
+  assert.deepEqual(runs, [["a", 5]]);
+});
+await check("a delayed runner skips another tab's work even after finishing its own", async () => {
+  const { open, runs } = tabs();
+  const a = await open("a"), b = await open("b", false);
+  await create(b, 6);
+  await create(a);
+  await observe(b);
+  assert.deepEqual(runs, [["b", 6]]);
+  assert.equal(await b.runNext("local"), false);
+  await observe(a);
+  assert.deepEqual(runs, [["b", 6], ["a", 5]]);
+});
+await check("only visible observers adopt queued work when the owner disappears", async () => {
+  const { open, requests, runs, store } = tabs();
+  const a = await open("a"), b = await open("b", false), c = await open("c");
+  await create(a);
+  await observe(b); await observe(c);
+  a.close();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(requests, ["c"]);
+  assert.deepEqual(runs, [["c", 5]]);
+  assert.equal((await store.read()).tasks[0].owner_tab, "c");
+});
+await check("legacy work waits for visibility and a retry belongs to the retrying tab", async () => {
+  const { open, requests, store } = tabs();
+  const a = await open("a"), b = await open("b", false);
+  const task = await create(a);
+  await store.change(state => { delete state.tasks[0].owner_tab; });
+  await observe(b);
+  assert.deepEqual(requests, []);
+  await a.cancel(task.id);
+  await b.retry(task.id);
+  assert.equal((await store.read()).tasks[0].owner_tab, "b");
+});
+
+await check("a lost local runner is recovered when its tab lock releases", async () => {
+  const { open, store, requests } = tabs();
+  const a = await open("a"), b = await open("b");
+  await create(a);
+  await store.change(state => Object.assign(state.tasks[0], { state: "running", attempt: "lost" }));
+  await observe(b);
+  assert.deepEqual(requests, []);
+  a.close();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(requests, ["b"]);
+  assert.equal(b.list()[0].state, "interrupted");
+});
+await check("local handoff recovery keeps the requesting tab as owner", async () => {
+  const { open, store } = tabs();
+  const a = await open("a"), b = await open("b");
+  for (const queue of [a, b]) {
+    queue.executors = new Map(queue.executors);
+    queue.executors.set("remote", { supports: () => true });
+    queue.executors.set("local", { ...queue.executors.get("local"), accept: async () => ({ id: null }) });
+  }
+  const task = await a.create("new-calculation", { count: 5 }, origin, "remote");
+  b.executors.get("local").accept = async () => { throw new Error("lost response"); };
+  await assert.rejects(b.transfer(task.id, "local"), /lost response/);
+  await a.refresh();
+  await a.recover("remote");
+  assert.equal((await store.read()).tasks[0].owner_tab, "b");
+  assert.equal(await a.runNext("local"), false);
+  assert.equal(await b.runNext("local"), true);
+});
 
 await check("an unrelated calculation type executes through the same lifecycle", async () => {
   const { queue, artifacts } = fixture({ run: async (task, { report }) => { report({ phase: "a new stage", done: 2, total: task.request.count }); return { value: 17 }; } });

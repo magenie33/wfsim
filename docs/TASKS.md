@@ -72,7 +72,20 @@ polls do not reset the last-progress clock. Visible clocks tick without replacin
 controls; their timer stops when no active progress is visible. Appraisal replay
 uses its own completed-run count and does not retain search counters.
 
-A Web Lock selects one runner per executor across tabs. The local resource
+A Web Lock selects one runner per executor across tabs. Each local task belongs
+to the tab that submits it, retries it or requests transfer to this device.
+Joining an existing computation preserves its owner. Other tabs observe progress
+and wait for the owner's lifetime Web Lock to release. A visible tab can claim
+queued work whose owner has closed or is absent. Eligibility is checked before
+requesting the runner and again when claiming each task in storage. Recovery
+runs under the executor lock, so a live local attempt cannot be interrupted by
+an observer.
+
+Wasm worker messages update search status. The optimizer polls that status or
+the native job every 500 ms. Background throttling of the owning tab can delay
+progress display and result collection.
+
+The local resource
 lock permits one explicit heavy calculation at a time, including an appraisal
 replay following a community search. Each operation retains its existing
 internal parallelism and power settings. Automatic calculations keep their

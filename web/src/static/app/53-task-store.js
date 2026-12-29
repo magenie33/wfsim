@@ -330,18 +330,45 @@ class OptimizationBuildOutbox {
 }
 
 class UserTaskQueue {
-  constructor({ store, types, engine, lock, normalize = async (_kind, request) => ({ request }), executors = USER_TASK_EXECUTORS, changed = () => {}, publish = () => {}, retryDelivery = () => {} }) {
-    Object.assign(this, { store, types, engine, lock, normalize, executors, changed, publish, retryDelivery });
+  constructor({ store, types, engine, lock, tabId = randomId(), visible = () => true,
+    normalize = async (_kind, request) => ({ request }), executors = USER_TASK_EXECUTORS, changed = () => {}, publish = () => {}, retryDelivery = () => {} }) {
+    Object.assign(this, { store, types, engine, lock, tabId, visible, normalize, executors, changed, publish, retryDelivery });
     this.rows = [];
     this.progress = new Map();
     this.controllers = new Map();
     this.waiters = new Map();
     this.draining = new Set();
+    this.watchedTabs = new Set();
+    this.closedTabs = new Set();
+  }
+  // Acquire before publishing the first task. The browser releases the lock on tab teardown.
+  holdTab(lifetime = new Promise(() => {})) {
+    return new Promise((ready, reject) => {
+      this.lock(`tab:${this.tabId}`, () => { ready(); return lifetime; }).catch(reject);
+    });
+  }
+  watchOwner(owner) {
+    if (!owner || owner === this.tabId || this.watchedTabs.has(owner)) return;
+    this.watchedTabs.add(owner);
+    // Shared waiters learn of teardown without timers or blocking each other.
+    this.lock(`tab:${owner}`, () => {}, { mode: "shared" }).then(async () => {
+      this.closedTabs.add(owner);
+      await this.refresh();
+      this.wake();
+    }).catch(error => { this.error = String(error.message || error); this.changed(); });
+  }
+  canRunLocal(task) {
+    return task.owner_tab === this.tabId || (this.visible() && (!task.owner_tab || this.closedTabs.has(task.owner_tab)));
   }
   async refresh() {
     const state = await this.store.read();
     this.rows = state.tasks;
+    for (const task of this.rows) {
+      if ((task.destination || "local") === "local" && (task.state === "queued" || task.state === "running" || task.handoff))
+        this.watchOwner(task.owner_tab);
+    }
     this.events = state.events || [];
+    this.pendingCommands = state.commands?.some(command => !command.delivered_at);
     for (const [id, progress] of this.progress) {
       if (!this.rows.some((task) => task.id === id && task.state === "running" && task.attempt === progress.attempt)) this.progress.delete(id);
     }
@@ -390,7 +417,7 @@ class UserTaskQueue {
       const computation = await computationId(taskVerb(kind), taskIdentityInput(kind,frozen,captured));
       const source = { id: randomId(), origin: captured, created_at: taskInstant() };
       return { id: randomId(), computation, sources: [source], schema: 1, kind, destination, request: frozen,
-        request_schema: type.schema, origin: captured, engine: this.engine,
+        owner_tab: destination === "local" ? this.tabId : null, request_schema: type.schema, origin: captured, engine: this.engine,
         state: "queued", generation: 0, attempt: null, progress: null,
         result_ref: null, error: null, created_at: taskInstant(), updated_at: taskInstant(), completed_at: null };
     }));
@@ -445,6 +472,7 @@ class UserTaskQueue {
         (held.sources ||= taskSources(held)).push({ id: randomId(), origin: taskClone(task.origin), created_at: taskInstant() });
         return held;
       }
+      if ((task.destination || "local") === "local") task.owner_tab = this.tabId;
       Object.assign(task, { state: "queued", generation: task.generation + 1, attempt: null,
         progress: null, result_ref: null, error: null, remote_command: null, handoff: null, completed_at: null, updated_at: taskInstant() });
       state.tasks = state.tasks.filter((row) => row.id !== id).concat(task);
@@ -481,6 +509,7 @@ class UserTaskQueue {
     this.progress.set(task.id, { attempt: message.attempt, value: taskClone(message.value) });
     this.changed("progress");
   }
+  // The executor lock spans the entire attempt. A running row under a fresh lock has lost its runner.
   async recover(destination = "local") {
     for (const task of this.rows.filter((row) => row.handoff && row.destination === destination && !USER_TASK_TERMINAL.has(row.state))) {
       try { await this.transfer(task.id, task.handoff.destination); } catch (_) { /* the retained local attempt remains recoverable */ }
@@ -502,7 +531,14 @@ class UserTaskQueue {
     }
   }
   wake() {
-    for (const destination of this.executors.keys()) this.wakeDestination(destination);
+    if (this.events?.some(event => !event.delivered_at)) this.deliverEvents();
+    if (this.pendingCommands) this.deliverCommands();
+    for (const destination of this.executors.keys()) {
+      if (destination === "local" && !this.rows.some(task => (task.destination || "local") === "local"
+          && (task.state === "queued" || task.state === "running" || task.handoff && !USER_TASK_TERMINAL.has(task.state))
+          && this.canRunLocal(task))) continue;
+      this.wakeDestination(destination);
+    }
   }
   wakeDestination(destination) {
     if (this.draining.has(destination)) return;
@@ -517,12 +553,14 @@ class UserTaskQueue {
       .finally(() => {
         this.draining.delete(destination);
         this.store.read().then((state) => {
-          if (state.tasks.some((task) => task.state === "queued" && (task.destination || "local") === destination)) this.wakeDestination(destination);
+          if (state.tasks.some((task) => task.state === "queued" && (task.destination || "local") === destination
+              && (destination !== "local" || this.canRunLocal(task)))) this.wakeDestination(destination);
         }).catch((error) => { this.error = String(error.message || error); this.changed(); });
       });
   }
   async runNext(destination = null) {
-    const eligible = (row) => row.state === "queued" && (!destination || (row.destination || "local") === destination);
+    const eligible = (row) => row.state === "queued" && (!destination || (row.destination || "local") === destination)
+      && ((row.destination || "local") !== "local" || this.canRunLocal(row));
     if (!(await this.store.read()).tasks.some(eligible)) return false;
     const task = await this.change((state) => {
       const task = state.tasks.find(eligible);
@@ -532,6 +570,7 @@ class UserTaskQueue {
         Object.assign(task, { state: "interrupted", error: "The request schema changed. Run this calculation again from its page.", updated_at: taskInstant() });
         return { skipped: true };
       }
+      if ((task.destination || "local") === "local") task.owner_tab = this.tabId;
       Object.assign(task, { submitted_engine: task.submitted_engine || task.engine, engine: this.engine, state: "running", attempt: randomId(), generation: task.generation + 1, updated_at: taskInstant() });
       return task;
     });
@@ -589,7 +628,7 @@ class UserTaskQueue {
       if (!executor?.accept || !executor.supports(this.types.get(task.kind))) throw new Error("This task cannot be transferred.");
       if (USER_TASK_TERMINAL.has(task.state)) throw new Error("This task has already finished.");
       if (task.destination === destination) return null;
-      task.handoff ||= { command: randomId(), destination };
+      task.handoff ||= { command: randomId(), destination, owner_tab: destination === "local" ? this.tabId : null };
       return task;
     }));
     if (!task) return;
@@ -600,7 +639,8 @@ class UserTaskQueue {
       if (held && !USER_TASK_TERMINAL.has(held.state) && held.handoff?.command === task.handoff.command) {
         if (held.destination !== "local") (state.commands ||= []).push({ id: randomId(), action: "cancel", destination: held.destination,
           remote: held.remote_command || held.attempt, delivered_at: null });
-        Object.assign(held, { state: "queued", destination, remote_command: accepted.id, attempt: null, generation: held.generation + 1,
+        Object.assign(held, { state: "queued", destination, owner_tab: destination === "local" ? held.handoff.owner_tab || this.tabId : null,
+          remote_command: accepted.id, attempt: null, generation: held.generation + 1,
           handoff: null, error: null, updated_at: taskInstant() });
         transferred = true;
       } else (state.commands ||= []).push({ id: randomId(), action: "cancel", destination, remote: accepted.id, delivered_at: null });
