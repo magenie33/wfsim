@@ -2988,6 +2988,9 @@ ui:
   "Weekly ranking": 周榜
   "Monthly ranking": 月榜
   "All-time ranking": 总榜
+  "{n} contributor": "{n} 人参与"
+  "{n} contributors": "{n} 人参与"
+  "Your ranking": "你的排名"
   "Show me on the card": 在卡片上展示我
   "Contribution ranking": 贡献榜
   "Demand and compute": 需求与算力

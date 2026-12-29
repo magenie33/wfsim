@@ -641,6 +641,24 @@ function publicIdentityName(person, linked = true) {
     : `<span class="rank-name">${escHtml(person.name)}</span>`;
   return `<span class="public-identity">${name}${identityMarks(person)}</span>`;
 }
+function contributorsCountText(n) {
+  return n > 0 ? trF(n === 1 ? "{n} contributor" : "{n} contributors", { n: n.toLocaleString(accountLocale()) }) : "";
+}
+function contributorsCountHtml() {
+  return contributorsState == null ? "" : escHtml(contributorsCountText(contributorsTotal));
+}
+function contributorsYourRanksHtml(d) {
+  if (!d || !d.ranks) return "";
+  const fmt = (n) => Number(n).toLocaleString(accountLocale());
+  const parts = [["week", "Weekly ranking"], ["recent", "Monthly ranking"], ["all", "All-time ranking"]]
+    .filter(([id]) => Number.isFinite(d.ranks[id]))
+    .map(([id, label]) => {
+      const of = d.rank_totals && Number.isFinite(d.rank_totals[id]) && d.rank_totals[id] > 0
+        ? ` / ${fmt(d.rank_totals[id])}` : "";
+      return `${aT(label)} <span class="rank-place">#${fmt(d.ranks[id])}${escHtml(of)}</span>`;
+    });
+  return parts.length ? `<div class="kv"><dt>${aT("Your ranking")}</dt><dd>${parts.join(" · ")}</dd></div>` : "";
+}
 function communityProjectCard(project) {
   const links = [["homepage", "Project homepage"], ["source", "Source code"], ["download", "Download"]];
   const icon = project.icon ? `<img class="community-project-icon" src="${escHtml(project.icon)}" width="32" height="32" alt="">`

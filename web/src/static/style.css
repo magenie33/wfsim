@@ -1277,6 +1277,7 @@ body.on-card #card-page{display:block;width:720px;margin:0 auto;padding:22px 24p
 .lc-box{margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .lc-head{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
 .lc-rank,.lc-score,.lc-gain{font-size:19px}
+.lc-of{font-size:13px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
 .lc-gain{color:var(--good-text)}
 .lc-foot{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:10px;border-top:1px solid var(--line);color:var(--text-2);font-size:12px}
 .lc-qr svg{display:block;width:64px;height:64px}
@@ -2326,6 +2327,8 @@ a.run-btn{display:flex;align-items:center;justify-content:center;text-decoration
 /* A PAGE OF ITS OWN with no settings column beside it — the ranking, the compute page. */
 .settings.solo{grid-template-columns:1fr;max-width:760px}
 /* THE CONTRIBUTION RANKING: place, who with their marks on one line, points aligned. */
+.rank-block>.bh{flex-wrap:wrap}
+.rank-block>.bh .sub,.rank-place{font-variant-numeric:tabular-nums}
 .rank-list{list-style:none;margin:0;padding:0}
 .rank-row{display:grid;grid-template-columns:3.2em 1fr auto;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line)}
 .rank-row:first-child{border-top:0}

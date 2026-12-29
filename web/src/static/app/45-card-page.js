@@ -98,16 +98,21 @@ async function renderContributorsCard() {
     title = trF("{name}'s contribution", { name });
     body = !me ? `<p class="sim-empty">${escHtml(tr("Nobody on the ranking shows that name."))}</p>`
       : `<div class="lc-sub">${contributorRankBar(me.contributor_rank)}</div><div class="rank-who lc-sub">${identityMarks(me)}</div>`
-        + periods.map(([id, key, label]) => cardBox(`<span class="sb-h">${aT(label)}</span>`,
-          me.ranks[id] ? `<div class="lc-head"><b class="lc-rank">#${me.ranks[id]}</b><b class="lc-score">${num(me[key])}</b><span class="sb-empty">${aT("Points")}</span></div>`
-            : `<p class="sb-empty">${aT("Not on this ranking yet.")}</p>`)).join("");
+        + periods.map(([id, key, label]) => {
+          const of = me.rank_totals && me.rank_totals[id] > 0 ? `<span class="lc-of"> / ${num(me.rank_totals[id])}</span>` : "";
+          return cardBox(`<span class="sb-h">${aT(label)}</span>`,
+            me.ranks[id] ? `<div class="lc-head"><b class="lc-rank">#${num(me.ranks[id])}${of}</b><b class="lc-score">${num(me[key])}</b><span class="sb-empty">${aT("Points")}</span></div>`
+              : `<p class="sb-empty">${aT("Not on this ranking yet.")}</p>`);
+        }).join("");
   } else {
     const all = await Promise.all(periods.map(([id]) => get(id === "all" ? "" : `?period=${id}`)));
     computing = (all[0] && all[0].computing) || 0;
     title = tr("Contribution ranking");
     body = periods.map(([, key, label], i) => {
       const rows = ((all[i] && all[i].contributors) || []).slice(0, n);
-      return cardBox(`<span class="sb-h">${aT(label)}</span>`, rows.length
+      const total = all[i] && all[i].total;
+      const head = `<span class="sb-h">${aT(label)}</span>${total > 0 ? `<span class="lc-when">${escHtml(contributorsCountText(total))}</span>` : ""}`;
+      return cardBox(head, rows.length
         ? `<ol class="rank-list">${rows.map((c, k) => `<li class="rank-row${k < 3 ? " top" : ""}${contributorRowMark(c)}">${
           contributorRowInner(c, k, c[key] || 0, false)}</li>`).join("")}</ol>`
         : `<p class="sb-empty">${aT("Nobody yet.")}</p>`);

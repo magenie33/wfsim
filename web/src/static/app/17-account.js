@@ -706,9 +706,10 @@ function contributorsPatch() {
   contributorsMove(ol, ordered);
   contributorsWatchMore();
   // EVERYTHING ELSE THE ANSWER CARRIES is drawn again with the rows.
-  const w = $("rank-window"), t = $("rank-totals");
+  const w = $("rank-window"), t = $("rank-totals"), c = $("rank-count");
   if (w) w.innerHTML = periodWindowHtml();
   if (t) t.innerHTML = contributorsTotalsHtml();
+  if (c) c.innerHTML = contributorsCountHtml();
   return true;
 }
 
@@ -792,7 +793,7 @@ function contributorsPage() {
   return `<div class="settings solo"><div class="set-main"><h1 class="page">${aT("Contributors")}</h1>
     <p class="set-note">${aT("The volunteers whose devices compute WFSim's free features together. Everything they compute is free for every player, and WFSim never makes money from it.")}</p>
     ${contributorsYouHtml()}
-    <div class="block"><div class="bh"><span class="oseg">${tab("week", "Weekly ranking")} ${tab("recent", "Monthly ranking")} ${tab("all", "All-time ranking")}</span></div><div class="bb"><div id="rank-window">${periodWindowHtml()}</div>${list == null ? ""
+    <div class="block rank-block"><div class="bh"><span class="oseg">${tab("week", "Weekly ranking")} ${tab("recent", "Monthly ranking")} ${tab("all", "All-time ranking")}</span><span class="sub" id="rank-count">${contributorsCountHtml()}</span></div><div class="bb"><div id="rank-window">${periodWindowHtml()}</div>${list == null ? ""
       : rows ? `<ol class="rank-list">${head}${rows}</ol><div id="rank-more"></div>` : `<p class="set-note" style="margin:0">${aT("Nobody yet.")}</p>`}</div></div>
     <div id="rank-totals">${contributorsTotalsHtml()}</div>
     <p class="set-note">${aT("Points count verified compute and nothing else. A membership adds none.")}
@@ -829,7 +830,7 @@ function contributorsYouHtml() {
   }
   return `<div class="block"><div class="bb"><dl class="kvs"><div class="kv"><dt>${aT("Your points")}</dt>
       <dd>${escHtml(d.points.toLocaleString(accountLocale()))} · ${aT(d.named ? "Your name is shown" : "Anonymous")}</dd>
-      ${contributionNameButton(d)}</div>${d.contributor_rank ? `<div class="kv"><dt>${aT("Contributor rank")}</dt><dd>${contributorRankBar(d.contributor_rank)}</dd></div>` : ""}</dl></div></div>${meritHtml()}`;
+      ${contributionNameButton(d)}</div>${contributorsYourRanksHtml(d)}${d.contributor_rank ? `<div class="kv"><dt>${aT("Contributor rank")}</dt><dd>${contributorRankBar(d.contributor_rank)}</dd></div>` : ""}</dl></div></div>${meritHtml()}`;
 }
 
 function accountDataBlock() {
@@ -1137,7 +1138,7 @@ async function authAct(el) {
     }
     if (what === "contributors-period") {
       contributorsPeriod = ["recent", "all"].includes(el.dataset.period) ? el.dataset.period : "week";
-      contributorsState = null;
+      contributorsState = null; contributorsTotal = 0;
       return renderAuthPage(kind);
     }
     if (what === "merit-auto") {

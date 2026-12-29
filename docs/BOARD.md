@@ -1904,7 +1904,8 @@ yes, since each ask again is a reader interrupted. Eight rules:
    lists every account with a claimed device, by all their points, this UTC
    calendar month's or this week's from Monday (`periodStarts`; the page says both
    ends in the reader's own time) (`verifier_hours`, credited with the total and
-   read through the same ban), and tells each account its place on all three.
+   read through the same ban), shows each period's ranked participant count
+   (`total` / `rank_totals`), and tells each account its place on all three.
    The same table, by the UTC hour, also counts each browser's results and
    their time, so a page's "today" is whole hours from its own midnight
    (`/api/board/points` `since`), never its own fifty-task list. A row is

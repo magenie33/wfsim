@@ -334,6 +334,26 @@ try {
   await app.evaluate("document.querySelector('.explore-options').scrollIntoView({block:'center'})");
   await review("exploration-options");
   check("history off clears the self-compute preference",await app.evaluate("document.querySelector('[data-explore-save]').click();!explorationChoice() && document.querySelector('[data-explore-prefer]').disabled"));
+  const thisHour = new Date().toISOString().slice(0, 13);
+  await fixture.env.LIBRARY.run("INSERT INTO record_hourly_compute_totals (verifier,hour,work) VALUES (?,?,?),(?,?,?)",
+    "1".repeat(24), thisHour, 50 * 1e9, "2".repeat(24), thisHour, 20 * 1e9);
+  await app.evaluate("devicesState=null;devicesAskedFor=null;contributorsState=null;contributorsPeriod='week';");
+  await app.load("/contributors", 800);
+  await until("document.querySelectorAll('.rank-list li[data-key]').length === 2 && document.querySelector('#rank-count')?.textContent.includes('2') && document.querySelector('#auth-page')?.innerText.includes('#1 / 3')");
+  check("Contributors page displays weekly participant count and signed-in rank denominators", await app.evaluate("document.querySelector('#rank-count').textContent.trim() === '2 人参与' && document.querySelector('#auth-page').innerText.includes('周榜 #1 / 2') && document.querySelector('#auth-page').innerText.includes('月榜 #1 / 2') && document.querySelector('#auth-page').innerText.includes('总榜 #1 / 3')"));
+  await app.evaluate("document.querySelector('[data-auth=contributors-period][data-period=all]').click()");
+  await until("document.querySelectorAll('.rank-list li[data-key]').length === 3 && document.querySelector('#rank-count')?.textContent.trim() === '3 人参与'");
+  check("Switching to all-time updates the displayed participant total", await app.evaluate("document.querySelector('#rank-count').textContent.trim() === '3 人参与'"));
+  await app.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
+  await app.sleep(200);
+  check("Contributors ranking header fits a narrow phone viewport without overflow", await app.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"));
+  await app.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  await app.load("/contributors/card?n=5", 800);
+  await until("document.body.dataset.cardReady === '1'");
+  check("Contributors ranking card shows participant counts in each period header", await app.evaluate("(() => { const t=[...document.querySelectorAll('#card-page .lc-box .lc-when')].map(e=>e.textContent.trim()); return t.length===3 && t[0]==='2 人参与' && t[1]==='2 人参与' && t[2]==='3 人参与'; })()"));
+  await app.load("/contributors/card?name=aaa_again", 800);
+  await until("document.body.dataset.cardReady === '1'");
+  check("Personal contributor card displays rank denominators across all three periods", await app.evaluate("(() => { const r=[...document.querySelectorAll('#card-page .lc-rank')].map(e=>e.textContent.replace(/\\s+/g,' ').trim()); return r.length===3 && r[0]==='#1 / 2' && r[1]==='#1 / 2' && r[2]==='#1 / 3'; })()"));
   console.log(`\n${passed} computation profile page checks passed`);
 } finally {
   for (const view of [...blocked]) await release(view);

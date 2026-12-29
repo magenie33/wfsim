@@ -200,10 +200,13 @@ check("a week turns at Monday 00:00 UTC and a month at the 1st, a year's end inc
   periodStarts(UnpinnedDate.parse("2026-10-18T23:59:59Z")).week === "2026-10-12" && periodStarts(UnpinnedDate.parse("2026-10-19T00:00:00Z")).week === "2026-10-19"
   && periodStarts(UnpinnedDate.parse("2026-11-01T00:00:00Z")).month === "2026-11-01"
   && periodWindows(UnpinnedDate.parse("2026-12-31T23:00:00Z")).recent.until === "2027-01-01T00:00:00.000Z");
+const annMine = await mine(ann), bobMine = await mine(bob);
 check("an account learns its place on each ranking, and none where it has nothing",
-  JSON.stringify((await mine(ann)).ranks) === JSON.stringify({ all: 2, recent: 3, week: 2 })
-  && JSON.stringify((await mine(bob)).ranks) === JSON.stringify({ all: 3, recent: 2, week: null }),
-  `${JSON.stringify((await mine(ann)).ranks)} ${JSON.stringify((await mine(bob)).ranks)}`);
+  JSON.stringify(annMine.ranks) === JSON.stringify({ all: 2, recent: 3, week: 2 })
+  && JSON.stringify(bobMine.ranks) === JSON.stringify({ all: 3, recent: 2, week: null })
+  && JSON.stringify(annMine.rank_totals) === JSON.stringify({ all: 3, recent: 3, week: 2 })
+  && JSON.stringify(bobMine.rank_totals) === JSON.stringify({ all: 3, recent: 3, week: 2 }),
+  `${JSON.stringify({ ann: [annMine.ranks, annMine.rank_totals], bob: [bobMine.ranks, bobMine.rank_totals] })}`);
 
 // THE RANKING IS EVERYONE, a page at a time, each row with a key the page
 // follows as it moves.
@@ -233,7 +236,7 @@ const who = (name) => call(`/api/contributors?name=${encodeURIComponent(name)}`)
 const found = await who("bob");
 check("a named person is found by the name the ranking shows, with their place on all three",
   JSON.stringify(found.person) === JSON.stringify({ name: "bob", points: 3, recent: 3, week: 0, ranks: { all: 3, recent: 2, week: null },
-    contributor_rank: { rank: 0, xp: 0, xp_at_rank: 0, xp_at_next: 2500 } }),
+    rank_totals: { all: 3, recent: 3, week: 2 }, contributor_rank: { rank: 0, xp: 0, xp_at_rank: 0, xp_at_next: 2500 } }),
   JSON.stringify(found));
 globalThis.Date = UnpinnedDate;
 // THE CONTRIBUTOR RANK: Mastery Rank's curve on all-time points, ten to one experience.

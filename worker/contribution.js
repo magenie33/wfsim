@@ -8,7 +8,7 @@
 // device is on the public ranking, ANONYMOUS until it agrees to show its name
 // (`contribution_choice`): publishing a name is the person's choice, asked once.
 //
-//   GET  /api/account/devices        → { devices: [{ id, label, claimed_at, points, recent, week, last_at, now }], removed: { count, points }, points, recent, week, ranks, contributor_rank, named, decided, volunteer }
+//   GET  /api/account/devices        → { devices: [{ id, label, claimed_at, points, recent, week, last_at, now }], removed: { count, points }, points, recent, week, ranks, rank_totals, contributor_rank, named, decided, volunteer }
 //   POST /api/account/devices/claim  { verifier, label? } → { ok }
 //   POST /api/account/devices/label  { id, label }        → { ok }
 //   POST /api/account/devices/bulk   { account, action, devices: [{id, claimed_at}], prefix? } → { updated: [id] }
@@ -26,7 +26,7 @@
 //        — `last_week` is the calendar week before this one, closed: the weekly summary's.
 //        — the first `limit` rows (default `PAGE`, at most `MOST`) of `total`; `key` is the row's
 //        own for the page to follow it as it moves, and says nothing of the account behind it.
-//   GET  /api/contributors?name=<public name>  → { computing, person: { name, points, recent, week, ranks, contributor_rank, mark?, volunteer? } | null }
+//   GET  /api/contributors?name=<public name>  → { computing, person: { name, points, recent, week, ranks, rank_totals, contributor_rank, mark?, volunteer? } | null }
 //        — `computing` is how many browsers answered in the last `COMPUTING_MS`;
 //        a person is found by the exact name the ranking shows, never an anonymous one.
 //        — `name` (the display name, else the username) is null for an account
@@ -266,14 +266,14 @@ export async function devices(request, env, account) {
   const current = new Set(ids);
   const gone = [...work].filter(([v]) => !current.has(v)).map(([, w]) => w);
   const named = !!(choice && choice.named);
-  const ranks = Object.fromEntries(Object.entries(PERIODS).map(([period]) => [period, placeIn(rankings, everyone, period, mine)]));
+  const { ranks, rank_totals } = placesAndTotals(rankings, everyone, mine);
   const list = results.map((d) => ({ id: d.verifier.slice(0, 6), label: d.label || null, claimed_at: d.claimed_at,
     ...(doing.get(d.verifier) || { last_at: null, now: null }), ...(work.get(d.verifier) || NONE) }));
   const all = [...work.values()];
   const sum = (k) => all.reduce((t, w) => t + w[k], 0);
   // `shown` is `named` for a page from before the ranking was anonymous.
   return json({ ok: true, named, decided: !!choice, shown: named, volunteer: volunteerSince(all),
-    points: points(sum("work")), signatures: sum("signatures"), recent: points(sum("recent")), week: points(sum("week")), ranks,
+    points: points(sum("work")), signatures: sum("signatures"), recent: points(sum("recent")), week: points(sum("week")), ranks, rank_totals,
     contributor_rank: contributorRank(points(sum("work"))),
     removed: { count: gone.length, points: points(gone.reduce((t, w) => t + w.work, 0)) },
     devices: list.map(({ work: w, recent: r, week: k, last_week: _l, consent_at: _c, ...d }) => ({ ...d, points: points(w), recent: points(r), week: points(k) })) });
@@ -539,12 +539,17 @@ export function ranked(list, key = "points",
     return project(r.e, rank);
   });
 }
-/// ONE ROW'S PLACE ON A PERIOD: the shared ranking when it has one, else the
-/// same rule worked out here (a file from before places were published).
-function placeIn(rankings, everyone, period, key) {
-  const rows = (rankings && rankings[period]) || ranked(everyone, period === "all" ? "points" : period);
-  const at = rows.findIndex((e) => e.key === key);
-  return at < 0 ? null : rows[at].rank ?? at + 1;
+/// ONE ROW'S PLACE AND PARTICIPANT COUNT ON EACH PERIOD: the shared ranking
+/// when it has one, else the same rule worked out here.
+function placesAndTotals(rankings, everyone, key) {
+  const ranks = {}, rank_totals = {};
+  for (const period of Object.keys(PERIODS)) {
+    const rows = (rankings && rankings[period]) || ranked(everyone, period === "all" ? "points" : period);
+    const at = rows.findIndex((e) => e.key === key);
+    ranks[period] = at < 0 ? null : rows[at].rank ?? at + 1;
+    rank_totals[period] = rows.length;
+  }
+  return { ranks, rank_totals };
 }
 
 /// HOW MANY BROWSERS ARE COMPUTING NOW: those that answered an order within
@@ -568,9 +573,9 @@ async function person(request, env, name) {
   const hit = everyone.filter((e) => e.name === name).sort((x, y) => y.points - x.points)[0]
     || (await standings(env, day)).filter((e) => e.named && e.name === name).sort((x, y) => y.points - x.points)[0];
   if (!hit) return json({ ok: true, computing, person: null });
-  const ranks = Object.fromEntries(Object.entries(PERIODS).map(([period]) => [period, placeIn(rankings, everyone, period, hit.key)]));
+  const { ranks, rank_totals } = placesAndTotals(rankings, everyone, hit.key);
   return json({ ok: true, computing, person: { name: hit.name, points: hit.points,
-    recent: hit.recent, week: hit.week, ranks, contributor_rank: hit.contributor_rank ?? contributorRank(hit.points), ...(hit.volunteer ? { volunteer: true } : {}),
+    recent: hit.recent, week: hit.week, ranks, rank_totals, contributor_rank: hit.contributor_rank ?? contributorRank(hit.points), ...(hit.volunteer ? { volunteer: true } : {}),
     ...(hit.developer_honors ? { developer_honors: hit.developer_honors } : {}), ...(hit.mark ? { mark: hit.mark } : {}) } });
 }
 
