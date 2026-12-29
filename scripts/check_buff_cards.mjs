@@ -344,18 +344,39 @@ const bev = await evaluate(`(async () => {
     noCoarseGroup: document.querySelectorAll('#sim-limits [data-bevg]').length === 0,
     lockedUnderOfficial: rows().length > 0 && rows().every(x => x.disabled),
   };
+  const host = document.querySelector('#sim-limits .scenario-trigger-rules');
+  host.querySelector('[data-bev-scope="all"]').click();
+  const kill = () => host.querySelector('[data-bev-ftrig="kill"]');
+  const total = rows().length;
+  const kills = Number(kill().querySelector('em').textContent);
+  const observer = new MutationObserver(() => {});
+  observer.observe(host, { childList: true });
+  out.toggles = [];
+  for (let i = 0; i < 10; i++) {
+    const on = i % 2 === 0;
+    const start = performance.now();
+    kill().click();
+    const ms = performance.now() - start;
+    const paints = observer.takeRecords().length;
+    const active = kill().getAttribute('aria-pressed');
+    const shown = rows();
+    const ok = paints === 1 && ms < 2000 && active === String(on)
+      && kills > 0 && kills < total && shown.length === (on ? kills : total)
+      && shown.every(x => x.disabled);
+    out.toggles.push({ ok, active, rows: shown.length, paints, ms });
+    if (!ok) break;
+  }
+  observer.disconnect();
+  host.querySelector('[data-bev-scope="weapon"]').click();
   document.getElementById('sim-official-copy').click(); await sleep(1200);
   const ss0 = document.querySelector('#sim-limits [data-bef="ef:mod:sentient_surge#0"]');
   const ss1 = document.querySelector('#sim-limits [data-bef="ef:mod:sentient_surge#1"]');
   out.hasSentientSurgeClauses = !!(ss0 && ss1);
   if (ss0) { ss0.click(); await sleep(700); }
   out.afterAtomic = (sim.buff_triggers_off || []).slice();
-  const flTimed = document.querySelector('#sim-limits [data-bev-flife="timed"]');
-  const ftKill = document.querySelector('#sim-limits [data-bev-ftrig="kill"]');
-  const ftHk = document.querySelector('#sim-limits [data-bev-ftrig="headshot_kill"]');
-  if (flTimed) flTimed.click();
-  if (ftKill) ftKill.click();
-  if (ftHk) ftHk.click();
+  for (const selector of ['[data-bev-flife="timed"]', '[data-bev-ftrig="kill"]', '[data-bev-ftrig="headshot_kill"]']) {
+    document.querySelector('#sim-limits ' + selector).click();
+  }
   await sleep(300);
   const bucketBtn = document.querySelector('#sim-limits [data-bev-batch="bucket"]');
   if (bucketBtn) { bucketBtn.click(); await sleep(700); }
@@ -375,6 +396,8 @@ const bev = await evaluate(`(async () => {
   return out;
 })()`);
 
+check("All effects toggles Kill ten times with one repaint per click and locked rows",
+  bev.toggles.length === 10 && bev.toggles.every(t => t.ok), JSON.stringify(bev.toggles));
 check("Limits draws the weapon's concrete named triggered effects with flat filters and zero coarse group checkboxes",
   bev.vocab.length >= 30 && bev.catalogCount > 150 && bev.weaponRows.length > 10
     && bev.flatLifetimes.join() === "timed,magazine,persistent,instant"

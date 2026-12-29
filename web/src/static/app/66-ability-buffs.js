@@ -1124,13 +1124,14 @@ function wireBuffTriggerControls(box, readonly = false) {
     });
   }
 
-  host.addEventListener("change", (e) => {
+  // Repainting replaces the search input but keeps this delegation host.
+  host.onchange = (e) => {
     const cb = e.target.closest && e.target.closest("[data-bef]");
     if (!cb || readonly) return;
     toggleNamedEffect(cb.dataset.bef, cb.checked);
-  });
+  };
 
-  host.addEventListener("click", (e) => {
+  host.onclick = (e) => {
     const g = (sel) => e.target.closest && e.target.closest(sel);
     let el;
     if ((el = g("[data-bev-scope]"))) {
@@ -1190,6 +1191,6 @@ function wireBuffTriggerControls(box, readonly = false) {
       }
       return setBuffTriggersOff(set);
     }
-  });
+  };
 }
 
