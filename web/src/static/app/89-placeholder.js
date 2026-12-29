@@ -839,6 +839,10 @@ async function openEntityDrawer(kind, id, opts = {}) {
 
   const ent = await resolveEntity(kind, id, false);
   if (!ent) return;
+  if (/^[a-z0-9_]{1,64}$/.test(ent.id)) {
+    if (ent.kind === "mod") track("view.mod", ent.id);
+    else if (ent.kind === "arcane") track("view.arcane", ent.id);
+  }
   if (crumb) crumb.textContent = tr(ent.kind === "mod" ? "Mod" : "Arcane");
   if (openBtn) {
     openBtn.href = localizedAppPath(ent.path);

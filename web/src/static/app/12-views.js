@@ -215,6 +215,13 @@ async function route() {
     : compHit ? "companion" : entRoute ? (entRoute.index ? `${entRoute.kind}s` : entRoute.kind) : stub ? "placeholder" : authKind ? authView(authKind) : "home";
   pageTiming.kind = viewKind;
   track("app.view", viewKind);
+  if (w && mod !== "card") track("view.weapon", w.id);
+  else if (wfHit && wfHit.id !== "prototype") track("view.warframe", wfHit.id);
+  else if (compHit && !compHit.prototype_scope) track("view.companion", compHit.id);
+  else if (entRoute && !entRoute.index && entRoute.entity && /^[a-z0-9_]{1,64}$/.test(entRoute.entity.id)) {
+    if (entRoute.kind === "mod") track("view.mod", entRoute.entity.id);
+    else if (entRoute.kind === "arcane") track("view.arcane", entRoute.entity.id);
+  }
   // WHICH WAY IN, where the link that led here names it (`?from=`): said once,
   // then taken off the address so a copied link does not carry it on.
   const door = new URLSearchParams(location.search).get("from");

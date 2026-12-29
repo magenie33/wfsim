@@ -26,6 +26,34 @@ export const USAGE_TESTED = ["simulator.run", "optimizer.run"];
 /// visitor count per day so both actions on one day count once
 /// (`worker/popularity.js`).
 export const USAGE_OPERATOR_USED = ["builder.operator", "operator.run"];
+/// POPULARITY AND TREND WINDOWS: 28 days (four full weeks) avoids day-of-week
+/// cycle bias; 7 days (one full week) nests cleanly inside it.
+export const POPULARITY_DAYS = 28;
+export const TREND_DAYS = 7;
+/// BREADTH (REACH) EVENT SETS PER CATEGORY: any engagement with an item inside
+/// the rolling window counts each browser once across days and markets.
+export const USAGE_REACH_EVENTS = {
+  weapon: [
+    "view.weapon", "board.open", "share.open", "builder.weapon",
+    "simulator.start", "optimizer.start", "simulator.run", "optimizer.run",
+  ],
+  warframe: ["view.warframe", "builder.warframe"],
+  companion: ["view.companion", "builder.companion"],
+  operator: [...USAGE_OPERATOR_USED],
+  mod: ["view.mod"],
+  arcane: ["view.arcane"],
+};
+/// PROTOTYPE SUBJECTS EXCLUDED FROM REACH ROLLUPS: generic template slots are
+/// never ranked beside real frames or companions.
+export const USAGE_REACH_EXCLUDED_SUBJECTS = {
+  warframe: ["prototype"],
+  companion: ["prototype_companion", "prototype_hound", "prototype_moa", "sentinel"],
+};
+/// DEPTH (TESTED) EVENT SET: finished simulations or searches, separate from
+/// broad browsing/builder reach.
+export const USAGE_DEPTH_EVENTS = {
+  weapon: [...USAGE_TESTED],
+};
 /// THE LOG'S FIRST WHOLE DAY: its first point is 2026-10-15T06:05Z, so that day
 /// holds only its last eighteen hours.
 export const USAGE_LOG_FROM = "2026-10-16";
@@ -92,6 +120,100 @@ export function usageDayRows(day, rows) {
     visitors: o.cids.size, points: Math.round(o.points), sampled: 0 }));
 }
 
+/// EXACT ROLLING 28-DAY AND 7-DAY DEDUPLICATED SNAPSHOTS for `day`: one SQL
+/// scan over `[day - 27d, day]` writes `reach_28d.*`, `reach_7d.*`,
+/// `tested_28d.weapon`, and `tested_7d.weapon` for both `market = 'all'` (true
+/// cross-market distinct visitors) and per-market (`china`, `overseas`,
+/// `unknown`). `sampled = 1` when the window starts before `USAGE_LOG_FROM`.
+export async function rollingWindowRows(env, day) {
+  const dayMs = Date.parse(`${day}T00:00:00Z`);
+  const start28 = dayOf(dayMs - (POPULARITY_DAYS - 1) * DAY_MS);
+  const start7 = dayOf(dayMs - (TREND_DAYS - 1) * DAY_MS);
+  const queryStart28 = start28 < USAGE_LOG_FROM ? USAGE_LOG_FROM : start28;
+  const queryStart7 = start7 < USAGE_LOG_FROM ? USAGE_LOG_FROM : start7;
+  const sampled28 = start28 < USAGE_LOG_FROM ? 1 : 0;
+  const sampled7 = start7 < USAGE_LOG_FROM ? 1 : 0;
+
+  const params = [queryStart28, day, CHECK_RELEASE, queryStart7];
+  const bindText = (v) => { params.push(v); return `?${params.length}::text`; };
+  const inList = (list) => `(${list.map(bindText).join(", ")})`;
+  const allEvents = [...new Set([
+    ...Object.values(USAGE_REACH_EVENTS).flat(),
+    ...Object.values(USAGE_DEPTH_EVENTS).flat(),
+  ])];
+  const catCases = Object.entries(USAGE_REACH_EVENTS).map(([cat, events]) => {
+    const excl = USAGE_REACH_EXCLUDED_SUBJECTS[cat];
+    const guard = excl && excl.length ? ` AND subject NOT IN ${inList(excl)}` : "";
+    return `WHEN event IN ${inList(events)}${guard} THEN ${bindText(cat)}`;
+  }).join("\n        ");
+  const testedIn = inList(USAGE_DEPTH_EVENTS.weapon);
+  const allEventsIn = inList(allEvents);
+
+  const sql = `
+    WITH base AS (
+      SELECT
+        day,
+        CASE
+          ${catCases}
+          ELSE NULL
+        END AS cat,
+        CASE WHEN event IN ${testedIn} THEN 1 ELSE 0 END AS is_tested,
+        subject,
+        visitor,
+        CASE
+          WHEN country = 'CN' THEN 'china'
+          WHEN country ~ '^[A-Z]{2}$' AND country NOT IN ('XX', 'ZZ') THEN 'overseas'
+          ELSE 'unknown'
+        END AS market
+      FROM record_usage_events
+      WHERE day >= ?1::text AND day <= ?2::text AND release != ?3::text
+        AND event IN ${allEventsIn}
+        AND subject != ''
+    )
+    SELECT 'reach_28d.' || cat AS event, subject, 'all' AS market,
+           COUNT(DISTINCT visitor) AS visitors, COUNT(*) AS points, 28 AS win
+    FROM base WHERE cat IS NOT NULL GROUP BY cat, subject
+    UNION ALL
+    SELECT 'reach_28d.' || cat AS event, subject, market,
+           COUNT(DISTINCT visitor) AS visitors, COUNT(*) AS points, 28 AS win
+    FROM base WHERE cat IS NOT NULL GROUP BY cat, subject, market
+    UNION ALL
+    SELECT 'reach_7d.' || cat AS event, subject, 'all' AS market,
+           COUNT(DISTINCT visitor) AS visitors, COUNT(*) AS points, 7 AS win
+    FROM base WHERE cat IS NOT NULL AND day >= ?4::text GROUP BY cat, subject
+    UNION ALL
+    SELECT 'reach_7d.' || cat AS event, subject, market,
+           COUNT(DISTINCT visitor) AS visitors, COUNT(*) AS points, 7 AS win
+    FROM base WHERE cat IS NOT NULL AND day >= ?4::text GROUP BY cat, subject, market
+    UNION ALL
+    SELECT 'tested_28d.weapon' AS event, subject, 'all' AS market,
+           COUNT(DISTINCT visitor) AS visitors, COUNT(*) AS points, 28 AS win
+    FROM base WHERE is_tested = 1 GROUP BY subject
+    UNION ALL
+    SELECT 'tested_28d.weapon' AS event, subject, market,
+           COUNT(DISTINCT visitor) AS visitors, COUNT(*) AS points, 28 AS win
+    FROM base WHERE is_tested = 1 GROUP BY subject, market
+    UNION ALL
+    SELECT 'tested_7d.weapon' AS event, subject, 'all' AS market,
+           COUNT(DISTINCT visitor) AS visitors, COUNT(*) AS points, 7 AS win
+    FROM base WHERE is_tested = 1 AND day >= ?4::text GROUP BY subject
+    UNION ALL
+    SELECT 'tested_7d.weapon' AS event, subject, market,
+           COUNT(DISTINCT visitor) AS visitors, COUNT(*) AS points, 7 AS win
+    FROM base WHERE is_tested = 1 AND day >= ?4::text GROUP BY subject, market`;
+
+  const { results } = await env.LIBRARY.prepare(sql).bind(...params).all();
+  return results.map((r) => ({
+    day,
+    event: r.event,
+    subject: r.subject,
+    market: r.market,
+    visitors: Number(r.visitors),
+    points: Math.round(Number(r.points)),
+    sampled: Number(r.win) === POPULARITY_DAYS ? sampled28 : sampled7,
+  }));
+}
+
 /// KEEP EVERY FINISHED DAY THE TABLE LACKS, then drop the log past its time.
 /// Returns the days written.
 export async function rollupUsage(env, now = Date.now()) {
@@ -114,8 +236,10 @@ async function keepDays(env, now) {
   for (const day of days) {
     const from = dayOf(Date.parse(day) - RETURN_DAYS * DAY_MS);
     const next = dayOf(Date.parse(day) + DAY_MS);
-    const out = usageDayRows(day, await logRows(env, from, next));
-    if (!out.length) continue;
+    const daily = usageDayRows(day, await logRows(env, from, next));
+    if (!daily.length) continue;
+    const rolling = await rollingWindowRows(env, day);
+    const out = [...rolling, ...daily];
     const put = (part) => env.LIBRARY.prepare(`INSERT INTO record_daily_usage_summaries
       (day, event, subject, market, visitors, points, sampled) VALUES ${part.map(() => "(?, ?, ?, ?, ?, ?, ?)").join(", ")}
       ON CONFLICT (day, event, subject, market) DO UPDATE SET

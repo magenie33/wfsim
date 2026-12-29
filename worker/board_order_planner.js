@@ -5,7 +5,7 @@
 import { BOARD_ORDER_CATALOG } from "./board_order_catalog.js";
 import { computationCanon } from "./computation_input.js";
 
-const POPULARITY_DAYS = 30;
+const POPULARITY_DAYS = 28;
 const BUILD_ID = /^[0-9a-f]{32}$/;
 const SLUG = /^[a-z0-9_]{1,128}$/;
 const VALID_TAGS = new Set(["beam", "continuous", "incarnon", "adversary", "aoe"]);
@@ -151,10 +151,18 @@ export async function readWeaponPopularity(db) {
   const anchor = await db.prepare(
     `SELECT COALESCE(
        (SELECT MAX(day) FROM record_daily_usage_summaries WHERE event = 'visitors' AND subject = 'all'),
+       (SELECT MAX(day) FROM record_daily_usage_summaries WHERE event = 'reach_28d.weapon' AND market = 'all'),
        (SELECT MAX(day) FROM record_daily_usage_summaries WHERE event = 'tested')
      ) AS d`
   ).first();
   if (!anchor?.d) return new Map();
+  const { results: rolling } = await db.prepare(
+    `SELECT subject, visitors AS n FROM record_daily_usage_summaries
+     WHERE day = ?1::text AND event = 'reach_28d.weapon' AND market = 'all' AND subject != ''`
+  ).bind(anchor.d).all();
+  if (rolling.length) {
+    return new Map(rolling.filter((r) => Number(r.n) > 0).map((r) => [r.subject, Number(r.n)]));
+  }
   const after = new Date(Date.parse(`${anchor.d}T00:00:00Z`) - POPULARITY_DAYS * 86_400_000).toISOString().slice(0, 10);
   const { results } = await db.prepare(
     `SELECT subject, SUM(visitors) AS n FROM record_daily_usage_summaries

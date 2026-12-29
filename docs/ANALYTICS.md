@@ -136,8 +136,13 @@ Weapon page kinds replace route hyphens with underscores, including
 | `engine.ready` | the page's engine module compiled and its data packs arrived (docs/WASM.md §"Code and data") | — | ms since navigation |
 | `engine.fail` | an engine worker failed to load, or stopped answering | why — `worker_load_stale` (a newer release no longer serves this page's files), `worker_load_offline` (the site did not answer either), else `worker_load_<cause>` where the worker said where its load broke — `glue` (the script beside the module), `network` (the module's or a data pack's fetch, made once a page — docs/WASM.md §"One engine a page"), `http` (a status not ok), `cut` (the body broke or stalled mid-download), `compile` (bytes that do not compile), `memory` (an instance the browser would not allocate), `data` (a data pack the engine would not install), `unclassified` (none of these) — and `worker_load` where it said nothing (`worker.js` itself did not load), `worker_load_timeout` (never said a word), `worker_silent` (stopped answering after it had) | ms since navigation |
 | `engine.fail_lane` | beside an `engine.fail` of a lane, where it was lost | `<pool>_<sight>_<call>`: pool `reader` (the reader's own lanes) or `board` (the community's, 69-board-work.js), sight `shown` or `hidden` — a hidden tab is throttled or frozen by the browser — and the call the lane was running: the endpoint without `/api/` (`simulate`, `meta`, …), a message kind (`shard`, `merge`, `rest`), `load` before the lane ever answered, `idle` with none | minutes the page had been out of sight, 0 when shown |
+| `view.weapon` | a weapon route opened (excluding bot card renders) | weapon id | — |
+| `view.warframe` | a Warframe route opened (excluding `prototype`) | frame id | — |
+| `view.companion` | a Companion route opened (excluding prototype scopes) | companion id | — |
+| `view.mod` | a standalone `/mods/<Name>` page or the inspector drawer opened for a mod | mod id | — |
+| `view.arcane` | a standalone `/arcanes/<Name>` page or the inspector drawer opened for an arcane | arcane id | — |
 | `builder.weapon` | the weapon panel computed a build with ≥1 mod | weapon id | — |
-| `builder.warframe` | the Warframe panel computed a non-default build with anything set — a mod, arcane, shard or Helminth ability (and in a framed pane, only after an edit) | frame id | — |
+| `builder.warframe` | the Warframe panel computed a non-default build (excluding `prototype`) with anything set — a mod, arcane, shard or Helminth ability (and in a framed pane, only after an edit) | frame id | — |
 | `builder.operator` | the Operator builder answered for an explicit school/Artifact edit or a standalone saved Operator preset (never the untouched `operator_floor` default or a passive framed pane) | focus school id (empty if none chosen) | — |
 | `builder.riven` | a custom riven was edited and saved | — | — |
 | `builder.companion` | a card was seated on a companion build | companion id | — |
@@ -164,11 +169,12 @@ Weapon page kinds replace route hyphens with underscores, including
 | `nona.concise` | concise mode was switched in her settings | — | 1 on, 0 off |
 | `road.probe` | once a day per browser, 15 s past boot, `board.meta.json` was fetched by each road in turn — direct from `cdn.wfsim.app`, where the page reads it (docs/DISTRIBUTION.md §"The relay") | `direct_ok`, `direct_failed`, `relay_ok`, `relay_failed` | ms the fetch took, or until it failed |
 
-Framed panes (`?embed=1`) suppress passive lifecycle events (`app.boot`,
-`app.view`, `app.device`, `app.usable`, `app.longtask`, `app.blocking`,
-`app.interaction`, `engine.ready`, `account.state`, `presets.saved`,
-`road.probe`) because the host page already reports them; explicit edits and
-errors inside a framed pane still report.
+Framed panes (`?embed=1`) suppress passive lifecycle and view events
+(`app.boot`, `app.view`, `app.device`, `app.usable`, `app.longtask`,
+`app.blocking`, `app.interaction`, `view.weapon`, `view.warframe`,
+`view.companion`, `view.mod`, `view.arcane`, `engine.ready`, `account.state`,
+`presets.saved`, `road.probe`) because the host page already reports them;
+explicit edits and errors inside a framed pane still report.
 
 Route performance flushes 30 seconds after usable, when hidden, on leaving the
 route or on page exit, subject to the same once-per-event-and-subject rule as
@@ -239,6 +245,22 @@ It also ranks the **most active visitors** — by days seen, then results — un
 the first eight characters of their hash. A visitor is a browser and nothing
 more; it becomes a person only if they tell us the id `/support` shows them,
 and then `python scripts/usage.py --visitor <id>` lists everything it sent.
+
+### Content editorial radar
+
+```
+python3 scripts/content_radar.py --days 28 --trend-days 7 --families
+python3 scripts/content_radar.py --market china --slot melee --min-visitors 15 --prior 5 --json
+```
+
+Read-only editorial breakdown over `record_usage_events` through `scripts/pgq.mjs`
+(`PG_URL`, including `pglite:<dir>`). It separates 28-day breadth (`reach`) from
+weapon test depth (`tested`), rolls up Riven families with exact cross-variant
+distinct browser sets, ranks 7-day Bayesian-smoothed surge
+(`recent / (prior_weekly_avg + prior)`), classifies weapons into reach/research
+quadrants, and lists mod and arcane lookup heat. Items below `--min-visitors`
+are tagged as low-confidence observations, and `--json` emits aggregate metrics
+with no visitor identifiers.
 
 ## The edge
 
@@ -325,10 +347,14 @@ The database's own side is `scripts/factory_pulse.mjs` (read-only).
 **The log keeps 90 days; `usage_days` keeps the totals for good.** The site
 worker's cron (`worker/usage_days.js`, 00:30 UTC) writes each finished UTC day
 the table lacks into the `wfsim` database, FROM THE LOG ALONE: per event, subject
-and market the visitors and points, and the day's visitors — `all`, `result`
+and market the visitors and points; the day's visitors — `all`, `result`
 (by the same `RESULTS` as `usage.py`, which `check_usage_events` holds equal),
-`returning` (seen in the seven days before) and by country. Totals only; no
-visitor id is kept. A trend longer than a quarter is read from there:
+`returning` (seen in the seven days before) and by country; and exact rolling
+28-day (`POPULARITY_DAYS`) and 7-day (`TREND_DAYS`) deduplicated browser
+snapshots (`reach_28d.*`, `reach_7d.*`, `tested_28d.weapon`, `tested_7d.weapon`)
+for `market = 'all'` (true cross-market distinct browsers) and per market
+(`china`, `overseas`, `unknown`). Totals only; no visitor id is kept. A trend
+longer than a quarter is read from there:
 
 ```
 psql "$PG_URL" -c "SELECT day, market, visitors FROM usage_days WHERE event = 'visitors' AND subject = 'all' ORDER BY day"
@@ -338,25 +364,26 @@ psql "$PG_URL" -c "SELECT day, market, visitors FROM usage_days WHERE event = 'v
 `USAGE_LOG_FROM`, so the table has no rows between the last day the retired
 sampled copy gave it and that one, rather than a short day that reads as a dip.
 `returning` on the log's first seven days sees only the days before it the log
-holds, so it reads low there. `sampled` is set only on the rows from that copy.
-A day is written whole and never revised. Its `visitors`/`all` row goes last and marks it kept, so a run
-that stops part way is redone, and a missed run is made up by the next.
+holds, so it reads low there. `sampled` is set on legacy sampled rows and on
+rolling `reach_*` / `tested_*` snapshots whose window opens before
+`USAGE_LOG_FROM`. A day is written whole and never revised. Its `visitors`/`all`
+row goes last and marks it kept, so a run that stops part way is redone, and a
+missed run is made up by the next.
 
 ## Shown publicly
 
 **THE POPULARITY RANKING** on the home page (`15-home-hot.js`), from
-`/api/popularity` (`worker/popularity.js`): per weapon, its `tested` rows —
-the visitors who finished a simulation OR a search on it that day, each once
-whichever they ran — per Warframe and Companion, its builder rows
-(`builder.warframe`, `builder.companion`), and per Operator Focus school, its
-`operator.used` rows — the visitors who intentionally configured it in the
-Operator builder (`builder.operator`) OR ran a finished simulation or search
-with a linked Operator build (`operator.run`), each once per school per day —
-summed over the last 30 days `usage_days` has finished, all markets together.
-A hundred runs in an afternoon add one; a count of runs would rank the most
-persistent reader, not the most used item. The page shows each item's PLACE and
-relative heat bar, not the count. Totals the cron already keeps, cached an hour
-at each edge; `/support` says it is shown. Nothing new is collected for it.
+`/api/popularity` (`worker/popularity.js`): over the last 28 finished UTC days
+(four full weeks), every category ranks by exact deduplicated browser reach
+(`reach_28d.weapon`, `reach_28d.warframe`, `reach_28d.companion`,
+`reach_28d.operator`, `reach_28d.mod`, `reach_28d.arcane`), while weapon test
+depth (`tested_28d.weapon` — browsers that finished a simulation or search) is
+exposed separately under `tested`. One browser visiting an item across multiple
+days or markets counts once. `?market=all|china|overseas` selects the market
+slice (cached per market for an hour at each edge). When the newest finished day
+lacks rolling snapshots, the endpoint falls back to 28-day daily sums. The page
+shows each item's PLACE and relative heat bar, not the count. Totals the cron
+already keeps; `/support` says it is shown. Nothing new is collected for it.
 
 ## Not collected
 

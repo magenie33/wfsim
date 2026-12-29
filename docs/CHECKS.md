@@ -149,13 +149,16 @@ preset controls, owned-copy exclusion, retryable failures, anonymous entry telem
 exact history links, direct history loading, midnight timer resets, cross-day
 cache replacement, points, mobile layout and sign-in return/resumption.
 An engine-rejected row leaves legal rows recommendable and has no control of its own.
-`check_usage_events.mjs` sends weapon route subjects through the real usage
-endpoint; the unnormalized Library and riven-analyst subjects fail this check.
-It also writes a trusted website proxy's point with unknown reader geography
-and checks unknown/mixed-market daily totals independent of source row order.
-It runs `python scripts/check_usage_report.py`, which covers complete UTC
-windows, explicit partial dates, shell filters, cross-day deduplication,
-calendar-week retention and aggregate JSON without browser identifiers.
+`check_usage_events.mjs` sends weapon route and entity view subjects through the
+real usage endpoint; unnormalized Library and riven-analyst subjects fail this
+check. It also writes a trusted website proxy's point with unknown reader
+geography, checks unknown/mixed-market daily totals independent of source row
+order, verifies prototype Warframe/Companion exclusions, cross-day/cross-market
+28-day and 7-day rolling deduplication (`reach_28d.*` vs `tested_28d.weapon`),
+`/api/popularity` (`?market=` and legacy fallback), `readWeaponPopularity`, and
+runs `python scripts/check_usage_report.py` and `scripts/content_radar.py`
+(Riven-family deduplication, 7d/21d surge math, market filtering, and aggregate
+JSON without browser identifiers).
 `check_board_review_page.mjs` also checks temporary board
 precision and preservation of both smaller and larger personal run counts.
 

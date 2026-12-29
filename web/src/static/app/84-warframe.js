@@ -653,7 +653,7 @@ function refreshWfPanel() {
     const p = wfPayload();
     const isDefault = (wfActive || DEFAULT_PRESET_ID) === DEFAULT_PRESET_ID;
     const allowTrack = !isDefault && (!EMBED || wfEditedFrame === p.frame);
-    if (allowTrack && (p.mods.length || p.exilus || p.aura || p.arcanes.length || p.shards.length || p.helminth)) {
+    if (allowTrack && p.frame !== "prototype" && (p.mods.length || p.exilus || p.aura || p.arcanes.length || p.shards.length || p.helminth)) {
       track("builder.warframe", p.frame);
     }
   }, 120);

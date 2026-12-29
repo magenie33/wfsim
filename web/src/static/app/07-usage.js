@@ -56,6 +56,7 @@ const usageSent = new Set();
 const EMBED_SKIP = new Set([
   "app.boot", "app.view", "app.device", "app.usable",
   "app.longtask", "app.blocking", "app.interaction",
+  "view.weapon", "view.warframe", "view.companion", "view.mod", "view.arcane",
   "engine.ready", "account.state", "presets.saved", "road.probe",
 ]);
 

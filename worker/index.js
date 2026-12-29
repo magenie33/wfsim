@@ -754,6 +754,7 @@ async function shareFetch(id, env) {
 export const USAGE_EVENTS = [
   "app.boot", "app.view", "app.error", "app.device", "app.usable", "app.longtask", "app.blocking", "app.interaction",
   "engine.ready", "engine.fail", "engine.fail_lane", "compute.background",
+  "view.weapon", "view.warframe", "view.companion", "view.mod", "view.arcane",
   "builder.weapon", "builder.warframe", "builder.operator", "builder.riven",
   "builder.companion", "builder.enemy",
   "simulator.start", "simulator.run", "optimizer.start", "optimizer.run", "operator.run",

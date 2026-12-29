@@ -15,7 +15,9 @@
 import worker, { USAGE_EVENTS, USAGE_SCHEMA, usagePoint } from "../worker/index.js";
 import { usageVisitor, USAGE_LOG_DAYS } from "../worker/usage_log.js";
 import { appSource } from "./app_source.mjs";
-import { USAGE_RESULTS, USAGE_LOG_FROM, usageDayRows, rollupUsage, usageMarket } from "../worker/usage_days.js";
+import { USAGE_RESULTS, USAGE_LOG_FROM, POPULARITY_DAYS, TREND_DAYS, USAGE_REACH_EVENTS,
+  usageDayRows, rollupUsage, usageMarket } from "../worker/usage_days.js";
+import { readWeaponPopularity } from "../worker/board_order_planner.js";
 import { testDb } from "./pg/test_db.mjs";
 import { readFileSync, readdirSync, mkdtempSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -380,6 +382,8 @@ check("…and its kept marker is the last row written", tail.event === "visitors
     runInNewContext(`${usageSrc}\nthis._track = track;`, sandbox);
     for (const [e, s] of [
       ["app.boot", "direct"], ["app.view", "operator"], ["app.usable", "operator"],
+      ["view.weapon", "torid"], ["view.warframe", "rhino"], ["view.companion", "nautilus_prime"],
+      ["view.mod", "serration"], ["view.arcane", "primary_merciless"],
       ["engine.ready", ""], ["account.state", "signed_out"], ["presets.saved", "presets"],
       ["road.probe", "direct_ok"], ["app.error", "script_app_1_1"],
       ["builder.operator", "madurai"], ["operator.run", "madurai"],
@@ -387,9 +391,12 @@ check("…and its kept marker is the last row written", tail.event === "visitors
     return sent.map((x) => x.e);
   };
   const embedded = runUsage(true), standalone = runUsage(false);
-  check("framed panes suppress passive lifecycle points while keeping errors and explicit operator events",
+  check("framed panes suppress passive lifecycle and view points while keeping errors and explicit operator events",
     JSON.stringify(embedded) === JSON.stringify(["app.error", "builder.operator", "operator.run"])
-    && standalone.includes("app.boot") && standalone.includes("app.view") && standalone.includes("operator.run"),
+    && standalone.includes("app.boot") && standalone.includes("app.view")
+    && standalone.includes("view.weapon") && standalone.includes("view.warframe")
+    && standalone.includes("view.mod") && standalone.includes("view.arcane")
+    && standalone.includes("operator.run"),
     `embed=${JSON.stringify(embedded)} standalone=${JSON.stringify(standalone)}`);
 
   const opSrc = readFileSync("web/src/static/app/86-operator.js", "utf8");
@@ -397,9 +404,214 @@ check("…and its kept marker is the last row written", tail.event === "visitors
   check("operator builder gates builder.operator on explicit edits or standalone saved presets",
     /const intentional = opUserEdited \|\| \(!EMBED && opHasSavedPreset\(\)\)/.test(opSrc)
     && /if \(req\.wielder\?\.operator\?\.school\) track\("operator\.run"/.test(opSrc));
-  check("warframe builder skips builder.warframe on the read-only default preset and passive framed loads",
+  check("warframe builder skips builder.warframe on the read-only default preset, prototype frame and passive framed loads",
     /const isDefault = \(wfActive \|\| DEFAULT_PRESET_ID\) === DEFAULT_PRESET_ID/.test(wfSrc)
-    && /const allowTrack = !isDefault && \(!EMBED \|\| wfEditedFrame === p\.frame\)/.test(wfSrc));
+    && /const allowTrack = !isDefault && \(!EMBED \|\| wfEditedFrame === p\.frame\)/.test(wfSrc)
+    && /p\.frame !== "prototype"/.test(wfSrc));
+}
+
+// ENTITY VIEW TELEMETRY + 28-DAY / 7-DAY TRUE DEDUPLICATED ROLLUP + /api/popularity
+// + FALLBACK + BOARD PLANNER PREFERENCE + CONTENT EDITORIAL RADAR.
+{
+  for (const [e, subject] of [
+    ["view.weapon", "torid"], ["view.warframe", "rhino"], ["view.companion", "nautilus_prime"],
+    ["view.mod", "serration"], ["view.arcane", "primary_merciless"],
+  ]) {
+    const response = await post({ ...good, e, subject, n: 0 });
+    check(`entity view usage event is accepted: ${e} ${subject}`, response.status === 204, `${e}:${subject}`);
+  }
+  check("popularity and trend windows are 28 and 7 days", POPULARITY_DAYS === 28 && TREND_DAYS === 7
+    && USAGE_REACH_EVENTS.weapon.includes("view.weapon") && USAGE_REACH_EVENTS.weapon.includes("board.open"));
+
+  const LIBRARY = await testDb("library");
+  const logged = { LIBRARY };
+  const addEv = async (day, visitor, event, subject, country = "CN") => {
+    await LIBRARY.run(
+      `INSERT INTO record_usage_events (at, day, visitor, event, subject, route, lang, shell, release, country, n)
+       VALUES (?, ?, ?, ?, ?, 'weapons', 'zh', 'web', 'r1', ?, 0)`,
+      `${day}T12:00:00.000Z`, day, visitor, event, subject, country,
+    );
+  };
+  const v1 = "1".repeat(32), v2 = "2".repeat(32), v3 = "3".repeat(32), v4 = "4".repeat(32);
+  // v1 hits torid on 5 different days across CN and US: must count as 1 in market='all' (and 1 in china, 1 in overseas).
+  await addEv("2026-11-05", v1, "view.weapon", "torid", "CN");
+  await addEv("2026-11-10", v1, "board.open", "torid", "US");
+  await addEv("2026-11-15", v1, "builder.weapon", "torid", "CN");
+  await addEv("2026-11-24", v1, "simulator.run", "torid", "US");
+  await addEv("2026-11-28", v1, "optimizer.run", "torid", "CN");
+  // v2 only does board.open on torid (recent) -> counts in reach (28d & 7d), NOT in tested!
+  await addEv("2026-11-28", v2, "board.open", "torid", "CN");
+  // v3 hits furis outside 7d but inside 28d via simulator.run -> counts in 28d reach & tested, NOT in 7d.
+  await addEv("2026-11-10", v3, "simulator.run", "furis", "US");
+  // Prototype warframe and companion prototypes must be excluded from reach snapshots; real ones kept.
+  await addEv("2026-11-28", v1, "builder.warframe", "prototype", "CN");
+  await addEv("2026-11-28", v1, "view.warframe", "rhino", "CN");
+  await addEv("2026-11-28", v2, "builder.companion", "prototype_hound", "US");
+  await addEv("2026-11-28", v2, "builder.companion", "prototype_companion", "US");
+  await addEv("2026-11-28", v2, "builder.companion", "sentinel", "US");
+  await addEv("2026-11-28", v2, "view.companion", "nautilus_prime", "US");
+  // Mod, arcane, and operator events.
+  await addEv("2026-11-28", v1, "view.mod", "serration", "CN");
+  await addEv("2026-11-28", v2, "view.arcane", "primary_merciless", "US");
+  await addEv("2026-11-28", v4, "operator.run", "madurai", "CN");
+  // Pre-seed earlier days as kept so rollup writes 2026-11-28 directly.
+  for (const prevDay of ["2026-11-05", "2026-11-10", "2026-11-15", "2026-11-24"]) {
+    await LIBRARY.run(
+      "INSERT INTO record_daily_usage_summaries (day, event, subject, market, visitors, points, sampled) VALUES (?, 'visitors', 'all', 'china', 1, 0, 0)",
+      prevDay,
+    );
+  }
+  const rolled = await rollupUsage(logged, Date.parse("2026-11-29T00:30:00Z"));
+  check("rolling rollup processes finished day 2026-11-28", JSON.stringify(rolled) === JSON.stringify(["2026-11-28"]), JSON.stringify(rolled));
+
+  const snap = async (event, subject, market) => (await LIBRARY.get(
+    "SELECT visitors, points, sampled FROM record_daily_usage_summaries WHERE day = '2026-11-28' AND event = ? AND subject = ? AND market = ?",
+    event, subject, market,
+  )) || {};
+  const toridAll = await snap("reach_28d.weapon", "torid", "all");
+  const toridCn = await snap("reach_28d.weapon", "torid", "china");
+  const toridOs = await snap("reach_28d.weapon", "torid", "overseas");
+  const toridTestedAll = await snap("tested_28d.weapon", "torid", "all");
+  const furis28 = await snap("reach_28d.weapon", "furis", "all");
+  const furis7 = await snap("reach_7d.weapon", "furis", "all");
+  check("cross-day and cross-market visitor counts once in reach_28d.weapon (market='all') and per market",
+    toridAll.visitors === 2 && toridAll.points === 6 && toridAll.sampled === 0
+    && toridCn.visitors === 2 && toridOs.visitors === 1,
+    JSON.stringify({ toridAll, toridCn, toridOs }));
+  check("breadth vs depth: board.open-only visitor counts in reach_28d.weapon but not tested_28d.weapon",
+    toridAll.visitors === 2 && toridTestedAll.visitors === 1,
+    JSON.stringify({ reach: toridAll, tested: toridTestedAll }));
+  check("7-day rolling snapshot excludes activity older than 7 days while 28-day includes it",
+    furis28.visitors === 1 && !furis7.visitors,
+    JSON.stringify({ furis28, furis7 }));
+  check("prototype warframe and companion prototypes are excluded from reach_28d snapshots",
+    !(await snap("reach_28d.warframe", "prototype", "all")).visitors
+    && (await snap("reach_28d.warframe", "rhino", "all")).visitors === 1
+    && !(await snap("reach_28d.companion", "prototype_hound", "all")).visitors
+    && !(await snap("reach_28d.companion", "prototype_companion", "all")).visitors
+    && !(await snap("reach_28d.companion", "sentinel", "all")).visitors
+    && (await snap("reach_28d.companion", "nautilus_prime", "all")).visitors === 1);
+
+  const prevCaches = globalThis.caches;
+  const cachedKeys = [];
+  globalThis.caches = {
+    default: {
+      match: async () => null,
+      put: async (req) => { cachedKeys.push(req.url); },
+    },
+  };
+  try {
+    const popAll = await (await worker.fetch(new Request("https://wfsim.app/api/popularity"), logged, CTX)).json();
+    const popCn = await (await worker.fetch(new Request("https://wfsim.app/api/popularity?market=china"), logged, CTX)).json();
+    const popOs = await (await worker.fetch(new Request("https://wfsim.app/api/popularity?market=overseas"), logged, CTX)).json();
+    const popBad = await worker.fetch(new Request("https://wfsim.app/api/popularity?market=mars"), logged, CTX);
+    check("/api/popularity returns 28-day exact reach, separates tested/mods/arcanes, and supports ?market=",
+      popAll.ok && popAll.window_days === 28 && popAll.metric === "unique_visitors" && popAll.market === "all"
+      && popAll.from === "2026-11-01" && popAll.to === "2026-11-28"
+      && popAll.scores?.torid === 2 && popAll.scores?.furis === 1
+      && popAll.tested?.torid === 1 && popAll.tested?.furis === 1
+      && popAll.warframes?.rhino === 1 && !("prototype" in (popAll.warframes || {}))
+      && popAll.companions?.nautilus_prime === 1 && !("prototype_hound" in (popAll.companions || {}))
+      && popAll.operators?.madurai === 1
+      && popAll.mods?.serration === 1 && popAll.arcanes?.primary_merciless === 1
+      && popCn.market === "china" && popCn.scores?.torid === 2 && !("furis" in (popCn.scores || {}))
+      && popOs.market === "overseas" && popOs.scores?.torid === 1 && popOs.scores?.furis === 1
+      && popBad.status === 400
+      && cachedKeys.some((u) => u.endsWith("/api/popularity"))
+      && cachedKeys.some((u) => u.endsWith("/api/popularity?market=china"))
+      && cachedKeys.some((u) => u.endsWith("/api/popularity?market=overseas")),
+      JSON.stringify({ popAll, popCn, popOs, bad: popBad.status, cachedKeys }));
+
+    // board_order_planner prefers reach_28d.weapon over daily tested sums.
+    const planPop = await readWeaponPopularity(LIBRARY);
+    check("readWeaponPopularity prefers exact reach_28d.weapon on latest finished day",
+      planPop.get("torid") === 2 && planPop.get("furis") === 1, JSON.stringify([...planPop.entries()]));
+
+    // Fallback when reach_28d.* has not been rolled up yet for the newest finished day.
+    await LIBRARY.exec("DELETE FROM record_daily_usage_summaries WHERE event LIKE 'reach_%' OR event LIKE 'tested_%'");
+    const popFallback = await (await worker.fetch(new Request("https://wfsim.app/api/popularity"), logged, CTX)).json();
+    check("/api/popularity falls back cleanly to 28-day daily sums when reach_28d.* is absent",
+      popFallback.ok && popFallback.window_days === 28 && popFallback.metric === "visitor_days"
+      && popFallback.scores?.torid >= 1 && popFallback.tested?.torid === 1
+      && popFallback.warframes?.rhino === 1 && !("prototype" in (popFallback.warframes || {}))
+      && popFallback.operators?.madurai === 1,
+      JSON.stringify(popFallback));
+  } finally {
+    if (prevCaches === undefined) delete globalThis.caches; else globalThis.caches = prevCaches;
+  }
+
+  // CONTENT EDITORIAL RADAR (scripts/content_radar.py) against a temporary PGlite DB.
+  const dir = mkdtempSync(join(tmpdir(), "wfsim-content-radar-"));
+  try {
+    const pg = new PGlite(dir);
+    await pg.exec(readFileSync("worker/pg/library.sql", "utf8").match(/CREATE TABLE IF NOT EXISTS record_usage_events \([\s\S]*?\n\);/)[0]);
+    const putRadar = async (day, visitor, event, subject, country = "CN") => {
+      await pg.query(
+        `INSERT INTO record_usage_events (at, day, visitor, event, subject, route, lang, shell, release, country, n)
+         VALUES ($1, $2, $3, $4, $5, 'weapons', 'zh', 'web', 'r1', $6, 0)`,
+        [`${day}T12:00:00Z`, day, visitor, event, subject, country],
+      );
+    };
+    const hA = "a".repeat(32), hB = "b".repeat(32), hC = "c".repeat(32), hD = "d".repeat(32), hE = "e".repeat(32);
+    // Magistar family: hA touches BOTH magistar and sancti_magistar; hB touches only sancti_magistar.
+    // True family deduplicated reach MUST be 2 (never 1 + 2 = 3!).
+    await putRadar("2026-11-25", hA, "view.weapon", "magistar", "CN");
+    await putRadar("2026-11-26", hA, "simulator.run", "sancti_magistar", "CN");
+    await putRadar("2026-11-27", hB, "board.open", "sancti_magistar", "CN");
+    // Surge weapon (torid): 1 visitor in week 1, 1 in week 2, 1 in week 3 (baseline_weekly = 1.0),
+    // then 4 visitors in week 4 -> surge = 4 / (1.0 + 5) = 0.6667.
+    await putRadar("2026-11-02", hA, "view.weapon", "torid", "US");
+    await putRadar("2026-11-09", hA, "view.weapon", "torid", "US");
+    await putRadar("2026-11-16", hA, "view.weapon", "torid", "US");
+    for (const h of [hA, hB, hC, hD]) await putRadar("2026-11-25", h, "view.weapon", "torid", "US");
+    await putRadar("2026-11-25", hA, "simulator.run", "torid", "US");
+    // Mod and arcane lookup heat + excluded prototype check.
+    await putRadar("2026-11-26", hE, "view.mod", "serration", "CN");
+    await putRadar("2026-11-26", hE, "view.arcane", "primary_merciless", "US");
+    await putRadar("2026-11-26", hE, "builder.warframe", "prototype", "CN");
+    await pg.close();
+
+    const python = process.platform === "win32" ? "python" : "python3";
+    const envRadar = { ...process.env, PG_URL: "pglite:" + dir };
+    const rAll = spawnSync(python, [
+      "scripts/content_radar.py", "--before", "2026-11-29", "--days", "28", "--trend-days", "7",
+      "--families", "--min-visitors", "3", "--prior", "5", "--json",
+    ], { env: envRadar, encoding: "utf8" });
+    const jAll = rAll.status === 0 ? JSON.parse(rAll.stdout) : {};
+    const magFam = (jAll.families || []).find((f) => f.family === "Magistar");
+    const toridRow = (jAll.popularity || []).find((x) => x.subject === "torid");
+    const leaked = [hA, hB, hC, hD, hE].some((h) => rAll.stdout.includes(h));
+    check("content_radar.py deduplicates Riven families across variants, computes 7d/21d surge, and leaks no visitor hashes",
+      rAll.status === 0 && !leaked
+      && magFam && magFam.reach === 2 && magFam.tested === 1 && magFam.low_confidence === true
+      && toridRow && toridRow.reach === 4 && toridRow.tested === 1 && toridRow.recent === 4
+      && toridRow.baseline_weekly === 1.0 && Math.abs(toridRow.surge - (4 / 6)) < 0.001
+      && toridRow.low_confidence === false
+      && (jAll.lookups?.mods || []).some((m) => m.subject === "serration" && m.reach === 1)
+      && (jAll.lookups?.arcanes || []).some((a) => a.subject === "primary_merciless" && a.reach === 1)
+      && !(jAll.popularity || []).some((x) => x.subject === "prototype"),
+      rAll.stderr || rAll.stdout);
+
+    const rCn = spawnSync(python, [
+      "scripts/content_radar.py", "--before", "2026-11-29", "--market", "china", "--families", "--json",
+    ], { env: envRadar, encoding: "utf8" });
+    const jCn = rCn.status === 0 ? JSON.parse(rCn.stdout) : {};
+    check("content_radar.py filters cleanly by market",
+      rCn.status === 0 && jCn.market === "china"
+      && (jCn.families || []).some((f) => f.family === "Magistar" && f.reach === 2)
+      && !(jCn.popularity || []).some((x) => x.subject === "torid")
+      && !(jCn.lookups?.arcanes || []).length,
+      rCn.stderr || rCn.stdout);
+
+    const rText = spawnSync(python, [
+      "scripts/content_radar.py", "--before", "2026-11-29", "--families", "--slot", "melee",
+    ], { env: envRadar, encoding: "utf8" });
+    check("content_radar.py prints all four editorial sections cleanly",
+      rText.status === 0 && rText.stdout.includes("28-Day Popularity")
+      && rText.stdout.includes("Weapon Families") && rText.stdout.includes("Rising / Surge Radar")
+      && rText.stdout.includes("Research Ratio Quadrants") && rText.stdout.includes("Mod & Arcane Lookup Heat"),
+      rText.stderr || rText.stdout);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
 if (failures) {
