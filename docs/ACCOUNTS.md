@@ -401,7 +401,7 @@ long-term charts):
   required.
 - **Open aggregate and named history.** Tools may poll published public files
   (`stats/contributors.json`, `stats/tally.json`, `/api/badges`,
-  `/release.json`) at sensible intervals, keep long-term history (no 30-day
+  `/api/badges/honours`, `/api/badges/periods`, `/release.json`) at sensible intervals, keep long-term history (no 30-day
   cap), publish site-wide totals and point/rank distributions without
   small-bucket merging thresholds, and plot named contributors' public score
   and rank curves over time.
@@ -410,6 +410,10 @@ long-term charts):
   site-wide totals, participant counts, distributions and unnamed rank slots,
   and must not stitch anonymous rows across UTC days, infer identity or build
   personal curves for anonymous entries.
+- **Badges follow the same switch.** A ranking row and a profile carry the
+  account's chosen badges only while it is named; anonymous entries show none.
+  An archived honours board keeps rank and points and drops the name while the
+  account is currently anonymous.
 - **Owner-authorized reads.** [OAuth and personal tokens](OAUTH.md) allow
   scoped access to the owner’s identity, contribution totals, device labels,
   shortened device IDs and hourly ledger. Sessions, account IDs, emails,

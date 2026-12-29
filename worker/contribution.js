@@ -51,7 +51,8 @@ import { noteFactoryCall } from "./factory_calls.js";
 import { meritTotals } from "./merit.js";
 import { dialsOf } from "./dials.js";
 import { BOARD_KINDS } from "./board_kinds.js";
-import { BADGES, accountBadges, badgesArchiveOn } from "./badges.js";
+import { BADGES, accountBadgeView, badgesArchiveOn, honoursBoard, honoursLatest, honoursPeriods,
+  rowBadgesByAccount, saveShownBadges, weekCount, weekStart } from "./badges.js";
 import { readInventoryState } from "./task_inventory.js";
 import { contributorAccounts, contributorMarks, publicContributorIdentity } from "./contributor_identity.js";
 import {currentStatistics,statisticsExpiresAt} from './statistics_clock.js';
@@ -567,16 +568,17 @@ async function computingNow(env) {
 /// their points and place on each ranking.
 async function person(request, env, name) {
   // READ OFF THE RANKING'S OWN MINUTE (`kept`), where only a named row carries a name.
-  const { everyone, computing, rankings, day } = await kept(request, env);
+  const { everyone, computing, rankings, day, rowBadges } = await kept(request, env);
   // A named account with no whole point is not on the ranking, but it still has a
   // row: fall back to the unfiltered standing so the page can read a zero.
   const hit = everyone.filter((e) => e.name === name).sort((x, y) => y.points - x.points)[0]
     || (await standings(env, day)).filter((e) => e.named && e.name === name).sort((x, y) => y.points - x.points)[0];
   if (!hit) return json({ ok: true, computing, person: null });
   const { ranks, rank_totals } = placesAndTotals(rankings, everyone, hit.key);
+  const badge = hit.name && rowBadges ? rowBadges[hit.key] || null : null;
   return json({ ok: true, computing, person: { name: hit.name, points: hit.points,
     recent: hit.recent, week: hit.week, ranks, rank_totals, contributor_rank: hit.contributor_rank ?? contributorRank(hit.points), ...(hit.volunteer ? { volunteer: true } : {}),
-    ...(hit.developer_honors ? { developer_honors: hit.developer_honors } : {}), ...(hit.mark ? { mark: hit.mark } : {}) } });
+    ...(hit.developer_honors ? { developer_honors: hit.developer_honors } : {}), ...(hit.mark ? { mark: hit.mark } : {}), ...(badge ? { badge } : {}) } });
 }
 
 /// THE RANKING the page shows, its first `limit`. A name and a handle leave
@@ -597,10 +599,11 @@ const RANKED = { ...PERIODS, last_week: "last_week" };
 
 async function ranking(request, env, period, limit, me) {
   const key = RANKED[period] || "points";
-  const { everyone, computing, day, pool, merit, rankings } = await kept(request, env);
+  const { everyone, computing, day, pool, merit, rankings, rowBadges } = await kept(request, env);
   const mine = me && await rowKey(env, me, day);
   const all = (rankings && rankings[period]) || ranked(everyone, key);
-  const contributors = all.slice(0, limit).map((e) => ({ ...e, ...(e.key === mine ? { you: true } : {}) }));
+  const contributors = all.slice(0, limit).map((e) => ({ ...e, ...(e.key === mine ? { you: true } : {}),
+    ...(e.name && rowBadges?.[e.key] ? { badge: rowBadges[e.key] } : {}) }));
   return json({ ok: true, period: Object.keys(RANKED).find((p) => RANKED[p] === key), computing, total: all.length, contributors, pool: pool || null, merit: merit || null,
     windows: periodWindows() });
 }
@@ -610,6 +613,16 @@ async function ranking(request, env, period, limit, me) {
 /// row is followed within a day and never linked across days by its key.
 const keyDay = () => new Date().toISOString().slice(0, 10);
 const rowKey = async (env, id, day) => (await sha256(`${env.AUTH_SECRET || ""}:contributor:${day}:${id}`)).slice(0, 16);
+/// THE ROW BADGES the accounts chose, by today's public row key. A row key is
+/// good only for its UTC day, so this map is too; an anonymous row carries no
+/// name and the caller never gives it one of these.
+async function rowBadgeKeys(env, day) {
+  const by = await rowBadgesByAccount(env);
+  if (!by.size) return null;
+  const out = {};
+  for (const [account, badge] of by) out[await rowKey(env, account, day)] = badge;
+  return out;
+}
 
 /// EVERY ROW AS IT MAY BE SERVED, and the count, kept a minute at the edge:
 /// every open ranking asks again each minute and `standings` reads every
@@ -620,6 +633,13 @@ const KEPT_SECONDS = 60;
 /// a request's I/O is its own, so a promise another request began dies with that
 /// request and every page that waited on it hangs until its own timeout.
 let keptHere = null;
+/// A badge choice changes the served rows at once: drop the isolate copy and
+/// the edge copy of the worked-out ranking.
+export async function forgetKept(request, env) {
+  keptHere = null;
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  if (cache) await cache.delete(new Request(new URL("/api/contributors/kept", request.url).toString()));
+}
 async function kept(request, env) {
   // NO FRESHER THAN THE EDGE'S MINUTE, so only where there is an edge.
   if (typeof caches === "undefined") return keptWorkedOut(request, env);
@@ -637,9 +657,11 @@ async function keptWorkedOut(request, env) {
   if (hit) return hit.json();
   // THE PUBLISHED RANKING when it is current: it is this same body, worked out once.
   const published = await publishedContributors(env);
-  const body = published ? { rankings: published.rankings, everyone: published.rankings.all, day: published.day, computing: published.computing, pool: published.pool,
+  const base = published ? { rankings: published.rankings, everyone: published.rankings.all, day: published.day, computing: published.computing, pool: published.pool,
     merit: published.merit || null }
     : await everyoneOf(env);
+  const rowBadges = await rowBadgeKeys(env, base.day);
+  const body = rowBadges ? { ...base, rowBadges } : base;
   if (cache) await cache.put(at, new Response(JSON.stringify(body),
     { headers: { "content-type": "application/json", "cache-control": `public, max-age=${KEPT_SECONDS}` } }));
   return body;
@@ -1041,6 +1063,39 @@ async function computingCount(request, env) {
   return r;
 }
 
+/// THE ARCHIVED HONOURS BOARD (`/api/badges/honours`) and the settled periods
+/// the honours page picks from (`/api/badges/periods`). No internal ids leave;
+/// the reader sees the archive's rank and points and the account's current name.
+export async function honoursRoute(request, env, path) {
+  if (request.method !== "GET") return no("method", 405);
+  if (!badgesArchiveOn(env) || !env.ACCOUNTS) return no("unavailable", 503);
+  const q = new URL(request.url).searchParams;
+  const kind = q.get("period") || "week";
+  if (kind !== "week" && kind !== "month") return no("bad_period");
+  if (path === "/api/badges/periods") return json({ ok: true, periods: await honoursPeriods(env, kind) });
+  const year = q.get("year");
+  if (year === null) {
+    const latest = await honoursLatest(env, kind);
+    return latest ? json({ ok: true, ...latest }) : no("not_found", 404);
+  }
+  if (!/^\d{4}$/.test(year) || Number(year) < 1970) return no("bad_period");
+  const y = Number(year);
+  let starts_at;
+  if (kind === "week") {
+    if (!/^\d{1,2}$/.test(q.get("week") || "")) return no("bad_period");
+    const week = Number(q.get("week"));
+    if (week < 1 || week > weekCount(y)) return no("bad_period");
+    starts_at = weekStart(y, week);
+  } else {
+    if (!/^\d{1,2}$/.test(q.get("month") || "")) return no("bad_period");
+    const month = Number(q.get("month"));
+    if (month < 1 || month > 12) return no("bad_period");
+    starts_at = iso(Date.UTC(y, month - 1, 1));
+  }
+  const board = await honoursBoard(env, kind, starts_at);
+  return board ? json({ ok: true, ...board }) : no("not_found", 404);
+}
+
 /// The response for a contribution path, or null for a path that is not one.
 export async function contributionRoute(request, env, path) {
   if (path === "/api/contributors") {
@@ -1057,6 +1112,7 @@ export async function contributionRoute(request, env, path) {
     if (request.method !== "GET") return no("method", 405);
     return json({ ok: true, badges: BADGES }, 200, { "cache-control": "public, max-age=300" });
   }
+  if (path === "/api/badges/honours" || path === "/api/badges/periods") return honoursRoute(request, env, path);
   if (path === "/api/board/computing") {
     if (request.method !== "GET") return no("method", 405);
     return computingCount(request, env);
@@ -1084,7 +1140,7 @@ export async function contributionRoute(request, env, path) {
     return deviceLedger(request, env, b);
   }
   const posts = { "/api/account/devices/claim": claimDevice, "/api/account/devices/label": relabel,
-    "/api/account/devices/bulk": bulkDevices, "/api/account/devices/remove": release, "/api/account/contribution": choose, "/api/account/devices/ledger": ownLedger };
+    "/api/account/devices/bulk": bulkDevices, "/api/account/devices/remove": release, "/api/account/contribution": choose, "/api/account/devices/ledger": ownLedger, "/api/account/badges/show": saveShownBadges };
   const gets = ["/api/account/devices", "/api/account/ledger", "/api/account/badges"];
   if (!gets.includes(path) && !posts[path]) return null;
   if (!env.ACCOUNTS || !env.AUTH_SECRET) return no("unavailable", 503);
@@ -1093,9 +1149,11 @@ export async function contributionRoute(request, env, path) {
   if (!get && !sameSite(request)) return no("cross_site", 403);
   const account = await sessionAccount(env, request);
   if (!account) return no("not_signed_in", 401);
+  if ((path === "/api/account/badges" || path === "/api/account/badges/show") && !badgesArchiveOn(env)) {
+    return no("unavailable", 503);
+  }
   if (path === "/api/account/badges") {
-    if (!badgesArchiveOn(env)) return no("unavailable", 503);
-    return json({ ok: true, ...await accountBadges(env, account) });
+    return json({ ok: true, ...await accountBadgeView(env, account) });
   }
   if (path === "/api/account/ledger") {
     if (!env.LIBRARY) return no("unavailable", 503);
@@ -1104,5 +1162,7 @@ export async function contributionRoute(request, env, path) {
   if (get) return devices(request, env, account);
   let b = {};
   try { b = JSON.parse((await request.text()) || "{}"); } catch (_) { return no("not_json"); }
-  return posts[path](env, account, b);
+  const out = await posts[path](env, account, b);
+  if (path === "/api/account/badges/show") await forgetKept(request, env);
+  return out;
 }
