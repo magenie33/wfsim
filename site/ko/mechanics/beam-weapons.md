@@ -15,7 +15,7 @@
 > * **첫 번째 틱은 20% 고정이 아닙니다**: 1틱이 발사되기 *전에* 예열 타이머가 `1 ÷ 연사력`초만큼 먼저 진행되므로, 연사력이 높을수록 1틱이 더 일찍 적중해 단일 틱 비율(%)이 낮아집니다. 예열 도중 부여된 모든 DoT 중첩은 그 낮은 배율을 영구적으로 스냅샷합니다.
 > * **짧은 재장전은 예열을 전혀 잃지 않습니다**: 사격을 멈춰도 적마다 **0.8초** 동안 100% 예열이 유지됩니다. **[판타즈마 프라임](https://wfsim.app/weapons/Phantasma_Prime)**(재장전 0.5초)은 100%를 유지하고, **[테넷 글랙시온](https://wfsim.app/weapons/Tenet_Glaxion)**(재장전 2.0초)은 완전히 초기화됩니다.
 > * **말단 구체 빔에는 두께 꿰뚫기가 무효입니다**: **[토리드](https://wfsim.app/weapons/Torid)(인카논)**, **[이그니스 레이스](https://wfsim.app/weapons/Ignis_Wraith)**, **[카타볼리스트](https://wfsim.app/weapons/Catabolyst)**처럼 말단 피해 반경(`radius > 0`)이 있는 빔은 두께 꿰뚫기가 **0**으로 강제 고정됩니다. 두께 꿰뚫기 모드는 `radius == 0`인 연쇄 빔(**[앰프렉스](https://wfsim.app/weapons/Amprex)**, **[쿠바 뉴코어](https://wfsim.app/weapons/Kuva_Nukor)**, **[테넷 글랙시온](https://wfsim.app/weapons/Tenet_Glaxion)**, **[테넷 사이크론](https://wfsim.app/weapons/Tenet_Cycron)**, **[라크스퍼](https://wfsim.app/weapons/Larkspur)**)에 장착하세요.
-> * **빔 사거리 ≠ 연쇄 거리**: **시니스터 리치** / **루이너스 익스텐션**은 주 빔(및 **[오큐코어](https://wfsim.app/weapons/Ocucor)** 촉수) 길이만 늘리고, **파이어스톰**은 말단 구체 반경만 키웁니다. 어느 쪽도 연쇄 점프 거리는 늘리지 못합니다.
+> * **빔 사거리 ≠ 연쇄 거리**: **시니스터 리치** / **루이너스 익스텐션**은 주 빔(및 **[오큐코어](https://wfsim.app/weapons/Ocucor)** 촉수) 길이만 늘리고, **파이어스톰**은 말단 구체 반경만 키웁니다. 어느 쪽도 연쇄 점프 거리는 늘[리지](https://wfsim.app/weapons/Lizzie) 못합니다.
 
 ## 핵심 공식
 
@@ -230,7 +230,7 @@ If idle > Grace Delay:
 ### 절대 사거리 절단과 희귀 거리 감쇠
 * 거의 모든 빔 무기는 최대 사거리까지 **100% 피해**를 입히고, 사거리를 넘으면 즉시 **0**으로 끊깁니다.
 * **희귀 거리 감쇠 빔**: **[퓨리스](https://wfsim.app/weapons/Furis)(인카논)**(`10–16 m` 선형 감쇠), **[카타볼리스트](https://wfsim.app/weapons/Catabolyst) / [코다 카타볼리스트](https://wfsim.app/weapons/Coda_Catabolyst)**(`9–19 m` 구간에서 약 `2%`까지 감쇠).
-* **시니스터 리치 / 루이너스 익스텐션**은 주 빔 길이(및 **[오큐코어](https://wfsim.app/weapons/Ocucor)** 촉수)만 늘리며 **연쇄 점프 거리는 절대 늘리지 않습니다**.
+* **시니스터 리치 / 루이너스 익스텐션**은 주 빔 길이(및 **[오큐코어](https://wfsim.app/weapons/Ocucor)** 촉수)만 늘리며 **연쇄 점프 거리는 절대 늘[리지](https://wfsim.app/weapons/Lizzie) 않습니다**.
 
 ### 서로 독립된 두 가지 두께 꿰뚫기 규칙
 
@@ -392,11 +392,11 @@ If idle > Grace Delay:
 
 > [!MYTH]
 > **Myth**: 헌터 뮤니션즈는 빔 무기에서 틱당 1번만 판정하므로 효율이 떨어진다.
-> **Reality**: 병합된 틱이 30% 확률을 1회만 굴리지만, 발동된 베기 중첩이 병합된 `M×` 기본 피해를 그대로 계승하므로 장기 기대 DPS는 일반 무기와 완전히 동일합니다.
+> **Reality**: 병합된 틱이 30% 확률을 1회만 굴[리지](https://wfsim.app/weapons/Lizzie)만, 발동된 베기 중첩이 병합된 `M×` 기본 피해를 그대로 계승하므로 장기 기대 DPS는 일반 무기와 완전히 동일합니다.
 
 > [!MYTH]
 > **Myth**: 빔 사거리 모드나 폭발 반경 모드를 넣으면 연쇄 점프 거리도 늘어난다.
-> **Reality**: **시니스터 리치 / 루이너스 익스텐션**은 주 빔(및 **[오큐코어](https://wfsim.app/weapons/Ocucor)** 촉수) 길이만 늘리고, **파이어스톰**은 말단 피해 구체만 키웁니다. 어느 쪽도 연쇄 점프 거리는 늘리지 못합니다.
+> **Reality**: **시니스터 리치 / 루이너스 익스텐션**은 주 빔(및 **[오큐코어](https://wfsim.app/weapons/Ocucor)** 촉수) 길이만 늘리고, **파이어스톰**은 말단 피해 구체만 키웁니다. 어느 쪽도 연쇄 점프 거리는 늘[리지](https://wfsim.app/weapons/Lizzie) 못합니다.
 
 > [!MYTH]
 > **Myth**: 어떤 연쇄 빔이든 두께 꿰뚫기 모드를 넣으면 적을 관통해 연쇄 기점을 늘릴 수 있다.
@@ -417,14 +417,14 @@ If idle > Grace Delay:
 | [베르글라 프라임](https://wfsim.app/weapons/Verglas_Prime) | Companion | 12 | 1 | 20% → 31.1% |
 | [아르탁스](https://wfsim.app/weapons/Artax) | Companion | 16.67 | 0.5 | 20% → 28.0% |
 | [타지코어](https://wfsim.app/weapons/Tazicor) | Companion | 12 | 0.5 | 20% → 31.1% |
-| [Lizzie](https://wfsim.app/weapons/Lizzie) | Exalted | 12 | 0.5 | 20% → 31.1% |
+| [리지](https://wfsim.app/weapons/Lizzie) | Exalted | 12 | 0.5 | 20% → 31.1% |
 | [게이즈](https://wfsim.app/weapons/gaze_primary) | Primary | 8 | 0.5 | 20% → 36.7% |
 | [글랙시온](https://wfsim.app/weapons/Glaxion) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [글랙시온 반달](https://wfsim.app/weapons/Glaxion_Vandal) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [바스무（次要射线）](https://wfsim.app/weapons/Basmu) | Primary | 12 | 1 | 20% → 33.3% |
 | [버미스플라이서](https://wfsim.app/weapons/vermisplicer_primary) | Primary | 8 | 0.5 | 20% → 36.7% |
-| [보어](https://wfsim.app/weapons/Boar) | Primary | 7.5 | 1 | 20% → 37.8% |
-| [보어 프라임](https://wfsim.app/weapons/Boar_Prime) | Primary | 8 | 1 | 20% → 36.7% |
+| [보어 (인카논 폼)](https://wfsim.app/weapons/Boar) | Primary | 7.5 | 1 | 20% → 37.8% |
+| [보어 프라임 (인카논 폼)](https://wfsim.app/weapons/Boar_Prime) | Primary | 8 | 1 | 20% → 36.7% |
 | [시냅스](https://wfsim.app/weapons/Synapse) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [앰프렉스](https://wfsim.app/weapons/Amprex) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [엔카우스](https://wfsim.app/weapons/Enkaus) | Primary | 12 | 0.5 | 40% → 48.3% |
@@ -437,14 +437,14 @@ If idle > Grace Delay:
 | [콴타 반달](https://wfsim.app/weapons/Quanta_Vandal) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [테넷 글랙시온](https://wfsim.app/weapons/Tenet_Glaxion) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [테넷 콴타](https://wfsim.app/weapons/Tenet_Quanta) | Primary | 10 | 0.5 | 50% → 55.0% |
-| [토리드](https://wfsim.app/weapons/Torid) | Primary | 8 | 1 | 20% → 36.7% |
+| [토리드 (인카논 폼)](https://wfsim.app/weapons/Torid) | Primary | 8 | 1 | 20% → 36.7% |
 | [판타즈마](https://wfsim.app/weapons/Phantasma) | Primary | 12 | 0.5 | 2% → 15.6% |
 | [판타즈마 프라임](https://wfsim.app/weapons/Phantasma_Prime) | Primary | 12 | 0.5 | 2% → 15.6% |
 | [팬서라 프라임（次要）](https://wfsim.app/weapons/Panthera_Prime) | Primary | 2 | 1 | 10% → 66.2% |
 | [팬서라（次要）](https://wfsim.app/weapons/Panthera) | Primary | 2 | 1 | 10% → 66.2% |
 | [페이지](https://wfsim.app/weapons/Phage) | Primary | 12 | 0.5 | 70% → 74.2% |
 | [플럭스 라이플](https://wfsim.app/weapons/Flux_Rifle) | Primary | 12 | 0.5 | 20% → 31.1% |
-| [MK1 퓨리스](https://wfsim.app/weapons/MK1-Furis) | Secondary | 12 | 1 | 100% |
+| [MK1 퓨리스 (인카논 폼)](https://wfsim.app/weapons/MK1-Furis) | Secondary | 12 | 1 | 100% |
 | [감마코어](https://wfsim.app/weapons/Gammacor) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [게이즈](https://wfsim.app/weapons/gaze_secondary) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [뉴코어](https://wfsim.app/weapons/Nukor) | Secondary | 10 | 1 | 20% → 33.3% |
@@ -457,10 +457,10 @@ If idle > Grace Delay:
 | [아쏘다이（次要）](https://wfsim.app/weapons/Athodai) | Secondary | 12 | 1 | 20% → 31.1% |
 | [아토모스](https://wfsim.app/weapons/Atomos) | Secondary | 8 | 1 | 20% → 36.7% |
 | [엠볼리스트](https://wfsim.app/weapons/Embolist) | Secondary | 8 | 0.5 | 30% → 44.6% |
-| [오노스](https://wfsim.app/weapons/Onos) | Secondary | 2 | 1 | 100% |
+| [오노스 (인카논 폼)](https://wfsim.app/weapons/Onos) | Secondary | 2 | 1 | 100% |
 | [오큐코어](https://wfsim.app/weapons/Ocucor) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [카타볼리스트](https://wfsim.app/weapons/Catabolyst) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [코다 카타볼리스트](https://wfsim.app/weapons/Coda_Catabolyst) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [쿠바 뉴코어](https://wfsim.app/weapons/Kuva_Nukor) | Secondary | 10 | 0.5 | 20% → 33.3% |
 | [테넷 사이크론](https://wfsim.app/weapons/Tenet_Cycron) | Secondary | 12 | 0.5 | 20% → 31.1% |
-| [퓨리스](https://wfsim.app/weapons/Furis) | Secondary | 12 | 1 | 100% |
+| [퓨리스 (인카논 폼)](https://wfsim.app/weapons/Furis) | Secondary | 12 | 1 | 100% |

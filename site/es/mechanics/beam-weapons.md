@@ -420,8 +420,8 @@ El panel muestra `102` (`51 + 51`); un crítico sin buffs (`3.1×`) marca `316`.
 | [Lizzie](https://wfsim.app/weapons/Lizzie) | Exalted | 12 | 0.5 | 20% → 31.1% |
 | [Amprex](https://wfsim.app/weapons/Amprex) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [Basmu（次要射线）](https://wfsim.app/weapons/Basmu) | Primary | 12 | 1 | 20% → 33.3% |
-| [Boar](https://wfsim.app/weapons/Boar) | Primary | 7.5 | 1 | 20% → 37.8% |
-| [Boar Prime](https://wfsim.app/weapons/Boar_Prime) | Primary | 8 | 1 | 20% → 36.7% |
+| [Boar (Forma Incarnon)](https://wfsim.app/weapons/Boar) | Primary | 7.5 | 1 | 20% → 37.8% |
+| [Boar Prime (Forma Incarnon)](https://wfsim.app/weapons/Boar_Prime) | Primary | 8 | 1 | 20% → 36.7% |
 | [Convectrix](https://wfsim.app/weapons/Convectrix) | Primary | 12 | 0.5 | 60% → 65.6% |
 | [Convectrix（次要）](https://wfsim.app/weapons/Convectrix) | Primary | 16 | 0.5 | 80% → 82.1% |
 | [Enkaus](https://wfsim.app/weapons/Enkaus) | Primary | 12 | 0.5 | 40% → 48.3% |
@@ -442,7 +442,7 @@ El panel muestra `102` (`51 + 51`); un crítico sin buffs (`3.1×`) marca `316`.
 | [Rifle de Flujo](https://wfsim.app/weapons/Flux_Rifle) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [Synapse](https://wfsim.app/weapons/Synapse) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [Synapse Coda](https://wfsim.app/weapons/Coda_Synapse) | Primary | 12 | 0.5 | 20% → 31.1% |
-| [Torid](https://wfsim.app/weapons/Torid) | Primary | 8 | 1 | 20% → 36.7% |
+| [Torid (Forma Incarnon)](https://wfsim.app/weapons/Torid) | Primary | 8 | 1 | 20% → 36.7% |
 | [Vermisplicer](https://wfsim.app/weapons/vermisplicer_primary) | Primary | 8 | 0.5 | 20% → 36.7% |
 | [Athodai Prime（次要）](https://wfsim.app/weapons/Athodai_Prime) | Secondary | 12 | 1 | 20% → 31.1% |
 | [Athodai（次要）](https://wfsim.app/weapons/Athodai) | Secondary | 12 | 1 | 20% → 31.1% |
@@ -452,15 +452,15 @@ El panel muestra `102` (`51 + 51`); un crítico sin buffs (`3.1×`) marca `316`.
 | [Cycron](https://wfsim.app/weapons/Cycron) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [Cycron Tenet](https://wfsim.app/weapons/Tenet_Cycron) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [Embolist](https://wfsim.app/weapons/Embolist) | Secondary | 8 | 0.5 | 30% → 44.6% |
-| [Furis](https://wfsim.app/weapons/Furis) | Secondary | 12 | 1 | 100% |
+| [Furis (Forma Incarnon)](https://wfsim.app/weapons/Furis) | Secondary | 12 | 1 | 100% |
 | [Gammacor](https://wfsim.app/weapons/Gammacor) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [Gammacor Synoid](https://wfsim.app/weapons/Synoid_Gammacor) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [Gaze](https://wfsim.app/weapons/gaze_secondary) | Secondary | 12 | 0.5 | 20% → 31.1% |
-| [MK1-Furis](https://wfsim.app/weapons/MK1-Furis) | Secondary | 12 | 1 | 100% |
+| [MK1-Furis (Forma Incarnon)](https://wfsim.app/weapons/MK1-Furis) | Secondary | 12 | 1 | 100% |
 | [Nukor](https://wfsim.app/weapons/Nukor) | Secondary | 10 | 1 | 20% → 33.3% |
 | [Nukor Kuva](https://wfsim.app/weapons/Kuva_Nukor) | Secondary | 10 | 0.5 | 20% → 33.3% |
 | [Ocucor](https://wfsim.app/weapons/Ocucor) | Secondary | 12 | 0.5 | 20% → 31.1% |
-| [Onos](https://wfsim.app/weapons/Onos) | Secondary | 2 | 1 | 100% |
+| [Onos (Forma Incarnon)](https://wfsim.app/weapons/Onos) | Secondary | 2 | 1 | 100% |
 | [Spectra](https://wfsim.app/weapons/Spectra) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [Spectra Vándalo](https://wfsim.app/weapons/Spectra_Vandal) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [Vermisplicer](https://wfsim.app/weapons/vermisplicer_secondary) | Secondary | 12 | 0.5 | 100% |

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WFSimがビルドを評価する方法 | WFSim</title>
+<meta name="description" content="WFSimによるWarframeビルドの評価方法を解説します。各ルールについて、計算内容とその理由、根拠となる実測値を紹介します。">
+<link rel="canonical" href="https://wfsim.app/ja/method">
+<link rel="alternate" hreflang="en" href="https://wfsim.app/method">
+<link rel="alternate" hreflang="es" href="https://wfsim.app/es/method">
+<link rel="alternate" hreflang="ja" href="https://wfsim.app/ja/method">
+<link rel="alternate" hreflang="ko" href="https://wfsim.app/ko/method">
+<link rel="alternate" hreflang="pt" href="https://wfsim.app/pt/method">
+<link rel="alternate" hreflang="ru" href="https://wfsim.app/ru/method">
+<link rel="alternate" hreflang="zh-Hant" href="https://wfsim.app/tc/method">
+<link rel="alternate" hreflang="zh-Hans" href="https://wfsim.app/zh/method">
+<link rel="alternate" hreflang="x-default" href="https://wfsim.app/method">
+<link rel="alternate" type="text/markdown" href="/ja/method.md">
+<link rel="stylesheet" href="/asset/style.0f370777b986.css">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<style>.legal{max-width:720px;margin:0 auto;padding:32px 16px 64px;line-height:1.6}
+.legal h1{margin-top:0}.legal a{color:var(--accent)}</style>
+</head>
+<body>
+<main class="legal">
+<p><a href="/ja">WFSim</a> · <a href="/method" lang="en">English</a> · <a href="/es/method" lang="es">Español</a> · <a href="/ko/method" lang="ko">한국어</a> · <a href="/pt/method" lang="pt-BR">Português</a> · <a href="/ru/method" lang="ru">Русский</a> · <a href="/tc/method" lang="zh-Hant">繁體中文</a> · <a href="/zh/method" lang="zh-Hans">简体中文</a></p>
+<h1>WFSimがビルドを評価する方法</h1>
+<p>WFSimによるWarframeビルドの評価方法を解説します。各ルールについて、計算内容とその理由、根拠となる実測値を紹介します。</p>
+<section id="ruler">
+<h2>スコアはベンチマーク条件ごとに比較</h2>
+<p><b>ビルドの評価には、標的、レベル、戦闘時間、集計項目を定めた名前付きのベンチマーク条件を使います。スコアを比較できるのは同じ条件で評価した場合だけです。</b></p>
+<h3>理由</h3>
+<ul><li>一撃の効果は、敵の装甲値、オーバーガード、勢力、弱点属性、攻撃範囲内の敵の数によって変わります。戦闘条件がわからなければ、数値の再現も比較もできません。</li><li>ベンチマークにはすべての条件を明記しているため、誰でも同じ戦闘を再現し、同じスコアを得られます。</li><li>戦闘で求められる性能が変われば、ベンチマーク条件によって最適なビルドも変わります。</li></ul>
+<h3>適用方法</h3>
+<ul><li>ビルドを比較する前に、同じベンチマーク条件で評価したか確認してください。条件が違う場合、数値は比較できません。</li><li>スコアを引用する際はベンチマーク条件の名前も添えてください。</li></ul>
+<h3>根拠となる実測値</h3>
+<ul><li>ゲーム内 · 同じVoidダメージでも、スラックス センチュリオンの胴体では14、別のユニットの胴体では9と表示されます。 <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M98-void-weakness-overguard-and-thrax-body.md">M98-void-weakness-overguard-and-thrax-body</a></li></ul>
+<h3>ベンチマーク条件</h3>
+<ul><li><b>標準・単体 · スラックス センチュリオン Lv 9999 SP · 弱点狙い 100% · 標準条件 · 180秒 · KPM</b>: 標準とは、すべてのビルドに対して同一の条件を設定すること：1体の強固で勢力に属さないターゲット、同じ戦闘とルール、これにより任意のマシンで数値が再現可能で、2つのビルドを直接比較できる。自前の条件はシミュレーターで設定する。</li><li><b>標準クラウド · 100体3m半環 · スラックス センチュリオン Lv 200 SP · 弱点狙い 0% · 腰撃ち · リアルリコイル · 標準条件 · 180秒 · KPM</b>: 標準クラウドは標準単体ターゲットとは対極の殲滅範囲と取り回しを測ります。前方180度の黄金角半環に平均3 m間隔で配置されたレベル200鋼の道のりスラックス センチュリオン100体を対象に、胴体中心への腰撃ち、リアルリコイルの回復待機、個体ごとの5秒再出現クールダウンで計測します。</li><li><b>標準・複数標的 · 3 m間隔で5×5体 · スラックス センチュリオン Lv 9999 SP · 弱点狙い 100% · 標準条件 · 180秒 · KPM</b>: 標準とは、すべてのビルドに対して同一の条件を設定すること：密集して配置された複数の強固で勢力に属さないターゲット、各要素効果が隣接するまで密に配置され、全体を収容できる最大サイズまで、同じ戦闘とルール。これにより任意のマシンで数値が再現可能で、2つのビルドを直接比較できる。自前の条件はシミュレーターで設定する。</li><li><b>デモリッシャー · 標的1体 · デモリッシャー デバウアー Lv 9999 SP · 弱点狙い 100% · 標準条件 · 4人分隊時のヘルス · 180秒 · KPM</b>: プレイヤーが実際に実行する特定の戦闘：1つの部隊がフルで対峙するデモリッシャーを、1つの武器で分解する。</li><li><b>ヘビーガンナー · 標的1体 · コラプト ヘビーガンナー エクシマス Lv 9999 SP · 弱点狙い 100% · 標準条件 · 180秒 · KPM</b>: 実際にプレイヤーが行う特定の戦闘をそのまま計測します。Void亀裂のコラプト ヘビーガンナー エクシマスを武器1つで倒す条件で、一般的なプレイ全体を代表するものではありません。</li></ul>
+<p><a href="/benchmark">/benchmark</a></p>
+</section>
+<section id="fight">
+<h2>戦闘の経過をシミュレート</h2>
+<p><b>ベンチマークでは、スタック、バフ、状態異常、オーバーガード、装甲値がゲームと同じ初期状態から一撃ごとに変化します。カードに上限が記載されていても、最初から最大値にはなりません。</b></p>
+<h3>理由</h3>
+<ul><li>キルでスタックするバフの効果は、戦闘中にどれだけキルできるかで変わります。毎分2体しか倒せない場合はめったに発動しませんが、毎秒1体倒せればほぼ常に維持できます。</li><li>付与済みの状態異常、削った装甲、起爆直前のスタックなど、それまでの攻撃の結果を次の一撃に反映します。</li><li>時間制限がなく消費もされないバフだけは、戦闘中ずっと誰でも維持できるため、最大スタックで開始します。</li></ul>
+<h3>適用方法</h3>
+<ul><li>時間制限があるバフやキル時に発動するバフは、強敵に対して完全スタックと見なさないでください。そのバフがどのくらいの頻度で獲得されるか確認してください。</li><li>弱いターゲットに対して優位なビルドは、強敵に対しては劣る可能性があり、逆もまた然りです。</li></ul>
+<h3>根拠となる実測値</h3>
+<ul><li>エンジン内 · 時間制限バフをゼロから積み上げると、あるビルドでは鋼の道のりのレベル9999の敵に対してスコアが60%低下しましたが、レベル30では低下幅がわずか0.9%でした。 <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M27-buff-seed.md">M27-buff-seed</a></li></ul>
+</section>
+<section id="kills">
+<h2>評価基準は毎分のキル数（KPM）</h2>
+<p><b>ベンチマークでは倒しきれなかった敵も削った割合に応じて毎分のキル数に加算します。倒した敵への追撃や上限に達したスタックへの追加分はカウントしません。</b></p>
+<h3>理由</h3>
+<ul><li>秒間ダメージ（DPS）には倒した敵への余剰ダメージも含まれます。毎分のキル数（KPM）には敵を倒すのに役立った分だけが反映されます。</li><li>マルチショットは武器本来の弾ごとにヒットを追加します。着弾地点は元の弾と同じで、ダメージ、クリティカル、状態異常は個別に判定します。</li><li>敵を削った割合も集計するため、1体も倒しきれないビルドも順位が付きます。</li></ul>
+<h3>適用方法</h3>
+<ul><li>各ベンチマーク条件でビルドを評価する際は、DPSよりもKPMを基準にしてください。</li><li>マルチショットを他のターゲットに到達する弾数としてカウントしないでください。</li></ul>
+<h3>根拠となる実測値</h3>
+<ul><li>ゲーム内 · 1発で倒せる敵に3点バーストを撃つと、その敵は倒れますが、残りの弾は後ろの敵には届きません。 <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M119-multishot-rides-the-round.md">M119-multishot-rides-the-round</a></li><li>ゲーム内 · 1回の射撃で爆発のスタックが10に達すると1回起爆し、その射撃で残りの爆発の状態異常は付与されません。 <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M108-blast-pile-drops-the-rest-of-its-shot.md">M108-blast-pile-drops-the-rest-of-its-shot</a></li></ul>
+</section>
+<section id="measurement">
+<h2>ゲーム内の実測値を最優先</h2>
+<p><b>ゲーム内測定値とWarframe Wikiの記述が異なる場合、WFSimはゲーム内測定値を優先する。</b></p>
+<h3>理由</h3>
+<ul><li>Warframe Wikiはゲームメカニクスの参考資料である。ゲーム内でのテストにより、効果の組み合わせや数値の意味を確認できる。</li><li>以下の記録は、再現可能なゲーム内テストの例を示している。</li><li>検証済みの値は、ゲーム内で新たな実測値が得られるまで変更しません。</li></ul>
+<h3>適用方法</h3>
+<ul><li>カードの説明とゲーム内の実測値が異なる場合は、実測値を優先します。</li><li>ゲーム内で自分が測定した値とWFSimの結果が異なる場合は、実測値を優先してください。</li></ul>
+<h3>根拠となる実測値</h3>
+<ul><li>ゲーム内 · ヘッドショットボーナス+50%に+30%を追加すると、実測値は追加前の1.1998倍でした。これは加算（1.2倍）に一致し、乗算（1.3倍）とは異なります。 <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M60-headshot-bonuses-add.md">M60-headshot-bonuses-add</a></li><li>ゲーム内 · スカージの投擲は、毎回リロードをトリガーすることが観測されたため、そのサイクルには準備時間とリロード時間が含まれる。 <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M43-throw-cycle-includes-reload.md">M43-throw-cycle-includes-reload</a></li></ul>
+</section>
+<section id="search">
+<h2>スコアは計算されるものであり、手入力しない</h2>
+<p><b>ランキングのビルドには、投稿されたものと探索で見つかったものがあります。どちらもエンジンが乱数シードを固定し、指定のベンチマーク条件で何度も戦闘を繰り返してスコアを算出します。</b></p>
+<h3>理由</h3>
+<ul><li>ビルドの性能は確率に左右されます。1回の試行では、本来+30%の効果がある状態異常MODでさえ、ばらつきでマイナスに見えることがあるため、順位を決められません。</li><li>乱数シードを固定しているため、ソースコードがあれば誰でも各スコアを再現できます。</li><li>提出物は数値ではなくビルドそのものであるため、ランキング上に表示されたスコアは手入力されたものではありません。</li></ul>
+<h3>適用方法</h3>
+<ul><li>1回の試行だけからビルドをランク付けしないでください。</li><li>行の内容を書き写す代わりに、リンクを貼ってください。リンクからシミュレーターでビルドを開き、再実行できます。</li></ul>
+<h3>根拠となる実測値</h3>
+<ul><li>エンジン内 · 各候補を1回ずつ試したとき、状態異常MODの効果は+30%で誤差は±39ポイントでした。400回試しても±5.6ポイントの幅が残りました。 <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M24-one-run-gain-cannot-rank.md">M24-one-run-gain-cannot-rank</a></li></ul>
+</section>
+<section id="riven">
+<h2>まずはRivenなしで武器を評価</h2>
+<p><b>ランキングではまずRivenなしの最適ビルドを示します。Rivenはプラスとマイナスのステータスの組み合わせごとに最高値で評価し、Rivenなしの首位と並べて表示します。</b></p>
+<h3>理由</h3>
+<ul><li>手持ちのRivenをそのまま比べると、入手時の運で順位が決まります。ステータスの組み合わせなら誰でもサイクルで狙えます。</li><li>すべてのビルドは最大投資状態で評価されます：フォーマを完全に装備、すべてのカードを最大ランク、最大バレンスボーナスを適用。ランキングは選択肢の優劣を示すものであり、誰がどれだけファームしたかではありません。</li></ul>
+<h3>適用方法</h3>
+<ul><li>武器本来の性能を示すにはRivenなしの行を、その組み合わせによる上乗せ分を示すにはRivenありの行を引用してください。</li><li>同じベンチマーク条件とモードで、Rivenなしの首位からどれだけ伸びるかを基準にRivenを比較します。</li></ul>
+<h3>さらに詳しい情報</h3>
+<ul><li><a href="https://github.com/magenie33/wfsim/blob/main/docs/BOARD.md">BOARD.md</a>: ランキングでのRivenステータスの組み合わせの保存方法と評価方法</li></ul>
+</section>
+<section id="unmodelled">
+<h2>シミュレーション対象外の内容を明示する。</h2>
+<p><b>武器、MOD、アルケイン、進化、敵それぞれがエンジンがモデル化していない部分を明記し、スコアはモデル化された範囲内でのみ有効です。</b></p>
+<h3>理由</h3>
+<ul><li>対象外の要素が明記されていないと、数値がすべてを反映しているように見えます。明記することで、ゲーム内で何を確認すべきかわかります。</li></ul>
+<h3>適用方法</h3>
+<ul><li>武器のスコアと共に、シミュレーション対象外の内容をメモとして添付してください。</li><li>ギャップが質問に影響する場合、推定せずにその場所を明示してください。</li></ul>
+<h3>さらに詳しい情報</h3>
+<ul><li><a href="https://github.com/magenie33/wfsim/blob/main/docs/UNMODELLED.md">UNMODELLED.md</a>: エンジンで再現していないすべての仕様を一覧で確認できます。</li></ul>
+</section>
+
+<p><a href="/support#usage">使用状況統計</a></p></main>
+<script defer src="/article-usage.js" data-lang="ja" data-route="method" data-view="method" data-release="8b046e9f26e3"></script>
+</body>
+</html>

@@ -417,7 +417,7 @@ idle = 本次命中時間 - 上次命中時間 - (1 ÷ 射速)
 | [阿塔克斯](https://wfsim.app/weapons/Artax) | Companion | 16.67 | 0.5 | 20% → 28.0% |
 | [雨淞](https://wfsim.app/weapons/Verglas) | Companion | 12 | 1 | 20% → 31.1% |
 | [雨淞 Prime](https://wfsim.app/weapons/Verglas_Prime) | Companion | 12 | 1 | 20% → 31.1% |
-| [Lizzie](https://wfsim.app/weapons/Lizzie) | Exalted | 12 | 0.5 | 20% → 31.1% |
+| [莉慈](https://wfsim.app/weapons/Lizzie) | Exalted | 12 | 0.5 | 20% → 31.1% |
 | [伊格尼斯](https://wfsim.app/weapons/Ignis) | Primary | 8 | 1 | 20% → 36.7% |
 | [伊格尼斯 亡魂](https://wfsim.app/weapons/Ignis_Wraith) | Primary | 8 | 0.5 | 20% → 36.7% |
 | [冷凍光束步槍](https://wfsim.app/weapons/Glaxion) | Primary | 12 | 0.5 | 20% → 31.1% |
@@ -431,7 +431,7 @@ idle = 本次命中時間 - 上次命中時間 - (1 ÷ 射速)
 | [導熱聚焦槍（次要）](https://wfsim.app/weapons/Convectrix) | Primary | 16 | 0.5 | 80% → 82.1% |
 | [幻離子](https://wfsim.app/weapons/Phantasma) | Primary | 12 | 0.5 | 2% → 15.6% |
 | [幻離子 Prime](https://wfsim.app/weapons/Phantasma_Prime) | Primary | 12 | 0.5 | 2% → 15.6% |
-| [托里德](https://wfsim.app/weapons/Torid) | Primary | 8 | 1 | 20% → 36.7% |
+| [托里德 (應感形態)](https://wfsim.app/weapons/Torid) | Primary | 8 | 1 | 20% → 36.7% |
 | [接蟲](https://wfsim.app/weapons/vermisplicer_primary) | Primary | 8 | 0.5 | 20% → 36.7% |
 | [教條 冷凍光束步槍](https://wfsim.app/weapons/Tenet_Glaxion) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [教條 量子切割器](https://wfsim.app/weapons/Tenet_Quanta) | Primary | 10 | 0.5 | 50% → 55.0% |
@@ -439,12 +439,12 @@ idle = 本次命中時間 - 上次命中時間 - (1 ÷ 射速)
 | [獵豹（次要）](https://wfsim.app/weapons/Panthera) | Primary | 2 | 1 | 10% → 66.2% |
 | [突觸生化槍](https://wfsim.app/weapons/Synapse) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [通量步槍](https://wfsim.app/weapons/Flux_Rifle) | Primary | 12 | 0.5 | 20% → 31.1% |
-| [野豬](https://wfsim.app/weapons/Boar) | Primary | 7.5 | 1 | 20% → 37.8% |
-| [野豬 Prime](https://wfsim.app/weapons/Boar_Prime) | Primary | 8 | 1 | 20% → 36.7% |
+| [野豬 (應感形態)](https://wfsim.app/weapons/Boar) | Primary | 7.5 | 1 | 20% → 37.8% |
+| [野豬 Prime (應感形態)](https://wfsim.app/weapons/Boar_Prime) | Primary | 8 | 1 | 20% → 36.7% |
 | [量子切割器](https://wfsim.app/weapons/Quanta) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [量子切割器 破壞者](https://wfsim.app/weapons/Quanta_Vandal) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [雙角蛇（次要射线）](https://wfsim.app/weapons/Basmu) | Primary | 12 | 1 | 20% → 33.3% |
-| [MK1-盜賊](https://wfsim.app/weapons/MK1-Furis) | Secondary | 12 | 1 | 100% |
+| [MK1-盜賊 (應感形態)](https://wfsim.app/weapons/MK1-Furis) | Secondary | 12 | 1 | 100% |
 | [光譜切割器](https://wfsim.app/weapons/Spectra) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [光譜切割器 破壞者](https://wfsim.app/weapons/Spectra_Vandal) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [凝目](https://wfsim.app/weapons/gaze_secondary) | Secondary | 12 | 0.5 | 20% → 31.1% |
@@ -460,7 +460,7 @@ idle = 本次命中時間 - 上次命中時間 - (1 ÷ 射速)
 | [教條 循環離子槍](https://wfsim.app/weapons/Tenet_Cycron) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [樞議 咖瑪腕甲槍](https://wfsim.app/weapons/Synoid_Gammacor) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [異化者](https://wfsim.app/weapons/Catabolyst) | Secondary | 12 | 0.5 | 20% → 31.1% |
-| [盜賊](https://wfsim.app/weapons/Furis) | Secondary | 12 | 1 | 100% |
-| [荷骨](https://wfsim.app/weapons/Onos) | Secondary | 2 | 1 | 100% |
+| [盜賊 (應感形態)](https://wfsim.app/weapons/Furis) | Secondary | 12 | 1 | 100% |
+| [荷骨 (應感形態)](https://wfsim.app/weapons/Onos) | Secondary | 2 | 1 | 100% |
 | [視使之觸](https://wfsim.app/weapons/Ocucor) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [赤毒 努寇微波槍](https://wfsim.app/weapons/Kuva_Nukor) | Secondary | 10 | 0.5 | 20% → 33.3% |

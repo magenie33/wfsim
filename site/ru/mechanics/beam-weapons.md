@@ -418,11 +418,11 @@ idle = Время текущего попадания - Время послед�
 | [Верглас Прайм
 ](https://wfsim.app/weapons/Verglas_Prime) | Companion | 12 | 1 | 20% → 31.1% |
 | [Тазикор](https://wfsim.app/weapons/Tazicor) | Companion | 12 | 0.5 | 20% → 31.1% |
-| [Lizzie](https://wfsim.app/weapons/Lizzie) | Exalted | 12 | 0.5 | 20% → 31.1% |
+| [Лиззи](https://wfsim.app/weapons/Lizzie) | Exalted | 12 | 0.5 | 20% → 31.1% |
 | [Ампрекс](https://wfsim.app/weapons/Amprex) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [Басму（次要射线）](https://wfsim.app/weapons/Basmu) | Primary | 12 | 1 | 20% → 33.3% |
-| [Вепрь](https://wfsim.app/weapons/Boar) | Primary | 7.5 | 1 | 20% → 37.8% |
-| [Вепрь Прайм](https://wfsim.app/weapons/Boar_Prime) | Primary | 8 | 1 | 20% → 36.7% |
+| [Вепрь (Форма Инкарнон)](https://wfsim.app/weapons/Boar) | Primary | 7.5 | 1 | 20% → 37.8% |
+| [Вепрь Прайм (Форма Инкарнон)](https://wfsim.app/weapons/Boar_Prime) | Primary | 8 | 1 | 20% → 36.7% |
 | [Вермисплицер](https://wfsim.app/weapons/vermisplicer_primary) | Primary | 8 | 0.5 | 20% → 36.7% |
 | [Гейз](https://wfsim.app/weapons/gaze_primary) | Primary | 8 | 0.5 | 20% → 36.7% |
 | [Глаксион](https://wfsim.app/weapons/Glaxion) | Primary | 12 | 0.5 | 20% → 31.1% |
@@ -440,12 +440,12 @@ idle = Время текущего попадания - Время послед�
 | [Потоковая Винтовка](https://wfsim.app/weapons/Flux_Rifle) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [Синапс](https://wfsim.app/weapons/Synapse) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [Синапс Кода](https://wfsim.app/weapons/Coda_Synapse) | Primary | 12 | 0.5 | 20% → 31.1% |
-| [Торид](https://wfsim.app/weapons/Torid) | Primary | 8 | 1 | 20% → 36.7% |
+| [Торид (Форма Инкарнон)](https://wfsim.app/weapons/Torid) | Primary | 8 | 1 | 20% → 36.7% |
 | [Фаг](https://wfsim.app/weapons/Phage) | Primary | 12 | 0.5 | 70% → 74.2% |
 | [Фантазма](https://wfsim.app/weapons/Phantasma) | Primary | 12 | 0.5 | 2% → 15.6% |
 | [Фантазма Прайм](https://wfsim.app/weapons/Phantasma_Prime) | Primary | 12 | 0.5 | 2% → 15.6% |
 | [Энкаус](https://wfsim.app/weapons/Enkaus) | Primary | 12 | 0.5 | 40% → 48.3% |
-| [MK1-Фурис](https://wfsim.app/weapons/MK1-Furis) | Secondary | 12 | 1 | 100% |
+| [MK1-Фурис (Форма Инкарнон)](https://wfsim.app/weapons/MK1-Furis) | Secondary | 12 | 1 | 100% |
 | [Атодай Прайм（次要）](https://wfsim.app/weapons/Athodai_Prime) | Secondary | 12 | 1 | 20% → 31.1% |
 | [Атодай（次要）](https://wfsim.app/weapons/Athodai) | Secondary | 12 | 1 | 20% → 31.1% |
 | [Атомос](https://wfsim.app/weapons/Atomos) | Secondary | 8 | 1 | 20% → 36.7% |
@@ -457,11 +457,11 @@ idle = Время текущего попадания - Время послед�
 | [Нюкор](https://wfsim.app/weapons/Nukor) | Secondary | 10 | 1 | 20% → 33.3% |
 | [Нюкор Кува](https://wfsim.app/weapons/Kuva_Nukor) | Secondary | 10 | 0.5 | 20% → 33.3% |
 | [Окукор](https://wfsim.app/weapons/Ocucor) | Secondary | 12 | 0.5 | 20% → 31.1% |
-| [Онос](https://wfsim.app/weapons/Onos) | Secondary | 2 | 1 | 100% |
+| [Онос (Форма Инкарнон)](https://wfsim.app/weapons/Onos) | Secondary | 2 | 1 | 100% |
 | [Сикрон](https://wfsim.app/weapons/Cycron) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [Сикрон Догмат](https://wfsim.app/weapons/Tenet_Cycron) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [Синоидальный гаммакор](https://wfsim.app/weapons/Synoid_Gammacor) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [Спектра](https://wfsim.app/weapons/Spectra) | Secondary | 12 | 0.5 | 20% → 31.1% |
 | [Спектра Вандал](https://wfsim.app/weapons/Spectra_Vandal) | Secondary | 12 | 0.5 | 20% → 31.1% |
-| [Фурис](https://wfsim.app/weapons/Furis) | Secondary | 12 | 1 | 100% |
+| [Фурис (Форма Инкарнон)](https://wfsim.app/weapons/Furis) | Secondary | 12 | 1 | 100% |
 | [Эмболист](https://wfsim.app/weapons/Embolist) | Secondary | 8 | 0.5 | 30% → 44.6% |

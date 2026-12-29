@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo juzga WFSim una configuración | WFSim</title>
+<meta name="description" content="Cómo evalúa WFSim una configuración de Warframe. Cada regla explica qué hace la calculadora, por qué lo hace y en qué mediciones se basa.">
+<link rel="canonical" href="https://wfsim.app/es/method">
+<link rel="alternate" hreflang="en" href="https://wfsim.app/method">
+<link rel="alternate" hreflang="es" href="https://wfsim.app/es/method">
+<link rel="alternate" hreflang="ja" href="https://wfsim.app/ja/method">
+<link rel="alternate" hreflang="ko" href="https://wfsim.app/ko/method">
+<link rel="alternate" hreflang="pt" href="https://wfsim.app/pt/method">
+<link rel="alternate" hreflang="ru" href="https://wfsim.app/ru/method">
+<link rel="alternate" hreflang="zh-Hant" href="https://wfsim.app/tc/method">
+<link rel="alternate" hreflang="zh-Hans" href="https://wfsim.app/zh/method">
+<link rel="alternate" hreflang="x-default" href="https://wfsim.app/method">
+<link rel="alternate" type="text/markdown" href="/es/method.md">
+<link rel="stylesheet" href="/asset/style.0f370777b986.css">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<style>.legal{max-width:720px;margin:0 auto;padding:32px 16px 64px;line-height:1.6}
+.legal h1{margin-top:0}.legal a{color:var(--accent)}</style>
+</head>
+<body>
+<main class="legal">
+<p><a href="/es">WFSim</a> · <a href="/method" lang="en">English</a> · <a href="/ja/method" lang="ja">日本語</a> · <a href="/ko/method" lang="ko">한국어</a> · <a href="/pt/method" lang="pt-BR">Português</a> · <a href="/ru/method" lang="ru">Русский</a> · <a href="/tc/method" lang="zh-Hant">繁體中文</a> · <a href="/zh/method" lang="zh-Hans">简体中文</a></p>
+<h1>Cómo juzga WFSim una configuración</h1>
+<p>Cómo evalúa WFSim una configuración de Warframe. Cada regla explica qué hace la calculadora, por qué lo hace y en qué mediciones se basa.</p>
+<section id="ruler">
+<h2>Cada puntuación depende del criterio de evaluación</h2>
+<p><b>Cada configuración se evalúa en un combate con nombre propio que define el objetivo, su nivel, la duración del combate y qué se mide. Solo se pueden comparar puntuaciones obtenidas con el mismo criterio de evaluación.</b></p>
+<h3>Por qué</h3>
+<ul><li>El valor de un impacto depende de la armadura, la sobreguardia, la facción y las debilidades elementales del objetivo, así como del número de enemigos al alcance. Sin los datos del combate, es imposible reproducir o comparar el resultado.</li><li>Cada criterio de evaluación detalla todas las condiciones para que cualquiera pueda repetir el combate y obtener la misma puntuación.</li><li>La configuración óptima puede cambiar de un criterio a otro porque cada combate pone a prueba aspectos distintos.</li></ul>
+<h3>Cómo aplicarlo</h3>
+<ul><li>Antes de comparar dos configuraciones, verifica que ambas hayan sido puntuadas bajo el mismo criterio de evaluación; bajo criterios distintos, no compares los números.</li><li>Cita una puntuación junto con el nombre de su criterio de evaluación.</li></ul>
+<h3>Mediciones de referencia</h3>
+<ul><li>En el juego · El mismo impacto de Vacío causa 14 de daño en el cuerpo de un Centurión Thrax y 9 en el de otra unidad. <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M98-void-weakness-overguard-and-thrax-body.md">M98-void-weakness-overguard-and-thrax-body</a></li></ul>
+<h3>Los criterios de evaluación</h3>
+<ul><li><b>Objetivo único estándar · Centurión Thrax Nv. 9999 del Camino de Acero · 100% al punto débil · Condiciones estándar · 180 s · KPM</b>: Estándar significa un conjunto de condiciones para cada configuración: un objetivo resistente y sin alianza, la misma pelea y las mismas reglas, para que un número se reproduzca en cualquier máquina y dos configuraciones se comparen directamente. Tus condiciones propias se establecen en el simulador.</li><li><b>Multitud estándar · Semianillo de 100 a 3 m · Centurión Thrax Nv. 200 del Camino de Acero · 0% al punto débil · Desde la cadera · Retroceso realista · Condiciones estándar · 180 s · KPM</b>: Multitud estándar mide el alcance de limpieza de sala y el manejo en el extremo opuesto a Objetivo único estándar: cien Centuriones Thrax de nivel 200 del Camino de Acero dispuestos en un semianillo frontal de 180 grados por ángulo áureo con una separación media de 3 m, disparando desde la cadera al centro del cuerpo con recuperación realista del retroceso y 5 segundos de reaparición por enemigo.</li><li><b>Varios objetivos estándar · 5×5 a 3 m · Centurión Thrax Nv. 9999 del Camino de Acero · 100% al punto débil · Condiciones estándar · 180 s · KPM</b>: Estándar significa un conjunto de condiciones para cada configuración: una multitud de objetivos resistentes y sin alianza, apretados lo más posible mientras cada área de efecto elemental aún alcanza, sin ser más grande de lo necesario para contenerlos enteros, la misma pelea y las mismas reglas, para que un número se reproduzca en cualquier máquina y dos configuraciones se comparen directamente. Tus condiciones propias se establecen en el simulador.</li><li><b>Demoledor · un objetivo · Devorador Demoledor Nv. 9999 del Camino de Acero · 100% al punto débil · Condiciones estándar · salud para 4 jugadores · 180 s · KPM</b>: Una pelea específica que los jugadores ejecutan, medida tal como es en lugar de como sustituto de la mayoría del juego: un Devorador Demoledor que una unidad completa enfrenta, desmantelado por un arma.</li><li><b>Artillero Pesado · un objetivo · Artillero Pesado Corrupto Eximus Nv. 9999 del Camino de Acero · 100% al punto débil · Condiciones estándar · 180 s · KPM</b>: Una pelea específica que los jugadores ejecutan, medida tal como es en lugar de como sustituto de la mayoría del juego: el Artillero Pesado Corrupto Eximus de las Fisuras del Vacío, desmantelado por un arma.</li></ul>
+<p><a href="/benchmark">/benchmark</a></p>
+</section>
+<section id="fight">
+<h2>Se simula el combate paso a paso</h2>
+<p><b>Las acumulaciones, mejoras, efectos de estado, sobreguardia y armadura parten de los valores iniciales del juego y cambian con cada impacto. Que una carta indique un máximo no implica que se empiece con ese valor.</b></p>
+<h3>Por qué</h3>
+<ul><li>La utilidad de una mejora que se acumula al matar depende de las bajas que permita el combate. Si solo puedes eliminar dos objetivos por minuto, rara vez se activa. Si eliminas uno por segundo, se mantiene casi todo el tiempo.</li><li>Cada impacto tiene en cuenta lo que dejaron los anteriores, como un estado ya aplicado, la armadura eliminada o una acumulación a punto de detonar.</li><li>Solo se empieza con el máximo de acumulaciones si la mejora no tiene límite de tiempo ni se consume, ya que cualquiera puede mantenerla durante todo el combate.</li></ul>
+<h3>Cómo aplicarlo</h3>
+<ul><li>Contra un objetivo resistente, comprueba con qué frecuencia se activa una mejora temporal o por baja antes de contar con el máximo de acumulaciones.</li><li>Una configuración que lidera contra objetivos débiles puede quedar rezagada contra objetivos duros, y viceversa.</li></ul>
+<h3>Mediciones de referencia</h3>
+<ul><li>En el motor · Una configuración obtuvo un 60% menos contra un objetivo de Camino de Acero nivel 9999 cuando sus mejoras con temporizador comenzaron en cero y debían ganarse, y un 0,9% menos en nivel 30. <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M27-buff-seed.md">M27-buff-seed</a></li></ul>
+</section>
+<section id="kills">
+<h2>Bajas por minuto, no daño por segundo</h2>
+<p><b>Se cuentan las bajas por minuto, incluida la fracción del objetivo actual que ya se ha eliminado. No suma el daño a enemigos muertos ni los efectos que ya alcanzaron su límite de acumulaciones.</b></p>
+<h3>Por qué</h3>
+<ul><li>El daño por segundo incluye todas las cifras de daño que produce el arma, incluso contra enemigos ya muertos. Las bajas por minuto solo cuentan lo que contribuye a eliminar objetivos.</li><li>El multidisparo añade impactos a cada bala del arma. Cada uno tiene su propia cifra de daño y sus propias tiradas de crítico y de estado, pero alcanza el mismo punto que la bala.</li><li>Al contar también la fracción eliminada del objetivo, una configuración puede entrar en la clasificación aunque no consiga ninguna baja completa.</li></ul>
+<h3>Cómo aplicarlo</h3>
+<ul><li>Evalúa la configuración por las bajas por minuto que consigue con el criterio elegido, no por el daño por segundo.</li><li>No cuentes el multidisparo como balas adicionales que alcanzan otros objetivos.</li></ul>
+<h3>Mediciones de referencia</h3>
+<ul><li>En el juego · Si disparas una ráfaga de tres balas a un enemigo que muere con la primera, ninguna de las balas restantes alcanza al enemigo de detrás. <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M119-multishot-rides-the-round.md">M119-multishot-rides-the-round</a></li><li>En el juego · Si un disparo eleva a diez las acumulaciones de explosión, se produce una sola detonación y se pierden los demás efectos de explosión de ese disparo. <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M108-blast-pile-drops-the-rest-of-its-shot.md">M108-blast-pile-drops-the-rest-of-its-shot</a></li></ul>
+</section>
+<section id="measurement">
+<h2>El juego es la autoridad.</h2>
+<p><b>Si una medición en el juego contradice la wiki de Warframe, WFSim da prioridad a la medición.</b></p>
+<h3>Por qué</h3>
+<ul><li>La Wiki de Warframe proporciona una referencia para los mecanismos del juego. Las pruebas en el juego pueden mostrar cómo se combinan los efectos y qué significa un número especificado.</li><li>Los registros a continuación ofrecen ejemplos de pruebas en el juego que puedes repetir.</li><li>Un valor probado cambia solo con una nueva lectura en el juego.</li></ul>
+<h3>Cómo aplicarlo</h3>
+<ul><li>Cuando la redacción de una carta y una lectura en el juego no coinciden, sigue la lectura.</li><li>Si tus mediciones en el juego difieren de los resultados de WFSim, confía en tus mediciones.</li></ul>
+<h3>Mediciones de referencia</h3>
+<ul><li>En el juego · Al añadir una bonificación del +30% a otra del +50% por disparo a la cabeza, el daño medido es 1.1998 veces el inicial. Las bonificaciones se suman (1.2) en lugar de multiplicarse (1.3). <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M60-headshot-bonuses-add.md">M60-headshot-bonuses-add</a></li><li>En el juego · Se observó que el lanzamiento de Scourge activaba una recarga cada vez, por lo que su ciclo incluye tanto el tiempo de preparación como la recarga. <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M43-throw-cycle-includes-reload.md">M43-throw-cycle-includes-reload</a></li></ul>
+</section>
+<section id="search">
+<h2>Una puntuación se calcula, nunca se escribe a mano.</h2>
+<p><b>Una configuración en la clasificación es cualquiera que alguien envió o una búsqueda encontró, y su puntuación es la del motor: la prueba de referencia se ejecuta muchas veces bajo una semilla fija.</b></p>
+<h3>Por qué</h3>
+<ul><li>La probabilidad decide gran parte de lo que hace una configuración, por lo que una sola prueba no puede clasificarla: una sola ejecución puede poner un signo negativo delante de un mod de estado de +30%.</li><li>Una semilla fija permite a cualquiera que tenga el código fuente reproducir cada puntuación.</li><li>Una entrega es una configuración, nunca un número, por lo que ninguna puntuación en la clasificación fue escrita a mano.</li></ul>
+<h3>Cómo aplicarlo</h3>
+<ul><li>No clasifiques las configuraciones a partir de una sola prueba.</li><li>Enlaza a una fila de la clasificación en lugar de repetirla: el enlace abre la configuración en la calculadora, donde se puede ejecutar de nuevo.</li></ul>
+<h3>Mediciones de referencia</h3>
+<ul><li>En el motor · Con una prueba por candidato, la mejora de un mod de estado fue del +30% con un margen de ±39 puntos. Incluso con cuatrocientas pruebas, el margen seguía siendo de ±5.6 puntos. <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M24-one-run-gain-cannot-rank.md">M24-one-run-gain-cannot-rank</a></li></ul>
+</section>
+<section id="riven">
+<h2>Primero el arma, sin agrietado.</h2>
+<p><b>La clasificación muestra primero la mejor configuración sin agrietado. Cada agrietado se evalúa por la combinación de atributos positivos y negativos, con los mejores valores posibles, y se compara con la configuración líder sin agrietado.</b></p>
+<h3>Por qué</h3>
+<ul><li>Los atributos de cada agrietado se obtienen al azar. Clasificar las cartas individuales premiaría la suerte. En cambio, cualquiera puede intentar conseguir una combinación de atributos concreta.</li><li>Todas las configuraciones se evalúan con la inversión máxima de Formas, todas las cartas al rango máximo y la máxima bonificación de valencia. Se evalúan las decisiones de cada jugador, no cuánto tiempo ha dedicado a conseguir recursos.</li></ul>
+<h3>Cómo aplicarlo</h3>
+<ul><li>Cita la fila sin agrietado para indicar el rendimiento del arma y la fila con agrietado para mostrar cuánto aporta esa combinación.</li><li>Compara agrietados por su mejora sobre el líder sin agrietado del mismo criterio y modo.</li></ul>
+<h3>Lectura adicional</h3>
+<ul><li><a href="https://github.com/magenie33/wfsim/blob/main/docs/BOARD.md">BOARD.md</a>: Cómo guarda y evalúa la clasificación las combinaciones de atributos de los agrietados</li></ul>
+</section>
+<section id="unmodelled">
+<h2>Lo que no se modela se dice</h2>
+<p><b>Un arma, un mod, un arcano, una evolución y un enemigo indican cada uno lo que el motor no modela de ellos, y una puntuación solo se mantiene dentro de lo modelado.</b></p>
+<h3>Por qué</h3>
+<ul><li>Un número con un hueco que nadie ha indicado se lee como completo. Un hueco indicado dice dónde verificarlo tú mismo en el juego.</li></ul>
+<h3>Cómo aplicarlo</h3>
+<ul><li>Lleva las notas de un arma sobre lo que no se modela junto con su puntuación.</li><li>Cuando un hueco afecta a la pregunta, indícalo en lugar de estimar alrededor de él.</li></ul>
+<h3>Lectura adicional</h3>
+<ul><li><a href="https://github.com/magenie33/wfsim/blob/main/docs/UNMODELLED.md">UNMODELLED.md</a>: Cada mecánica que el motor no modela, en un solo registro.</li></ul>
+</section>
+
+<p><a href="/support#usage">Estadísticas de uso</a></p></main>
+<script defer src="/article-usage.js" data-lang="es" data-route="method" data-view="method" data-release="8b046e9f26e3"></script>
+</body>
+</html>

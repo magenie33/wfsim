@@ -1,6 +1,6 @@
 # Vinquibus (Melee)
 
-Localized names: zh: 制胜者（近战） · cn: 制胜者（近战武器）
+Localized names: zh: 制胜者（近战） · tc: 剋魘（近戰） · ja: Vinquibus（近接） · ko: 빈퀴부스 (근접 무기) · pt: Vinquibus (Corpo a Corpo) · es: Vinquibus (cuerpo a cuerpo) · ru: Винквибус (ближний бой) · cn: 制胜者（近战武器）
 
 Bayonet · Melee · Mastery Rank 14. 260 base damage (puncture 182, slash 78), 40% crit chance, 3.2x crit multiplier, 20% status chance.
 

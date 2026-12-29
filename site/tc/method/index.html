@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WFSim 如何評判配裝 | WFSim</title>
+<meta name="description" content="WFSim 如何評判一套 Warframe 配裝：每條規則都說明計算器實際做了什麼、為什麼這麼做，以及它依據的實測讀數。">
+<link rel="canonical" href="https://wfsim.app/tc/method">
+<link rel="alternate" hreflang="en" href="https://wfsim.app/method">
+<link rel="alternate" hreflang="es" href="https://wfsim.app/es/method">
+<link rel="alternate" hreflang="ja" href="https://wfsim.app/ja/method">
+<link rel="alternate" hreflang="ko" href="https://wfsim.app/ko/method">
+<link rel="alternate" hreflang="pt" href="https://wfsim.app/pt/method">
+<link rel="alternate" hreflang="ru" href="https://wfsim.app/ru/method">
+<link rel="alternate" hreflang="zh-Hant" href="https://wfsim.app/tc/method">
+<link rel="alternate" hreflang="zh-Hans" href="https://wfsim.app/zh/method">
+<link rel="alternate" hreflang="x-default" href="https://wfsim.app/method">
+<link rel="alternate" type="text/markdown" href="/tc/method.md">
+<link rel="stylesheet" href="/asset/style.0f370777b986.css">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<style>.legal{max-width:720px;margin:0 auto;padding:32px 16px 64px;line-height:1.6}
+.legal h1{margin-top:0}.legal a{color:var(--accent)}</style>
+</head>
+<body>
+<main class="legal">
+<p><a href="/tc">WFSim</a> · <a href="/method" lang="en">English</a> · <a href="/es/method" lang="es">Español</a> · <a href="/ja/method" lang="ja">日本語</a> · <a href="/ko/method" lang="ko">한국어</a> · <a href="/pt/method" lang="pt-BR">Português</a> · <a href="/ru/method" lang="ru">Русский</a> · <a href="/zh/method" lang="zh-Hans">简体中文</a></p>
+<h1>WFSim 如何評判配裝</h1>
+<p>WFSim 如何評判一套 Warframe 配裝：每條規則都說明計算器實際做了什麼、為什麼這麼做，以及它依據的實測讀數。</p>
+<section id="ruler">
+<h2>分數屬於它的基準</h2>
+<p><b>配裝放在一場具名戰鬥裡評判，這場戰鬥就是它的基準：目標是誰、幾級、打多久、統計什麼，全部寫明。分數只能與同一基準下的分數比較。</b></p>
+<h3>為什麼</h3>
+<ul><li>一發傷害值多少，取決於打在什麼身上：護甲、超宏防護、派系、元素弱點、射程內站著幾個敵人，每一項都會改變它。脫離戰鬥的數字既無法重現，也無法比較。</li><li>基準寫明每一個條件，所以任何人都能跑同一場戰鬥，得到同一個分數。</li><li>一個基準下最好的配裝，換另一個基準可能就不是最好；那是戰鬥在回答另一個問題。</li></ul>
+<h3>怎麼用</h3>
+<ul><li>比較兩套配裝之前，先確認它們是在同一個基準下算的分；基準不同，就不要比數字。</li><li>引用分數時，連同基準的名稱一起寫出。</li></ul>
+<h3>依據的讀數</h3>
+<ul><li>遊戲內實測 · 同一段虛空傷害，打在戰雄百夫長身上顯示 14，打在另一個單位身上顯示 9。 <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M98-void-weakness-overguard-and-thrax-body.md">M98-void-weakness-overguard-and-thrax-body</a></li></ul>
+<h3>現有基準</h3>
+<ul><li><b>標準單體 · 兇魂百夫長 9999 鋼鐵 · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM</b>: 「標準」表示所有配裝共用同一套條件：單一耐打且無派系的目標、同一場戰鬥與同一套規則，使分數在任何機器上皆可重現，任意兩套配裝都能直接比較。你自己的條件可在模擬器中設定。</li><li><b>標準清圖群體 · 100 體 3 公尺黃金角半環 · 兇魂百夫長 200 鋼鐵 · 0% 瞄準弱點 · 腰射 · 真實後座力 · 標準條件 · 180 秒 · KPM</b>: 標準清圖群體從標準單體的另一極衡量清圖覆蓋與手感：100 名 200 級鋼鐵之路兇魂百夫長按 3 公尺均距排布於前方 180° 黃金角半環中，全程腰射瞄準軀幹中心，啟用真實後座力彈簧回正與單目標 5 秒重生冷卻。</li><li><b>標準群體 · 5x5 間隔 3 米 · 兇魂百夫長 9999 級 鋼鐵之路 · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM</b>: 「標準」表示所有配裝共用同一套條件：一群耐打且無派系的目標，站位緊密到每種元素範圍效果皆可波及鄰近敵人，方陣大小恰好容納全體；同一場戰鬥、同一套規則，使任意兩套配裝能直接比較。你自己的條件可在模擬器中設定。</li><li><b>爆破使 · 單體 · 爆破型吞噬者 9999 鋼鐵 · 四人血量 · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM</b>: 這是玩家實際會打的一場具體戰鬥，依其原貌測量而非作為大多數玩法的代稱：整支小隊面對的爆破使，由單一把武器獨自拆解。</li><li><b>重型機槍手 · 單體 · 卓越者墮落重型機槍手 9999 鋼鐵 · 100% 瞄準弱點 · 標準條件 · 180 秒 · KPM</b>: 這是玩家實際會打的一場具體戰鬥，依其原貌測量而非作為大多數玩法的代稱：虛空裂縫裡的卓越者墮落重型機槍兵，由單一把武器獨自拆解。</li></ul>
+<p><a href="/benchmark">/benchmark</a></p>
+</section>
+<section id="fight">
+<h2>戰鬥是跑出來的，不是假設的</h2>
+<p><b>在基準下，層數、增益、異常狀態、超宏防護與護甲，都從遊戲裡的起點開始，在戰鬥中一發一發變化；不會因為卡面寫了上限，就從上限開始。</b></p>
+<h3>為什麼</h3>
+<ul><li>擊殺疊層的增益值多少，取決於戰鬥讓它疊到多少。目標一分鐘才死兩次，它很少疊得起來；目標每秒都在死，它幾乎全程維持。</li><li>每一發都落在前面幾發留下的狀態上：目標身上已有的異常、已被削掉的護甲、即將引爆的一疊層數。</li><li>只有沒有計時、也不會被消耗的增益才滿層開局，因為誰都能整場一直維持它。</li></ul>
+<h3>怎麼用</h3>
+<ul><li>面對耐打的目標，不要按滿層計算計時類或擊殺類增益；要問這套配裝在那裡多久能疊起來一次。</li><li>打弱目標領先的配裝，打耐打目標可能落後，反過來也一樣。</li></ul>
+<h3>依據的讀數</h3>
+<ul><li>引擎讀數 · 同一套配裝，當計時類增益從零開始、必須在戰鬥中疊起來時，打 9999 級鋼鐵之路目標的分數低了 60%，打 30 級只低了 0.9%。 <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M27-buff-seed.md">M27-buff-seed</a></li></ul>
+</section>
+<section id="kills">
+<h2>看每分鐘擊殺，不看每秒傷害</h2>
+<p><b>基準統計每分鐘擊殺，並計入目標已被削掉的部分；因此打在已經死掉的身體上，或打進已滿層數裡的傷害，都不會增加分數。</b></p>
+<h3>為什麼</h3>
+<ul><li>每秒傷害會把武器打出的每一個數都算進去，包括打在已死目標身上的傷害。每分鐘擊殺只算真正把目標打掉的部分。</li><li>多重射擊是為武器自己的每一發子彈增加傷害實例：每個實例各有自己的數值、暴擊與異常狀態，落在子彈落下的地方。</li><li>計入目標已被削掉的部分，讓一套始終未能完成擊殺的配裝依然能排名。</li></ul>
+<h3>怎麼用</h3>
+<ul><li>用基準下的每分鐘擊殺評判配裝，不用每秒傷害。</li><li>不要把多重射擊算成打向其他目標的額外子彈。</li></ul>
+<h3>依據的讀數</h3>
+<ul><li>遊戲內實測 · 一次三連發點射打向一發就死的敵人：它死後，這輪點射剩下的部分一點也打不到後面的敵人。 <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M119-multishot-rides-the-round.md">M119-multishot-rides-the-round</a></li><li>遊戲內實測 · 一發把爆炸層數打滿十層，只會引爆一次，這一發剩下的爆炸觸發全部作廢。 <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M108-blast-pile-drops-the-rest-of-its-shot.md">M108-blast-pile-drops-the-rest-of-its-shot</a></li></ul>
+</section>
+<section id="measurement">
+<h2>以遊戲為準</h2>
+<p><b>當遊戲內實測與 Warframe Wiki 不一致時，WFSim 以實測為準。</b></p>
+<h3>為什麼</h3>
+<ul><li>Warframe Wiki 提供遊戲機制參考。遊戲內實測能驗證效果如何疊加，以及面板數值的實際意義。</li><li>下方的記錄列出了可重現的遊戲內測試。</li><li>測試鎖定的數值，只有新的遊戲內實測才能修改。</li></ul>
+<h3>怎麼用</h3>
+<ul><li>卡面寫法與遊戲內實測不一致時，按實測來。</li><li>你自己的遊戲內實測與 WFSim 不一致時，請相信你的實測。</li></ul>
+<h3>依據的讀數</h3>
+<ul><li>遊戲內實測 · +50% 和 +30% 兩個爆頭加成，遊戲內實測為僅有第一個時的 1.1998 倍：兩者相加（1.2），而非相乘（1.3）。 <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M60-headshot-bonuses-add.md">M60-headshot-bonuses-add</a></li><li>遊戲內實測 · 實測觀察到禍根每次投擲都會觸發裝填，因此其循環同時包含蓄力與裝填。 <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M43-throw-cycle-includes-reload.md">M43-throw-cycle-includes-reload</a></li></ul>
+</section>
+<section id="search">
+<h2>分數是算出來的，不是填進去的</h2>
+<p><b>榜上的配裝來自任何人的提交或搜尋結果，分數則由引擎給出：在固定種子下將基準戰鬥跑上許多遍。</b></p>
+<h3>為什麼</h3>
+<ul><li>配裝的表現很大程度取決於機率，因此跑一次排不出名次：單次波動就能讓一張值 +30% 的狀態 MOD 顯示成負數。</li><li>固定種子讓任何拿到原始碼的人都能重現每一個分數。</li><li>提交的是配裝，從來不是數字，所以榜上沒有任何一個分數是人工填進去的。</li></ul>
+<h3>怎麼用</h3>
+<ul><li>不要憑單次試驗替配裝排名。</li><li>引用榜上配裝時請附連結而非轉述：連結會在計算器中打開這套配裝，隨時可以重跑一遍。</li></ul>
+<h3>依據的讀數</h3>
+<ul><li>引擎讀數 · 每個候選只跑一次時，一張狀態 MOD 的結果為 +30% 上下浮動 39 個百分點；跑四百次後仍會浮動 5.6 個百分點。 <a href="https://github.com/magenie33/wfsim/blob/main/docs/measurements/M24-one-run-gain-cannot-rank.md">M24-one-run-gain-cannot-rank</a></li></ul>
+</section>
+<section id="riven">
+<h2>先看武器本身，不帶裂罅</h2>
+<p><b>排行榜首先列出不帶裂罅的最佳配裝；裂罅按「詞條組合」排名，即洗出哪些正面屬性與哪一條負面屬性，按最高數值計分，與無裂罅第一名並列比較。</b></p>
+<h3>為什麼</h3>
+<ul><li>裂罅是某位玩家的隨機物品，替單張卡排名等於替運氣排名。詞條組合則是任何人都能去洗的目標。</li><li>每套配裝都按滿投入計分：Forma 打滿、每張卡滿等、效價加成取最大值。排行榜比的是選擇，不是誰農得久。</li></ul>
+<h3>怎麼用</h3>
+<ul><li>將無裂罅那一行視為武器本身的表現，將帶裂罅那一行視為該詞條組合帶來的提升。</li><li>比較裂罅時，應看它相對同一基準、同一模式下無裂罅第一名的增幅。</li></ul>
+<h3>延伸閱讀</h3>
+<ul><li><a href="https://github.com/magenie33/wfsim/blob/main/docs/BOARD.md">BOARD.md</a>: 排行榜如何儲存並排名一組裂罅詞條組合。</li></ul>
+</section>
+<section id="unmodelled">
+<h2>沒有建模的部分會寫明</h2>
+<p><b>武器、MOD、賦能、進化與敵人各自寫明了引擎沒有建模的部分；分數只在已建模的範圍內成立。</b></p>
+<h3>為什麼</h3>
+<ul><li>一個有缺口卻沒人說明的數字，看起來就像是完整的。寫明缺口，等於告訴你該去遊戲裡自行核對哪裡。</li></ul>
+<h3>怎麼用</h3>
+<ul><li>引用武器分數時，連同它「未建模」的說明一起帶上。</li><li>當缺口影響到問題本身時，直接說明，不要繞著它估算。</li></ul>
+<h3>延伸閱讀</h3>
+<ul><li><a href="https://github.com/magenie33/wfsim/blob/main/docs/UNMODELLED.md">UNMODELLED.md</a>: 引擎尚未建模的所有機制，彙整在同一份清單中。</li></ul>
+</section>
+
+<p><a href="/support#usage">使用統計</a></p></main>
+<script defer src="/article-usage.js" data-lang="tc" data-route="method" data-view="method" data-release="8b046e9f26e3"></script>
+</body>
+</html>
