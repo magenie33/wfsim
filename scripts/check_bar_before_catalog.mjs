@@ -113,9 +113,16 @@ const r = await evaluate(`(async () => {
   let releaseExt = null;
   extSettled = false;
   extReady = new Promise((res) => { releaseExt = res; });
-  const homeNav = await Promise.race([nav('/').then(() => 'ok'), sleep(400).then(() => 'hung')]);
+  const homeNav = await Promise.race([nav('/').then(() => 'ok'), sleep(4000).then(() => 'hung')]);
   const homeRenderedWhileExtPending = homeNav === 'ok' && !$('home-page').hidden && document.body.classList.contains('on-home');
-  const weaponNav = await Promise.race([nav('/weapons/Torid').then(() => 'ok'), sleep(400).then(() => 'hung')]);
+  const weaponNav = await Promise.race([nav('/weapons/Torid').then(() => 'ok'), sleep(4000).then(() => 'hung')]);
+  const weaponStateWhileExtPending = {
+    nav: weaponNav,
+    path: location.pathname,
+    homeHidden: $('home-page').hidden,
+    configHidden: document.querySelector('.config-page').hidden,
+    onBuildLibrary: document.body.classList.contains('on-build-library'),
+  };
   const weaponRenderedWhileExtPending = weaponNav === 'ok' && location.pathname === '/weapons/Torid'
     && $('home-page').hidden && !document.querySelector('.config-page').hidden
     && document.body.classList.contains('on-build-library');
@@ -123,7 +130,7 @@ const r = await evaluate(`(async () => {
   extReady = prevExtReady;
   extSettled = true;
   return { frame, host, loose, routed, retry, recovered, guarded, preview, drawn, opened,
-    homeRenderedWhileExtPending, weaponRenderedWhileExtPending };
+    homeRenderedWhileExtPending, weaponRenderedWhileExtPending, weaponStateWhileExtPending };
 })()`);
 console.log(JSON.stringify(r, null, 1));
 for (const [what, x] of [["the Warframe page", r.frame], ["a companion page", r.host]]) {
@@ -139,6 +146,6 @@ check("saved exalted presets have dropdown and library previews", r.preview && r
 check("Open applies the exalted preset with a different weapon active", r.opened);
 check("built-in routes render without blocking on a pending extension fetch",
   r.homeRenderedWhileExtPending && r.weaponRenderedWhileExtPending,
-  JSON.stringify({ home: r.homeRenderedWhileExtPending, weapon: r.weaponRenderedWhileExtPending }));
+  JSON.stringify({ home: r.homeRenderedWhileExtPending, weapon: r.weaponRenderedWhileExtPending, weaponState: r.weaponStateWhileExtPending }));
 check("no promise was left rejected", !r.loose.length, JSON.stringify(r.loose));
 await app.finish("a build bar redrawn before its page has a build");

@@ -59,10 +59,13 @@ export async function captureRankBaselineAt(sql,{weapon,ruler,source,native,work
     ...(limits?{scanned_builds:expected}:{})};await append(meta);
    let rulerFirst=false;
    if(!limits){
-    const [{rf}]=await query(`SELECT
-     (SELECT count(*) FROM (SELECT 1 FROM state_board_measurement_selection WHERE ruler=$2 LIMIT 50001) r)
-     < (SELECT count(*) FROM (SELECT 1 FROM entity_weapon_builds WHERE weapon=$1 LIMIT 50001) b) AS rf`,[weapon,ruler]);
-    rulerFirst=!!rf;
+    const [{has_sel}]=await query(`SELECT to_regclass('state_board_measurement_selection') IS NOT NULL AS has_sel`);
+    if(has_sel){
+     const [{rf}]=await query(`SELECT
+      (SELECT count(*) FROM (SELECT 1 FROM state_board_measurement_selection WHERE ruler=$2 LIMIT 50001) r)
+      < (SELECT count(*) FROM (SELECT 1 FROM entity_weapon_builds WHERE weapon=$1 LIMIT 50001) b) AS rf`,[weapon,ruler]);
+     rulerFirst=!!rf;
+    }
    }
    const builds=limits?'(SELECT id,at,record FROM entity_weapon_builds WHERE weapon=$1 LIMIT $3)':'entity_weapon_builds';
    const sourceJoin=rulerFirst

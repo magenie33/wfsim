@@ -50,6 +50,9 @@ function fullMods(prefix = "serration") {
 }
 
 export async function boardOrderCases(db) {
+  const originalRandom = Math.random;
+  Math.random = () => 0.5;
+  try {
   refusalsFor(false);
   const f = facts();
   const baseNow = Date.parse("2026-11-27T06:00:00.000Z");
@@ -1120,6 +1123,9 @@ export async function boardOrderCases(db) {
   }
 
   console.log("board orders: planner, popularity sort, zone merge, in-zone reorder, cross-zone move, lossless cancel rollback, 2-witness rescore overwrite, dual-watermark refill, stale-engine rollover and cross-scenario auto-fill pass");
+  } finally {
+    Math.random = originalRandom;
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
