@@ -1,6 +1,7 @@
 id: aegrit
 name: Aegrit
 slot: secondary
+lacks_semi_auto_tag: true
 weapon_type: secondary
 # A STICKY MINE WORTH 797 BLAST IN NINE METRES — the largest explosion in the
 # secondary roster, off a direct hit worth nine, up to four live mines detonated

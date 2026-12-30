@@ -1,6 +1,7 @@
 id: penta
 name: Penta
 slot: primary
+lacks_semi_auto_tag: true
 weapon_type: primary
 # THE ORIGINAL GRENADE LAUNCHER: up to five live grenades at once, 350 Blast in
 # a 4 m radius each, detonated manually with Alternate Fire.

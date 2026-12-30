@@ -1,6 +1,7 @@
 id: cinta
 name: Cinta
 slot: primary
+lacks_semi_auto_tag: true
 weapon_type: primary
 class: bow
 form: base

@@ -2,6 +2,7 @@ id: fluctus
 name: Fluctus
 # see notes: arch_gun_own_equipment
 slot: archgun
+lacks_semi_auto_tag: true
 weapon_type: archgun
 class: archgun
 form: base

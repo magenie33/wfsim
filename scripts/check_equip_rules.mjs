@@ -46,24 +46,39 @@ const r = await evaluate(`(async () => {
   out.euphonaOffered = (await offered()).includes('${MOD}');
   await go('/weapons/Magnus/builder');
   out.plainOffered = (await offered()).includes('${MOD}');
+  await go('/weapons/Phenmor/builder');
+  out.phenmorOffered = (await offered()).includes('semi_rifle_cannonade');
+  await go('/weapons/Torid/builder');
+  out.toridOffered = (await offered()).includes('semi_rifle_cannonade');
+  await go('/weapons/Latron_Prime/builder');
+  out.latronOffered = (await offered()).includes('semi_rifle_cannonade');
 
   await go('/weapons/Dual_Toxocyst/builder');
   const trigger = document.querySelector('#mode-row [data-dd]');
   out.modeIsOneDropdown = !!trigger && trigger.tagName === 'BUTTON';
 
-  // ...and the FIGHT does not offer a form control.
+  // ...and the FIGHT does not offer a weapon form/mode control (excluding recoil_mode).
   await go('/weapons/Dual_Toxocyst/simulator');
-  const formish = (el) => /form|mode/i.test(
-    (el.dataset.k || '') + ' ' + (el.dataset.dd || '') + ' ' + (el.id || ''));
+  const formish = (el) => {
+    const k = el.dataset.k || '';
+    if (k === 'recoil_mode') return false;
+    return /form|mode/i.test(k + ' ' + (el.dataset.dd || '') + ' ' + (el.id || ''));
+  };
   out.fightOffersForm = [...document.querySelectorAll('#sim-technique [data-k], #sim-technique [data-dd]')]
     .some(formish);
 
-  // A request carrying an incompatible Cannonade on Dual Toxocyst is refused.
+  // A request carrying an incompatible Cannonade on Dual Toxocyst or Phenmor is refused.
   const refused = await api('/api/simulate', {
     weapon: 'dual_toxocyst', form: 'base', mods: ['${MOD}'], arcane: 'none',
     enemy: 'thrax_centurion', level: 100, duration: 5, runs: 1, headshot_pct: 100, seed: 7,
   });
   out.simRefused = refused && refused.ok === false ? String(refused.error || '') : '';
+  const phenmorRefused = await api('/api/simulate', {
+    weapon: 'phenmor', form: 'base', evolutions: ['phenmor_evo1_incarnon_form'],
+    mods: ['semi_rifle_cannonade'], arcane: 'none',
+    enemy: 'thrax_centurion', level: 100, duration: 5, runs: 1, headshot_pct: 100, seed: 7,
+  });
+  out.phenmorRefused = phenmorRefused && phenmorRefused.ok === false ? String(phenmorRefused.error || '') : '';
 
   // ---- THE LOCK, on a pistol that can wear the mod.
   await go('/weapons/Magnus/builder');
@@ -115,9 +130,13 @@ check("Dual Toxocyst is never offered the Cannonade", r.incarnonOffered === fals
 check("Pandero is never offered the Cannonade", r.panderoOffered === false);
 check("Euphona Prime is offered the Cannonade", r.euphonaOffered === true);
 check("a plain semi-auto pistol is offered the Cannonade", r.plainOffered === true);
+check("Phenmor is never offered Semi-Rifle Cannonade", r.phenmorOffered === false);
+check("Torid is never offered Semi-Rifle Cannonade", r.toridOffered === false);
+check("Latron Prime is offered Semi-Rifle Cannonade", r.latronOffered === true);
 check("the mode lives in the BUILDER", r.modeIsOneDropdown === true);
 check("...and the fight does not offer it at all", r.fightOffersForm === false);
 check("the sim refuses an incompatible Cannonade", /cannot be equipped/.test(r.simRefused), JSON.stringify(r.simRefused));
+check("the sim refuses Semi-Rifle Cannonade on Phenmor", /cannot be equipped/.test(r.phenmorRefused), JSON.stringify(r.phenmorRefused));
 check("the panel pins Fire Rate at the weapon's default",
   /locked at the weapon's default by/.test(r.frRow) && /Semi-Pistol Cannonade/.test(r.frRow),
   JSON.stringify(r.frRow));

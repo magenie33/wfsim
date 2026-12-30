@@ -1,6 +1,7 @@
 id: tenet_plinx
 name: Tenet Plinx
 slot: secondary
+lacks_semi_auto_tag: true
 weapon_type: secondary
 # MASTERY RANK 6, which makes it far and away the cheapest thing in this batch,
 # and a 44% crit chance on the primary fire. Its alternate fire is where the

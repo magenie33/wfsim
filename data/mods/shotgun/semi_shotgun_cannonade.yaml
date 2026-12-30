@@ -14,6 +14,8 @@ internal_name: /Lotus/Upgrades/Mods/Shotgun/ShotgunSemiAutoFantasyMod
 requires_weapon: semi_auto
 
 description: "Only compatible with Semi-Auto Trigger. Fire Rate cannot be modified.\n+X% Damage\n+X Punch Through"
+# see notes: de_s_own_incompatibility
+excludes_weapon: [modular_gun]
 
 # Both halves of the card's first line — the rifle and pistol twins have
 # carried them since 2026-08-02 (M23) and this one carried neither: it had a

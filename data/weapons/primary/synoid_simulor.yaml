@@ -1,6 +1,7 @@
 id: synoid_simulor
 name: Synoid Simulor
 slot: primary
+lacks_semi_auto_tag: true
 weapon_type: primary
 # CEPHALON SUDA'S SIMULOR, with a sixteen-round magazine, stronger merge and
 # detonation Magnetic blasts, and a singularity vortex at four orb stacks.

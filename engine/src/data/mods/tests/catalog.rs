@@ -179,10 +179,10 @@ fn a_cannonade_locks_fire_rate_both_ways() {
     use crate::build::loadout::resolve;
     use crate::model::WeaponBase;
     use crate::model::StackPolicy;
-    let base = WeaponBase::from_data("torid", false, &[]);
-    let pool = pool_for_weapon("torid");
+    let base = WeaponBase::from_data("latron_prime", false, &[]);
+    let pool = pool_for_weapon("latron_prime");
     let pick = |id: &str| {
-        pool.iter().find(|m| m.id == id).unwrap_or_else(|| panic!("{id} in the torid pool"))
+        pool.iter().find(|m| m.id == id).unwrap_or_else(|| panic!("{id} in the latron_prime pool"))
     };
     let cannon = pick("semi_rifle_cannonade");
     let speed = pick("speed_trigger");
@@ -222,11 +222,42 @@ fn the_cannonades_need_a_semi_auto_trigger() {
     // ...and so is its Incarnon form, a held beam — both firing modes fail.
     assert!(!has("boar_prime", "semi_rifle_cannonade"), "nor the rifle one");
 
-    // The Torid IS semi-auto, and keeps it — the rule excludes, it does
-    // not blanket-hide.
-    assert!(has("torid", "semi_rifle_cannonade"), "a semi-auto rifle keeps it");
-    for w in ["dual_toxocyst", "laetum"] {
-        assert!(!has(w, "semi_pistol_cannonade"), "{w} lacks the tag");
+    // Weapons lacking DE's static SEMI_AUTO compatibility tag cannot equip a
+    // Cannonade even when their default trigger is semi-auto (Incarnon with a
+    // non-semi mode, alt-fire weapons, bow quick-shot, thrown/launcher/sentinel).
+    for (w, m) in [
+        ("phenmor", "semi_rifle_cannonade"),
+        ("torid", "semi_rifle_cannonade"),
+        ("nagantaka", "semi_rifle_cannonade"),
+        ("nagantaka_prime", "semi_rifle_cannonade"),
+        ("cinta", "semi_rifle_cannonade"),
+        ("argonak", "semi_rifle_cannonade"),
+        ("zenith", "semi_rifle_cannonade"),
+        ("penta", "semi_rifle_cannonade"),
+        ("simulor", "semi_rifle_cannonade"),
+        ("dual_toxocyst", "semi_pistol_cannonade"),
+        ("laetum", "semi_pistol_cannonade"),
+        ("corecracker", "semi_pistol_cannonade"),
+        ("tenet_detron", "semi_pistol_cannonade"),
+        ("tenet_plinx", "semi_pistol_cannonade"),
+        ("aegrit", "semi_pistol_cannonade"),
+        ("castanas", "semi_pistol_cannonade"),
+        ("talons", "semi_pistol_cannonade"),
+    ] {
+        assert!(!has(w, m), "{w} lacks the SEMI_AUTO tag");
+    }
+    // Positive controls carrying SEMI_AUTO — including Corinth and Zarr whose
+    // client CompatibilityTags carry SEMI_AUTO like Corinth Prime / Kuva Zarr.
+    for (w, m) in [
+        ("latron_prime", "semi_rifle_cannonade"),
+        ("vectis_prime", "semi_rifle_cannonade"),
+        ("zarr", "semi_rifle_cannonade"),
+        ("strun_prime", "semi_shotgun_cannonade"),
+        ("corinth", "semi_shotgun_cannonade"),
+        ("lex_prime", "semi_pistol_cannonade"),
+        ("euphona_prime", "semi_pistol_cannonade"),
+    ] {
+        assert!(has(w, m), "{w} carries the SEMI_AUTO tag");
     }
     // Cernos Prime CHARGES; its uncharged form is semi-auto and does not
     // decide the pool.
@@ -313,7 +344,9 @@ fn a_declared_trigger_rule_decides_every_pool() {
             // an Arch-Gun draws neither the rifle nor the pistol pool.
             let draws = pool_for_weapon(&w.id).iter().any(|x| x.id == m.id)
                 || pool_union(&w.mod_pools).iter().any(|x| x.id == m.id);
-            let eligible = !w.lacks_semi_auto_tag && w.attack.trigger == want && draws;
+            let has_tag = w.compatibility_tags.iter().any(|t| t == want);
+            let excluded = w.compatibility_tags.iter().any(|t| m.excludes_weapon.contains(&t.as_str()));
+            let eligible = !w.lacks_semi_auto_tag && !excluded && (has_tag || w.attack.trigger == want) && draws;
             if offered != eligible {
                 wrong.push(format!(
                     "{}: {} offered={offered} but trigger={} draws={draws}",
@@ -340,11 +373,11 @@ fn the_cannonade_answers_worth_reading() {
     // pistol and shotgun mods.
     assert_eq!(crate::data::weapons::spec("fluctus").unwrap().attack.trigger, "semi_auto");
     assert!(!has("fluctus", "semi_rifle_cannonade"));
-    // A SENTINEL WEAPON DOES TAKE ONE, which surprised the 2026-08-15
-    // intake: Semi-Rifle Cannonade lives in the RIFLE pool rather than the
-    // `primary` one, and a semi-auto companion weapon draws rifle mods.
-    assert!(has("stinger", "semi_rifle_cannonade"));
-    assert!(has("cryotra", "semi_rifle_cannonade"));
+    // SENTINEL WEAPONS LACK THE SEMI_AUTO COMPATIBILITY TAG in DE's client data,
+    // so neither Stinger nor Cryotra takes Semi-Rifle Cannonade even though both
+    // draw the rifle pool and fire semi-auto.
+    assert!(!has("stinger", "semi_rifle_cannonade"));
+    assert!(!has("cryotra", "semi_rifle_cannonade"));
     // AND THE PISTOL ONE IS NOT THE RIFLE ONE. A weapon takes the Cannonade
     // of its own pool and no other.
     assert!(has("lex", "semi_pistol_cannonade"));
@@ -475,12 +508,20 @@ fn cannonade_eligibility_is_static_across_incarnon_unlocks() {
     for (w, evo, m, expected) in [
         ("dual_toxocyst", "dual_toxocyst_evo1_incarnon_form", "semi_pistol_cannonade", false),
         ("laetum", "laetum_evo1_incarnon_form", "semi_pistol_cannonade", false),
-        ("torid", "torid_evo1_incarnon_form", "semi_rifle_cannonade", true),
+        ("phenmor", "phenmor_evo1_incarnon_form", "semi_rifle_cannonade", false),
+        ("torid", "torid_evo1_incarnon_form", "semi_rifle_cannonade", false),
+        ("latron_prime", "latron_prime_evo1_incarnon_form", "semi_rifle_cannonade", true),
+        ("vectis_prime", "vectis_prime_evo1_incarnon_form", "semi_rifle_cannonade", true),
+        ("strun_prime", "strun_prime_evo1_incarnon_form", "semi_shotgun_cannonade", true),
+        ("lex_prime", "lex_prime_evo1_incarnon_form", "semi_pistol_cannonade", true),
     ] {
         for evos in [&[][..], &[evo][..]] {
             let pool = pool_for_build(w, evos);
-            assert_eq!(pool.iter().any(|x| x.id == m), expected, "{w}");
-            assert!(pool.iter().any(|x| matches!(x.id, "serration" | "hornet_strike")));
+            assert_eq!(pool.iter().any(|x| x.id == m), expected, "{w} evos={evos:?}");
+            assert!(
+                pool.iter().any(|x| matches!(x.id, "serration" | "hornet_strike" | "point_blank")),
+                "{w} keeps ordinary damage mods"
+            );
         }
     }
 }

@@ -157,7 +157,7 @@ The pool tag is not the whole rule, and every part of the rule is DATA:
 | key | on | means |
 |---|---|---|
 | `mod_pools` | weapon | the class tables it draws (`primary` + `rifle`, …) |
-| `requires_weapon` | mod | a weapon PROPERTY the mod needs (`continuous`, `semi_auto`), asked of EVERY firing mode |
+| `requires_weapon` | mod | a weapon PROPERTY the mod needs (`continuous` across every firing mode; `semi_auto` / `beam` via static compatibility tags) |
 | `excludes_weapon` | mod | DE's INCOMPATIBILITY tags (`sentinel_weapon`, `power_weapon`) |
 | `family` | mod | mutually exclusive with its family-mates |
 | `requires` | mod | a calc-layer gate: it equips and sits inert |

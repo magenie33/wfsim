@@ -1,6 +1,7 @@
 id: simulor
 name: Simulor
 slot: primary
+lacks_semi_auto_tag: true
 weapon_type: primary
 # A RIFLE THAT LAYS GRAVITY ORBS. Orbs merge up to four stacks, pulsing Magnetic
 # damage on each merge and opening a ticking Magnetic vortex at four stacks.

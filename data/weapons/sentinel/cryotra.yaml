@@ -2,6 +2,7 @@ id: cryotra
 name: Cryotra
 # see notes: sentinel_weapon_own_equipment
 slot: sentinel
+lacks_semi_auto_tag: true
 weapon_type: primary
 class: sentinel_weapon
 form: base

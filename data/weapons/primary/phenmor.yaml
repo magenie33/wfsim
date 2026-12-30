@@ -1,6 +1,7 @@
 id: phenmor
 name: Phenmor
 slot: primary
+lacks_semi_auto_tag: true
 weapon_type: primary
 # wiki module `Class: "Rifle"`, `CompatibilityTags: [ASSAULT_AMMO, PROJECTILE]`,
 # same as the Burston Prime and the Karak Wraith, so the same three pools:

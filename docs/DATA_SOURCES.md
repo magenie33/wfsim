@@ -775,11 +775,14 @@ firing mode the build has, and the Torid's other one is a semi-auto grenade
 launcher. So `requires_weapon: continuous` is an EQUIP gate — the mod is never
 offered — as distinct from `requires`, which lets a mod equip and sit inert.
 
-The same sentence runs the other way and is why the pool depends on the BUILD:
-a mod needing `semi_auto` is off the weapon once an evolution unlocks a form
-that is not (Dual Toxocyst + Semi-Pistol Cannonade — see MEASUREMENTS M23).
-`pool_for_build(weapon, evolutions)` is the one function; a CHARGED form does
-not count, because such a weapon lists one trigger.
+Cannonade eligibility (`requires_weapon: semi_auto`) follows each weapon's
+static `SEMI_AUTO` compatibility tag rather than dynamic evolution state:
+weapons whose Incarnon or alternate fire is not semi-auto (such as Dual
+Toxocyst, Laetum, Phenmor, Torid, Nagantaka, Tenet Detron, Tenet Plinx) omit
+`SEMI_AUTO` statically (`lacks_semi_auto_tag: true`), while all-semi Incarnon
+weapons (Latron, Vectis, Strun, Bronco, Lato, Lex) carry it.
+`pool_for_build(weapon, evolutions)` still owns dynamic firing-mode gates such
+as `continuous`.
 
 ### Images: a map in the repo, the pictures from DE
 

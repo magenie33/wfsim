@@ -8,7 +8,8 @@ class: shotgun
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 transform_group: corinth
-mod_pools: [primary, shotgun]   # CompatibilityTags PROJECTILE
+mod_pools: [primary, shotgun]   # CompatibilityTags PROJECTILE, SEMI_AUTO
+compatibility_tags: [semi_auto]
 mastery_rank: 8
 max_rank: 30
 
