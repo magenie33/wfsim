@@ -59,7 +59,7 @@ export async function normalizeBoardRequest(binary,request) {
  return prepareIntakeBuild(requestedPlan(rows[0],request));
 }
 
-export async function familyBoardPass(sql,{binary,max=16,clock=()=>new Date().toISOString()}){
+export async function familyBoardPass(sql,{binary,max=16,maxOpen=null,clock=()=>new Date().toISOString()}){
  const [{input}]=await sql.unsafe('SELECT build_family_claim($1::text) input',[clock()]);
  if(input){
   const {lease,...raw}=input;
@@ -72,6 +72,12 @@ export async function familyBoardPass(sql,{binary,max=16,clock=()=>new Date().to
    await sql.unsafe('SELECT build_family_retry($1,$2::uuid,$3,$4)',[raw.id,lease,error.message,clock()]);
    throw error;
   }
+ }
+ if(Number.isSafeInteger(maxOpen)&&maxOpen>0){
+  const [{n}]=await sql.unsafe(
+   'SELECT count(*)::bigint n FROM (SELECT 1 FROM state_compute_effective_open WHERE zone IN(20,21,22) LIMIT $1::bigint) q',
+   [maxOpen]);
+  if(Number(n)>=maxOpen)return input?{input:input.id,admission:null,watermark_full:true}:{idle:true,watermark_full:true};
  }
  const [{result}]=await sql.unsafe('SELECT build_family_admit($1::text,$2::bigint) result',[clock(),max]);
  if(result?.error)throw Error('family admission: '+result.error);
@@ -120,7 +126,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  let stopping=false;process.once('SIGTERM',()=>{stopping=true;});process.once('SIGINT',()=>{stopping=true;});
  try{
   const [{family}]=await sql.unsafe("SELECT to_regprocedure('build_family_admit(text,bigint)') IS NOT NULL family");
-  let familyAt=0;
+  let familyAt=0,maxOpen=200000,maxOpenAt=0;
   while(!stopping){
    let delay=0;
    try{
@@ -130,7 +136,13 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
    }catch(error){console.error(error.message);delay=5000;}
    if(family&&Date.now()>=familyAt){
     try{
-     const work=await familyBoardPass(sql,{binary});
+     if(Date.now()>=maxOpenAt){
+      const rows=await sql.unsafe("SELECT value FROM state_factory_parameters WHERE name='board_autofill_max_open'").catch(()=>[]);
+      const v=Math.trunc(Number(rows[0]?.value));
+      if(Number.isSafeInteger(v)&&v>=100)maxOpen=v;
+      maxOpenAt=Date.now()+60000;
+     }
+     const work=await familyBoardPass(sql,{binary,maxOpen});
      if(!work.idle)console.log(JSON.stringify({family:work}));
     }catch(error){console.error(error.message);}
     familyAt=Date.now()+5000;

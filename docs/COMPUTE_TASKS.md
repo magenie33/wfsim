@@ -1117,16 +1117,23 @@ startup, engine release changes and periodic safety checks so open
 served engine and orphaned stale-engine rows with no live consumers are
 withdrawn through `factory_restate`.
 `worker/board_autofill.js` (`boardCoverageFill` in `scripts/factoryd.mjs`)
-reads ruler families (`base` and `cell`) from `worker/board_order_catalog.js`
-and `state_board_rank_winners` by `board_rank_winner_floor`, automatically
+reads ruler families (`base` and `cell`) from `worker/board_order_catalog.js`,
+`state_board_rank_winners` and `entity_weapon_builds`, automatically
 discovering newly added benchmarks and ladder rungs. It schedules missing
 measurements as bounded `autofill-*` `entity_board_orders` waves in Zone `20`
-(top builds across all base benchmarks) and Zone `21` (each family's top builds
-across its sibling scenario variants, full weak-point aim first), ordered by
-missing partition, rank, rivenless-first and 30-day weapon popularity, gated by
+(top builds across all base benchmarks), Zone `21` (each family's top builds
+across its sibling scenario variants, full weak-point aim first) and, when
+`board_autofill_library_on` is `1`, Zone `22` (deeper ranked winners beyond
+top-K by popularity and descending score, followed by complete keyset scans of
+`entity_weapon_builds` across all applicable rulers, persisting its cursor in
+`state_factory_findings`), ordered by missing partition, base-before-variant,
+rank, rivenless-first and 30-day weapon popularity, gated by
 `board_autofill_on`, `board_autofill_min_open`, `board_autofill_max_open`,
-`board_autofill_batch`, `board_autofill_top_base`, `board_autofill_top_family`
-and `board_autofill_queue_ceiling`.
+`board_autofill_batch`, `board_autofill_top_base`, `board_autofill_top_family`,
+`board_autofill_library_on` and `board_autofill_queue_ceiling`.
+`familyBoardPass` in `scripts/board_requested_intake.mjs` shares the same
+Zone `20..22` open-queue watermark (`board_autofill_max_open`) before admitting
+new same-weapon-family transfers into Zone `21`.
 `scripts/check_board_orders.mjs` verifies these invariants on PGlite.
 
 

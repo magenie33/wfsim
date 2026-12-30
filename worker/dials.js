@@ -120,6 +120,8 @@ export const DIALS = {
     says: "top rivenless and top riven builds per weapon propagated across all base benchmarks in zone 20" },
   board_autofill_top_family: { default: 2, min: 1, max: 50, unit: "builds",
     says: "top rivenless and top riven builds per benchmark family propagated to its variant scenarios in zone 21" },
+  board_autofill_library_on: { default: 1, min: 0, max: 1, unit: "switch",
+    says: "1 continues after top-K waves with deep ranked winners and complete library coverage in zone 22; 0 stops after top-K waves" },
   board_autofill_queue_ceiling: { default: 1_500_000, min: 10_000, max: 10_000_000, unit: "questions",
     says: "total open queue ceiling above which automatic scenario backfilling pauses" },
   signal_mode: { default: 0, min: 0, max: 1, unit: "mode",

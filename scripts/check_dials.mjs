@@ -39,6 +39,7 @@ for (const [name, value, min, max] of [
   ["merit_campaign_zone", 11, 10, 19],
   ["merit_min_open_rows", 2, 0, 200],
   ["merit_max_open_rows", 500, 10, 10_000],
+  ["board_autofill_library_on", 1, 0, 1],
 ]) {
   check(name + " has the expected default and bounds",
     d0[name] === value && DIALS[name].min === min && DIALS[name].max === max);

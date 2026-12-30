@@ -29,7 +29,9 @@ import {
 import worker from "../worker/index.js";
 import {
   AUTOFILL_BASE_ZONE,
+  AUTOFILL_CURSOR_FINDING,
   AUTOFILL_FAMILY_ZONE,
+  AUTOFILL_LIBRARY_ZONE,
   classifyRulers,
   buildAutofillWaves,
   createBoardCoverageFill,
@@ -751,6 +753,7 @@ export async function boardOrderCases(db) {
       board_autofill_batch: 10,
       board_autofill_top_base: 2,
       board_autofill_top_family: 1,
+      board_autofill_library_on: 0,
       board_autofill_queue_ceiling: 1_500_000,
       ...over,
     });
@@ -784,6 +787,7 @@ export async function boardOrderCases(db) {
         PRIMARY KEY (weapon, ruler, shape)
       );
       CREATE INDEX IF NOT EXISTS board_rank_winner_floor ON state_board_rank_winners (weapon, ruler, floor, score DESC);
+      CREATE INDEX IF NOT EXISTS board_rank_winner_order ON state_board_rank_winners (weapon, ruler, score DESC, def DESC, identity, mode_order);
     `);
     const grantsSql = readFileSync(new URL("../deploy/factoryd_grants.sql", import.meta.url), "utf8");
     await db.exec(grantsSql.replace(/GRANT CONNECT ON DATABASE wfsim TO wfsim_factoryd;\s*/g, ""));
@@ -1152,6 +1156,149 @@ export async function boardOrderCases(db) {
     assert.equal(cachedPendingRes.status, 200);
     const cachedPending = await cachedPendingRes.json();
     assert.deepEqual(cachedPending.owed, refreshed.owed, "cached /api/board/pending must match refreshed board_pending finding");
+
+    // Zone 22 scientific completion: deep ranked winners beyond top-K, complete
+    // library backfill for unranked builds, durable cursor persistence across
+    // restarts, withdrawn ghost exclusion, and Zone 22 -> Zone 00 promotion.
+    assert.equal(AUTOFILL_LIBRARY_ZONE, 22);
+    const fullWaves = buildAutofillWaves({
+      topBase: 3,
+      topFamily: 2,
+      baseRulers: realTopology.baseRulers,
+      variantsByBase: realTopology.variantsByBase,
+      includeLibrary: true,
+    });
+    assert.equal(fullWaves.length, 21, `Expected 16 top-K + 5 Zone 22 waves, got ${fullWaves.length}`);
+    assert.deepEqual(
+      fullWaves.slice(16).map((w) => [w.zone, w.label]),
+      [[22, "deep-base"], [22, "deep-a0"], [22, "deep-a1"], [22, "deep-a2"], [22, "lib-all"]],
+    );
+
+    const deepBuildId = "80000000000000000000000000000007";
+    const unrankedLibBuildId = "80000000000000000000000000000008";
+    await db.run(
+      "INSERT INTO entity_weapon_builds (id, at, record) VALUES (?, '2026-12-30', ?)",
+      deepBuildId,
+      JSON.stringify({ weapon: "torid", mods: fullMods("vital_sense"), evolutions: ["e1", "e2", "e3", "e4"], arcanes: ["primary_crux"] }),
+    );
+    await db.run(
+      "INSERT INTO entity_weapon_builds (id, at, record) VALUES (?, '2026-12-30', ?)",
+      unrankedLibBuildId,
+      JSON.stringify({ weapon: "rauta_prime", mods: fullMods("blunderbuss"), arcanes: ["shotgun_vendetta"] }),
+    );
+    // Rank #3 rivenless Torid winner (beyond topBase = 2, topFamily = 1).
+    await insertWinner("torid", "standard_single_target", deepBuildId, "cycle", false, 40.0, "s7");
+
+    // Exhaust Waves 1..3 + Zone 22 deep + library waves under wfsim_factoryd grants.
+    const libFill = createBoardCoverageFill({
+      catalog: miniCatalog,
+      maxFloorsPerQuery: 32,
+      maxPagesPerStep: 4,
+      deepPageSize: 16,
+      libraryPageSize: 4,
+      recheckMs: 600_000,
+    });
+    const libCreated = [];
+    const libDials = mkAutoDials({
+      board_autofill_max_open: 5_000,
+      board_autofill_batch: 100,
+      board_autofill_top_base: 2,
+      board_autofill_top_family: 1,
+      board_autofill_library_on: 1,
+    });
+    await db.exec("SET ROLE wfsim_factoryd");
+    try {
+      for (let i = 0; i < 60; i++) {
+        const r = await libFill.step(env, { engine: "eng-auto", now: autoNow + 1_100_000 + i * 1_000, dials: libDials });
+        if (r.mode === "created") libCreated.push(r);
+        if (r.mode === "complete" || r.mode === "idle") break;
+      }
+    } finally {
+      await db.exec("RESET ROLE");
+    }
+    const z22Orders = libCreated.filter((r) => r.zone === AUTOFILL_LIBRARY_ZONE);
+    assert.ok(z22Orders.some((r) => r.wave === "deep-base"), `deep-base wave must schedule rank 3+ build, got ${JSON.stringify(libCreated)}`);
+    assert.ok(z22Orders.some((r) => r.wave === "deep-a0"), `deep-a0 wave must schedule rank 2+ family variants, got ${JSON.stringify(libCreated)}`);
+    assert.ok(z22Orders.some((r) => r.wave === "lib-all"), `lib-all wave must schedule unranked library build, got ${JSON.stringify(libCreated)}`);
+
+    // Verify scientific ordering: deep-base precedes deep-a0..a2 which precede lib-all.
+    const idxDeepBase = z22Orders.findIndex((r) => r.wave === "deep-base");
+    const idxDeepA0 = z22Orders.findIndex((r) => r.wave === "deep-a0");
+    const idxLibAll = z22Orders.findIndex((r) => r.wave === "lib-all");
+    assert.ok(idxDeepBase < idxDeepA0 && idxDeepA0 < idxLibAll, `scientific Zone 22 wave order broken: ${JSON.stringify(z22Orders.map((r) => r.wave))}`);
+
+    // Verify the unranked library build received ALL 7 applicable rulers in lib-all, base rulers before variants.
+    const libOrderIds = z22Orders.filter((r) => r.wave === "lib-all").map((r) => r.order_id);
+    const libRows = await db.all(
+      `SELECT ordinal, ruler, computation FROM relation_board_order_items
+       WHERE order_id = ANY($1::text[]) AND identity = $2 ORDER BY array_position($1::text[], order_id), ordinal`,
+      libOrderIds,
+      unrankedLibBuildId,
+    );
+    assert.equal(libRows.length, 7, `unranked rauta_prime build must cover all 7 rulers, got ${JSON.stringify(libRows)}`);
+    assert.deepEqual(
+      libRows.map((r) => r.ruler),
+      [
+        "standard_multi_target",
+        "standard_single_target__sp200",
+        "standard_multi_target__sp200",
+        "standard_single_target__aimed_half",
+        "standard_single_target__aimed_body",
+        "standard_multi_target__aimed_body",
+        "standard_single_target",
+      ],
+      `lib-all must order missing partitions first (base -> aim0 -> aim1 -> aim2), then existing partitions, got ${JSON.stringify(libRows.map((r) => r.ruler))}`,
+    );
+
+    // Durable cursor persistence: save a Zone 22 cursor and verify a fresh instance restores it directly.
+    const cursorRow = await db.get("SELECT body FROM state_factory_findings WHERE kind = ?", AUTOFILL_CURSOR_FINDING);
+    assert.ok(cursorRow && cursorRow.body, "Zone 22 progress must persist durable cursor in state_factory_findings");
+    await db.run(
+      `INSERT INTO state_factory_findings (kind, body, at) VALUES (?, ?, ?)
+       ON CONFLICT (kind) DO UPDATE SET body = excluded.body, at = excluded.at`,
+      AUTOFILL_CURSOR_FINDING,
+      JSON.stringify({ engine: "eng-auto", wavesKey: "2:1:1", waveLabel: "lib-all", weaponIdx: 0, deepRulerIdx: 0, deepCursor: null, libAfterId: "80000000000000000000000000000007", resumeAfterBase: null }),
+      "2026-12-30T00:00:00.000Z",
+    );
+    const restoredFill = createBoardCoverageFill({ catalog: miniCatalog, maxFloorsPerQuery: 32, maxPagesPerStep: 1, libraryPageSize: 4, recheckMs: 600_000 });
+    const restoredStep = await restoredFill.step(env, { engine: "eng-auto", now: autoNow + 1_300_000, dials: libDials });
+    assert.equal(restoredStep.wave, "lib-all", `fresh instance must restore Zone 22 cursor directly, got ${JSON.stringify(restoredStep)}`);
+
+    // Withdrawn ghost exclusion: withdrawing one open Zone 22 scheduling row must immediately drop countOpenAutofillItems by 1.
+    const openBeforeWithdraw = await countOpenAutofillItems(db);
+    const victimComp = libRows[0].computation;
+    await db.run("UPDATE state_compute_scheduling SET state = 'withdrawn', withdrawn_at = '2026-12-30T00:00:00.000Z' WHERE id = ?", victimComp);
+    const openAfterWithdraw = await countOpenAutofillItems(db);
+    assert.equal(openAfterWithdraw, openBeforeWithdraw - 1, `countOpenAutofillItems must exclude withdrawn rows (${openBeforeWithdraw} -> ${openAfterWithdraw})`);
+
+    // Zone 22 -> Zone 00 promotion: when a player/operator actively requests a computation
+    // already queued in Zone 22, compute_admit_tasks promotes it atomically to Zone 00!
+    const promotedComp = libRows[1].computation;
+    const beforePromote = await db.get("SELECT zone, state FROM state_compute_scheduling WHERE id = ?", promotedComp);
+    assert.equal(Number(beforePromote.zone), AUTOFILL_LIBRARY_ZONE, "target must start queued in Zone 22");
+    const promoteOrder = await createBoardOrder(env, {
+      order_id: "order-z00-promote-from-z22",
+      zone: 0,
+      why: "player active promotion from zone 22",
+      engine: "eng-auto",
+      admit_limit: 5,
+      specification: {
+        policy: "missing",
+        builds: "explicit",
+        build_ids: [unrankedLibBuildId],
+        rulers: [libRows[1].ruler],
+        modes: ["base"],
+      },
+    }, autoNow + 1_305_000);
+    assert.equal(promoteOrder.ok, true, `Zone 00 promotion order must succeed: ${JSON.stringify(promoteOrder)}`);
+    const afterPromote = await db.get("SELECT zone, state FROM state_compute_scheduling WHERE id = ?", promotedComp);
+    assert.equal(Number(afterPromote.zone), 0, `active Zone 00 request must promote Zone 22 task to Zone 00, got ${JSON.stringify(afterPromote)}`);
+    await db.run("SELECT factory_build_phase_page(1000)");
+    const promotedPack = await facts().nextPack(env, { device: "dev-promote-1", owner: "own-promote-1", net: "net-promote-1", lanes: 4 }, "eng-auto", {
+      n: 10, lease_ms: 60_000, producer: "board_order",
+    }, autoNow + 1_310_000);
+    assert.ok(promotedPack && promotedPack.questions.some((q) => q.question === promotedComp && Number(q.zone) === 0),
+      `promoted Zone 00 task must dispatch immediately ahead of Zone 20..22, got ${JSON.stringify(promotedPack?.questions?.map((q) => [q.question, q.zone]))}`);
   }
 
   console.log("board orders: planner, popularity sort, zone merge, in-zone reorder, cross-zone move, lossless cancel rollback, 2-witness rescore overwrite, dual-watermark refill, stale-engine rollover and cross-scenario auto-fill pass");
