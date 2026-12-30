@@ -1034,11 +1034,13 @@ $$;
 
 CREATE OR REPLACE FUNCTION build_family_admit(text,bigint) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
-DECLARE held state_build_admission_work%ROWTYPE; token text:=gen_random_uuid()::text; failure text;
+DECLARE held state_build_admission_work%ROWTYPE; token text:=gen_random_uuid()::text; failure text; cap bigint;
 BEGIN
   PERFORM 1 FROM state_task_pipeline_controls WHERE name='family' AND NOT paused FOR SHARE;
   IF NOT FOUND THEN RETURN NULL; END IF;
   IF $2 IS NULL OR $2<1 OR $2>16 THEN RAISE EXCEPTION 'family admission limit must be 1..16'; END IF;
+  SELECT greatest(100,trunc(value)::bigint) INTO cap FROM state_factory_parameters WHERE name='board_autofill_max_open';
+  IF cap IS NOT NULL AND (SELECT count(*) FROM (SELECT 1 FROM state_compute_effective_open WHERE zone IN(20,21,22) LIMIT cap) q)>=cap THEN RETURN NULL; END IF;
   PERFORM compute_order_cut_lock();
   SELECT w.* INTO held FROM state_build_admission_work w
     WHERE w.family AND w.retry_at<=$1 AND (w.lease IS NULL OR w.lease_until<=$1)

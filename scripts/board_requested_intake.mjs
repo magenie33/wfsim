@@ -74,10 +74,14 @@ export async function familyBoardPass(sql,{binary,max=16,maxOpen=null,clock=()=>
   }
  }
  if(Number.isSafeInteger(maxOpen)&&maxOpen>0){
-  const [{n}]=await sql.unsafe(
-   'SELECT count(*)::bigint n FROM (SELECT 1 FROM state_compute_effective_open WHERE zone IN(20,21,22) LIMIT $1::bigint) q',
-   [maxOpen]);
-  if(Number(n)>=maxOpen)return input?{input:input.id,admission:null,watermark_full:true}:{idle:true,watermark_full:true};
+  try{
+   const [{n}]=await sql.unsafe(
+    'SELECT count(*)::bigint n FROM (SELECT 1 FROM state_compute_effective_open WHERE zone IN(20,21,22) LIMIT $1::bigint) q',
+    [maxOpen]);
+   if(Number(n)>=maxOpen)return input?{input:input.id,admission:null,watermark_full:true}:{idle:true,watermark_full:true};
+  }catch(error){
+   if(error?.code!=='42501')throw error;
+  }
  }
  const [{result}]=await sql.unsafe('SELECT build_family_admit($1::text,$2::bigint) result',[clock(),max]);
  if(result?.error)throw Error('family admission: '+result.error);
