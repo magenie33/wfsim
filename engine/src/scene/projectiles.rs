@@ -555,10 +555,12 @@ impl Scene {
         candidates
             .into_iter()
             .map(|(body, _)| {
-                // Select the nearest attachment reference in cache order.
-                let (proxy, point, distance_sq) = self.bodies[body]
-                    .proxies
+                // Select the nearest ray-enabled attachment reference in cache order.
+                let proxies = &self.bodies[body].proxies;
+                let has_ray = proxies.iter().any(|p| p.proxy.ray_enabled);
+                let (proxy, point, distance_sq) = proxies
                     .iter()
+                    .filter(|p| !has_ray || p.proxy.ray_enabled)
                     .map(|p| {
                         let point = p.center;
                         let delta = point.minus(center);

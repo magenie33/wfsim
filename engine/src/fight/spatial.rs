@@ -93,9 +93,20 @@ pub(super) struct SweepContact {
     pub crit_tier: Rc<Cell<Option<u32>>>,
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct InFlightRay {
+    pub muzzle: crate::rules::geometry::Vec3,
+    pub direction: crate::rules::geometry::Vec3,
+    pub width_m: f64,
+    pub range_m: f64,
+    pub launched_offset: crate::rules::geometry::Vec3,
+    pub launched_pose: u8,
+}
+
 pub(super) struct SpatialLanding {
     pub sweep: Option<SweepContact>,
     pub impact: crate::scene::Impact,
+    pub in_flight_ray: Option<InFlightRay>,
     pub miss: bool,
     pub first: bool,
     pub last: bool,
@@ -282,10 +293,11 @@ impl SpatialArrival {
                 if radial.falloff_at(distance) <= 0. {
                     continue;
                 }
+                let (proxy, part) = scene.nearest_proxy_to(det.point, body);
                 let impact = crate::scene::Impact {
                     body,
-                    proxy: 0,
-                    part: 0,
+                    proxy,
+                    part,
                     point: det.point,
                     exit: det.point,
                     travel: det.travel,
@@ -363,6 +375,7 @@ struct PendingLanding {
     sweep: Option<SweepContact>,
     t: f64,
     impact: crate::scene::Impact,
+    in_flight_ray: Option<InFlightRay>,
     beam: Option<beam::Seed>,
     instance: u32,
     contact: usize,
@@ -392,6 +405,7 @@ impl PendingLanding {
             sweep: None,
             t,
             impact,
+            in_flight_ray: None,
             beam: None,
             instance: 0,
             contact: 0,
@@ -438,6 +452,7 @@ impl PendingLanding {
             spatial: SpatialLanding {
                 sweep: self.sweep,
                 impact: self.impact,
+                in_flight_ray: self.in_flight_ray,
                 miss: self.miss,
                 first,
                 last,
@@ -566,7 +581,13 @@ pub(super) fn launch<'p>(
     } else {
         scene
     };
-    let scene = super::displacement::posed(scene, bodies, l.t, &mut me.bespoke.moved_scene);
+    let scene = super::displacement::posed_for_aim(
+        scene,
+        bodies,
+        l.t,
+        &mut me.bespoke.moved_scene,
+        &mut me.bespoke.moved_aim_scene,
+    );
     let player_shift = scene
         .input()
         .player_travel
@@ -1105,7 +1126,8 @@ pub(super) fn launch<'p>(
                 }
                 for (body, distance) in scene.radial_distances(point, blast.radius_m, &eligible) {
                     if distance > blast.radius_m { continue; }
-                    let impact = crate::scene::Impact { body, part: 0, proxy: 0, point, exit: point,
+                    let (proxy, part) = scene.nearest_proxy_to(point, body);
+                    let impact = crate::scene::Impact { body, part, proxy, point, exit: point,
                         travel, seconds, material: 0.0, remaining: 0.0, radial: true, radial_distance: distance };
                     path.radial_impacts.push(impact);
                     events.push(PendingLanding { instance: copy_offset, follows: copy_offset > 0,
@@ -1147,8 +1169,9 @@ pub(super) fn launch<'p>(
                 path.detonations.push(crate::scene::DetonationTrace { point, travel, seconds, body: None, expired: false });
                 for (body, distance) in scene.radial_distances(point, blast.radius_m, &eligible) {
                     if blast.falloff_at(distance) <= 0.0 { continue; }
+                    let (proxy, part) = scene.nearest_proxy_to(point, body);
                     let impact = crate::scene::Impact { body, point, exit: point, travel, seconds,
-                        part: 0, proxy: 0, material: 0.0, remaining: 0.0, radial: true, radial_distance: distance };
+                        part, proxy, material: 0.0, remaining: 0.0, radial: true, radial_distance: distance };
                     path.radial_impacts.push(impact);
                     for i in 0..copies {
                         events.push(PendingLanding { instance: copy_offset + i, follows: copy_offset + i > 0,
@@ -1224,10 +1247,13 @@ pub(super) fn launch<'p>(
                 }));
                 let instant = (!moving_delayed).then(|| scene.burst_distances(det.point, radial.radius_m, det.seconds, &eligible));
                 let hits: Vec<_> = instant.into_iter().flatten().chain(moving.into_iter().flatten()).filter_map(|(body, distance)| {
-                    (radial.falloff_at(distance) > 0.).then_some(crate::scene::Impact {
-                        body, proxy: 0, part: 0, point: det.point, exit: det.point,
-                        seconds: det.seconds, travel: det.travel, material: 0., remaining: 0.,
-                        radial: true, radial_distance: distance,
+                    (radial.falloff_at(distance) > 0.).then(|| {
+                        let (proxy, part) = scene.nearest_proxy_to(det.point, body);
+                        crate::scene::Impact {
+                            body, proxy, part, point: det.point, exit: det.point,
+                            seconds: det.seconds, travel: det.travel, material: 0., remaining: 0.,
+                            radial: true, radial_distance: distance,
+                        }
                     })
                 }).collect();
                 path.radial_impacts.extend_from_slice(&hits);
@@ -1264,10 +1290,13 @@ pub(super) fn launch<'p>(
                     });
                     path.stopped_at = Some(point);
                     let hits: Vec<_> = scene.radial_distances(point, radial.radius_m, &eligible).filter_map(|(body, distance)| {
-                        (radial.falloff_at(distance) > 0.0).then_some(crate::scene::Impact {
-                            body, proxy: 0, part: 0, point, exit: point,
-                            seconds, travel: dist, material: 0.0, remaining: 0.0,
-                            radial: true, radial_distance: distance,
+                        (radial.falloff_at(distance) > 0.0).then(|| {
+                            let (proxy, part) = scene.nearest_proxy_to(point, body);
+                            crate::scene::Impact {
+                                body, proxy, part, point, exit: point,
+                                seconds, travel: dist, material: 0.0, remaining: 0.0,
+                                radial: true, radial_distance: distance,
+                            }
                         })
                     }).collect();
                     path.radial_impacts.extend_from_slice(&hits);
@@ -1278,8 +1307,11 @@ pub(super) fn launch<'p>(
             for &hit in &path.impacts {
                 let blast = radial.for_attachment(hit.remaining <= 0.);
                 let hits = scene.radial_distances(hit.point, blast.radius_m, &eligible)
-                    .filter_map(|(body, distance)| (blast.falloff_at(distance) > 0.).then_some(crate::scene::Impact {
-                        body, part: 0, radial: true, radial_distance: distance, ..hit
+                    .filter_map(|(body, distance)| (blast.falloff_at(distance) > 0.).then(|| {
+                        let (proxy, part) = scene.nearest_proxy_to(hit.point, body);
+                        crate::scene::Impact {
+                            body, proxy, part, radial: true, radial_distance: distance, ..hit
+                        }
                     })).collect::<Vec<_>>();
                 path.radial_impacts.extend_from_slice(&hits);
                 contact_blasts.push(hits);
@@ -1302,8 +1334,11 @@ pub(super) fn launch<'p>(
                     path.radial_impacts = scene.blast_hits(hit, center, f64::from(radial.radius_m as f32), &eligible);
                 } else if active.homing.is_none() {
                     path.radial_impacts = scene.radial_distances(hit.point, radial.radius_m, &eligible).filter_map(|(body, distance)| {
-                        (radial.falloff_at(distance) > 0.).then_some(crate::scene::Impact {
-                            body, part: 0, radial: true, radial_distance: distance, ..hit
+                        (radial.falloff_at(distance) > 0.).then(|| {
+                            let (proxy, part) = scene.nearest_proxy_to(hit.point, body);
+                            crate::scene::Impact {
+                                body, proxy, part, radial: true, radial_distance: distance, ..hit
+                            }
                         })
                     }).collect();
                 }
@@ -1331,10 +1366,13 @@ pub(super) fn launch<'p>(
                         });
                         path.stopped_at = Some(point);
                         let hits: Vec<_> = scene.radial_distances(point, radial.radius_m, &eligible).filter_map(|(body, distance)| {
-                            (radial.falloff_at(distance) > 0.).then_some(crate::scene::Impact {
-                                body, proxy: 0, part: 0, point, exit: point,
-                                seconds, travel: fuse_m, material: 0., remaining: 0.,
-                                radial: true, radial_distance: distance,
+                            (radial.falloff_at(distance) > 0.).then(|| {
+                                let (proxy, part) = scene.nearest_proxy_to(point, body);
+                                crate::scene::Impact {
+                                    body, proxy, part, point, exit: point,
+                                    seconds, travel: fuse_m, material: 0., remaining: 0.,
+                                    radial: true, radial_distance: distance,
+                                }
                             })
                         }).collect();
                         path.radial_impacts.extend_from_slice(&hits);
@@ -1355,10 +1393,13 @@ pub(super) fn launch<'p>(
                 });
                 path.stopped_at = Some(point);
                 let hits: Vec<_> = scene.radial_distances(point, radial.radius_m, &eligible).filter_map(|(body, distance)| {
-                    (radial.falloff_at(distance) > 0.).then_some(crate::scene::Impact {
-                        body, proxy: 0, part: 0, point, exit: point,
-                        seconds, travel, material: 0., remaining: 0.,
-                        radial: true, radial_distance: distance,
+                    (radial.falloff_at(distance) > 0.).then(|| {
+                        let (proxy, part) = scene.nearest_proxy_to(point, body);
+                        crate::scene::Impact {
+                            body, proxy, part, point, exit: point,
+                            seconds, travel, material: 0., remaining: 0.,
+                            radial: true, radial_distance: distance,
+                        }
                     })
                 }).collect();
                 path.radial_impacts.extend_from_slice(&hits);
@@ -1390,9 +1431,12 @@ pub(super) fn launch<'p>(
                 }
                 if let Some(blast) = active.radial.filter(|r| r.delay_seconds > 0.) {
                     let mut candidates: Vec<_> = scene.radial_distances(center, rule.radius_m.max(blast.radius_m), &eligible)
-                        .map(|(body, distance)| crate::scene::Impact { body, part: 0, proxy: 0, point: center, exit: center,
-                            seconds: flight, travel: center.minus(path.muzzle).length(), material: 0., remaining: 0.,
-                            radial: true, radial_distance: distance }).collect();
+                        .map(|(body, distance)| {
+                            let (proxy, part) = scene.nearest_proxy_to(center, body);
+                            crate::scene::Impact { body, part, proxy, point: center, exit: center,
+                                seconds: flight, travel: center.minus(path.muzzle).length(), material: 0., remaining: 0.,
+                                radial: true, radial_distance: distance }
+                        }).collect();
                     if path.impacts.is_empty() { surface_blasts.clone_from(&candidates); }
                     path.radial_impacts.clear();
                     path.radial_impacts.append(&mut candidates);
@@ -1420,8 +1464,9 @@ pub(super) fn launch<'p>(
                 pulse_on_surface = path.impacts.is_empty();
                 for (body, distance) in scene.burst_distances(point, pulse.radius_m, seconds, &eligible) {
                     if pulse.falloff_at(distance) > 0.0 {
+                        let (proxy, part) = scene.nearest_proxy_to(point, body);
                         pulse_hits.push(crate::scene::Impact {
-                            body, part: 0, proxy: 0, point, exit: point, seconds, travel,
+                            body, part, proxy, point, exit: point, seconds, travel,
                             material: 0.0, remaining: 0.0, radial: true, radial_distance: distance,
                         });
                     }
@@ -1446,10 +1491,31 @@ pub(super) fn launch<'p>(
                             until: l.t + path.detonations[0].seconds + model.lifetime_seconds })
                     });
                 let first_event = events.len();
+                let in_flight_ray = (contact == 0
+                    && projectile_speed_mps.is_some()
+                    && !active.continuous
+                    && rebound.is_none()
+                    && active.homing.is_none()
+                    && active.ballistics.is_none_or(|b| b.gravity_multiplier == 0.0 && b.wave_resize.is_none())
+                    && !active.projectile_reverse_query
+                    && active_attractors.is_empty()
+                    && l.marked_body.is_none()
+                    && active.lock_on.is_none()
+                    && hit.seconds > 1e-6
+                    && !active.radial_first)
+                    .then(|| InFlightRay {
+                        muzzle: path.physical_origin(regime),
+                        direction: path.direction,
+                        width_m: active_trace_width_m(active, l.beam_ramp),
+                        range_m: range,
+                        launched_offset: super::displacement::live_offset(&bodies[hit.body], l.t),
+                        launched_pose: super::displacement::active_pose(&bodies[hit.body], l.t),
+                    });
                 events.push(PendingLanding {
                     instance,
                     follows,
                     contact,
+                    in_flight_ray,
                     rebound_leg,
                     beam: seeds.direct.get_mut(contact).and_then(Option::take),
                     redirected: contact >= reflected_from,

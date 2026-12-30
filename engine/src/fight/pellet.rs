@@ -1809,6 +1809,12 @@ fn pellet_contact(
         } else {
             Some(pellet_idx as usize % variants.len())
         };
+        let radial_spatial = (!direct).then(|| spatial.filter(|s| s.impact.radial)).flatten();
+        let radial_is_head = radial_spatial.is_some_and(|s| s.impact.part == 1);
+        let radial_is_weakpoint = radial_is_head
+            || radial_spatial
+                .and_then(|s| params.foe.body_part_for_proxy(s.impact.proxy, parts))
+                .is_some_and(|p| p.is_weak_point);
         let mut radial_damage = None;
         let (base_vector, tier) = match &rad {
             None if replay => (
@@ -1840,9 +1846,17 @@ fn pellet_contact(
                 // Effect damage, so it does not get it — the lingering
                 // field never did, and the radial's copy of this line
                 // was the odd one out.
+                // Weak-point relative crit chance (`0xF6`: Acuity / Cascadia
+                // Accuracy) runs in `EvalCritAndPacketUpgrades` after the
+                // radial HitProxy rollback, gated only on `IsWeakpointProxy`.
+                let radial_wp_cc_rel = if radial_is_weakpoint {
+                    active.weakpoint_crit_chance_relative + params.arcane.weakpoint_crit_chance_relative
+                } else {
+                    0.0
+                };
                 let rcc = match r.critical_inputs {
-                    Some(inputs) => inputs.chance(crit_chance_relative + bf_cc_rel, flat_crit),
-                    None => r.crit_chance + flat_crit + r.base_crit_chance * (crit_chance_relative + bf_cc_rel),
+                    Some(inputs) => inputs.chance(crit_chance_relative + bf_cc_rel + radial_wp_cc_rel, flat_crit),
+                    None => r.crit_chance + flat_crit + r.base_crit_chance * (crit_chance_relative + bf_cc_rel + radial_wp_cc_rel),
                 };
                 // The set promotes a critical hit "from Primary
                 // Weapons" with no qualifier about which attack part
@@ -2016,8 +2030,32 @@ fn pellet_contact(
                 crate::rules::critical::factor(tier, rcd as f32) as f64
             }
         };
-        let part_factor = if direct { part_factor } else { 1.0 };
-        let landing = if direct { ProcLanding::at(landing, part) } else { ProcLanding::default() };
+        // In the native damage pipeline (`0x15083c1..0x1508439`), `WEAPON_HEADSHOT_MULTIPLIER`
+        // (`0x11f`: Deadhead +30%, Caput Mortuum +50%, Target Acquired, zoom) and
+        // `WEAPON_NON_HEADSHOT_MULTIPLIER` (`0x11e`) run BEFORE the HitProxy stack snapshot
+        // (`0x181a56` / `0x0150a015`), gated only on `mPart == HEAD (1)`. The radial rollback
+        // (`0x181f87` / `0x0150a610`) restores to that snapshot, stripping 3x head body-part,
+        // 2x crit-headshot, and Acuity weak-point damage while preserving `head_landing` and
+        // `mPart = HEAD` (which also sets Electricity/Gas proc landing via `0x8654b3`).
+        let part_factor = if direct {
+            part_factor
+        } else if fixed_stage {
+            1.0
+        } else if radial_is_head {
+            head_landing
+        } else if radial_spatial.is_some() {
+            1.0 + active.bodyshot_damage_bonus
+        } else {
+            1.0
+        };
+        let landing = if direct {
+            ProcLanding::at(landing, part)
+        } else if !fixed_stage && radial_is_head {
+            let head_p = parts.iter().find(|p| p.is_head).unwrap_or(&parts[0]);
+            ProcLanding::at(head_landing, head_p)
+        } else {
+            ProcLanding::default()
+        };
         // The direct hit always carries CO. An explosion does NOT by
         // default — the mods say direct hits only — but the engine
         // supports the case the mods forbid, because some entries do it

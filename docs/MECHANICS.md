@@ -1620,22 +1620,21 @@ Acceltra, 50% max reduction, base 44 → minimum 22. ✔
 
 Rules the radial part follows, each differing from the direct part:
 
-- **No body-part multipliers, and no headshot CONDITIONS.** The rule is stated
-  per weapon on every AoE page — *"Explosion has a headshot multiplier of 1x
-  and cannot trigger headshot conditions"* (Aeolak, Torid, Corinth, Bubonico,
-  Tenet Envoy, Propa/Phahd Scaffold, …) — and generally in the AoE-rework
-  patch note: *"Radial damage no longer gains extra headshot damage or
-  triggers headshot conditions."* Note the *no longer*: before that pass a
-  radial DID headshot, so this is a deliberate design rule, not a side effect.
-  Ordinary radial instances therefore never headshot or feed headshot-gated
-  buffs, and **never charge an Incarnon gauge that counts weakpoint hits** —
-  where a blast lands on the model is irrelevant, it has no hit location.
-  Cross-check from the other direction: the two AoE Incarnon weapons don't
-  use weakpoint charging at all. *"Angstrum Incarnon Genesis and Torid
-  Incarnon Genesis are instead charged through direct hits"* (Incarnon), and
-  the Torid page spells the exclusion out: *"Direct shots charge Incarnon
-  Transmutation"*, *"Torid's poison cloud does not build charges."* That is
-  DE routing around a gauge an explosion can never fill.
+- **Nearest-`HitProxy` body-part rollback and surviving headshot-source modifiers.**
+  In 3D scenes, radial attacks select the victim's nearest ray-enabled `HitProxy`
+  to the detonation center (`FindClosestHitProxy`). Source-side
+  `WEAPON_HEADSHOT_MULTIPLIER` bonuses (Deadhead +30%, Caput Mortuum +50%,
+  Target Acquired, zoom headshot bonuses) apply before the hit-proxy snapshot
+  when the nearest proxy is `HEAD`, and `WEAPON_NON_HEADSHOT_MULTIPLIER` applies
+  otherwise. The radial rollback then restores the pre-hit-proxy base amount,
+  stripping the `HitProxy` damage attenuation (e.g. `2×`), universal `1.5×` head
+  multiplier, `2×` critical-headshot fold-in, and Acuity weakpoint damage
+  addition (`266`), while preserving `WEAPON_HEADSHOT_MULTIPLIER`,
+  `WEAPON_NON_HEADSHOT_MULTIPLIER`, weakpoint critical-chance upgrades
+  (`WEAPON_CRIT_CHANCE_WEAKPOINT`, e.g. Acuity CC / Cascadia Accuracy), and the
+  `HEAD` proc landing part on radial Electricity/Gas ticks. Radial hits still
+  cannot trigger headshot/weakpoint-kill conditions (`IgnoreHitTypes = { DHT_RADIAL }`)
+  or charge weakpoint-gated Incarnon gauges.
   Stug's declared area direct explosion is an exception: weak-point hit/kill
   events and weak-point crit chance apply, with a critical-headshot fold-in,
   but no Acuity weak-point damage addition (M127, §7.3).

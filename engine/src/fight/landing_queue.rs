@@ -59,6 +59,10 @@ impl LandingQueue {
         self.events.iter()
     }
 
+    pub(super) fn iter_mut(&mut self) -> vec_deque::IterMut<'_, Arrival> {
+        self.events.iter_mut()
+    }
+
     pub(super) fn time_at(&self, index: usize) -> f64 {
         self.events[index].time()
     }

@@ -1142,6 +1142,14 @@ impl Scene {
         self
     }
 
+    /// Shallow view of this scene whose aim reticles come from `aim`, modeling
+    /// visuomotor tracking lag during rapid stagger/panic head-shake.
+    pub(crate) fn with_reticles_from(&self, aim: &Self) -> Self {
+        let mut scene = self.clone();
+        scene.reticles = aim.reticles.clone();
+        scene
+    }
+
     pub fn with_aim_regimes(
         mut self,
         default_regime: u8,
@@ -1339,7 +1347,9 @@ impl Scene {
                 }
                 let original = &self.input.enemies[bi];
                 body.world = original.world;
-                if states.get(bi) != Some(&st) && states.get(bi).is_some_and(|s| matches!(*s, 1..=5)) {
+                if states.get(bi) != Some(&st)
+                    && states.get(bi).is_some_and(|s| crate::data::unified_3d::is_reaction_pose(*s))
+                {
                     for (proxy, base) in body.proxies.iter_mut().zip(&original.proxies) {
                         proxy.world = base.world;
                     }
@@ -1361,7 +1371,7 @@ impl Scene {
                     body.world.0[axis * 4 + 3] += delta;
                 }
             }
-            if !matches!(st, 1..=5) {
+            if !crate::data::unified_3d::is_reaction_pose(st) {
                 sources.push(PoseSource::Translated(&self.bodies[bi]));
                 continue;
             }
@@ -1375,9 +1385,10 @@ impl Scene {
                 }
             }
             sources.push(PoseSource::Fresh);
-            let Some(pidx) = self.bodies[bi].pose_idx else { continue };
             let Some(locals) = crate::data::unified_3d::enemy_reaction_pose_proxies(
-                pidx, st, &self.input.enemies[bi].proxies,
+                self.bodies[bi].pose_idx,
+                st,
+                &self.input.enemies[bi].proxies,
             ) else { continue };
             if locals.len() == body.proxies.len() {
                 for (proxy, local_mat) in body.proxies.iter_mut().zip(locals) {
@@ -1435,21 +1446,29 @@ impl Scene {
             .map_or_else(|| self.body_aabb_center(index), |p| p.center)
     }
 
+    /// Nearest ray-enabled hit proxy `(cache_index, part)` on `recipient` to world point `origin`
+    /// (3D Euclidean, matching `DamageController::FindClosestHitProxy`).
+    pub fn nearest_proxy_to(&self, origin: Vec3, recipient: usize) -> (usize, u8) {
+        let Some(b) = self.bodies.get(recipient) else {
+            return (0, 0);
+        };
+        let pick = |only_ray: bool| {
+            b.proxies
+                .iter()
+                .filter(|p| !only_ray || p.proxy.ray_enabled)
+                .map(|p| {
+                    let d = p.center.minus(origin);
+                    ((p.proxy.cache_index, p.proxy.part), d.dot(d))
+                })
+                .min_by(|a, b| a.1.total_cmp(&b.1))
+                .map(|(hit, _)| hit)
+        };
+        pick(true).or_else(|| pick(false)).unwrap_or((0, 0))
+    }
+
     /// Nearest ray-enabled hit proxy part on `recipient` to world point `origin` (3D Euclidean).
     pub fn nearest_part_to(&self, origin: Vec3, recipient: usize) -> u8 {
-        self.bodies
-            .get(recipient)
-            .and_then(|b| {
-                b.proxies
-                    .iter()
-                    .filter(|p| p.proxy.ray_enabled)
-                    .map(|p| {
-                        let d = p.center.minus(origin);
-                        (p.proxy.part, d.dot(d))
-                    })
-                    .min_by(|a, b| a.1.total_cmp(&b.1))
-            })
-            .map_or(0, |(part, _)| part)
+        self.nearest_proxy_to(origin, recipient).1
     }
 
     pub fn body_count(&self) -> usize {
@@ -3009,19 +3028,18 @@ impl Scene {
         };
 
         let active_cc_poses: Option<Vec<Option<CcPoseGeometry>>> = reaction_poses
-            .filter(|rp| rp.iter().any(|&v| matches!(v, 1..=5)))
+            .filter(|rp| rp.iter().any(|&v| crate::data::unified_3d::is_reaction_pose(v)))
             .map(|rp| {
                 self.bodies
                     .iter()
                     .enumerate()
                     .map(|(bi, body)| {
                         let st = rp.get(bi).copied().unwrap_or(0);
-                        if !matches!(st, 1..=5) {
+                        if !crate::data::unified_3d::is_reaction_pose(st) {
                             return None;
                         }
-                        let pidx = body.pose_idx?;
                         let locals = crate::data::unified_3d::enemy_reaction_pose_proxies(
-                            pidx,
+                            body.pose_idx,
                             st,
                             self.input.enemies.get(bi)?.proxies.as_slice(),
                         )?;

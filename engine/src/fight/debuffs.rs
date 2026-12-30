@@ -2580,13 +2580,53 @@ impl DebuffState {
         } else if self.knockdown.is_some_and(|end| end > t) {
             2
         } else if self.big_stagger_until > t {
-            4
+            let started = self.last_interrupt.unwrap_or(t);
+            crate::data::unified_3d::reaction_phase_code(4, t - started)
         } else if self.stun_panic_until > t
             || self.heat_panic_window.is_some_and(|(start, end)| t >= start && t < end)
         {
-            5
+            let started = self
+                .heat_panic_window
+                .filter(|&(start, end)| t >= start && t < end)
+                .map(|(start, _)| start)
+                .or(self.last_interrupt)
+                .unwrap_or(t);
+            crate::data::unified_3d::reaction_phase_code(5, t - started)
         } else if self.stagger_until > t {
-            3
+            let started = self.last_interrupt.unwrap_or(t);
+            crate::data::unified_3d::reaction_phase_code(3, t - started)
+        } else {
+            0
+        }
+    }
+
+    /// Reaction pose lagged by `lag` seconds for human aim tracking during dynamic
+    /// stagger/panic head-shake; static poses (`0, 1, 2`) are returned unchanged.
+    #[inline]
+    pub(super) fn lagged_aim_pose(&self, t: f64, lag: f64) -> u8 {
+        if self.lifted.is_some_and(|end| end > t) {
+            1
+        } else if self.knockdown.is_some_and(|end| end > t) {
+            2
+        } else if self.big_stagger_until > t {
+            let started = self.last_interrupt.unwrap_or(t);
+            let elapsed = t - lag - started;
+            if elapsed < 0.0 { 0 } else { crate::data::unified_3d::reaction_phase_code(4, elapsed) }
+        } else if self.stun_panic_until > t
+            || self.heat_panic_window.is_some_and(|(start, end)| t >= start && t < end)
+        {
+            let started = self
+                .heat_panic_window
+                .filter(|&(start, end)| t >= start && t < end)
+                .map(|(start, _)| start)
+                .or(self.last_interrupt)
+                .unwrap_or(t);
+            let elapsed = t - lag - started;
+            if elapsed < 0.0 { 0 } else { crate::data::unified_3d::reaction_phase_code(5, elapsed) }
+        } else if self.stagger_until > t {
+            let started = self.last_interrupt.unwrap_or(t);
+            let elapsed = t - lag - started;
+            if elapsed < 0.0 { 0 } else { crate::data::unified_3d::reaction_phase_code(3, elapsed) }
         } else {
             0
         }

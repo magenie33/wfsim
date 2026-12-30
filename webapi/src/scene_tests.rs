@@ -4955,3 +4955,254 @@ fn infinite_health_records_reload_drain_without_halting_coda_hema() {
         fin_r.incoming.reload_health_paid
     );
 }
+
+#[test]
+fn radial_headshot_multiplier_and_stagger_head_shake() {
+    use wfsim_engine::record::{Kind, Origin};
+
+    // 1. Laetum Incarnon + Caput Mortuum (+50%) + Secondary Deadhead (+30%):
+    // On an unshielded neutral target (Crewman, 0 shields, 0 armor), a standing headshot pops:
+    //   Direct: 100 * 3.0 (HEAD) * 1.8 (WEAPON_HEADSHOT_MULTIPLIER) = 540
+    //   Radial: 300 * 1.0 (3x rolled back) * 1.8 (preserved from 0x15083c1) = 540
+    // A standing bodyshot pops:
+    //   Direct: 100 * 1.0 = 100
+    //   Radial: 300 * 1.0 = 300
+    let mk_laetum_single = |aim_head: bool| {
+        let req = json!({
+            "weapon": "laetum",
+            "form": "incarnon",
+            "evolutions": ["laetum_evo1_incarnon_form", "laetum_caput_mortuum"],
+            "evolutions_as_given": true,
+            "mods": [],
+            "arcane": ["secondary_deadhead"],
+            "enemy": "crewman",
+            "level": 1,
+            "duration": 1.0,
+            "runs": 1,
+            "seed": 11,
+            "headshot_pct": if aim_head { 100.0 } else { 0.0 },
+            "weakpoint_aim_pct": if aim_head { 100.0 } else { 0.0 },
+            "recoil": "off",
+            "scene_3d": { "preset": "source_standard" }
+        });
+        let mut p = params(&req);
+        p.foe.base_health = 1e9;
+        p.foe.base_shield = 0.0;
+        p.foe.base_armor = 0.0;
+        p.base_crit_chance = 0.0;
+        p.unmodded_crit_chance = 0.0;
+        p.critical_inputs = None;
+        if let Some(rad) = p.radial.as_mut() {
+            rad.crit_chance = 0.0;
+            rad.base_crit_chance = 0.0;
+            rad.critical_inputs = None;
+            rad.status_chance = 0.0;
+            rad.base_status_chance = 0.0;
+        }
+        p.status_chance = 0.0;
+        p.base_status_chance = 0.0;
+        // Disable pre-combat Deadhead stacks so base damage stays 100 / 300 (testing only passive +30% HS).
+        for b in &mut p.arcane.buffs {
+            b.initial_stacks = 0;
+        }
+        p
+    };
+
+    let head_p = mk_laetum_single(true);
+    let head_rec = fight::record(&head_p, 11, 0.0, 0.5, 200, 0);
+    let first_pair = |rec: &wfsim_engine::record::Record| -> (f64, f64) {
+        let mut direct = None;
+        let mut radial = None;
+        for e in rec.events() {
+            if let Kind::Damage(d) = &e.kind {
+                if d.origin != Origin::Own { continue; }
+                if d.radial && radial.is_none() {
+                    radial = Some(d.raw);
+                } else if !d.radial && direct.is_none() {
+                    direct = Some(d.raw);
+                }
+            }
+        }
+        (direct.expect("direct hit"), radial.expect("radial hit"))
+    };
+    let (h_dir, h_rad) = first_pair(&head_rec);
+    assert!((h_dir - 540.0).abs() < 0.5, "Laetum Incarnon headshot direct must be 540, got {h_dir}");
+    assert!((h_rad - 540.0).abs() < 0.5, "Laetum Incarnon headshot radial must be 540 (300 * 1.8), got {h_rad}");
+
+    let body_p = mk_laetum_single(false);
+    let body_rec = fight::record(&body_p, 11, 0.0, 0.5, 200, 0);
+    let (b_dir, b_rad) = first_pair(&body_rec);
+    assert!((b_dir - 100.0).abs() < 0.5, "Laetum Incarnon bodyshot direct must be 100, got {b_dir}");
+    assert!((b_rad - 300.0).abs() < 0.5, "Laetum Incarnon bodyshot radial must be 300, got {b_rad}");
+
+    // 1b. Universal radial rule: non-Laetum AoE weapon (Acceltra Prime + Primary Deadhead)
+    // also retains WEAPON_HEADSHOT_MULTIPLIER (+30%) on HEAD-anchored radial blasts and 1.0x on TORSO.
+    let mk_acceltra = |aim_head: bool| {
+        let req = json!({
+            "weapon": "acceltra_prime",
+            "mods": [],
+            "arcane": ["primary_deadhead"],
+            "enemy": "crewman",
+            "level": 1,
+            "duration": 1.0,
+            "runs": 1,
+            "seed": 11,
+            "headshot_pct": if aim_head { 100.0 } else { 0.0 },
+            "weakpoint_aim_pct": if aim_head { 100.0 } else { 0.0 },
+            "recoil": "off",
+            "scene_3d": { "preset": "source_standard" }
+        });
+        let mut p = params(&req);
+        p.foe.base_health = 1e9;
+        p.foe.base_shield = 0.0;
+        p.foe.base_armor = 0.0;
+        p.base_crit_chance = 0.0;
+        p.unmodded_crit_chance = 0.0;
+        p.critical_inputs = None;
+        if let Some(rad) = p.radial.as_mut() {
+            rad.crit_chance = 0.0;
+            rad.base_crit_chance = 0.0;
+            rad.critical_inputs = None;
+            rad.status_chance = 0.0;
+            rad.base_status_chance = 0.0;
+        }
+        p.status_chance = 0.0;
+        p.base_status_chance = 0.0;
+        for b in &mut p.arcane.buffs {
+            b.initial_stacks = 0;
+        }
+        p
+    };
+    let (_, acc_h_rad) = first_pair(&fight::record(&mk_acceltra(true), 11, 0.0, 0.5, 200, 0));
+    let (_, acc_b_rad) = first_pair(&fight::record(&mk_acceltra(false), 11, 0.0, 0.5, 200, 0));
+    assert!(
+        (acc_h_rad / acc_b_rad - 1.3).abs() < 0.02,
+        "Acceltra Prime radial on HEAD must scale by Deadhead 1.3x: head={acc_h_rad}, body={acc_b_rad}"
+    );
+
+    // 1c. Radial Electricity proc anchored on HEAD inherits HEAD landing (1.8x) while radial kills
+    // never stack Secondary Deadhead (`IgnoreHitTypes = { DHT_RADIAL }`).
+    let mut elec_h = mk_laetum_single(true);
+    if let Some(rad) = elec_h.radial.as_mut() {
+        rad.forced_procs = wfsim_engine::rules::damage::ForcedProcs::from_names(["electricity"]);
+    }
+    let mut elec_b = mk_laetum_single(false);
+    if let Some(rad) = elec_b.radial.as_mut() {
+        rad.forced_procs = wfsim_engine::rules::damage::ForcedProcs::from_names(["electricity"]);
+    }
+    let first_elec_tick = |p: &wfsim_engine::fight::FightParams| -> f64 {
+        let rec = fight::record(p, 11, 0.0, 0.5, 200, 0);
+        rec.events()
+            .iter()
+            .find_map(|e| match &e.kind {
+                Kind::Damage(d) if d.dtype == wfsim_engine::rules::damage::DamageType::Electricity => Some(d.raw),
+                _ => None,
+            })
+            .expect("radial electricity tick")
+    };
+    let tick_h = first_elec_tick(&elec_h);
+    let tick_b = first_elec_tick(&elec_b);
+    // Native radial Electricity seed uses post-rollback DamageData+0x60 (300*1.8 = 540) plus the
+    // 1.0f group-node initializer, then the HEAD-anchored tick applies WEAPON_HEADSHOT_MULTIPLIER
+    // again: 0.5 * (1 + 540) * 1.8 = 486.9 vs 0.5 * (1 + 300) = 150.5 on body.
+    assert!((tick_b - 150.5).abs() < 0.05, "radial body Electricity tick must be 150.5, got {tick_b}");
+    assert!(
+        (tick_h - 486.9).abs() < 0.05,
+        "radial HEAD Electricity tick must be 486.9 (0.5 * (1 + 540) * 1.8), got {tick_h}"
+    );
+
+    let mut rad_kill_p = mk_laetum_single(true);
+    // 550 HP: direct 540 leaves 10 HP, radial 540 scores the killing blow on HEAD.
+    rad_kill_p.foe.base_health = 550.0;
+    let rad_kill_rec = fight::record(&rad_kill_p, 11, 0.0, 0.5, 200, 0);
+    let deadhead_stacked = rad_kill_rec.events().iter().any(|e| match &e.kind {
+        Kind::Damage(d) if d.radial => d.buffs.iter().any(|&(stacks, _)| stacks > 0),
+        _ => false,
+    });
+    assert!(!deadhead_stacked, "radial HEAD kill must not stack Secondary Deadhead");
+
+    // 2. Verify 8-phase stagger/panic head-shake visibly oscillates HEAD proxy across phases 16..=39.
+    let base_scene = head_p.scene_3d.as_ref().expect("3d scene");
+    let zero = [wfsim_engine::rules::geometry::Vec3([0.0, 0.0, 0.0])];
+    let stand_head = base_scene.body_part_origin(0, 1);
+    for (base_code, label) in [(16u8, "Stagger"), (24u8, "BigStagger"), (32u8, "StunPanic")] {
+        let mut xs = Vec::new();
+        for ph in 0..8u8 {
+            let s = base_scene.with_offsets_and_poses(&zero, &[base_code + ph]).expect(label);
+            let h = s.body_part_origin(0, 1);
+            xs.push(h.0[0] - stand_head.0[0]);
+        }
+        let min_x = xs.iter().copied().fold(f64::INFINITY, f64::min);
+        let max_x = xs.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        assert!(
+            max_x - min_x > 0.12,
+            "{label} must oscillate HEAD laterally across 8 phases: xs={xs:?}"
+        );
+    }
+
+    // 3. Multi-shot Laetum Incarnon fight against Heavy Gunner (status enabled, 40 m/s projectile):
+    // stagger/head-shake + aim-tracking lag + in-flight arrival re-intersection reduce both direct
+    // and radial headshot-multiplier rates compared to a stagger-immune Overguard target.
+    let run_laetum = |overguard: f64| {
+        let req = json!({
+            "weapon": "laetum",
+            "form": "incarnon",
+            "evolutions": ["laetum_evo1_incarnon_form", "laetum_caput_mortuum", "laetum_devouring_attrition"],
+            "mods": ["hornet_strike", "galvanized_diffusion", "lethal_torrent"],
+            "arcane": ["secondary_deadhead"],
+            "enemy": "corrupted_heavy_gunner",
+            "eximus": overguard > 0.0,
+            "level": 180,
+            "steel_path": true,
+            "duration": 10.0,
+            "runs": 1,
+            "seed": 17,
+            "headshot_pct": 100.0,
+            "weakpoint_aim_pct": 100.0,
+            "scene_3d": { "preset": "source_standard" }
+        });
+        let mut p = params(&req);
+        p.foe.base_health = 1e9;
+        p.foe.base_armor = 0.0;
+        p.foe.base_overguard = overguard;
+        let rec = fight::record(&p, 17, 0.0, 10.0, 50_000, 0);
+        let (mut dir_n, mut dir_hs, mut rad_n, mut rad_hs) = (0u32, 0u32, 0u32, 0u32);
+        for e in rec.events() {
+            if let Kind::Damage(d) = &e.kind {
+                if d.origin != Origin::Own { continue; }
+                if d.radial {
+                    rad_n += 1;
+                    if d.layers.iter().any(|l| {
+                        matches!(
+                            l,
+                            wfsim_engine::record::Layer::Mul {
+                                factor: wfsim_engine::record::Factor::BodyPart,
+                                value,
+                                ..
+                            } if *value > 1.01
+                        )
+                    }) {
+                        rad_hs += 1;
+                    }
+                } else {
+                    dir_n += 1;
+                    if d.head {
+                        dir_hs += 1;
+                    }
+                }
+            }
+        }
+        (dir_n, dir_hs, rad_n, rad_hs)
+    };
+    let (s_dn, s_dh, s_rn, s_rh) = run_laetum(0.0);
+    let (og_dn, og_dh, og_rn, og_rh) = run_laetum(1e9);
+    assert!(s_dn >= 60, "staggered Laetum should still land the majority of shots over 10 s, got {s_dn}");
+    assert!(
+        f64::from(s_dh) / f64::from(s_dn.max(1)) < f64::from(og_dh) / f64::from(og_dn.max(1)),
+        "stagger/head-shake must reduce direct headshot rate vs Overguard: staggered={s_dh}/{s_dn}, og={og_dh}/{og_dn}"
+    );
+    assert!(
+        f64::from(s_rh) / f64::from(s_rn.max(1)) < f64::from(og_rh) / f64::from(og_rn.max(1)),
+        "stagger/head-shake must reduce radial headshot multiplier hit rate vs Overguard: staggered={s_rh}/{s_rn}, og={og_rh}/{og_rn}"
+    );
+}

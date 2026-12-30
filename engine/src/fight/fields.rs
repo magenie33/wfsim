@@ -52,6 +52,8 @@ pub(super) struct FieldCtx {
     /// Declared area direct hits may take weak-point crit chance and headcrits.
     pub(super) weakpoint_direct: bool,
     pub(super) critical_head_direct: bool,
+    /// True when a 3D radial blast's nearest ray-enabled HitProxy is `HEAD (1)`.
+    pub(super) radial_head: bool,
     /// Attacker BuffBar flat crit chance — ABSOLUTE, lands on every part.
     pub(super) flat_crit: f64,
     /// Σ RELATIVE crit-chance bonuses from MOD buffs.
@@ -336,7 +338,7 @@ pub(super) fn field_tick_seeded(
         + if at < arc.darkshot_until { params.arcane.darkshot_crit_chance } else { 0.0 }
         + gal.mutation.bonus
         + bf_cc_rel;
-    let relative = crit_chance_relative + if ctx.weakpoint_direct {
+    let relative = crit_chance_relative + if ctx.weakpoint_direct || ctx.radial_head {
         active.weakpoint_crit_chance_relative + params.arcane.weakpoint_crit_chance_relative
     } else { 0.0 };
     let flat = ctx.flat_crit + if ctx.direct_hit { WEAKENED_FLAT_CC_PER_STACK * debuffs.weakened_active(at) as f64 } else { 0.0 };
@@ -424,6 +426,7 @@ pub(super) fn field_tick_seeded(
     let part_factor = match part {
         Some(p) if p.is_head => ctx.head_factor,
         Some(p) => p.multiplier,
+        None if ctx.radial_head && !independent => ctx.head_landing,
         None => 1.0,
     };
 
@@ -560,9 +563,14 @@ pub(super) fn field_tick_seeded(
             // IT — measured (M54), and 1.0 for every field that cannot find a
             // head, which is the value this passed before the orb arrived.
             part_factor,
-            landing: part.map_or_else(ProcLanding::default, |p| {
+            landing: if let Some(p) = part {
                 ProcLanding::at(if p.is_head { ctx.head_landing } else { 1.0 }, p)
-            }),
+            } else if ctx.radial_head && !independent {
+                let head_p = params.body_parts.iter().find(|p| p.is_head).unwrap_or(&params.body_parts[0]);
+                ProcLanding::at(ctx.head_landing, head_p)
+            } else {
+                ProcLanding::default()
+            },
             attrition: 1.0,
             // The BASE ATTACK's, not the cloud's: a Blast stack the cloud
             // applies still detonates off a gun, and the bracket its extra hit

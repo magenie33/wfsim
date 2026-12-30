@@ -1099,6 +1099,7 @@ fn toxin_burst_strike(
         direct_hit: false,
         weakpoint_direct: false,
         critical_head_direct: false,
+        radial_head: false,
         flat_crit: 0.0,
         crit_chance_relative_mods: 0.0,
         crit_damage_relative_mods: 0.0,

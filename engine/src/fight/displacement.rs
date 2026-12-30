@@ -127,18 +127,30 @@ pub(super) struct MovedScene {
     moved: Arc<crate::scene::Scene>,
 }
 
+/// Human visuomotor tracking lag (seconds) behind sudden stagger/panic head-shake.
+const HEAD_SHAKE_AIM_LAG_SECONDS: f64 = 0.20;
+
 #[wfsim_gas_macro::metered]
-pub(super) fn posed(
+fn lagged_aim_pose(body: &Body, at: f64) -> u8 {
+    if body.state.overguard > 0. {
+        0
+    } else if body.debuffs.frozen_until.is_some_and(|end| end > at) {
+        body.debuffs.frozen_pose
+    } else {
+        body.debuffs.lagged_aim_pose(at, HEAD_SHAKE_AIM_LAG_SECONDS)
+    }
+}
+
+#[wfsim_gas_macro::metered]
+fn posed_with_poses(
     base: Arc<crate::scene::Scene>,
-    bodies: &[Body],
-    at: f64,
+    offsets: Vec<Vec3>,
+    poses: Vec<u8>,
     cache: &mut Option<MovedScene>,
 ) -> Arc<crate::scene::Scene> {
-    if !any_active(bodies, at) {
+    if offsets.iter().all(|o| o.0 == [0.; 3]) && poses.iter().all(|&p| p == 0) {
         return base;
     }
-    let offsets: Vec<_> = bodies.iter().map(|b| live_offset(b, at)).collect();
-    let poses: Vec<_> = bodies.iter().map(|b| active_pose(b, at)).collect();
     let previous = cache.as_ref().filter(|s| Arc::ptr_eq(&s.base, &base));
     if let Some(saved) = previous.filter(|s| s.offsets == offsets && s.poses == poses) {
         return saved.moved.clone();
@@ -163,6 +175,46 @@ pub(super) fn posed(
         moved: moved.clone(),
     });
     moved
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn posed(
+    base: Arc<crate::scene::Scene>,
+    bodies: &[Body],
+    at: f64,
+    cache: &mut Option<MovedScene>,
+) -> Arc<crate::scene::Scene> {
+    if !any_active(bodies, at) {
+        return base;
+    }
+    let offsets: Vec<_> = bodies.iter().map(|b| live_offset(b, at)).collect();
+    let poses: Vec<_> = bodies.iter().map(|b| active_pose(b, at)).collect();
+    posed_with_poses(base, offsets, poses, cache)
+}
+
+/// Poses the scene at `at` while lagging aim reticles behind rapid stagger/panic
+/// head-shake by `HEAD_SHAKE_AIM_LAG_SECONDS` so both hitscan and projectile aim
+/// physically lose headshots when an enemy violently whips its head.
+#[wfsim_gas_macro::metered]
+pub(super) fn posed_for_aim(
+    base: Arc<crate::scene::Scene>,
+    bodies: &[Body],
+    at: f64,
+    live_cache: &mut Option<MovedScene>,
+    aim_cache: &mut Option<MovedScene>,
+) -> Arc<crate::scene::Scene> {
+    if !any_active(bodies, at) {
+        return base;
+    }
+    let offsets: Vec<_> = bodies.iter().map(|b| live_offset(b, at)).collect();
+    let live_poses: Vec<_> = bodies.iter().map(|b| active_pose(b, at)).collect();
+    let aim_poses: Vec<_> = bodies.iter().map(|b| lagged_aim_pose(b, at)).collect();
+    let live = posed_with_poses(base.clone(), offsets.clone(), live_poses.clone(), live_cache);
+    if aim_poses == live_poses {
+        return live;
+    }
+    let aim = posed_with_poses(base, offsets, aim_poses, aim_cache);
+    Arc::new(live.with_reticles_from(&aim))
 }
 
 #[wfsim_gas_macro::metered]
@@ -753,7 +805,7 @@ pub(super) fn flinch_debuffs_from(
     }
     let clock = effective_clock(debuffs, at);
     let from = debuffs.displacement.map_or(Vec3([0.; 3]), |m| m.offset(clock));
-    if debuffs.displacement.is_some_and(|m| m.end > at && m.to.minus(from).length() > distance_m) {
+    if debuffs.displacement.is_some_and(|m| m.end > at && m.to.minus(m.from).length() >= distance_m - 1e-6) {
         return;
     }
     let root = scene.root(index);
@@ -858,15 +910,21 @@ pub(super) fn apply_radial_explosion_impulse(
         body.debuffs.last_interrupt = Some(at);
         true
     } else if impulse.enemy_reaction == 2 || ragdoll_impulse {
-        body.debuffs.last_interrupt = Some(at);
+        let was_big = body.debuffs.big_stagger_until > at;
+        if !was_big {
+            body.debuffs.last_interrupt = Some(at);
+            flinch_from(body, scene, index, center, 0.40 * resist_scale, 0.35, at);
+        }
         body.debuffs.big_stagger_until = body.debuffs.big_stagger_until.max(at + 1.2);
         body.debuffs.stagger_until = body.debuffs.stagger_until.max(at + 1.2);
-        flinch_from(body, scene, index, center, 0.40 * resist_scale, 0.35, at);
         false
     } else if impulse.enemy_reaction == 1 {
-        body.debuffs.last_interrupt = Some(at);
+        let was_stagger = body.debuffs.stagger_until > at;
+        if !was_stagger {
+            body.debuffs.last_interrupt = Some(at);
+            flinch_from(body, scene, index, center, 0.20 * resist_scale, 0.25, at);
+        }
         body.debuffs.stagger_until = body.debuffs.stagger_until.max(at + 0.8);
-        flinch_from(body, scene, index, center, 0.20 * resist_scale, 0.25, at);
         false
     } else {
         false

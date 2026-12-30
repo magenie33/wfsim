@@ -225,10 +225,11 @@ pub(super) fn impact_reload_grenade(
         }
     }
 
-    let distances: Vec<(usize, f64)> = if let (Some(scene), Some(center)) = (&params.scene_3d, impact.center_3d) {
+    let distances: Vec<(usize, f64, bool)> = if let (Some(scene), Some(center)) = (&params.scene_3d, impact.center_3d) {
         let eligible: Vec<_> = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
         scene.radial_distances(center, blast.radius_m, &eligible)
             .filter(|&(_, gap)| gap <= blast.radius_m)
+            .map(|(b, gap)| (b, gap, scene.nearest_proxy_to(center, b).1 == 1))
             .collect()
     } else {
         let body_at = params.body_positions();
@@ -238,16 +239,17 @@ pub(super) fn impact_reload_grenade(
             }
             let distance = pos.distance(impact.center_2d);
             crate::rules::space::caught_by_blast(distance, blast.radius_m)
-                .then(|| (b, crate::rules::space::blast_reach(distance)))
+                .then(|| (b, crate::rules::space::blast_reach(distance), false))
         }).collect()
     };
 
-    for (b, dist) in distances {
+    for (b, dist, radial_head) in distances {
         if Some(b) == killed_on_contact { continue; }
         if g.crit_per_kill.is_some() {
             gal.mutation.record_radial_hit(b, bodies[b].state.generation);
         }
-        if settle(w, impact.owner, &blast, blast.falloff_at(dist), impact.at, ctx, b, gal, arc, params, active, r, rec, d, bodies) {
+        let blast_ctx = FieldCtx { radial_head, ..*ctx };
+        if settle(w, impact.owner, &blast, blast.falloff_at(dist), impact.at, &blast_ctx, b, gal, arc, params, active, r, rec, d, bodies) {
             if let Some(spec) = params.body(b) {
                 bodies[b].debuffs.on_death(impact.at, impact.owner, params.acid_shells, spec.params);
             }

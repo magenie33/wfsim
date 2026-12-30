@@ -1771,23 +1771,32 @@ pub(super) fn settle_procs(
                 {
                     let heavy = debuffs.stagger.len() >= 5;
                     let flinch = if heavy { 1.2 } else { 0.8 };
-                    debuffs.last_interrupt = Some(at);
+                    let already_at_tier = if heavy {
+                        debuffs.big_stagger_until > at
+                    } else {
+                        debuffs.stagger_until > at
+                    };
+                    if !already_at_tier {
+                        debuffs.last_interrupt = Some(at);
+                    }
                     debuffs.stagger_until = debuffs.stagger_until.max(at + flinch);
                     if heavy {
                         debuffs.big_stagger_until = debuffs.big_stagger_until.max(at + flinch);
                     }
-                    if let Some(scene) = params.scene_3d.as_deref() {
-                        let origin = scene.player_origin();
-                        super::displacement::flinch_debuffs_from(
-                            debuffs,
-                            target.overguard,
-                            scene,
-                            body_index,
-                            origin,
-                            if heavy { 0.35 } else { 0.12 },
-                            if heavy { 0.35 } else { 0.18 },
-                            at,
-                        );
+                    if !already_at_tier {
+                        if let Some(scene) = params.scene_3d.as_deref() {
+                            let origin = scene.player_origin();
+                            super::displacement::flinch_debuffs_from(
+                                debuffs,
+                                target.overguard,
+                                scene,
+                                body_index,
+                                origin,
+                                if heavy { 0.35 } else { 0.12 },
+                                if heavy { 0.35 } else { 0.18 },
+                                at,
+                            );
+                        }
                     }
                 }
             }
