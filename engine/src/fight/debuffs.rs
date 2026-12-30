@@ -98,6 +98,11 @@ pub(super) struct DebuffState {
     pub(super) kd_start_anim: f64,
     pub(super) kd_end_anim: f64,
     pub(super) kd_phases: (f64, f64, f64),
+    pub(super) kd_failsafe_wall_end: f64,
+    pub(super) stagger_cooldown_until: f64,
+    pub(super) reaction_pose_idx: Option<u8>,
+    pub(super) cold_slow_base: f64,
+    pub(super) sleep_wake_health: Option<f64>,
     pub(super) ragdoll_until: f64,
     pub(super) ragdoll_start_anim: f64,
     pub(super) lift_bounce_anim: f64,
@@ -813,6 +818,27 @@ impl DebuffState {
             self.aero_sleep_damage += dmg;
             if self.aero_sleep_damage >= self.aero_wake_threshold {
                 self.aero_sleep_until = at;
+                if self.sleep_until > at && self.sleep_wake_health.is_none() {
+                    self.sleep_until = at;
+                }
+                if self.stunned_until > at {
+                    self.stunned_until = at;
+                }
+            }
+        }
+    }
+
+    /// Wakes sleeping targets (`HawkSetPassive`, `YinYangTarget`, `RangerQuiver`,
+    /// `PacifistWave`) when direct, radial, or DoT damage crosses the wake threshold.
+    #[inline]
+    pub(super) fn note_sleep_damage(&mut self, eff_dmg: f64, current_health: f64, at: f64) {
+        self.note_aero_sleep_damage(eff_dmg, at);
+        if at < self.sleep_until {
+            if let Some(thresh) = self.sleep_wake_health {
+                if current_health <= thresh + 1e-9 {
+                    self.sleep_until = at;
+                    self.sleep_wake_health = None;
+                }
             }
         }
     }
@@ -2554,19 +2580,38 @@ impl DebuffState {
         true
     }
 
-    /// Cold 1..=9 stack animation slow fraction (`0.50 + 0.05*(n-1)`, capped at `0.90`),
-    /// or `1.0` (`animSpeed = 0.0`) while FrozenSolid or Petrified.
+    /// Multiplicative entity `animSpeed` (`Entity::UpdateAnimSpeed` `0x182aae0`):
+    /// product of Cold stack slow (`base + 0.05*(n-1)`, capped at 90% normal / 65% VIP /
+    /// 35% Legacyte) and active ability `slow_fields`, or `0.0` while FrozenSolid or Petrified.
     #[inline]
-    pub(super) fn cold_slow_fraction(&self, t: f64) -> f64 {
+    pub(super) fn anim_speed(&self, t: f64) -> f64 {
         if self.frozen_until.is_some_and(|f| f > t) || self.petrified_until > t {
-            return 1.0;
+            return 0.0;
         }
         let n = self.freeze.iter().filter(|&&e| e > t).count();
-        if n == 0 {
-            0.0
+        let cold_mult = if n == 0 {
+            1.0
         } else {
-            (0.50 + 0.05 * ((n - 1) as f64)).min(0.90)
+            let base = if self.cold_slow_base > 0.0 {
+                self.cold_slow_base
+            } else {
+                0.50
+            };
+            (1.0 - (base + 0.05 * ((n - 1) as f64)).min(0.90)).max(0.0)
+        };
+        let mut speed = cold_mult;
+        for &(_, _, until, mult) in &self.slow_fields {
+            if until > t {
+                speed *= mult.clamp(0.0, 1.0);
+            }
         }
+        speed
+    }
+
+    /// Combined animation slow fraction (`1.0 - anim_speed(t)`).
+    #[inline]
+    pub(super) fn cold_slow_fraction(&self, t: f64) -> f64 {
+        1.0 - self.anim_speed(t)
     }
 
     /// Piecewise-exact accumulated animation-clock seconds at wall-clock `t`.
@@ -2585,6 +2630,7 @@ impl DebuffState {
         let has_freeze_or_petrify = self.frozen_until.is_some()
             || self.petrified_until > 0.0
             || !self.freeze.is_empty()
+            || !self.slow_fields.is_empty()
             || self.anim_slow_cached > 0.0;
         let has_panic_onset = self
             .heat_panic_window
@@ -2611,6 +2657,11 @@ impl DebuffState {
             for &e in &self.freeze {
                 if e > prev_t && e < next_t {
                     next_t = e;
+                }
+            }
+            for &(_, _, until, _) in &self.slow_fields {
+                if until > prev_t && until < next_t {
+                    next_t = until;
                 }
             }
             if next_t > self.anim_clock_at {
@@ -2686,12 +2737,18 @@ impl DebuffState {
             }
         };
         if self.kd_end_anim > 0.0 && self.knockdown.is_some() {
-            if self.kd_end_anim <= at {
+            let failsafe = if self.kd_failsafe_wall_end > 0.0 {
+                self.kd_failsafe_wall_end
+            } else {
+                f64::INFINITY
+            };
+            if self.kd_end_anim <= at || t >= failsafe {
                 self.knockdown = None;
                 self.kd_end_anim = 0.0;
+                self.kd_failsafe_wall_end = 0.0;
             } else {
                 let prev = self.knockdown.unwrap_or(t);
-                self.knockdown = Some(wall_end(self.kd_end_anim, prev));
+                self.knockdown = Some(wall_end(self.kd_end_anim, prev).min(failsafe));
             }
         }
         if self.stagger_end_anim > 0.0 {
@@ -2747,7 +2804,9 @@ impl DebuffState {
         self.sync_anim_clock(t);
     }
 
-    /// Starts or refreshes 3-phase `KnockdownHandlerEx` (`Fall -> Prone -> GetUp`) scaled by Cold slow.
+    /// Starts 3-phase `KnockdownHandlerEx` (`Fall -> Prone -> GetUp`) scaled by `animSpeed`
+    /// with wall-clock `ActiveFailsafeTime = 10.0 s`. Blocked while `FrozenSolid`, `Petrified`,
+    /// `Ragdoll`, or `PM_KNOCKDOWN` is already active; preempts `BigStagger` and `Lifted`.
     pub(super) fn apply_knockdown(
         &mut self,
         t: f64,
@@ -2756,34 +2815,41 @@ impl DebuffState {
     ) {
         self.advance_anim_clock_piecewise(t, status_duration_multiplier);
         self.sync_anim_clock(t);
+        if self.frozen_until.is_some_and(|f| f > t)
+            || self.petrified_until > t
+            || self.ragdoll_until > t
+        {
+            return;
+        }
+        let at = self.anim_clock;
+        let failsafe_ok = self.kd_failsafe_wall_end <= 0.0 || t < self.kd_failsafe_wall_end;
+        let already_kd = self.knockdown.is_some_and(|e| e > t) && failsafe_ok && (self.kd_end_anim == 0.0 || self.kd_end_anim > at);
+        if already_kd {
+            return;
+        }
+        if pose_idx.is_some() {
+            self.reaction_pose_idx = pose_idx;
+        }
         let (fall, prone_base, getup) = crate::data::unified_3d::knockdown_phase_durations(pose_idx);
         let prone = proc_duration(prone_base, status_duration_multiplier);
         let total = fall + prone + getup;
-        let at = self.anim_clock;
-        let already_kd = self.knockdown.is_some_and(|e| e > t) && self.kd_end_anim > at;
-        if !already_kd || at >= self.kd_start_anim + self.kd_phases.0 + self.kd_phases.1 {
-            self.kd_start_anim = at;
-            self.kd_phases = (fall, prone, getup);
-            self.kd_end_anim = at + total;
-            if !already_kd {
-                self.last_interrupt = Some(t);
-            }
-        } else {
-            self.kd_end_anim = self.kd_end_anim.max(at + total);
-            let extended_prone = (self.kd_end_anim
-                - self.kd_start_anim
-                - self.kd_phases.0
-                - self.kd_phases.2)
-                .max(self.kd_phases.1);
-            self.kd_phases.1 = extended_prone;
-        }
+        self.kd_start_anim = at;
+        self.kd_phases = (fall, prone, getup);
+        self.kd_end_anim = at + total;
+        self.kd_failsafe_wall_end = t + 10.0;
+        self.last_interrupt = Some(t);
         let speed = (1.0 - self.anim_slow_cached).max(0.0);
-        let wall = if speed <= 1e-6 { t + 30.0 } else { t + (self.kd_end_anim - at) / speed };
-        self.knockdown = Some(self.knockdown.map_or(wall, |e| e.max(wall)));
+        let wall = if speed <= 1e-6 {
+            self.kd_failsafe_wall_end
+        } else {
+            (t + (self.kd_end_anim - at) / speed).min(self.kd_failsafe_wall_end)
+        };
+        self.knockdown = Some(wall);
         self.lifted = None;
     }
 
-    /// Launches into airborne ragdoll tumble for `flight_seconds`, then seamlessly enters 3-phase Knockdown.
+    /// Launches into airborne ragdoll tumble for `flight_seconds`, then enters 3-phase Knockdown.
+    /// `DefaultRagdollEvaluator::CanBeInjuredWhileFrozenSolid = 1` allows ragdoll while frozen.
     pub(super) fn apply_ragdoll(
         &mut self,
         t: f64,
@@ -2791,19 +2857,38 @@ impl DebuffState {
         pose_idx: Option<u8>,
         status_duration_multiplier: f64,
     ) {
+        self.advance_anim_clock_piecewise(t, status_duration_multiplier);
         self.sync_anim_clock(t);
+        if self.petrified_until > t {
+            return;
+        }
         let at = self.anim_clock;
         let flight = flight_seconds.max(0.0);
+        self.lifted = None;
         if flight > 0.05 {
             self.ragdoll_start_anim = at;
             self.ragdoll_until = self.ragdoll_until.max(t + flight);
         }
-        self.apply_knockdown(t, pose_idx, status_duration_multiplier);
+        if self.frozen_until.is_none_or(|f| f <= t) {
+            // Clear transient ragdoll guard so the follow-on Knockdown landing is scheduled.
+            let saved_rag = self.ragdoll_until;
+            self.ragdoll_until = 0.0;
+            self.apply_knockdown(t, pose_idx, status_duration_multiplier);
+            self.ragdoll_until = saved_rag;
+        }
     }
 
-    /// Enters or refreshes `Lifted` (`PT_LIFT_HIT`), tracking the spring-bounce animation epoch.
+    /// Enters or restarts `Lifted` (`PT_LIFT_HIT`, wall-clock `AntiGravDuration`, Cold-scaled
+    /// `LiftLoop` animation playback, `EndOnReproc = 1`). Blocked by `FrozenSolid`/`Petrified`/`Ragdoll`
+    /// (and by `Knockdown` in 3D via caller `lift_interrupted`).
     pub(super) fn apply_lifted(&mut self, t: f64, duration_seconds: f64, is_bounce: bool) {
         self.sync_anim_clock(t);
+        if self.frozen_until.is_some_and(|f| f > t)
+            || self.petrified_until > t
+            || self.ragdoll_until > t
+        {
+            return;
+        }
         let was_lifted = self.lifted.is_some_and(|e| e > t);
         let until = t + duration_seconds.max(MIN_PROC_DURATION);
         self.lifted = Some(self.lifted.map_or(until, |e| e.max(until)));
@@ -2816,62 +2901,123 @@ impl DebuffState {
         }
     }
 
-    /// Applies Stagger (0.8 s) or BigStagger (1.2 s) along `dir_quadrant` (`0=front, 1=right, 2=rear, 3=left`).
-    /// Returns `true` when freshly entering or upgrading tier (caller applies knockback flinch).
-    pub(super) fn apply_stagger(&mut self, t: f64, heavy: bool, dir_quadrant: u8) -> bool {
+    /// Applies Stagger or BigStagger enforcing `InjuryHandlerEx::CanApply` (`0x15753d0`),
+    /// `InjuryEvaluator::Evaluate` (`0x1243130`), `LotusAvatar::TriggerInjury` (`0x6bd700`),
+    /// wall-clock re-trigger cooldown `[min_s, max_s]`, and client `format132` clip duration.
+    pub(super) fn apply_stagger_checked(
+        &mut self,
+        t: f64,
+        heavy: bool,
+        dir_quadrant: u8,
+        pose_idx: Option<u8>,
+        cooldown_range: [f64; 2],
+        cooldown_u01: f64,
+    ) -> bool {
         self.sync_anim_clock(t);
-        let at = self.anim_clock;
-        let dur = if heavy { 1.2 } else { 0.8 };
-        let speed = (1.0 - self.anim_slow_cached).max(0.0);
-        let already = if heavy {
-            self.big_stagger_until > t
-        } else {
-            self.stagger_until > t
-        };
-        if !already {
-            self.last_interrupt = Some(t);
-            self.stagger_dir_quadrant = dir_quadrant & 3;
-            if heavy {
-                self.big_stagger_start_anim = at;
-            } else {
-                self.stagger_start_anim = at;
+        if self.frozen_until.is_some_and(|f| f > t)
+            || self.petrified_until > t
+            || self.ragdoll_until > t
+            || self.knockdown.is_some_and(|e| e > t)
+            || self.lifted.is_some_and(|e| e > t)
+        {
+            return false;
+        }
+        if t < self.stagger_cooldown_until {
+            return false;
+        }
+        let blocking_anim = self.big_stagger_until > t
+            || self.stagger_until > t
+            || self.heat_panic_window.is_some_and(|(s, e)| t >= s && t < e)
+            || self.stun_panic_until > t;
+        if heavy {
+            // BigStagger is blocked while already in BigStagger, but preempts Stagger/HeatPanic/ElecStun.
+            if self.big_stagger_until > t {
+                return false;
             }
+        } else if blocking_anim {
+            return false;
+        }
+        if pose_idx.is_some() {
+            self.reaction_pose_idx = pose_idx;
+        }
+        let q = dir_quadrant & 3;
+        let at = self.anim_clock;
+        let dur = crate::data::unified_3d::reaction_clip_duration(
+            self.reaction_pose_idx,
+            if heavy { 4 } else { 3 },
+            q,
+        );
+        let speed = (1.0 - self.anim_slow_cached).max(0.0);
+        self.last_interrupt = Some(t);
+        self.stagger_dir_quadrant = q;
+        if heavy {
+            self.big_stagger_start_anim = at;
+            self.big_stagger_end_anim = at + dur;
+            let wall_b = if speed <= 1e-6 { t + 30.0 } else { t + dur / speed };
+            self.big_stagger_until = wall_b;
+        } else {
+            self.stagger_start_anim = at;
         }
         self.stagger_end_anim = self.stagger_end_anim.max(at + dur);
         let wall_s = if speed <= 1e-6 { t + 30.0 } else { t + (self.stagger_end_anim - at) / speed };
         self.stagger_until = self.stagger_until.max(wall_s);
-        if heavy {
-            self.big_stagger_end_anim = self.big_stagger_end_anim.max(at + dur);
-            let wall_b = if speed <= 1e-6 { t + 30.0 } else { t + (self.big_stagger_end_anim - at) / speed };
-            self.big_stagger_until = self.big_stagger_until.max(wall_b);
+        let cooldown_lo = cooldown_range[0].max(0.0);
+        let cooldown_hi = cooldown_range[1].max(cooldown_lo);
+        if cooldown_hi > 0.0 {
+            let lockout = cooldown_lo + cooldown_u01.clamp(0.0, 1.0) * (cooldown_hi - cooldown_lo);
+            self.stagger_cooldown_until = t + lockout;
         }
-        !already
+        true
     }
 
-    /// Applies Electricity Stun convulsion (`3.0 s` cap, distinct from Heat Panic).
+    /// Applies Stagger or BigStagger with zero cooldown and default rig duration.
+    pub(super) fn apply_stagger(&mut self, t: f64, heavy: bool, dir_quadrant: u8) -> bool {
+        self.apply_stagger_checked(t, heavy, dir_quadrant, self.reaction_pose_idx, [0.0, 0.0], 0.0)
+    }
+
+    /// Applies Electricity Stun convulsion (`DefaultStunEvaluator` gated by `PM_BLOCKING_ANIM`).
     pub(super) fn apply_elec_stun(&mut self, t: f64, dur: f64) {
         if dur <= 0.0 {
             return;
         }
         self.sync_anim_clock(t);
-        let at = self.anim_clock;
-        let already = self.stun_panic_until > t;
-        if !already {
-            self.elec_stun_start_anim = at;
-            self.last_interrupt = Some(t);
+        if self.frozen_until.is_some_and(|f| f > t)
+            || self.petrified_until > t
+            || self.ragdoll_until > t
+            || self.knockdown.is_some_and(|e| e > t)
+            || self.lifted.is_some_and(|e| e > t)
+            || self.big_stagger_until > t
+            || self.heat_panic_window.is_some_and(|(s, e)| t >= s && t < e)
+            || self.stun_panic_until > t
+        {
+            return;
         }
-        self.elec_stun_end_anim = self.elec_stun_end_anim.max(at + dur);
+        let at = self.anim_clock;
+        self.elec_stun_start_anim = at;
+        self.last_interrupt = Some(t);
+        self.elec_stun_end_anim = at + dur;
         let speed = (1.0 - self.anim_slow_cached).max(0.0);
-        let wall = if speed <= 1e-6 { t + 30.0 } else { t + (self.elec_stun_end_anim - at) / speed };
-        self.stun_panic_until = self.stun_panic_until.max(wall);
+        let wall = if speed <= 1e-6 { t + 30.0 } else { t + dur / speed };
+        self.stun_panic_until = wall;
     }
 
-    /// Schedules a Heat Panic window (`start = at + 0.5`, `end <= at + 4.0`).
+    /// Schedules a Heat Panic window (`DefaultStunEvaluator` gated by `PM_BLOCKING_ANIM`).
     pub(super) fn apply_heat_panic(&mut self, t: f64, panic_start: f64, panic_end: f64) {
         if panic_end <= panic_start {
             return;
         }
         self.sync_anim_clock(t);
+        if self.frozen_until.is_some_and(|f| f > t)
+            || self.petrified_until > t
+            || self.ragdoll_until > t
+            || self.knockdown.is_some_and(|e| e > t)
+            || self.lifted.is_some_and(|e| e > t)
+            || self.big_stagger_until > t
+            || self.heat_panic_window.is_some_and(|(_, e)| e > t)
+            || self.stun_panic_until > t
+        {
+            return;
+        }
         let speed = (1.0 - self.anim_slow_cached).max(0.0);
         let start_anim = self.anim_clock + (panic_start - t).max(0.0) * speed;
         let dur = panic_end - panic_start;
@@ -2891,9 +3037,11 @@ impl DebuffState {
     #[inline]
     pub(super) fn live_unfrozen_pose(&self, t: f64) -> u8 {
         let anim_t = self.anim_time(t);
+        let kd_live = self.knockdown.is_some_and(|end| end > t)
+            && (self.kd_failsafe_wall_end <= 0.0 || t < self.kd_failsafe_wall_end);
         if self.ragdoll_until > t {
             crate::data::unified_3d::ragdoll_phase_code(anim_t - self.ragdoll_start_anim)
-        } else if self.knockdown.is_some_and(|end| end > t) {
+        } else if kd_live {
             if self.kd_phases.0 > 0.0 {
                 crate::data::unified_3d::knockdown_phase_code(anim_t - self.kd_start_anim, self.kd_phases)
             } else {
@@ -2913,21 +3061,36 @@ impl DebuffState {
             } else {
                 self.last_interrupt.unwrap_or(t)
             };
-            crate::data::unified_3d::reaction_phase_code_dir(4, anim_t - started, self.stagger_dir_quadrant)
+            crate::data::unified_3d::reaction_phase_code_for(
+                self.reaction_pose_idx,
+                4,
+                anim_t - started,
+                self.stagger_dir_quadrant,
+            )
         } else if self.heat_panic_window.is_some_and(|(start, end)| t >= start && t < end) {
             let started = if self.heat_panic_end_anim > 0.0 {
                 self.heat_panic_start_anim
             } else {
                 self.heat_panic_window.map_or(t, |(s, _)| s)
             };
-            crate::data::unified_3d::reaction_phase_code(5, anim_t - started)
+            crate::data::unified_3d::reaction_phase_code_for(
+                self.reaction_pose_idx,
+                5,
+                anim_t - started,
+                0,
+            )
         } else if self.stun_panic_until > t {
             let started = if self.elec_stun_end_anim > 0.0 {
                 self.elec_stun_start_anim
             } else {
                 self.last_interrupt.unwrap_or(t)
             };
-            crate::data::unified_3d::reaction_phase_code(8, anim_t - started)
+            crate::data::unified_3d::reaction_phase_code_for(
+                self.reaction_pose_idx,
+                8,
+                anim_t - started,
+                0,
+            )
         } else if self.stunned_until > t {
             7
         } else if self.stagger_until > t {
@@ -2936,7 +3099,12 @@ impl DebuffState {
             } else {
                 self.last_interrupt.unwrap_or(t)
             };
-            crate::data::unified_3d::reaction_phase_code_dir(3, anim_t - started, self.stagger_dir_quadrant)
+            crate::data::unified_3d::reaction_phase_code_for(
+                self.reaction_pose_idx,
+                3,
+                anim_t - started,
+                self.stagger_dir_quadrant,
+            )
         } else {
             0
         }
@@ -3192,21 +3360,87 @@ mod anim_clock_and_knockdown_tests {
     }
 
     #[test]
-    fn repeated_knockdown_extends_prone_without_clamping_to_standing() {
+    fn repeated_knockdown_blocked_while_active_and_capped_by_10s_failsafe() {
         let mut db = DebuffState::default();
-        // Grineer rig (pose_idx = Some(0)): Fall 1.50 s, Prone 2.00 s, GetUp 2.67 s (total 6.17 s).
+        // Grineer rig (pose_idx = Some(0)): Fall 1.50 s, Prone 2.00 s, GetUp 2.667 s (total 6.167 s).
         db.apply_knockdown(0.0, Some(0), 1.0);
-        // Re-knockdown mid-Prone at t = 2.5 s extends Prone instead of clamping at GetUp end (63).
+        // KnockdownHandlerEx blocks repeat knockdown while PM_KNOCKDOWN is active.
         db.apply_knockdown(2.5, Some(0), 1.0);
-        assert_eq!(
-            db.live_unfrozen_pose(5.5),
-            2,
-            "repeated knockdown mid-Prone must stay Prone (2) at t = 5.5 s"
-        );
-        let late_getup = db.live_unfrozen_pose(7.5);
         assert!(
-            (56..=63).contains(&late_getup),
-            "extended knockdown must transition into GetUp (56..=63) near end, got {late_getup}"
+            db.knockdown.unwrap() < 6.20,
+            "repeat knockdown while PM_KNOCKDOWN is active must not extend duration: {:?}",
+            db.knockdown
         );
+        assert_eq!(db.live_unfrozen_pose(6.5), 0);
+
+        // Under 90% Cold slow (0.10x animSpeed), Knockdown would take 61.67 s but wall-clock
+        // ActiveFailsafeTime = 10.0 s forces EndInjury at t = 10.0 s.
+        let mut cold_kd = DebuffState::default();
+        for _ in 0..9 {
+            assert!(cold_kd.apply_cold_proc(0.0, 10.0, false, None, false));
+        }
+        cold_kd.apply_knockdown(0.0, Some(0), 1.0);
+        assert!((cold_kd.knockdown.unwrap() - 10.0).abs() < 1e-6);
+        assert_ne!(cold_kd.live_unfrozen_pose(9.5), 0);
+        assert_eq!(cold_kd.live_unfrozen_pose(10.05), 0);
+    }
+
+    #[test]
+    fn multiplicative_anim_speed_preemption_cooldown_and_sleep_wakeup_hold() {
+        // 1. Multiplicative animSpeed across Cold tiers and ability slow_fields (no floor clamp).
+        let mut norm = DebuffState::default();
+        for _ in 0..9 {
+            assert!(norm.apply_cold_proc(0.0, 1.0, false, None, false));
+        }
+        assert!((norm.anim_speed(1.0) - 0.10).abs() < 1e-6);
+        norm.slow_fields.push((Seat::EXTERNAL, 0, 10.0, 0.05)); // 95% slow (Gloom)
+        assert!((norm.anim_speed(1.0) - 0.005).abs() < 1e-6);
+        norm.slow_fields.push((Seat::EXTERNAL, 1, 10.0, 0.25)); // 75% slow (Molecular Prime)
+        assert!((norm.anim_speed(1.0) - 0.00125).abs() < 1e-6);
+
+        let mut legacyte = DebuffState {
+            cold_slow_base: 0.20,
+            ..Default::default()
+        };
+        for _ in 0..4 {
+            assert!(legacyte.apply_cold_proc(0.0, 1.0, false, None, true));
+        }
+        assert!((legacyte.anim_speed(1.0) - 0.65).abs() < 1e-6);
+
+        // 2. Cooldown lockout + PM_BLOCKING_ANIM + BigStagger preempting Stagger + Knockdown preempting BigStagger.
+        let mut cc = DebuffState::default();
+        assert!(cc.apply_stagger_checked(0.0, false, 0, Some(0), [1.5, 2.0], 0.5));
+        assert!(!cc.apply_stagger_checked(0.5, false, 0, Some(0), [1.5, 2.0], 0.5));
+        assert!(!cc.apply_stagger_checked(1.2, true, 0, Some(0), [1.5, 2.0], 0.5)); // locked by 1.75 s cooldown
+        // After cooldown expires, BigStagger preempts active Stagger.
+        let mut pre = DebuffState::default();
+        assert!(pre.apply_stagger_checked(0.0, false, 0, Some(0), [0.0, 0.0], 0.0));
+        assert!(!pre.apply_stagger_checked(0.2, false, 0, Some(0), [0.0, 0.0], 0.0));
+        assert!(pre.apply_stagger_checked(0.2, true, 0, Some(0), [0.0, 0.0], 0.0));
+        assert!((24..=31).contains(&pre.live_unfrozen_pose(0.3)));
+        // Knockdown preempts BigStagger.
+        pre.apply_knockdown(0.4, Some(0), 1.0);
+        assert!((48..=55).contains(&pre.live_unfrozen_pose(0.5)));
+
+        // 3. FrozenSolid blocks Knockdown, but DefaultRagdollEvaluator allows Ragdoll while frozen.
+        let mut fr = DebuffState::default();
+        for _ in 0..10 {
+            assert!(fr.apply_cold_proc(0.0, 1.0, false, None, false));
+        }
+        fr.apply_knockdown(0.5, Some(0), 1.0);
+        assert!(fr.knockdown.is_none());
+        fr.apply_ragdoll(0.5, 0.6, Some(0), 1.0);
+        assert!(fr.ragdoll_until > 0.5);
+
+        // 4. Sleep wakes once HP drops to <= 50% threshold (including from DoTs).
+        let mut sl = DebuffState {
+            sleep_until: 10.0,
+            sleep_wake_health: Some(500.0),
+            ..Default::default()
+        };
+        sl.note_sleep_damage(200.0, 800.0, 1.0);
+        assert!(sl.sleep_until > 1.0);
+        sl.note_sleep_damage(350.0, 450.0, 2.0);
+        assert!(sl.sleep_until <= 2.0);
     }
 }

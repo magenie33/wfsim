@@ -1361,6 +1361,9 @@ pub(super) fn process_due_ticks(
             breakdown.as_mut(),
         );
         let (effective, killed, broke) = (settled.effective, settled.killed, settled.broken);
+        if !killed && effective > 0.0 {
+            debuffs.note_sleep_damage(effective, target.health, now);
+        }
         if !killed
             && effective > 0.
             && target.overguard <= 0.

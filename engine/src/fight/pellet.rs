@@ -2389,6 +2389,7 @@ fn pellet_contact(
         let mb_live = mb_live * dauntless_scale * hunter_mult * mecha_mult;
         let part_factor_here = part_factor * mercy_wp_scale;
         let target_had_overguard = bodies[body_index].state.overguard > 0.0;
+        let target_before_health = bodies[body_index].state.health;
         let mut settled_types = None;
         let settled = if mercy {
             let (hit, account) = bodies[body_index]
@@ -2421,13 +2422,68 @@ fn pellet_contact(
         )
         };
         if !settled.killed && settled.effective > 0.0 {
-            if was_aero_slept {
-                bodies[body_index].debuffs.note_aero_sleep_damage(settled.effective, t);
-            } else if let Some(aero) = active.aero_set {
-                if active.tenno.state.aim_gliding && bodies[body_index].state.overguard <= 0.0 {
-                    let slept = bodies.iter().filter(|b| b.debuffs.is_aero_slept(t)).count() as u32;
-                    if slept < aero.max_marked {
-                        bodies[body_index].debuffs.apply_aero_sleep(t, aero, bodies[body_index].state.overguard);
+            let after_health = bodies[body_index].state.health;
+            let after_og = bodies[body_index].state.overguard;
+            bodies[body_index]
+                .debuffs
+                .note_sleep_damage(settled.effective, after_health, t);
+            if !was_aero_slept {
+                if let Some(aero) = active.aero_set {
+                    if active.tenno.state.aim_gliding && after_og <= 0.0 {
+                        let slept = bodies.iter().filter(|b| b.debuffs.is_aero_slept(t)).count() as u32;
+                        if slept < aero.max_marked {
+                            bodies[body_index].debuffs.apply_aero_sleep(t, aero, after_og);
+                        }
+                    }
+                }
+            }
+            // GrineerStaggerEvaluator (`0x1243445..0x124345b`): impulse-independent Stagger
+            // strictly when health crosses an integer-division `floor(max_hp * 0.2)` bucket.
+            if after_og <= 0.0 && after_health < target_before_health {
+                if let Some(scene) = params.scene_3d.as_deref().filter(|s| s.hp_bucket_stagger(body_index)) {
+                    let max_hp = bodies[body_index].state.max_health;
+                    let bucket = (max_hp * 0.2).floor().max(1.0);
+                    let prev_bucket = (target_before_health.floor() / bucket).floor();
+                    let next_bucket = (after_health.floor() / bucket).floor();
+                    if next_bucket < prev_bucket {
+                        let cd = scene.stagger_cd_s(body_index);
+                        let u01 = if cd[1] > cd[0] { d.blast_dir.next_f64() } else { 0.0 };
+                        let dir_q = if !direct {
+                            let off = super::displacement::live_offset(&bodies[body_index], t);
+                            let origin = spatial
+                                .map(|s| s.impact.point)
+                                .unwrap_or_else(|| scene.player_origin());
+                            super::displacement::blast_dir_quadrant(scene, body_index, origin, off)
+                        } else {
+                            0
+                        };
+                        let entered = bodies[body_index].debuffs.apply_stagger_checked(
+                            t,
+                            false,
+                            dir_q,
+                            scene.pose_idx(body_index),
+                            cd,
+                            u01,
+                        );
+                        if entered && scene.can_apply_knockdown(body_index) {
+                            let origin = if !direct {
+                                spatial
+                                    .map(|s| s.impact.point)
+                                    .unwrap_or_else(|| scene.player_origin())
+                            } else {
+                                scene.player_origin()
+                            };
+                            super::displacement::flinch_debuffs_from(
+                                &mut bodies[body_index].debuffs,
+                                after_og,
+                                scene,
+                                body_index,
+                                origin,
+                                0.12,
+                                0.18,
+                                t,
+                            );
+                        }
                     }
                 }
             }

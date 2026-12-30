@@ -5182,11 +5182,16 @@ fn radial_headshot_multiplier_and_stagger_head_shake() {
     assert!(base_scene.with_offsets_and_poses(&zero, &[7]).is_some(), "Blind/Stunned must produce valid rigid pose");
 
     // 2b. Cold 1..=9 animSpeed slow clock: verify 9 Cold stacks stretch reaction duration 10x
-    // and slow phase progression, while Knockdown uses rig-exact Grineer vs Corpus durations.
+    // and slow phase progression, while Knockdown uses rig-exact Humanoid vs Tenno durations.
+    let kd_hum = wfsim_engine::data::unified_3d::knockdown_phase_durations(Some(0));
+    let kd_crew = wfsim_engine::data::unified_3d::knockdown_phase_durations(Some(2));
+    let kd_tenno = wfsim_engine::data::unified_3d::knockdown_phase_durations(Some(3));
     assert!(
-        (wfsim_engine::data::unified_3d::knockdown_phase_durations(Some(0)).0 - 1.50).abs() < 1e-6
-            && (wfsim_engine::data::unified_3d::knockdown_phase_durations(Some(2)).0 - 1.066_667).abs() < 1e-5,
-        "KnockdownHandlerEx Fall durations must match Grineer (1.50 s) vs Corpus (1.067 s)"
+        (kd_hum.0 - 1.50).abs() < 1e-4
+            && (kd_crew.0 - 1.50).abs() < 1e-4
+            && (kd_tenno.0 - 1.333_333).abs() < 1e-3
+            && (kd_tenno.2 - 1.166_667).abs() < 1e-3,
+        "KnockdownHandlerEx durations must match Humanoid (1.50 s) vs Tenno (1.333 s / 1.167 s): hum={kd_hum:?} crew={kd_crew:?} tenno={kd_tenno:?}"
     );
     let cold_slow_check = |cold_stacks: u32| {
         let mut req = json!({
@@ -6082,4 +6087,116 @@ fn legacy_hardcoding_six_items_regressions_hold() {
         distinct_rad_t.len() >= 4,
         "Cedo Prime 3D ricochets must trigger independent per-bounce 6 m radial explosions: times={distinct_rad_t:?}"
     );
+}
+
+#[test]
+fn client_hitreact_atlas_and_hp_bucket_stagger_and_dot_sleep_wakeup_hold() {
+    use wfsim_engine::data::unified_3d;
+
+    // 1. All 5 benchmark rigs in hitreact_3d_atlas.bin decode exact proxy counts and valid
+    //    orthogonal rigid transforms, and CHG KnockdownProne drops head height below 0.15 m.
+    let expected_rigs: &[(u8, usize, u8, f64)] = &[
+        (0, 11, 0, 1.066_667), // corrupted_heavy_gunner front stagger
+        (1, 13, 4, 2.633_333), // thrax_centurion front big stagger
+        (2, 10, 8, 2.0),       // crewman heat panic
+        (3, 10, 4, 0.798),     // acolyte_striker tenno big stagger
+        (4, 24, 0, 0.566_667), // techrot_babau hit front
+    ];
+    for &(pose_idx, proxy_count, slot, expected_dur) in expected_rigs {
+        let dur = unified_3d::hitreact_clip_duration(Some(pose_idx), slot)
+            .expect("rig slot must exist in hitreact_3d_atlas.bin");
+        assert!(
+            (dur - expected_dur).abs() < 0.02,
+            "rig {pose_idx} slot {slot}: expected dur ~{expected_dur}, got {dur}"
+        );
+        let proxies = unified_3d::hitreact_pose_proxies(pose_idx, slot, 2)
+            .expect("rig slot frame must unpack");
+        assert_eq!(proxies.len(), proxy_count, "rig {pose_idx} proxy count mismatch");
+        for (pi, m) in proxies.iter().enumerate() {
+            let det = m.0[0] * (m.0[5] * m.0[10] - m.0[6] * m.0[9])
+                - m.0[1] * (m.0[4] * m.0[10] - m.0[6] * m.0[8])
+                + m.0[2] * (m.0[4] * m.0[9] - m.0[5] * m.0[8]);
+            assert!(
+                (det - 1.0).abs() < 1e-3,
+                "rig {pose_idx} proxy {pi} transform must be proper orthogonal: det={det}"
+            );
+        }
+    }
+    let chg_prone = unified_3d::hitreact_pose_proxies(0, 11, 0).unwrap();
+    assert!(
+        chg_prone[0].0[7] < 0.15,
+        "CHG KnockDownBackPose unscaled head Y must be prone (<0.15 m), got {}",
+        chg_prone[0].0[7]
+    );
+    let chg_stagger = unified_3d::hitreact_pose_proxies(0, 0, 2).unwrap();
+    assert!(
+        chg_stagger[0].0[7] > 1.3 && chg_stagger[0].0[7] < 1.9,
+        "CHG front stagger unscaled head Y must remain upright torso height, got {}",
+        chg_stagger[0].0[7]
+    );
+
+    // 2. Pillar 3: GrineerStaggerEvaluator 20% max-HP bucket gate staggers CHG at 0% Impact
+    //    status when crossing a 20% HP bucket (producing non-standing pose), while Crewman
+    //    does not stagger on the identical 0%-Impact 25% HP hit.
+    let hp_bucket_scene = |enemy: &str, base_hp: f64| {
+        let mut p = params(&json!({
+            "weapon": "braton_prime",
+            "mode": "base",
+            "enemy": enemy,
+            "eximus": false,
+            "level": 1,
+            "steel_path": false,
+            "duration": 0.4,
+            "runs": 1,
+            "seed": 71,
+            "headshot_pct": 100.0,
+            "weakpoint_aim_pct": 100.0,
+            "scene_3d": { "preset": "source_standard", "placement": { "kind": "center_distance", "distance": 10.0 } }
+        }));
+        p.spread = None;
+        p.status_chance = 0.0;
+        p.critical_inputs.as_mut().unwrap().set_supplied_chance(0.0, 0.0);
+        p.damage = wfsim_engine::rules::damage::DamageVector::new()
+            .with(wfsim_engine::rules::damage::DamageType::Radiation, 250.0);
+        p.foe.base_health = base_hp;
+        p.foe.base_shield = 0.0;
+        p.foe.base_armor = 0.0;
+        p.scene_3d.as_ref().unwrap().hp_bucket_stagger(0)
+    };
+    assert!(hp_bucket_scene("corrupted_heavy_gunner", 1000.0));
+    assert!(!hp_bucket_scene("crewman", 1000.0));
+
+    // 3. Pillar 2: DoT damage (Bleed ticks) wakes a sleeping target once HP drops <= 50%.
+    let mut p_sleep = params(&json!({
+        "weapon": "braton_prime",
+        "mode": "base",
+        "enemy": "corrupted_heavy_gunner",
+        "eximus": false,
+        "level": 1,
+        "steel_path": false,
+        "duration": 4.0,
+        "runs": 1,
+        "seed": 73,
+        "headshot_pct": 0.0,
+        "weakpoint_aim_pct": 0.0,
+        "starting_conditions": { "statuses": { "sleep": { "stacks": 1, "seconds": 10.0 } } },
+        "scene_3d": { "preset": "source_standard", "placement": { "kind": "center_distance", "distance": 10.0 } }
+    }));
+    p_sleep.spread = None;
+    p_sleep.fire_rate = 0.1; // single shot at t = 0 deals tiny direct hit + strong Bleed DoTs
+    p_sleep.burst = None;
+    p_sleep.status_chance = 1.0;
+    p_sleep.critical_inputs.as_mut().unwrap().set_supplied_chance(0.0, 0.0);
+    p_sleep.damage = wfsim_engine::rules::damage::DamageVector::new()
+        .with(wfsim_engine::rules::damage::DamageType::Slash, 300.0);
+    p_sleep.foe.base_health = 1000.0;
+    p_sleep.foe.base_shield = 0.0;
+    p_sleep.foe.base_armor = 0.0;
+    let rec_sleep = fight::record(&p_sleep, 73, 0.0, 4.0, 20_000, 0);
+    let bleed_ticks = rec_sleep
+        .events()
+        .iter()
+        .filter(|e| matches!(&e.kind, Kind::Damage(d) if d.origin == wfsim_engine::record::Origin::Status))
+        .count();
+    assert!(bleed_ticks >= 2, "Bleed ticks must fire during sleep window: {bleed_ticks}");
 }

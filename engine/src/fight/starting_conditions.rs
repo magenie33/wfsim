@@ -47,7 +47,10 @@ pub(super) fn spawn(foe: &Foe, at: crate::rules::space::Vec2) -> Body {
                 "slowed" if b.state.overguard <= 0. && s.slow_pct > 0. => {
                     d.slow_fields.push((Seat::EXTERNAL, 0, s.seconds, 1. - s.slow_pct / 100.));
                 }
-                "sleep" if b.state.overguard <= 0. => d.sleep_until = s.seconds,
+                "sleep" if b.state.overguard <= 0. => {
+                    d.sleep_until = s.seconds;
+                    d.sleep_wake_health = Some(b.state.health * 0.5);
+                }
                 "stunned" if b.state.overguard <= 0. => d.stunned_until = s.seconds,
                 "impaled" if b.state.overguard <= 0. => d.impaled_until = s.seconds,
                 "microwave" => d.microwave_until = Some(s.seconds),

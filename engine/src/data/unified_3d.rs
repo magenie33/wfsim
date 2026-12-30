@@ -11,6 +11,7 @@ use crate::rules::geometry::Affine;
 pub use crate::rules::geometry::{BeastMelee3d, GlaiveProj3d, RangedMelee3d};
 
 static ATLAS: &[u8] = include_bytes!("unified_3d_atlas.bin");
+static HITREACT_ATLAS: &[u8] = include_bytes!("hitreact_3d_atlas.bin");
 
 pub const GRIP_BONE_INDICES: [usize; 10] = [0, 1, 10, 17, 35, 39, 40, 41, 42, 48];
 
@@ -65,6 +66,10 @@ pub struct GlaiveEntry3d {
     pub heavy_recall: bool,
 }
 
+fn default_cold_slow_base() -> f32 {
+    0.50
+}
+
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct EnemyDynamic3d {
     pub lift_og0: bool,
@@ -77,6 +82,18 @@ pub struct EnemyDynamic3d {
     pub pose_idx: Option<u8>,
     #[serde(default)]
     pub resist_push_pull: bool,
+    /// `InjuryHandlerEx::TimeBetweenInjuries` uniform wall-clock lockout `[min_s, max_s]`.
+    #[serde(default)]
+    pub stagger_cd_s: [f32; 2],
+    /// `GrineerStaggerEvaluator` 20% max-HP bucket boundary stagger gate.
+    #[serde(default)]
+    pub hp_bucket_stagger: bool,
+    /// `VipImpactDamageProc` alternating `{Stagger, BigStagger, Stagger, BigStagger}` escalation.
+    #[serde(default)]
+    pub impact_vip_escalation: bool,
+    /// Cold stack-1 animation slow fraction (`0.50` normal/Acolyte, `0.20` Legacyte).
+    #[serde(default = "default_cold_slow_base")]
+    pub cold_slow_base: f32,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -549,28 +566,173 @@ pub const fn is_reaction_pose(pose_code: u8) -> bool {
     matches!(pose_code, 1..=7 | 16..=127)
 }
 
-/// Knockdown phase durations `(fall_s, prone_hold_s, stand_up_s)` from client `KnockdownHandlerEx`:
-/// Grineer / Heavy Gunner / Thrax (`pose_idx` 0 or 1): `(1.50, 2.00, 2.667)`,
-/// Corpus Crewman (`pose_idx` 2): `(1.067, 2.00, 2.467)`, fallback humanoid: `(1.25, 2.00, 2.50)`.
 #[inline]
-pub const fn knockdown_phase_durations(pose_idx: Option<u8>) -> (f64, f64, f64) {
-    match pose_idx {
-        Some(0 | 1) => (1.50, 2.00, 2.666_667),
-        Some(2) => (1.066_667, 2.00, 2.466_667),
-        _ => (1.25, 2.00, 2.50),
+fn hr_u16(off: usize) -> u16 {
+    u16::from_le_bytes([HITREACT_ATLAS[off], HITREACT_ATLAS[off + 1]])
+}
+
+#[inline]
+fn hr_u32(off: usize) -> u32 {
+    u32::from_le_bytes([
+        HITREACT_ATLAS[off],
+        HITREACT_ATLAS[off + 1],
+        HITREACT_ATLAS[off + 2],
+        HITREACT_ATLAS[off + 3],
+    ])
+}
+
+#[inline]
+fn hr_f32(off: usize) -> f32 {
+    f32::from_bits(hr_u32(off))
+}
+
+#[wfsim_gas_macro::metered]
+fn hitreact_slot_entry(pose_idx: u8, slot: u8) -> Option<(usize, usize, f64, usize)> {
+    if HITREACT_ATLAS.len() < 16 || &HITREACT_ATLAS[0..8] != b"WFHR3D\x01\x00" {
+        return None;
+    }
+    let rig_count = hr_u16(8) as usize;
+    let slot_count = hr_u16(10) as usize;
+    let frames_per_clip = hr_u16(12) as usize;
+    let r = pose_idx as usize;
+    let s = slot as usize;
+    if r >= rig_count || s >= slot_count || frames_per_clip == 0 {
+        return None;
+    }
+    let rh = 16 + r * 8;
+    if rh + 8 > HITREACT_ATLAS.len() {
+        return None;
+    }
+    let proxy_count = hr_u16(rh) as usize;
+    let clip_tbl_off = hr_u32(rh + 4) as usize;
+    let se = clip_tbl_off + s * 8;
+    if se + 8 > HITREACT_ATLAS.len() {
+        return None;
+    }
+    let dur = f64::from(hr_f32(se));
+    let data_off = hr_u32(se + 4) as usize;
+    if data_off == 0 || proxy_count == 0 {
+        return None;
+    }
+    Some((proxy_count, frames_per_clip, dur, data_off))
+}
+
+/// Client `format132` HitReact clip effective duration in seconds for `(pose_idx, slot)`.
+#[inline]
+pub fn hitreact_clip_duration(pose_idx: Option<u8>, slot: u8) -> Option<f64> {
+    let (_, _, dur, _) = hitreact_slot_entry(pose_idx?, slot)?;
+    (dur > 0.0).then_some(dur)
+}
+
+/// Client `format132` unscaled per-bone `HitProxy` transforms for `(pose_idx, slot, frame_idx)`.
+#[wfsim_gas_macro::metered]
+pub fn hitreact_pose_proxies(pose_idx: u8, slot: u8, frame_idx: u8) -> Option<Vec<Affine>> {
+    let (proxy_count, frames_per_clip, _, data_off) = hitreact_slot_entry(pose_idx, slot)?;
+    let fi = (frame_idx as usize).min(frames_per_clip - 1);
+    let frame_bytes = proxy_count * 28;
+    let base = data_off + fi * frame_bytes;
+    if base + frame_bytes > HITREACT_ATLAS.len() {
+        return None;
+    }
+    let mut out = Vec::with_capacity(proxy_count);
+    for p in 0..proxy_count {
+        let o = base + p * 28;
+        let qx = f64::from(hr_f32(o));
+        let qy = f64::from(hr_f32(o + 4));
+        let qz = f64::from(hr_f32(o + 8));
+        let qw = f64::from(hr_f32(o + 12));
+        let tx = f64::from(hr_f32(o + 16));
+        let ty = f64::from(hr_f32(o + 20));
+        let tz = f64::from(hr_f32(o + 24));
+        let (xx, yy, zz) = (qx * qx, qy * qy, qz * qz);
+        let (xy, xz, yz) = (qx * qy, qx * qz, qy * qz);
+        let (wx, wy, wz) = (qw * qx, qw * qy, qw * qz);
+        out.push(Affine([
+            1.0 - 2.0 * (yy + zz), 2.0 * (xy - wz), 2.0 * (xz + wy), tx,
+            2.0 * (xy + wz), 1.0 - 2.0 * (xx + zz), 2.0 * (yz - wx), ty,
+            2.0 * (xz - wy), 2.0 * (yz + wx), 1.0 - 2.0 * (xx + yy), tz,
+        ]));
+    }
+    Some(out)
+}
+
+/// Maps `pose_code` to `(hitreact_slot, frame_idx)` in `hitreact_3d_atlas.bin`.
+#[inline]
+const fn pose_code_to_hitreact_slot(pose_code: u8) -> Option<(u8, u8)> {
+    match pose_code {
+        1 => Some((13, 0)),
+        2 => Some((11, 0)),
+        3 => Some((0, 2)),
+        4 => Some((4, 2)),
+        5 => Some((8, 2)),
+        6 => Some((14, 4)),
+        7 => Some((15, 3)),
+        16..=23 => Some((0, pose_code - 16)),
+        80..=87 => Some((1, pose_code - 80)),
+        96..=103 => Some((2, pose_code - 96)),
+        112..=119 => Some((3, pose_code - 112)),
+        24..=31 => Some((4, pose_code - 24)),
+        88..=95 => Some((5, pose_code - 88)),
+        104..=111 => Some((6, pose_code - 104)),
+        120..=127 => Some((7, pose_code - 120)),
+        32..=39 => Some((8, pose_code - 32)),
+        40..=47 => Some((9, pose_code - 40)),
+        48..=55 => Some((10, pose_code - 48)),
+        56..=63 => Some((12, pose_code - 56)),
+        64..=71 => Some((13, pose_code - 64)),
+        _ => None,
     }
 }
 
-/// Encodes a live stagger/panic reaction pose with its quantized animation phase
-/// so 3D head-shake evolves over time while keeping scene-pose cache keys compact.
-/// `dir_quadrant` rotates Stagger/BigStagger around Y (`0 = front, 1 = right, 2 = rear, 3 = left`).
+/// Knockdown phase durations `(fall_s, prone_hold_s, stand_up_s)` from client `KnockdownHandlerEx`.
 #[inline]
-pub fn reaction_phase_code_dir(base_pose: u8, elapsed_seconds: f64, dir_quadrant: u8) -> u8 {
+pub fn knockdown_phase_durations(pose_idx: Option<u8>) -> (f64, f64, f64) {
+    let fall = hitreact_clip_duration(pose_idx, 10).unwrap_or(match pose_idx {
+        Some(0 | 1) => 1.50,
+        Some(2) => 1.066_667,
+        _ => 1.25,
+    });
+    let getup = hitreact_clip_duration(pose_idx, 12).unwrap_or(match pose_idx {
+        Some(0 | 1) => 2.666_667,
+        Some(2) => 2.466_667,
+        _ => 2.50,
+    });
+    (fall, 2.00, getup)
+}
+
+/// Client effective clip duration in seconds for a reaction family (`3 = Stagger`,
+/// `4 = BigStagger`, `5 = HeatPanic`, `8 = ElecStun`, `1 = Lifted`, `6 = Sleep`, `7 = Blind`).
+#[inline]
+pub fn reaction_clip_duration(pose_idx: Option<u8>, base_pose: u8, dir_quadrant: u8) -> f64 {
+    let q = dir_quadrant & 3;
+    let (slot, fallback) = match base_pose {
+        3 => (q, 1.066_667),
+        4 => (4 + q, 2.633_333),
+        5 => (8, 2.0),
+        8 => (9, 2.5),
+        1 => (13, 4.0),
+        6 => (14, 2.0),
+        7 => (15, 3.3),
+        _ => return 1.0,
+    };
+    hitreact_clip_duration(pose_idx, slot).unwrap_or(fallback)
+}
+
+/// Encodes a live stagger/panic reaction pose with its quantized animation phase
+/// using the rig's client `format132` clip duration.
+#[inline]
+pub fn reaction_phase_code_for(
+    pose_idx: Option<u8>,
+    base_pose: u8,
+    elapsed_seconds: f64,
+    dir_quadrant: u8,
+) -> u8 {
     let dt = elapsed_seconds.max(0.0);
     let q = dir_quadrant & 3;
+    let dur = reaction_clip_duration(pose_idx, base_pose, q).max(1e-6);
     match base_pose {
         3 => {
-            let phase = (((dt / 0.10).floor() as usize) % 8) as u8;
+            let phase = ((dt / dur) * 8.0).floor().clamp(0.0, 7.0) as u8;
             match q {
                 0 => 16 + phase,
                 1 => 80 + phase,
@@ -579,7 +741,7 @@ pub fn reaction_phase_code_dir(base_pose: u8, elapsed_seconds: f64, dir_quadrant
             }
         }
         4 => {
-            let phase = (((dt / 0.15).floor() as usize) % 8) as u8;
+            let phase = ((dt / dur) * 8.0).floor().clamp(0.0, 7.0) as u8;
             match q {
                 0 => 24 + phase,
                 1 => 88 + phase,
@@ -588,15 +750,21 @@ pub fn reaction_phase_code_dir(base_pose: u8, elapsed_seconds: f64, dir_quadrant
             }
         }
         5 => {
-            let phase = (((dt / 0.20).floor() as usize) % 8) as u8;
+            let phase = (((dt / dur) * 8.0).floor() as usize % 8) as u8;
             32 + phase
         }
         8 => {
-            let phase = (((dt / 0.10).floor() as usize) % 8) as u8;
+            let phase = (((dt / dur) * 8.0).floor() as usize % 8) as u8;
             40 + phase
         }
         other => other,
     }
+}
+
+/// Encodes a live stagger/panic reaction pose with default humanoid clip durations.
+#[inline]
+pub fn reaction_phase_code_dir(base_pose: u8, elapsed_seconds: f64, dir_quadrant: u8) -> u8 {
+    reaction_phase_code_for(None, base_pose, elapsed_seconds, dir_quadrant)
 }
 
 /// Frontal shortcut for [`reaction_phase_code_dir`].
@@ -854,6 +1022,21 @@ pub fn enemy_reaction_pose_proxies(
     pose_code: u8,
     standing: &[crate::rules::geometry::Proxy],
 ) -> Option<Vec<Affine>> {
+    if let (Some(idx), Some((slot, frame_idx))) = (pose_idx, pose_code_to_hitreact_slot(pose_code)) {
+        if let Some(mut baked) = hitreact_pose_proxies(idx, slot, frame_idx) {
+            if baked.len() == standing.len() {
+                // LotusLiftHitProc overlays its vertical damped spring on the LiftLoop FK clip.
+                if (64..=71).contains(&pose_code) {
+                    const DY: [f64; 8] = [-0.08, 0.42, 0.58, 0.30, -0.10, 0.16, 0.06, -0.02];
+                    let dy = DY[(pose_code - 64) as usize];
+                    for m in &mut baked {
+                        m.0[7] += dy;
+                    }
+                }
+                return Some(baked);
+            }
+        }
+    }
     match pose_code {
         1 => {
             if let Some(base) = pose_idx.and_then(|idx| enemy_pose_proxies(idx, true)) {

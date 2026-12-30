@@ -105,6 +105,10 @@ pub(super) fn live_offset(body: &Body, at: f64) -> Vec3 {
 pub(super) fn active_pose(body: &Body, at: f64) -> u8 {
     if body.state.overguard > 0. {
         0
+    } else if body.debuffs.ragdoll_until > at && body.debuffs.petrified_until <= at {
+        // DefaultRagdollEvaluator::CanBeInjuredWhileFrozenSolid = 1: ragdoll overrides FrozenSolid pose.
+        let anim_t = body.debuffs.anim_time(at);
+        crate::data::unified_3d::ragdoll_phase_code(anim_t - body.debuffs.ragdoll_start_anim)
     } else if body.debuffs.frozen_until.is_some_and(|end| end > at) || body.debuffs.petrified_until > at {
         body.debuffs.frozen_pose
     } else {

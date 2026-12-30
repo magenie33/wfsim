@@ -1858,14 +1858,38 @@ pub(super) fn settle_procs(
                     stagger_cap,
                     at,
                 );
-                if target.overguard <= 0.0
-                    && !debuffs.knockdown.is_some_and(|e| e > at)
-                    && params.scene_3d.as_ref().is_some_and(|s| s.can_apply_knockdown(body_index))
-                {
-                    let heavy = debuffs.stagger.len() >= 5;
-                    let entered = debuffs.apply_stagger(at, heavy, 0);
-                    if entered {
-                        if let Some(scene) = params.scene_3d.as_deref() {
+                if target.overguard <= 0.0 && params.scene_3d.is_some() {
+                    if let Some(scene) = params.scene_3d.as_deref() {
+                        let vip = scene.impact_vip_escalation(body_index);
+                        let stacks = debuffs.stagger.len();
+                        let heavy = if vip {
+                            // VipImpactDamageProc alternates {Stagger, BigStagger, Stagger, BigStagger}.
+                            matches!(stacks, 2 | 4..)
+                        } else {
+                            // BaseImpactDamageProc escalates {Stagger, Stagger, Stagger, BigStagger}.
+                            stacks >= 4
+                        };
+                        let cd = scene.stagger_cd_s(body_index);
+                        let u01 = if cd[1] > cd[0] {
+                            let mut z = at.to_bits()
+                                ^ ((body_index as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15))
+                                ^ ((r.procs as u64).wrapping_mul(0xbf58_476d_1ce4_e5b9));
+                            z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+                            z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+                            z ^= z >> 31;
+                            (z >> 11) as f64 * (1.0 / ((1u64 << 53) as f64))
+                        } else {
+                            0.0
+                        };
+                        let entered = debuffs.apply_stagger_checked(
+                            at,
+                            heavy,
+                            0,
+                            scene.pose_idx(body_index),
+                            cd,
+                            u01,
+                        );
+                        if entered && scene.can_apply_knockdown(body_index) {
                             let origin = scene.player_origin();
                             super::displacement::flinch_debuffs_from(
                                 debuffs,
@@ -1962,10 +1986,10 @@ pub(super) fn settle_procs(
                     immediate_ticks(),
                     false,
                 );
-                if target.overguard <= 0.0
-                    && !debuffs.knockdown.is_some_and(|e| e > at)
-                    && params.scene_3d.as_ref().is_some_and(|s| s.can_apply_knockdown(body_index))
-                {
+                if target.overguard <= 0.0 && params.scene_3d.is_some() {
+                    if let Some(scene) = params.scene_3d.as_deref() {
+                        debuffs.reaction_pose_idx = scene.pose_idx(body_index);
+                    }
                     let stun_dur = duration(STATUS_DURATION).min(3.0);
                     debuffs.apply_elec_stun(at, stun_dur);
                 }
@@ -2035,11 +2059,10 @@ pub(super) fn settle_procs(
                             unit: if heat_cap.is_some() { DOT_COEFFICIENT } else { DOT_COEFFICIENT * sdm * ecl },
                         },
                     );
-                    if target.overguard <= 0.0
-                        && !debuffs.knockdown.is_some_and(|e| e > at)
-                        && params.scene_3d.as_ref().is_some_and(|s| s.can_apply_knockdown(body_index))
-                        && debuffs.heat_panic_window.is_none_or(|(_, end)| end <= at)
-                    {
+                    if target.overguard <= 0.0 && params.scene_3d.is_some() {
+                        if let Some(scene) = params.scene_3d.as_deref() {
+                            debuffs.reaction_pose_idx = scene.pose_idx(body_index);
+                        }
                         let panic_start = at + 0.5;
                         let panic_end = (at + 4.0).min(expiry);
                         debuffs.apply_heat_panic(at, panic_start, panic_end);
@@ -2055,6 +2078,9 @@ pub(super) fn settle_procs(
                 // proc is inert. Frozen lasts 3 s against a 12 s buff, so
                 // getting this wrong never shows as the arcane going dark, only
                 // as it never quite decaying.
+                if let Some(scene) = params.scene_3d.as_deref() {
+                    debuffs.cold_slow_base = scene.cold_slow_base(body_index);
+                }
                 if debuffs.apply_cold_to_target_extra(target, foe, at, status_damage, extra_proc_seconds) {
                     arc.bump_trigger(&params.arcane.buffs, ArcTrigger::ColdStatus, at);
                     if active.status_spread_chance > 0.0

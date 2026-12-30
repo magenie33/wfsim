@@ -262,6 +262,10 @@ struct Body {
     can_kd_og0: bool,
     resist_push_pull: bool,
     pose_idx: Option<u8>,
+    stagger_cd_s: [f32; 2],
+    hp_bucket_stagger: bool,
+    impact_vip_escalation: bool,
+    cold_slow_base: f32,
     low: Vec3,
     high: Vec3,
     root: Vec3,
@@ -1018,6 +1022,10 @@ impl Scene {
             let can_kd_og0 = erules.map_or(true, |r| r.kd_og0);
             let resist_push_pull = erules.is_some_and(|r| r.resist_push_pull);
             let pose_idx = erules.and_then(|r| r.pose_idx);
+            let stagger_cd_s = erules.map_or([0.0, 0.0], |r| r.stagger_cd_s);
+            let hp_bucket_stagger = erules.is_some_and(|r| r.hp_bucket_stagger);
+            let impact_vip_escalation = erules.is_some_and(|r| r.impact_vip_escalation);
+            let cold_slow_base = erules.map_or(0.50, |r| r.cold_slow_base);
             let center = body.world.point(body.steering_center).0.map(|v| v as f32);
             let posed = Vec3(center.map(f64::from));
             let beam_attachment = proxies.iter()
@@ -1039,6 +1047,10 @@ impl Scene {
                 can_kd_og0,
                 resist_push_pull,
                 pose_idx,
+                stagger_cd_s,
+                hp_bucket_stagger,
+                impact_vip_escalation,
+                cold_slow_base,
                 low,
                 high,
                 root: body.world.point(Vec3([0.; 3])),
@@ -2644,6 +2656,24 @@ impl Scene {
 
     pub fn resists_push_pull(&self, body: usize) -> bool {
         self.bodies.get(body).is_some_and(|b| b.resist_push_pull)
+    }
+
+    pub fn stagger_cd_s(&self, body: usize) -> [f64; 2] {
+        self.bodies
+            .get(body)
+            .map_or([0.0, 0.0], |b| [f64::from(b.stagger_cd_s[0]), f64::from(b.stagger_cd_s[1])])
+    }
+
+    pub fn hp_bucket_stagger(&self, body: usize) -> bool {
+        self.bodies.get(body).is_some_and(|b| b.hp_bucket_stagger)
+    }
+
+    pub fn impact_vip_escalation(&self, body: usize) -> bool {
+        self.bodies.get(body).is_some_and(|b| b.impact_vip_escalation)
+    }
+
+    pub fn cold_slow_base(&self, body: usize) -> f64 {
+        self.bodies.get(body).map_or(0.50, |b| f64::from(b.cold_slow_base))
     }
 
     #[allow(clippy::too_many_arguments)]

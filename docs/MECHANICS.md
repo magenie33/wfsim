@@ -1638,6 +1638,21 @@ Rules the radial part follows, each differing from the direct part:
   Stug's declared area direct explosion is an exception: weak-point hit/kill
   events and weak-point crit chance apply, with a critical-headshot fold-in,
   but no Acuity weak-point damage addition (M127, §7.3).
+- **Radial impulse and 3D enemy reaction poses.** `World::ExecuteRadialAttack`
+  never converts horizontal or vertical impulse into `Stagger`, `BigStagger`,
+  `Knockdown`, or `Ragdoll` on surviving enemies (`ForcedSourceProcs` apply to
+  self-damage only); surviving Grineer stagger at 0% Impact status only when
+  health crosses an integer-division `floor(max_hp × 0.2)` bucket
+  (`GrineerStaggerEvaluator`). Dynamic 3D `HitProxy` poses for benchmark rigs
+  replay client `format132` per-bone trajectories (`hitreact_3d_atlas.bin`)
+  under the strict CC priority chain (`Ragdoll > Knockdown > Lifted > Sleep >
+  BigStagger > HeatPanic > ElecStun > Blind > Stagger > Standing`), with
+  wall-clock timers (`InjuryHandlerEx` cooldowns, Knockdown `10 s` failsafe,
+  `6 s` DoTs, `3 s` `FrozenSolid`, `1.5 s` `Lifted`, `Sleep`, `Petrify`)
+  separated from multiplicative `animSpeed`-scaled animation playback and
+  Knockdown prone duration (`Cold × ability slows`, no global floor clamp).
+  Direct, radial, and DoT damage wake sleeping enemies once the HP or shield
+  wake threshold is crossed.
 - **It can crit** — the part carries its own crit chance/multiplier in the
   weapon data (Laetum radial: 22% / 2.2×). And crit BUFFS reach it, scaled
   against **that part's** base. The rule is the same one mods already follow —
