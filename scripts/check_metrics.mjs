@@ -48,25 +48,58 @@ const offered = await evaluate(`(() => {
 check("the Measure control is on the page", !!(offered && offered.present),
   JSON.stringify(offered));
 
-// EACH METRIC IN TURN: set it, run, and read the unit the headline drew.
+// Make the scenario editable through the page's own copy control so #dd-metric
+// is interactive without bypassing the UI path.
+await evaluate(`(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const copy = document.getElementById('sim-official-copy');
+  if (copy) { copy.click(); await sleep(800); }
+})()`);
+
+// EACH METRIC IN TURN: pick through #dd-metric, assert the trigger face and
+// reopened .cur highlight immediately (before runSim), then run and check the
+// headline unit and trigger face together.
 for (const m of table.metrics || []) {
   const seen = await evaluate(`(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    sim.metric = ${JSON.stringify(m.id)};
-    markScenarioDirty && markScenarioDirty();
+    const pop = () => document.getElementById('dd-popover');
+    const dd = document.getElementById('dd-metric');
+    dd.click(); await sleep(300);
+    const opt = pop().querySelector('.opt[data-v=' + JSON.stringify(${JSON.stringify(m.id)}) + ']');
+    if (!opt) return { missingOpt: true };
+    opt.click(); await sleep(300);
+    const afterPick = document.getElementById('dd-metric');
+    const faceBeforeRun = afterPick.querySelector('.dd-v')?.textContent.trim() || null;
+    const valBeforeRun = afterPick.value;
+    const simBeforeRun = sim.metric;
+    afterPick.click(); await sleep(250);
+    const curOnReopen = pop().querySelector('.opt.cur')?.dataset.v || null;
+    document.body.click(); await sleep(150);
     await runSim();
     await sleep(500);
+    const afterRun = document.getElementById('dd-metric');
     const num = document.querySelector('[data-hero]');
     const unit = num && num.querySelector('.hero-unit');
     return {
+      faceBeforeRun,
+      valBeforeRun,
+      simBeforeRun,
+      curOnReopen,
+      faceAfterRun: afterRun.querySelector('.dd-v')?.textContent.trim() || null,
       hero: num ? num.dataset.hero : null,
       unit: unit ? unit.textContent.trim() : null,
       value: num ? (num.textContent || '').replace(unit ? unit.textContent : '', '').trim() : null,
     };
   })()`);
   check(
+    `picking "${m.id}" in #dd-metric immediately updates sim.metric, value, face, and .cur`,
+    seen.simBeforeRun === m.id && seen.valBeforeRun === m.id
+      && seen.faceBeforeRun === m.label && seen.curOnReopen === m.id,
+    JSON.stringify(seen),
+  );
+  check(
     `the headline is drawn in "${m.id}" when the scenario says so`,
-    seen.hero === m.id,
+    seen.hero === m.id && seen.faceAfterRun === m.label,
     JSON.stringify(seen),
   );
   check(

@@ -54,13 +54,52 @@ const script = String.raw`(async () => {
       const other = rows.find(r => r.dataset.v !== before);
       if (other) {
         const want = other.dataset.v;
+        const cfg = ddReg.get(dk.id);
+        const wantItem = cfg && cfg.items.find(i => String(i.value) === String(want));
+        out.wantLabel = wantItem ? wantItem.label : null;
         other.click(); await s(600);
+        const afterEl = document.querySelector('[data-dd][data-k="' + dk.dataset.k + '"]');
         out.picked = want;
         out.simAfter = sim[dk.dataset.k];
-        out.valueAfter = document.querySelector('[data-dd][data-k="' + dk.dataset.k + '"]').value;
+        out.valueAfter = afterEl ? afterEl.value : null;
+        out.faceAfter = afterEl && afterEl.querySelector('.dd-v')
+          ? afterEl.querySelector('.dd-v').textContent.trim() : null;
+        out.regValueAfter = ddReg.get(dk.id) ? String(ddReg.get(dk.id).value) : null;
+        afterEl.click(); await s(300);
+        out.curAfterReopen = pop().querySelector('.opt.cur')?.dataset.v || null;
       }
     }
     document.body.click(); await s(200);
+    // Arch-Gun Environment dropdown (dd-deployment) uses generic data-k without
+    // a host redraw: picking must immediately sync face, value, state, and .cur.
+    history.pushState({}, '', '/weapons/Arbucep/simulator'); route(); await s(3000);
+    const copyBtn = document.getElementById('sim-official-copy');
+    if (copyBtn) { copyBtn.click(); await s(800); }
+    const dep = document.getElementById('dd-deployment');
+    if (dep) {
+      if (dep.disabled) dep.disabled = false;
+      const before = dep.value;
+      dep.click(); await s(400);
+      const other = [...pop().querySelectorAll('.opt[data-v]:not(.dis)')]
+        .find(r => r.dataset.v !== before);
+      if (other) {
+        const want = other.dataset.v;
+        const item = ddReg.get('dd-deployment')?.items?.find(i => String(i.value) === String(want));
+        other.click(); await s(400);
+        const curEl = document.getElementById('dd-deployment');
+        curEl.click(); await s(300);
+        const curV = pop().querySelector('.opt.cur')?.dataset.v || null;
+        document.body.click(); await s(200);
+        out.dep = {
+          picked: want,
+          wantLabel: item ? item.label : null,
+          sim: sim.deployment,
+          value: curEl.value,
+          face: curEl.querySelector('.dd-v')?.textContent.trim() || null,
+          cur: curV,
+        };
+      }
+    }
     // THE QUICK CALC'S FIGHT IS NOT A DROPDOWN, and that is the assertion.
     // It was one until 2026-08-17 — a second, persisted pointer at a scenario,
     // sticky across weapons and sessions, silently disagreeing with the fight
@@ -122,6 +161,16 @@ check("picking writes through the GENERIC data-k binding",
   JSON.stringify({ picked: v.picked, sim: v.simAfter }));
 check("...and the trigger's own value reflects it",
   v.valueAfter === v.picked, JSON.stringify({ value: v.valueAfter, picked: v.picked }));
+check("...and the visible trigger label updates without a full redraw",
+  !!v.wantLabel && v.faceAfter === v.wantLabel,
+  JSON.stringify({ face: v.faceAfter, want: v.wantLabel }));
+check("...and reopening the list highlights the newly picked item",
+  v.regValueAfter === v.picked && v.curAfterReopen === v.picked,
+  JSON.stringify({ reg: v.regValueAfter, cur: v.curAfterReopen, picked: v.picked }));
+check("Arch-Gun dd-deployment syncs state, value, visible label, and .cur immediately",
+  !!v.dep && v.dep.sim === v.dep.picked && v.dep.value === v.dep.picked
+    && v.dep.face === v.dep.wantLabel && v.dep.cur === v.dep.picked,
+  JSON.stringify(v.dep));
 check("a dropdown INSIDE the mod picker opens",
   v.pkIsDD && v.pickerOpen && v.ddOpenInsidePicker,
   JSON.stringify({ isDD: v.pkIsDD, picker: v.pickerOpen, dd: v.ddOpenInsidePicker }));

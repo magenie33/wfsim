@@ -180,7 +180,25 @@ function ddRender(id, query) {
       // so an id resolves to whichever copy is earlier in the document, which
       // is not necessarily the one being used. The anchor is never ambiguous.
       const btn = $("dd-popover")._anchor;
-      if (btn) btn.value = el.dataset.v;
+      const val = el.dataset.v;
+      cfg.value = val;
+      if (btn) {
+        btn.value = val;
+        // Reflect the chosen item on the trigger face before firing `change`
+        // or `onPick` — callers that redraw via innerHTML replace the button
+        // anyway, while generic `data-k` / `change` listeners leave it in place.
+        const picked = items.find((i) => String(i.value) === String(val));
+        const face = btn.querySelector(".dd-v");
+        if (face) face.textContent = picked ? picked.label : (cfg.placeholder || "—");
+        const oldImg = btn.querySelector(".dd-i");
+        if (picked && picked.image) {
+          const imgHtml = imgTag(IMG(picked.image), "dd-i");
+          if (oldImg) oldImg.outerHTML = imgHtml;
+          else if (face) face.insertAdjacentHTML("beforebegin", imgHtml);
+        } else if (oldImg) {
+          oldImg.remove();
+        }
+      }
       // IT ANNOUNCES ITSELF, ALWAYS — the same event a native `<select>` fires,
       // which is what every binding this component replaced was written against.
       //
@@ -194,7 +212,7 @@ function ddRender(id, query) {
       // Every listener on this page is bound per element by attribute, so a
       // bubbling `change` from a dropdown nobody listens to reaches nothing.
       if (btn) btn.dispatchEvent(new Event("change", { bubbles: true }));
-      if (cfg.onPick) cfg.onPick(el.dataset.v);
+      if (cfg.onPick) cfg.onPick(val);
     };
   });
 }
