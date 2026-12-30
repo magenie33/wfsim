@@ -22,6 +22,11 @@ SET LOCAL application_name='wfsim-health';
 SELECT json_build_object(
  'snapshot',(SELECT row_to_json(s) FROM (SELECT daemon_at,daemon_commit,engine,at,
    open,computing,queue_rows,settle_queue_rows FROM state_factory_snapshot WHERE id=1)s),
+ 'open_ready',(SELECT count(*) FROM (SELECT 1 FROM state_compute_scheduling
+   WHERE state='open' AND leased_to IS NULL LIMIT 1000) x),
+ 'asking_recent',(SELECT count(*) FROM entity_compute_devices WHERE banned=0
+   AND asked_at>to_char((clock_timestamp()-interval '10 minutes') AT TIME ZONE 'UTC',
+     'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')),
  'inventory',(SELECT json_build_object('at',body::jsonb->>'at','started_at',body::jsonb->>'started_at',
    'expires_at',body::jsonb->>'expires_at','generation',body::jsonb->>'generation',
    'epoch',body::jsonb->>'epoch','engine',body::jsonb->>'engine') FROM state_factory_findings WHERE kind='task_inventory'),
@@ -161,6 +166,13 @@ def assess(probes, previous=None, now=None):
         since = since or instant(now)
         if (age(since, now) or 0) > 600:
             alerts.append('settlement_backlog')
+    open_ready = db.get('open_ready')
+    asking_recent = db.get('asking_recent')
+    is_depleted = (probes.get('database', {}).get('ok') and open_ready is not None
+                   and asking_recent is not None and asking_recent >= 3 and open_ready < 1000)
+    depleted_since = (previous.get('orders_depleted_since') or instant(now)) if is_depleted else None
+    if is_depleted and (age(depleted_since, now) or 0) > (60 if open_ready == 0 else 300):
+        alerts.append('orders_depleted')
     units = probes.get('services', {}).get('value') or {}
     if probes.get('services', {}).get('ok'):
         for name in ('wfsim-factoryd.service', 'wfsim-task-archive.timer'):
@@ -177,7 +189,7 @@ def assess(probes, previous=None, now=None):
     return {'v': 1, 'at': instant(now), 'event': 'incident' if alerts and not prior else 'recovered' if prior and not alerts else 'sample',
             'incident_id': (incident or str(uuid.uuid4())) if alerts else previous.get('incident_id') if prior else None,
             'status': 'degraded' if alerts else 'healthy', 'alerts': sorted(alerts),
-            'settlement_backlog_since': since, 'probes': probes}
+            'settlement_backlog_since': since, 'orders_depleted_since': depleted_since, 'probes': probes}
 
 
 def persist(directory, report, limit=2 * 1024 * 1024):

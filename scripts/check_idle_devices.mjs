@@ -58,6 +58,15 @@ check("a starved fleet in the daemon's picture is written down, with the rows wa
   && starvedSaid[0].includes("领不到活") && starvedSaid[0].includes("83968"), JSON.stringify(starvedSaid));
 env.PUBLIC = picture(false);
 check("…and one the picture calls fed is not found", !(await watchdog(env, NOW + 30_000)).some((f) => f.kind === "starved"));
+const depletedPicture = { get: async () => ({ body: JSON.stringify({ at: iso(NOW), orders: [{ kind: "00", total: 25, dispatched: 20 }],
+  now: { window_seconds: 600, asking: 28, held: 20, answered: 40, starved: false, depleted: true } }) }) };
+env.PUBLIC = depletedPicture;
+const depletedFound = await watchdog(env, NOW + 45_000);
+check("order depletion in the daemon's picture is reported and recorded as an incident",
+  depletedFound.some((f) => f.kind === "orders_depleted" && f.waiting === 5)
+  && (await db.all("SELECT kind FROM record_factory_incidents WHERE kind = 'alert:orders_depleted'")).length === 1
+  && watchdogText(depletedFound.find((f) => f.kind === "orders_depleted"), NOW).includes("算力订单即将耗尽"),
+  JSON.stringify(depletedFound));
 delete env.PUBLIC;
 const saidIdle = async () => (await db.all("SELECT said FROM record_monitor_findings ORDER BY at, cause")).map((x) => x.said).filter((t) => /idle:/.test(t));
 let idleSaid = await saidIdle();

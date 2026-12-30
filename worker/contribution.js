@@ -761,13 +761,24 @@ const emptyDemandSources = () => ({ requested: 0, system: 0, unattributed: 0 });
 export const NOW_WINDOW_MS = 10 * 60_000;
 /// STARVED: rows wait on the server, enough of them for every asking device to
 /// take a pack, while those devices answer under this many each in the window.
-/// A healthy hour's fleet answers 450 to 1600 a device; the afternoon the
-/// pick was planned on a drained queue's statistics it answered 8 to 38.
+/// A healthy hour's fleet answers 450 to 1600 a device.
+/// DEPLETED: the mirror image — devices are online and asking while waiting
+/// rows drop below the runway floor, warning before the queue runs dry.
 export const STARVED_ANSWERS_PER_DEVICE = 15, STARVED_WAITING_PER_DEVICE = 10, STARVED_MIN_ASKING = 3;
+export const DEPLETED_WAITING_FLOOR = 1000, DEPLETED_WAITING_PER_DEVICE = 20;
+export function waitingOf(orders) {
+  return (orders || []).filter((o) => o.kind !== "riven_gain")
+    .reduce((n, o) => n + Math.max(0, (o.total || 0) - (o.dispatched || 0)), 0);
+}
 export function starvedOf(reading, orders) {
-  const waiting = orders.filter((o) => o.kind !== "riven_gain").reduce((n, o) => n + o.total - o.dispatched, 0);
+  const waiting = waitingOf(orders);
   return reading.asking >= STARVED_MIN_ASKING && waiting >= STARVED_WAITING_PER_DEVICE * reading.asking
     && reading.answered < STARVED_ANSWERS_PER_DEVICE * reading.asking;
+}
+export function depletedOf(reading, orders) {
+  const waiting = waitingOf(orders);
+  return reading.asking >= STARVED_MIN_ASKING
+    && waiting < Math.max(DEPLETED_WAITING_FLOOR, DEPLETED_WAITING_PER_DEVICE * reading.asking);
 }
 /// THE READING: three index reads, cheap enough each minute. A lease is read
 /// through `questions_holder`: through the open questions it read every one.
@@ -907,7 +918,7 @@ export async function demandOf(env, now = Date.now(), scan = DEMAND_COST_SCAN, o
       return { ...s, clear_hours: pace > 0 ? (s.shapes - s.agreed) / pace : null };
     }),
     per_hour: { volunteers: perHour(h.volunteers), official: perHour(h.official) }, clear_hours: clearHours,
-    now: { ...reading, starved: starvedOf(reading, orders) } };
+    now: { ...reading, starved: starvedOf(reading, orders), depleted: depletedOf(reading, orders) } };
 }
 
 // One queue entry contributes to one zone, including while leased. Independent
@@ -964,7 +975,7 @@ export async function queueDemandOf(env,{fleet=null,detail=null,prices=null,now=
   return {...(current??{}),ok:true,v:1,at:row.counts_at,counts_at:row.counts_at,expires_at:statisticsExpiresAt(row.counts_at),
     order_epoch:row.order_epoch,queue,orders,per_hour:active?.per_hour??null,computing:active?.devices??null,
     clear_hours:queueHours(row,total,prices,now()),
-    now:active?.reading ? {...active.reading,starved:active.held?starvedOf(active.reading,activeOrders):null} : null,
+    now:active?.reading ? {...active.reading,starved:active.held?starvedOf(active.reading,activeOrders):null,depleted:active.held?depletedOf(active.reading,activeOrders):null} : null,
     fleet_at:active?.at??null,...(current?{details_at:current.counts_at}:{})};
 }
 

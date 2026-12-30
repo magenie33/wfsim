@@ -40,6 +40,12 @@ function describe(f, now) {
       `
 异常：派单卡住了。叫 agent 查 factory_take 和 board_sync 的耗时，以及 state_compute_scheduling 表的统计是否过期。`];
   }
+  if (f.kind === "orders_depleted") {
+    const mins = Math.round(f.window_seconds / 60);
+    return ["act", "算力订单即将耗尽",
+      `近 ${mins} 分钟 ${f.asking} 台机器来要活，服务器上仅剩 ${f.waiting} 行待派单（正被领着 ${f.held} 行，交回 ${f.answered} 个答案）。` +
+      "\n异常：订单池见底，继续消耗会导致志愿者空转。叫 agent 查 wfsim-factoryd 补单游标、board_autofill_* 参数与 entity_board_orders。"];
+  }
   if (f.kind === "refused_rows") {
     const ids = f.sample.map((s) => s.question).join("，");
     return ["act", "客户端引擎拒绝计算的题已撤回",

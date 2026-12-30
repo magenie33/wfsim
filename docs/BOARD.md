@@ -2076,8 +2076,11 @@ and bounds its cache lifetime by their remaining validity, without querying work
   reading and not a speed: the ids that asked, the leases running, the
   volunteer answers. `starved` (`starvedOf`) is rows waiting on the server,
   ten for every asking id, while those ids answered under fifteen each — a
-  healthy hour answers hundreds an id. Alarms read this, never `per_hour`:
-  a day's mean hides hours of a fleet handed nothing.
+  healthy hour answers hundreds an id. `depleted` (`depletedOf`) is the mirror
+  image: at least `STARVED_MIN_ASKING` ids asking while waiting rows (excluding
+  `riven_gain`) fall below `max(DEPLETED_WAITING_FLOOR, DEPLETED_WAITING_PER_DEVICE * asking)`
+  (`1000` or `20` per asking id), alerting before the queue runs dry. Alarms
+  read this, never `per_hour`: a day's mean hides hours of a fleet handed nothing.
 
 EVERY SPEED THE SITE STATES IS OVER THE LAST 24 HOURS (`PACE_HOURS`,
 `worker/instant.js`): the demand's pace and hours to clear, a survey's, the

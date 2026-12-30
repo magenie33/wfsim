@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import pg_health as health
+import check_dispatch as dispatch
 
 
 class Health(unittest.TestCase):
@@ -96,6 +97,58 @@ class Health(unittest.TestCase):
             self.assertEqual(json.loads((directory / 'status.json').read_text()), {'i': 19})
             self.assertLessEqual(sum(p.stat().st_size for p in directory.glob('events*')), 150)
             self.assertFalse((directory / 'status.partial').exists())
+
+    def test_orders_depleted_alert_and_recovery(self):
+        now, probes = self.fixture()
+        db = probes['database']['value']
+        db['open_ready'] = 1000
+        db['asking_recent'] = 40
+        self.assertNotIn('orders_depleted', health.assess(probes, now=now)['alerts'])
+        # Quiet fleet (< 3 asking) never alerts even at 0 ready rows.
+        db['open_ready'] = 0
+        db['asking_recent'] = 2
+        self.assertIsNone(health.assess(probes, now=now)['orders_depleted_since'])
+        # Low runway (< 1000) alerts after 5 minutes, not immediately.
+        db['open_ready'] = 400
+        db['asking_recent'] = 40
+        first = health.assess(probes, now=now)
+        self.assertNotIn('orders_depleted', first['alerts'])
+        self.assertIsNotNone(first['orders_depleted_since'])
+        later = health.assess(probes, first, now + 301)
+        self.assertIn('orders_depleted', later['alerts'])
+        # Completely empty queue (0 ready) alerts after 1 minute.
+        db['open_ready'] = 0
+        empty_first = health.assess(probes, now=now)
+        self.assertNotIn('orders_depleted', empty_first['alerts'])
+        self.assertIn('orders_depleted', health.assess(probes, empty_first, now + 61)['alerts'])
+        # Recovery clears the timestamp and alert.
+        db['open_ready'] = 1000
+        recovered = health.assess(probes, later, now + 360)
+        self.assertNotIn('orders_depleted', recovered['alerts'])
+        self.assertIsNone(recovered['orders_depleted_since'])
+
+    def test_dispatch_check_catches_order_depletion(self):
+        now = 1800000000
+        base = {'at': health.instant(now), 'orders': [{'kind': '20', 'total': 5000, 'dispatched': 100}],
+                'now': {'window_seconds': 600, 'asking': 40, 'held': 100, 'answered': 1200, 'starved': False, 'depleted': False}}
+        ok, msg = dispatch.assess_demand(base, now_ts=now)
+        self.assertTrue(ok, msg)
+        # Explicit depleted flag fails.
+        low = copy.deepcopy(base)
+        low['orders'] = [{'kind': '00', 'total': 20, 'dispatched': 15}, {'kind': 'riven_gain', 'total': 50000, 'dispatched': 0}]
+        low['now']['depleted'] = True
+        ok, msg = dispatch.assess_demand(low, now_ts=now)
+        self.assertFalse(ok)
+        self.assertIn('orders_depleted', msg)
+        # Fallback without explicit depleted key also fails when waiting < floor (riven_gain ignored).
+        del low['now']['depleted']
+        ok, msg = dispatch.assess_demand(low, now_ts=now)
+        self.assertFalse(ok)
+        self.assertIn('orders_depleted', msg)
+        # Quiet fleet (< 3 asking) does not fail fallback.
+        low['now']['asking'] = 2
+        ok, msg = dispatch.assess_demand(low, now_ts=now)
+        self.assertTrue(ok, msg)
 
 
 if __name__ == '__main__':

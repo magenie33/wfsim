@@ -17,7 +17,7 @@ import { watchdogText } from "./watchdog_say.js";
 import { idleFindings } from "./idle_devices.js";
 import { iso } from "./instant.js";
 import { fairShadow, settleBatch } from "./settler.js";
-import { DEMAND_KEY } from "./contribution.js";
+import { DEMAND_KEY, depletedOf, waitingOf } from "./contribution.js";
 import { watchdogFailure } from "./task_observation.js";
 
 /// How long each ask may wait, stated in worker/deadlines.js.
@@ -206,15 +206,19 @@ export async function notePause(env, now) {
   await noteEvent(env.LIBRARY, "pause", now, PAUSE_GAP_MS);
 }
 
-/// A FLEET ASKING AND HANDED NOTHING, read off the daemon's own `demand.json`
-/// (`now`, worker/contribution.js `starvedOf`): the one reading the page and
-/// the scheduled check (scripts/check_dispatch.py) are given too.
-async function starvedFinding(env) {
+/// A FLEET ASKING AND HANDED NOTHING OR RUNNING OUT OF ORDERS, read off the
+/// daemon's own `demand.json` (`now`, worker/contribution.js `starvedOf` /
+/// `depletedOf`): the page and scripts/check_dispatch.py read the same object.
+async function fleetFindings(env) {
   const obj = env.PUBLIC && await env.PUBLIC.get(DEMAND_KEY);
   const d = obj && await new Response(obj.body).json();
-  if (!d?.now?.starved) return null;
-  const waiting = d.orders.filter((o) => o.kind !== "riven_gain").reduce((n, o) => n + o.total - o.dispatched, 0);
-  return { kind: "starved", ...d.now, waiting, at: d.at };
+  if (!d?.now) return [];
+  const waiting = waitingOf(d.orders);
+  const out = [];
+  if (d.now.starved) out.push({ kind: "starved", ...d.now, waiting, at: d.at });
+  const depleted = typeof d.now.depleted === "boolean" ? d.now.depleted : depletedOf(d.now, d.orders);
+  if (depleted) out.push({ kind: "orders_depleted", ...d.now, waiting, at: d.at });
+  return out;
 }
 
 /// THE WATCHDOG'S SCHEDULE (wrangler.jsonc `triggers`), how often what is wrong
@@ -260,8 +264,7 @@ export async function watchdog(env, now = Date.now()) {
     const response = await retireBoardRows(env, [row], engine);
     if (!response.ok) throw Error("independent review unavailable");
   }));
-  const starved = await observe("starved", () => starvedFinding(env));
-  if (starved) found.push(starved);
+  found.push(...await observe("starved", () => fleetFindings(env), []));
   // THE SETTLER'S FAIR TABLE AGAINST THIS WORKER'S, while it runs in shadow
   // (docs/BOARD.md §"The settler"): a comparison that fails changes nothing.
   if (engine) await observe("fair_shadow", () => fairShadow(env, engine, now));

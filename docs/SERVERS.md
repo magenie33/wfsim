@@ -322,7 +322,7 @@ explicit target options as the daemon deploy. It runs `scripts/pg_health.py`
 each minute on the data core.
 It uses bounded read-only SQL and bounded reads of the public ranking catalog and its revision-bound first page. It records
 daemon heartbeat, snapshot and inventory age separately, engine mismatch, oldest outstanding publication for an enabled ranking by availability time, settlement
-backlog, archive failure, lock holders, idle transactions and resource pressure.
+backlog, order depletion (`orders_depleted`: fewer than 1,000 unleased open rows for over 5 minutes — or 0 for over 1 minute — while at least 3 non-banned devices asked in the last 10 minutes), archive failure, lock holders, idle transactions and resource pressure.
 An unsuccessful probe is unknown and degraded, never an empty healthy result.
 The monitor neither repairs services nor changes work or credit.
 

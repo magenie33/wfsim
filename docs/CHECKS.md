@@ -413,8 +413,9 @@ Real PostgreSQL checks retain late revisions and roll back a whole page when
 one chunk is invalid; the native pipeline reopens durable SQLite receipts
 after losing a successful database response and completes the same cut.
 `check_pg_health.py` rejects stale outputs behind active services, unknown
-probes, engine mismatches and prolonged settlement backlog; it checks incident
-recovery and bounded retention. `check_pipeline_monitor.mjs` keeps heartbeat
+probes, engine mismatches, prolonged settlement backlog and order depletion
+(both in `pg_health.py` and `check_dispatch.py`); it checks incident recovery
+and bounded retention. `check_pipeline_monitor.mjs` keeps heartbeat
 and progress clocks distinct and checks crash evidence, redaction and rotation.
 
 `check_library_array.mjs` verifies complete records and number precision,
