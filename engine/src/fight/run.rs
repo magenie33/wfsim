@@ -1463,6 +1463,9 @@ pub fn run_once_traced(
                 }
             }
             if let Arrival::Spatial(arrival) = &mut l {
+                if arrival.spatial.refresh_orb_gen.is_some_and(|g| g != me.bespoke.refresh_orb_seq) {
+                    arrival.spatial.miss = true;
+                }
                 if let Some(contact) = &arrival.spatial.sweep {
                     let body = &bodies[arrival.spatial.impact.body];
                     arrival.spatial.miss |= body.fallen || body.state.phase != Phase::Physical
@@ -3033,16 +3036,17 @@ pub fn run_once_traced(
             t = t.max(shot_start_t + me.params.retarget_delay_seconds);
         }
         if active.bespoke.as_ref().is_some_and(|b| b.returning_projectile) {
+            let refire_interval = (t - shot_start_t).max(0.0);
             if !spatial {
                 let ret_t = shot_start_t + 2.0 * arrival_delay;
                 me.bespoke.returning_ready_at = me.bespoke.returning_ready_at.max(ret_t);
-                t = t.max(me.bespoke.returning_ready_at);
+                t = t.max(me.bespoke.returning_ready_at + refire_interval);
             } else {
-                me.bespoke.returning_min_fire_at = t;
+                me.bespoke.returning_refire_interval = refire_interval;
                 if me.bespoke.returning_in_flight > 0 {
                     t = f64::INFINITY;
                 } else {
-                    t = t.max(me.bespoke.returning_ready_at);
+                    t = t.max(me.bespoke.returning_ready_at + refire_interval);
                 }
             }
         } else if active.bespoke.as_ref().is_some_and(|b| b.remote_airburst) {

@@ -3356,9 +3356,11 @@ fn pellet_contact(
                     part.modified_base *= shot.combo_multiplier;
                 }
                 let turret = active.bespoke.as_ref().and_then(|b| b.turret_disc);
+                let defer = spatial.map_or(0.0, |s| s.defer_lingering_seconds);
+                let start_t = t + defer;
                 let fresh = FieldState { attack: modular::Attack::Ordinary,
                     disc: turret.map(|td| DiscClock {
-                        start: t + part.first_tick_delay_seconds,
+                        start: start_t + part.first_tick_delay_seconds,
                         duration: f64::from(bespoke.turret_rounds) / ((6.0 + td.end_rate) * 0.5),
                         end_ratio: td.end_rate / 6.0,
                         due: 0.0,
@@ -3367,9 +3369,9 @@ fn pellet_contact(
                     attraction: None, attached_host: grabbed.then_some((body_index, hit_generation)),
                     evolution: false, glass_recipient: None,
                     co_host: part.takes_condition_overload.then_some((body_index, hit_generation)),
-                    expires_at: (turret.is_some() || part.melee_scaling.is_some()).then_some(t + part.duration_seconds),
+                    expires_at: (turret.is_some() || part.melee_scaling.is_some()).then_some(start_t + part.duration_seconds),
                     owner: seat,
-                    next_tick: t + part.first_tick_delay_seconds,
+                    next_tick: start_t + part.first_tick_delay_seconds,
                     ticks_left: if turret.is_some() { bespoke.turret_rounds } else if part.melee_scaling.is_some() { u32::MAX } else { (part.duration_seconds * part.tick_rate).round() as u32 },
                     part,
                     damage_multiplier: pm_mult,

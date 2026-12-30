@@ -168,6 +168,8 @@ pub(super) struct SpatialLanding {
     pub returning_bounce: Option<ReturningBounce>,
     pub forced_radial_proc: Option<crate::rules::damage::DamageType>,
     pub remote_detonation: bool,
+    pub defer_lingering_seconds: f64,
+    pub refresh_orb_gen: Option<u32>,
     pub lightning: bool,
     pub beam: Option<beam::Seed>,
     pub redirected: bool,
@@ -175,6 +177,7 @@ pub(super) struct SpatialLanding {
 
 struct SpatialShot {
     unique: Cell<[Option<usize>; 3]>,
+    per_instance_unique: std::cell::RefCell<Vec<(u32, [Option<usize>; 3])>>,
     blocked: std::cell::RefCell<Vec<(u32, u32)>>,
     combo_contacts: Option<u32>,
     combo_factor: Cell<Option<f64>>,
@@ -274,6 +277,30 @@ impl SpatialArrival {
         }
         seen.iter().flatten().count() as u32
     }
+    /// `StalkerBowInvisibilityOnMultiHitMod.lua` counts distinct victims per
+    /// individual arrow (`arrowId`), never summing across multishot arrows.
+    pub(super) fn max_instance_unique_contacts(&self, landed: bool) -> u32 {
+        let mut map = self.shot.per_instance_unique.borrow_mut();
+        if landed && !self.radial_only && !self.spatial.miss {
+            let inst = self.spatial.instance;
+            let body = self.spatial.impact.body;
+            let entry = if let Some((_, seen)) = map.iter_mut().find(|(id, _)| *id == inst) {
+                seen
+            } else {
+                map.push((inst, [None; 3]));
+                &mut map.last_mut().unwrap().1
+            };
+            if !entry.contains(&Some(body)) {
+                if let Some(free) = entry.iter_mut().find(|s| s.is_none()) {
+                    *free = Some(body);
+                }
+            }
+        }
+        map.iter()
+            .map(|(_, seen)| seen.iter().flatten().count() as u32)
+            .max()
+            .unwrap_or(0)
+    }
     pub(super) fn same_shot(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.shot, &other.shot)
     }
@@ -314,6 +341,8 @@ impl SpatialArrival {
                 returning_bounce: None,
                 forced_radial_proc: None,
                 remote_detonation: false,
+                defer_lingering_seconds: 0.0,
+                refresh_orb_gen: None,
                 lightning: false,
                 beam: None,
                 redirected: self.spatial.redirected,
@@ -457,6 +486,7 @@ impl SpatialArrival {
             let speed = bounce.speed_mps.max(1e-9);
             let hop_dt = hop_dist / speed;
             let arrive_t = at + hop_dt;
+            if arrive_t <= bounce.launched_at + AUTO_RECALL_SECONDS {
             let dir = anchor.minus(cur_point).normalized().unwrap_or(bounce.last_dir);
             let (proxy, part) = base_scene.nearest_proxy_to_posed(anchor, target_bi, off, pose);
             let impact = crate::scene::Impact {
@@ -507,6 +537,8 @@ impl SpatialArrival {
                     returning_bounce: Some(bounce),
                     forced_radial_proc: None,
                     remote_detonation: false,
+                    defer_lingering_seconds: 0.0,
+                    refresh_orb_gen: None,
                     lightning: false,
                     beam: None,
                     redirected: true,
@@ -518,9 +550,11 @@ impl SpatialArrival {
             };
             queue.push_spatial(next_arrival);
             return None;
+            }
         }
 
-        // Bounces exhausted or no live target in range -> fly back to wielder.
+        // Bounces exhausted or AutoRecallTimer reached -> fly back to wielder,
+        // then run WS_REFIRE_WAIT (0x13f0e30: ResetRefireWhenActiveProjectiles).
         let player_origin = base_scene.player_origin();
         let ret_dist = (cur_point.minus(player_origin).length() - CATCH_RADIUS_M).max(0.0);
         let ret_dt = (ret_dist / bounce.speed_mps.max(1e-9)).min(MAX_RETURN_SECONDS);
@@ -528,7 +562,7 @@ impl SpatialArrival {
         bespoke.returning_ready_at = bespoke.returning_ready_at.max(ret_t);
         bespoke.returning_in_flight = bespoke.returning_in_flight.saturating_sub(1);
         if bespoke.returning_in_flight == 0 {
-            Some(bespoke.returning_ready_at.max(bespoke.returning_min_fire_at))
+            Some(bespoke.returning_ready_at + bespoke.returning_refire_interval)
         } else {
             None
         }
@@ -696,6 +730,8 @@ struct PendingLanding {
     returning_bounce: Option<ReturningBounce>,
     forced_radial_proc: Option<crate::rules::damage::DamageType>,
     remote_detonation: bool,
+    defer_lingering_seconds: f64,
+    refresh_orb_gen: Option<u32>,
     lightning: bool,
     redirected: bool,
     radial_only: bool,
@@ -731,6 +767,8 @@ impl PendingLanding {
             returning_bounce: None,
             forced_radial_proc: None,
             remote_detonation: false,
+            defer_lingering_seconds: 0.0,
+            refresh_orb_gen: None,
             lightning: false,
             redirected: false,
             radial_only: false,
@@ -785,6 +823,8 @@ impl PendingLanding {
                 returning_bounce: self.returning_bounce,
                 forced_radial_proc: self.forced_radial_proc,
                 remote_detonation: self.remote_detonation,
+                defer_lingering_seconds: self.defer_lingering_seconds,
+                refresh_orb_gen: self.refresh_orb_gen,
                 lightning: self.lightning,
                 beam: self.beam,
                 redirected: self.redirected,
@@ -824,6 +864,7 @@ fn enqueue_contacts(
     shot.burst_completed = burst_completed;
     let shot = Rc::new(SpatialShot {
         unique: Cell::default(),
+        per_instance_unique: Default::default(),
         blocked: Default::default(),
         landing: shot,
         progress: Cell::default(),
@@ -1119,6 +1160,12 @@ pub(super) fn launch<'p>(
             .flat_map(|(round, copies)| (1..copies).map(move |copy_idx| (round, 1, copy_idx)));
         let returning = active.bespoke.as_ref().is_some_and(|b| b.returning_projectile);
         let remote_airburst = active.bespoke.as_ref().is_some_and(|b| b.remote_airburst);
+        let refresh_orb_gen = (active.lingering.is_some_and(|f| f.stacking == crate::model::FieldStacking::Refresh)
+            && active.radial.is_some_and(|r| r.delay_seconds > 0.0))
+            .then(|| {
+                me.bespoke.refresh_orb_seq = me.bespoke.refresh_orb_seq.wrapping_add(1);
+                me.bespoke.refresh_orb_seq
+            });
         let mut remote_rays: Vec<(u32, u32, usize, crate::scene::Flight)> = Vec::new();
         for (iteration, (round, copies, copy_offset)) in ordinary.chain(extra).enumerate() {
             let ray_start = events.len();
@@ -1893,6 +1940,7 @@ pub(super) fn launch<'p>(
                     in_flight_ray,
                     rebound_leg,
                     returning_bounce,
+                    defer_lingering_seconds: if contact == 0 { sticky_delay } else { 0.0 },
                     beam: seeds.direct.get_mut(contact).and_then(Option::take),
                     redirected: contact >= reflected_from,
                     planted_contact: sticky && contact == 0 && active.max_live_projectiles.is_some(),
@@ -1976,11 +2024,12 @@ pub(super) fn launch<'p>(
                         &[]
                     };
                     if radial_impacts.is_empty() { continue; }
+                    if refresh_orb_gen.is_some() && instance > 0 { continue; }
                     let delay = if sticky_delay > 0.0 { sticky_delay } else { rad.contact_delay(&mut me.d.extra) };
                     for &impact in radial_impacts {
                         if active.radial_first && impact.body == hit.body {
                             events.insert(first_event, PendingLanding {
-                                instance, follows, contact, radial_only: true, round_multishot: instance_each,
+                                instance, follows, contact, radial_only: true, refresh_orb_gen, round_multishot: instance_each,
                                 ..PendingLanding::new(l.t + hit.seconds + delay, crate::scene::Impact { radial_distance: 0., ..impact })
                             });
                             continue;
@@ -1993,6 +2042,7 @@ pub(super) fn launch<'p>(
                             unattached: hit.remaining > 0.,
                             redirected: contact >= reflected_from,
                             radial_only: true,
+                            refresh_orb_gen,
                             round_multishot: instance_each,
                             ..PendingLanding::new(l.t + hit.seconds + delay, impact)
                         });
@@ -2001,11 +2051,49 @@ pub(super) fn launch<'p>(
             }
         }
         if let Some(rad) = spatial_radial {
+            if !surface_blasts.is_empty() && path.impacts.is_empty() {
+                if let Some(fp) = active
+                    .lingering
+                    .filter(|_| active.bespoke.as_ref().is_none_or(|b| b.attraction_field.is_none()))
+                {
+                    let det = surface_blasts[0];
+                    let start_t = l.t + det.seconds + sticky_delay;
+                    let field_copies = if fp.stacking == crate::model::FieldStacking::Refresh { 1 } else { copies };
+                    if fp.stacking == crate::model::FieldStacking::Refresh {
+                        entities.retain(|e| !matches!(e, Entity::Cloud(f) if f.owner == me.seat));
+                    }
+                    let mut part = fp;
+                    let boost = if me.field_duration_boost { active.field_duration_on_empty_reload } else { 1.0 };
+                    part.duration_seconds *= boost;
+                    for _ in 0..field_copies {
+                        entities.push(Entity::Cloud(FieldState {
+                            attack: modular::Attack::Ordinary,
+                            disc: None,
+                            carrier: None,
+                            corpse_motion: None,
+                            attraction: None,
+                            attached_host: None,
+                            evolution: false,
+                            glass_recipient: None,
+                            co_host: None,
+                            expires_at: None,
+                            owner: me.seat,
+                            next_tick: start_t + part.first_tick_delay_seconds,
+                            ticks_left: (part.duration_seconds * part.tick_rate).round() as u32,
+                            part,
+                            damage_multiplier: 1.0,
+                            center: Some(det.point),
+                        }));
+                    }
+                }
+            }
             let delays = (!surface_blasts.is_empty() && rad.delay_max_seconds.is_some()).then(||
                 (0..copies).map(|_| rad.contact_delay(&mut me.d.extra)).collect::<Vec<_>>());
             for &impact in &surface_blasts {
-                for local in 0..copies {
+                let blast_copies = if refresh_orb_gen.is_some() { 1 } else { copies };
+                for local in 0..blast_copies {
                     let instance = copy_offset + local;
+                    if refresh_orb_gen.is_some() && instance > 0 { continue; }
                     let follows = instance > 0;
                     events.push(PendingLanding {
                         instance,
@@ -2013,6 +2101,7 @@ pub(super) fn launch<'p>(
                         splash: true,
                         unattached: true,
                         radial_only: true,
+                        refresh_orb_gen,
                         round_multishot: instance_each,
                         ..PendingLanding::new(l.t + impact.seconds + if sticky_delay > 0.0 { sticky_delay } else { delays.as_ref().map_or(rad.delay_seconds, |v| v[local as usize]) }, impact)
                     });

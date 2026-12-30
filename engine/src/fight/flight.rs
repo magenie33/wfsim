@@ -1205,11 +1205,20 @@ pub(super) fn land_the_shot(
     let ability_hits = if active
         .bespoke
         .as_ref()
-        .is_some_and(|b| b.recharge_critical > 0. || b.conceal_seconds > 0.)
+        .is_some_and(|b| b.recharge_critical > 0.)
     {
         arrival.map_or(enemies_hit, |a| a.unique_contacts(g.r.hits > landed_before))
     } else {
         enemies_hit
+    };
+    let conceal_hits = if active
+        .bespoke
+        .as_ref()
+        .is_some_and(|b| b.conceal_seconds > 0.)
+    {
+        arrival.map_or(enemies_hit, |a| a.max_instance_unique_contacts(g.r.hits > landed_before))
+    } else {
+        0
     };
     if let Some(rule) = active.bespoke.as_ref() {
         let kills = g.r.kills.saturating_sub(kills_before);
@@ -1255,7 +1264,7 @@ pub(super) fn land_the_shot(
             }
         }
     }
-    if finalizes && ability_hits >= 3 {
+    if finalizes && conceal_hits >= 3 {
         if let Some(rule) = active.bespoke.as_ref().filter(|b| b.conceal_seconds > 0.) {
             me.bespoke.invisible_until = t + rule.conceal_seconds;
         }

@@ -6466,12 +6466,13 @@ fn cedo_3d_returning_glaive_locks_cadence_and_picks_one_nonrepeating_proc_per_bo
         })
     };
 
-    // 1. Double fire-rate mods (theoretical 2.8/s = 56 throws in 20s) cannot bypass return-to-hand lock.
+    // 1. Double fire-rate mods (theoretical 2.8/s = 56 throws in 20s) cannot bypass
+    //    return-to-hand lock + post-catch WS_REFIRE_WAIT (0x13f0e30).
     let p_fast = params(&make_req(&["frail_momentum", "shotgun_barrage"], 20.0));
     let r_fast = fight::run_once(&p_fast, &mut wfsim_engine::rules::rng::Rng::new(42));
     assert!(
-        r_fast.shots < 40,
-        "Cedo Prime alt-fire bypassed return lock: {} throws in 20s",
+        r_fast.shots < 26,
+        "Cedo Prime alt-fire bypassed return + post-catch refire lock: {} throws in 20s",
         r_fast.shots
     );
 
@@ -6620,5 +6621,188 @@ fn corinth_prime_3d_remote_airburst_duds_on_impact_and_shares_midair_detonation(
     assert!(
         air_radial_times.iter().all(|&t| (t - t0).abs() < 1e-6),
         "all multishot grenades in one Corinth Prime pull must share detonation trigger: {air_radial_times:?}"
+    );
+}
+
+#[test]
+fn unseen_dread_3d_requires_three_hits_on_one_arrow_not_split_multishot() {
+    // 1. Three enemies lined up in depth (10, 11.5, 13 m): a single arrow pierces all 3 -> triggers Unseen Dread invisibility.
+    let mut p_line = params(&json!({
+        "weapon": "dread",
+        "mode": "base",
+        "mods": ["unseen_dread", "spectral_serration", "shred"],
+        "enemy": "corrupted_heavy_gunner",
+        "level": 200,
+        "steel_path": true,
+        "duration": 3.0,
+        "runs": 1,
+        "seed": 7,
+        "player_at": [0.0, 0.0],
+        "target_at": [0.0, 10.0],
+        "formation": [
+            { "at": [0.0, 11.5], "enemy": "corrupted_heavy_gunner", "level": 200 },
+            { "at": [0.0, 13.0], "enemy": "corrupted_heavy_gunner", "level": 200 }
+        ],
+        "headshot_pct": 0.0,
+        "weakpoint_aim_pct": 0.0,
+        "aiming": false,
+        "scene_3d": { "preset": "source_standard", "placement": { "kind": "supplied" } }
+    }));
+    p_line.multishot = 1.0;
+    p_line.spread = None;
+    let r_line = fight::run_once(&p_line, &mut wfsim_engine::rules::rng::Rng::new(7));
+
+    // Compare against the exact same line setup without unseen_dread -> Spectral Serration must pay off on line!
+    let mut p_line_no_ud = p_line.clone();
+    if let Some(b) = p_line_no_ud.bespoke.as_mut() {
+        b.conceal_seconds = 0.0;
+    }
+    let r_line_no_ud = fight::run_once(&p_line_no_ud, &mut wfsim_engine::rules::rng::Rng::new(7));
+    assert!(
+        r_line.effective_damage() > r_line_no_ud.effective_damage() * 1.4,
+        "single arrow piercing 3 enemies must trigger Unseen Dread + Spectral Serration: with={:.1}, without={:.1}",
+        r_line.effective_damage(),
+        r_line_no_ud.effective_damage()
+    );
+
+    // 2. Three enemies spread wide across X (-1.0, 0.0, 1.0 m at z=10 m) with split_flights multishot:
+    //    no single arrow can pierce 3 enemies -> Unseen Dread must NOT trigger invisibility!
+    let p_wide = params(&json!({
+        "weapon": "dread",
+        "mode": "base",
+        "mods": ["unseen_dread", "spectral_serration", "split_flights"],
+        "enemy": "corrupted_heavy_gunner",
+        "level": 200,
+        "steel_path": true,
+        "duration": 4.0,
+        "runs": 1,
+        "seed": 7,
+        "player_at": [0.0, 0.0],
+        "target_at": [0.0, 10.0],
+        "formation": [
+            { "at": [-1.2, 10.0], "enemy": "corrupted_heavy_gunner", "level": 200 },
+            { "at": [1.2, 10.0], "enemy": "corrupted_heavy_gunner", "level": 200 }
+        ],
+        "headshot_pct": 0.0,
+        "weakpoint_aim_pct": 0.0,
+        "aiming": false,
+        "scene_3d": { "preset": "source_standard", "placement": { "kind": "supplied" } }
+    }));
+    let mut p_wide_no_ud = p_wide.clone();
+    if let Some(b) = p_wide_no_ud.bespoke.as_mut() {
+        b.conceal_seconds = 0.0;
+    }
+    let r_wide = fight::run_once(&p_wide, &mut wfsim_engine::rules::rng::Rng::new(7));
+    let r_wide_no_ud = fight::run_once(&p_wide_no_ud, &mut wfsim_engine::rules::rng::Rng::new(7));
+    assert!(
+        (r_wide.effective_damage() - r_wide_no_ud.effective_damage()).abs() < 1.0,
+        "separate multishot arrows hitting 1 enemy each must NOT trigger Unseen Dread: with={:.1}, without={:.1}",
+        r_wide.effective_damage(),
+        r_wide_no_ud.effective_damage()
+    );
+}
+
+#[test]
+fn kuva_ogris_3d_adhesive_blast_defers_nightwatch_napalm_until_detonation() {
+    let make_req = |duration: f64| {
+        json!({
+            "weapon": "kuva_ogris",
+            "mode": "base",
+            "mods": ["adhesive_blast", "nightwatch_napalm"],
+            "enemy": "corrupted_heavy_gunner",
+            "level": 200,
+            "steel_path": true,
+            "duration": duration,
+            "runs": 1,
+            "seed": 7,
+            "player_at": [0.0, 0.0],
+            "target_at": [0.0, 10.0],
+            "headshot_pct": 0.0,
+            "weakpoint_aim_pct": 0.0,
+            "aiming": false,
+            "scene_3d": { "preset": "source_standard", "placement": { "kind": "supplied" } }
+        })
+    };
+    // Before the 4.0 s sticky fuse expires, Nightwatch Napalm must emit 0 field ticks.
+    let mut p_early = params(&make_req(3.5));
+    p_early.spread = None;
+    let r_early = fight::run_once(&p_early, &mut wfsim_engine::rules::rng::Rng::new(7));
+    assert_eq!(
+        r_early.field_ticks, 0,
+        "Nightwatch Napalm must not burn before Adhesive Blast 4.0s detonation, got {} ticks",
+        r_early.field_ticks
+    );
+
+    // After the 4.0 s sticky fuse detonates, Nightwatch Napalm burns normally.
+    let mut p_after = params(&make_req(6.5));
+    p_after.spread = None;
+    let r_after = fight::run_once(&p_after, &mut wfsim_engine::rules::rng::Rng::new(7));
+    assert!(
+        r_after.field_ticks >= 2,
+        "Nightwatch Napalm must burn after Adhesive Blast detonates, got {} ticks",
+        r_after.field_ticks
+    );
+}
+
+#[test]
+fn tenet_ferrox_thrown_spends_single_round_mag_and_reloads() {
+    let p = params(&json!({
+        "weapon": "tenet_ferrox",
+        "mode": "alternate",
+        "mods": ["vile_acceleration"],
+        "enemy": "corrupted_heavy_gunner",
+        "level": 200,
+        "steel_path": true,
+        "duration": 10.0,
+        "runs": 1,
+        "seed": 7,
+        "player_at": [0.0, 0.0],
+        "target_at": [0.0, 10.0],
+        "headshot_pct": 0.0,
+        "weakpoint_aim_pct": 0.0,
+        "aiming": false,
+        "scene_3d": { "preset": "source_standard", "placement": { "kind": "supplied" } }
+    }));
+    let r = fight::run_once(&p, &mut wfsim_engine::rules::rng::Rng::new(7));
+    assert!(r.reloads >= 2, "Tenet Ferrox thrown spear must reload its 1-round mag, got {} reloads", r.reloads);
+    assert!(
+        r.downtime_seconds > 3.0,
+        "Tenet Ferrox thrown spear must incur 2.0s reload downtime, got {:.2}s",
+        r.downtime_seconds
+    );
+}
+
+#[test]
+fn alternox_prime_alt_cancels_stale_delayed_blasts_on_refire() {
+    let mut p = params(&json!({
+        "weapon": "alternox_prime",
+        "mode": "alternate",
+        "mods": [],
+        "enemy": "corrupted_heavy_gunner",
+        "level": 200,
+        "steel_path": true,
+        "duration": 15.0,
+        "runs": 1,
+        "seed": 7,
+        "player_at": [0.0, 0.0],
+        "target_at": [0.0, 10.0],
+        "headshot_pct": 0.0,
+        "weakpoint_aim_pct": 0.0,
+        "aiming": false,
+        "scene_3d": { "preset": "source_standard", "placement": { "kind": "supplied" } }
+    }));
+    p.multishot = 3.0;
+    p.spread = None;
+    let rec = record(&p);
+    let radial_hits = rec
+        .events()
+        .iter()
+        .filter(|e| matches!(&e.kind, Kind::Damage(d) if d.radial))
+        .count();
+    // Firing repeatedly replaces the previous orb before its 10 s fuse completes,
+    // so stale replaced orbs must never stack delayed terminal explosions.
+    assert!(
+        radial_hits <= 1,
+        "replaced Alternox Prime alt-fire orbs must not stack stale 10s blasts, got {radial_hits}"
     );
 }

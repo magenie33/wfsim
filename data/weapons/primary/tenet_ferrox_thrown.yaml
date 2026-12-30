@@ -45,10 +45,8 @@ attack:
   fire_rate: 1.0
   multishot: 1.0
   takes_multishot: false
-  # "Throwing the spear consumes no ammo", and "Multishot has no effect on the
-  # number of spears thrown" — so one spear, and the magazine of 1 above is what
-  # paces it rather than an ammo cost.
-  ammo_cost: 0
+  # One throw empties the declared single-shot magazine (matches ferrox_thrown).
+  ammo_cost: 1
   crit_chance: 0.04
   crit_multiplier: 2.0
   status_chance: 0.40

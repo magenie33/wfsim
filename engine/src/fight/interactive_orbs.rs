@@ -14,13 +14,17 @@ pub(super) enum OrbCentre {
 
 #[wfsim_gas_macro::metered]
 impl OrbCentre {
-    pub(super) fn within_merge_range(self, other: Self) -> bool {
-        // Projectile group overlap (0x0138b200).
+    pub(super) fn within_distance(self, other: Self, max_m: f64) -> bool {
         match (self, other) {
-            (Self::Spatial(a), Self::Spatial(b)) => a.minus(b).length() <= 3.5,
-            (Self::Planar(a), Self::Planar(b)) => a.distance(b) <= 3.5,
+            (Self::Spatial(a), Self::Spatial(b)) => a.minus(b).length() <= max_m,
+            (Self::Planar(a), Self::Planar(b)) => a.distance(b) <= max_m,
             _ => false,
         }
+    }
+
+    pub(super) fn within_merge_range(self, other: Self) -> bool {
+        // Projectile group overlap (0x0138b200).
+        self.within_distance(other, 3.5)
     }
 
     fn reach(self, params: &FightParams, body: usize, pos: Vec2) -> f64 {
@@ -755,7 +759,12 @@ pub(super) fn land_simulor_shot(
         if let Some(idx) = bespoke
             .simulor_orbs
             .iter()
-            .position(|o| o.group != group && !o.expires_silently && o.stacks < spec.max_stacks)
+            .position(|o| {
+                o.group != group
+                    && !o.expires_silently
+                    && o.stacks < spec.max_stacks
+                    && o.at.within_distance(orb_pos, spec.merge_max_radius_m)
+            })
         {
             bespoke.simulor_orbs[idx].stacks += 1;
             bespoke.simulor_orbs[idx].expires_at = at + spec.merged_life_seconds;
