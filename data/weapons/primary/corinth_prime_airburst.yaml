@@ -56,6 +56,10 @@ attack:
     takes_blast_radius_mods: true
     damage: { blast: 2200 }   # total 2200
 
+bespoke:
+  airborne_detonation: true
+  remote_airburst: true
+
 source:
   url: https://wiki.warframe.com/w/Corinth_Prime
 

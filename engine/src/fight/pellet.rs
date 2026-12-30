@@ -1435,9 +1435,21 @@ fn pellet_contact(
             |s| s.impact.travel < f64::from(b.arming_distance_m),
         )
     });
-    let early_impact_dud = expiry_only_fuse_m.is_some_and(|fuse_m| {
-        spatial.map_or(pellet_lands && params.gap() < fuse_m, |s| s.impact.travel + 1e-6 < fuse_m)
-    });
+    let early_impact_dud = !spatial.is_some_and(|s| s.remote_detonation)
+        && expiry_only_fuse_m.is_some_and(|fuse_m| {
+            let remote_planar = spatial.is_none()
+                && active.bespoke.as_deref().is_some_and(|b| b.remote_airburst);
+            if remote_planar {
+                let manual_s = active.tenno.state.airborne_detonation_seconds;
+                if manual_s > 0.0 {
+                    active.projectile_speed_mps.is_some_and(|v| v * manual_s >= params.gap())
+                } else {
+                    params.gap() <= 0.75
+                }
+            } else {
+                spatial.map_or(pellet_lands && params.gap() < fuse_m, |s| s.impact.travel + 1e-6 < fuse_m)
+            }
+        });
     let planar_dissolve = spatial.is_none() && !radial_only && active.impact_explosion
         .is_some_and(|b| b.dissolves_projectile && d.extra.chance(b.chance));
     let dissolved = planar_dissolve || spatial.is_some_and(|s| s.dissolving_blast.is_some());
@@ -2158,23 +2170,28 @@ fn pellet_contact(
         );
         if let Some(b) = active.bespoke.as_deref() {
             if !direct && !fixed_stage && b.radial_random_nonrepeating_primary_proc {
-                const PRIMARY_ELEMENTS: [DamageType; 4] = [
-                    DamageType::Heat,
-                    DamageType::Cold,
-                    DamageType::Electricity,
-                    DamageType::Toxin,
-                ];
-                let mut candidates = [DamageType::Heat; 4];
-                let mut n_cand = 0usize;
-                for &elem in &PRIMARY_ELEMENTS {
-                    if Some(elem) != bespoke.last_nonrepeating_proc {
-                        candidates[n_cand] = elem;
-                        n_cand += 1;
+                let chosen = if let Some(preset) = spatial.and_then(|s| s.forced_radial_proc) {
+                    preset
+                } else {
+                    const PRIMARY_ELEMENTS: [DamageType; 4] = [
+                        DamageType::Heat,
+                        DamageType::Cold,
+                        DamageType::Electricity,
+                        DamageType::Toxin,
+                    ];
+                    let mut candidates = [DamageType::Heat; 4];
+                    let mut n_cand = 0usize;
+                    for &elem in &PRIMARY_ELEMENTS {
+                        if Some(elem) != bespoke.last_nonrepeating_proc {
+                            candidates[n_cand] = elem;
+                            n_cand += 1;
+                        }
                     }
-                }
-                let idx = ((d.extra.next_f64() * n_cand as f64) as usize).min(n_cand.saturating_sub(1));
-                let chosen = candidates[idx];
-                bespoke.last_nonrepeating_proc = Some(chosen);
+                    let idx = ((d.extra.next_f64() * n_cand as f64) as usize).min(n_cand.saturating_sub(1));
+                    let c = candidates[idx];
+                    bespoke.last_nonrepeating_proc = Some(c);
+                    c
+                };
                 if !forced_buf[..forced_len].contains(&chosen) {
                     forced_buf[forced_len] = chosen;
                     forced_len += 1;

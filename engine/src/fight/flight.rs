@@ -658,50 +658,56 @@ pub(super) fn land_the_shot(
             }
         }
         if let Some(parts) = active.simulor_parts.as_ref().filter(|_| !radial_only) {
-            land_simulor_shot(
-                l.shot_seq,
-                n_pellets,
-                t,
-                spatial.map_or(l.orb_pos, |s| super::interactive_orbs::OrbCentre::Spatial(s.impact.point)),
-                parts,
-                me.seat,
-                &mut me.bespoke,
-                &mut me.windows,
-                &me.field_ctx,
-                &mut me.bar,
-                &mut me.enervate,
-                &mut me.gal,
-                &mut me.arc,
-                firing_params,
-                active,
-                g.r,
-                g.rec,
-                d,
-                g.bodies,
-            );
-            landed_this_shot = true;
+            if spatial.is_none_or(|s| !s.miss) {
+                let orb_count = if spatial.is_some() { 1 } else { n_pellets };
+                land_simulor_shot(
+                    l.shot_seq,
+                    orb_count,
+                    t,
+                    spatial.map_or(l.orb_pos, |s| super::interactive_orbs::OrbCentre::Spatial(s.impact.point)),
+                    parts,
+                    me.seat,
+                    &mut me.bespoke,
+                    &mut me.windows,
+                    &me.field_ctx,
+                    &mut me.bar,
+                    &mut me.enervate,
+                    &mut me.gal,
+                    &mut me.arc,
+                    firing_params,
+                    active,
+                    g.r,
+                    g.rec,
+                    d,
+                    g.bodies,
+                );
+                landed_this_shot = true;
+            }
         } else if let Some(parts) = active.mutalist_parts.as_ref().filter(|_| !radial_only) {
-            land_mutalist_orb_shot(
-                n_pellets,
-                t,
-                l.orb_pos,
-                parts,
-                me.seat,
-                &mut me.bespoke,
-                &mut me.windows,
-                &me.field_ctx,
-                &mut me.bar,
-                &mut me.enervate,
-                &mut me.gal,
-                &mut me.arc,
-                firing_params,
-                active,
-                g.r,
-                g.rec,
-                d,
-                g.bodies,
-            );
-            landed_this_shot = true;
+            if spatial.is_none_or(|s| !s.miss) {
+                let orb_count = if spatial.is_some() { 1 } else { n_pellets };
+                land_mutalist_orb_shot(
+                    orb_count,
+                    t,
+                    l.orb_pos,
+                    parts,
+                    me.seat,
+                    &mut me.bespoke,
+                    &mut me.windows,
+                    &me.field_ctx,
+                    &mut me.bar,
+                    &mut me.enervate,
+                    &mut me.gal,
+                    &mut me.arc,
+                    firing_params,
+                    active,
+                    g.r,
+                    g.rec,
+                    d,
+                    g.bodies,
+                );
+                landed_this_shot = true;
+            }
         } else if let Some((sc, rad)) = active
             .bespoke
             .as_deref()

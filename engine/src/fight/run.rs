@@ -1468,6 +1468,28 @@ pub fn run_once_traced(
                     arrival.spatial.miss |= body.fallen || body.state.phase != Phase::Physical
                         || body.state.generation != contact.generation;
                 }
+                if !arrival.radial_only && arrival.spatial.returning_bounce.is_some() {
+                    let target_bi = arrival.spatial.impact.body;
+                    if bodies[target_bi].state.phase != Phase::Physical {
+                        arrival.spatial.miss = true;
+                    } else if let Some(base_scene) = me.params.scene_3d.as_deref() {
+                        let off = super::displacement::live_offset(&bodies[target_bi], arrival_t);
+                        let pose = super::displacement::active_pose(&bodies[target_bi], arrival_t);
+                        if off != arrival.spatial.launched_offset || pose != arrival.spatial.launched_pose {
+                            arrival.spatial.impact.point =
+                                base_scene.body_aabb_center_posed(target_bi, off, pose);
+                            arrival.spatial.impact.exit = arrival.spatial.impact.point;
+                        }
+                        arrival.spawn_returning_radial(
+                            arrival_t,
+                            base_scene,
+                            active,
+                            &bodies,
+                            &mut me.d.extra,
+                            &mut me.in_flight,
+                        );
+                    }
+                }
             }
             let (shot, spatial_arrival) = match &mut l {
                 Arrival::Shot(shot) => {
@@ -1503,6 +1525,26 @@ pub fn run_once_traced(
                 if bodies[index].state.generation != before {
                     if let Some(scene) = &active.scene_3d {
                         arrival.reflect_from_corpse(arrival_t, scene, active, &bodies, &mut me.in_flight, rec);
+                    }
+                }
+            }
+            if let Arrival::Spatial(arrival) = &mut l {
+                if !arrival.radial_only && arrival.spatial.returning_bounce.is_some() {
+                    if let Some(base_scene) = me.params.scene_3d.as_deref() {
+                        if let Some(wake_t) = arrival.advance_returning_bounce(
+                            arrival_t,
+                            base_scene,
+                            &bodies,
+                            &mut me.bespoke,
+                            &mut me.d.spine,
+                            &mut me.in_flight,
+                        ) {
+                            if me.next_t.is_infinite() {
+                                me.next_t = wake_t;
+                            } else {
+                                me.next_t = me.next_t.max(wake_t);
+                            }
+                        }
                     }
                 }
             }
@@ -2989,6 +3031,22 @@ pub fn run_once_traced(
             && bodies[shot_aimed_idx].state.generation != me.bespoke.shot_aimed_generation
         {
             t = t.max(shot_start_t + me.params.retarget_delay_seconds);
+        }
+        if active.bespoke.as_ref().is_some_and(|b| b.returning_projectile) {
+            if !spatial {
+                let ret_t = shot_start_t + 2.0 * arrival_delay;
+                me.bespoke.returning_ready_at = me.bespoke.returning_ready_at.max(ret_t);
+                t = t.max(me.bespoke.returning_ready_at);
+            } else {
+                me.bespoke.returning_min_fire_at = t;
+                if me.bespoke.returning_in_flight > 0 {
+                    t = f64::INFINITY;
+                } else {
+                    t = t.max(me.bespoke.returning_ready_at);
+                }
+            }
+        } else if active.bespoke.as_ref().is_some_and(|b| b.remote_airburst) {
+            t = t.max(me.bespoke.returning_ready_at);
         }
         // WHERE THIS SEAT IS DUE NEXT. `next_shot_due` advanced `t` by this
         // weapon's cadence, which is this seat's clock and nobody else's.

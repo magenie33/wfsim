@@ -642,6 +642,14 @@ pub struct BespokeSpec {
     /// Keep the direct base vector independent of damage and elemental mods.
     pub fixed_direct_vector: bool,
     pub airborne_detonation: bool,
+    /// `RemoteMineStateBehavior` manual airburst (Corinth Prime alt-fire):
+    /// never detonates on direct contact; all multishot rounds from one pull
+    /// share a single mid-air detonation trigger before collision.
+    pub remote_airburst: bool,
+    /// `GlaiveAlternateGrenadeStateBehavior` returning projectile (Cedo / Cedo
+    /// Prime alt-fire): bounces live hop-by-hop across alive targets and locks
+    /// the next throw until every projectile in the volley returns to hand.
+    pub returning_projectile: bool,
     pub corpse_speed_fraction: f64,
     pub corpse_head_rebound: bool,
     pub corpse_conduction_seconds: f64,

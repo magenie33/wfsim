@@ -6347,3 +6347,278 @@ fn aimed_part_recoil_and_with_aimed_body_crowd_regressions() {
         );
     }
 }
+
+#[test]
+fn simulor_3d_spontaneous_singularity_scales_linearly_without_double_radial() {
+    let run_shot = |multishot: f64| {
+        let mut p = params(&json!({
+            "weapon": "synoid_simulor",
+            "mode": "base",
+            "mods": ["spontaneous_singularity"],
+            "enemy": "corrupted_heavy_gunner",
+            "level": 1,
+            "duration": 0.25,
+            "target_at": [0.0, 10.0],
+            "formation": [{ "at": [2.0, 10.0], "enemy": "corrupted_heavy_gunner", "level": 1 }],
+            "headshot_pct": 0.0,
+            "weakpoint_aim_pct": 0.0,
+            "scene_3d": { "preset": "source_standard", "placement": { "kind": "supplied" } }
+        }));
+        p.multishot = multishot;
+        p.base_crit_chance = 0.0;
+        p.critical_inputs = None;
+        p.base_status_chance = 0.0;
+        p.spread = None;
+        p.fire_rate = 0.5;
+        if let Some((_, vc)) = p.spontaneous_singularity.as_mut() {
+            *vc = 0.0;
+        }
+        if let Some(sp) = p.simulor_parts.as_mut() {
+            sp.spontaneous_impact.crit_chance = 0.0;
+            sp.spontaneous_impact.base_crit_chance = 0.0;
+            sp.spontaneous_impact.crit_damage = 1.0;
+            sp.spontaneous_impact.base_crit_damage = 1.0;
+            sp.spontaneous_impact.critical_inputs = None;
+            sp.spontaneous_impact.status_chance = 0.0;
+            sp.spontaneous_impact.base_status_chance = 0.0;
+        }
+        p.foe.eximus = false;
+        p.foe.base_overguard = 0.0;
+        p.foe.base_health = 100_000.0;
+        p.foe.base_armor = 0.0;
+        p.foe.base_shield = 0.0;
+        p.foe.level = p.foe.base_level;
+        for extra in &mut p.others {
+            extra.params.eximus = false;
+            extra.params.base_overguard = 0.0;
+            extra.params.base_health = 100_000.0;
+            extra.params.base_armor = 0.0;
+            extra.params.base_shield = 0.0;
+            extra.params.level = extra.params.base_level;
+        }
+        let rec = record(&p);
+        let mut by_body = [0.0_f64; 2];
+        for ev in rec.events() {
+            if let (Kind::Damage(d), Some(body)) = (&ev.kind, ev.subject) {
+                if (body as usize) < 2 {
+                    by_body[body as usize] += d.effective;
+                }
+            }
+        }
+        by_body
+    };
+
+    let one = run_shot(1.0);
+    let three = run_shot(3.0);
+    // Synoid Simulor base 240 Magnetic * 1.9 (Spontaneous Singularity) = 456 per orb, zero duplicate generic radial.
+    assert!(
+        (one[0] - 456.0).abs() < 2.0,
+        "1-orb Synoid Simulor direct target expected ~456, got {:.2}",
+        one[0]
+    );
+    assert!(
+        one[1] > 300.0 && one[1] <= 456.1,
+        "1-orb Synoid Simulor 2m neighbor expected falloff-scaled <= 456, got {:.2}",
+        one[1]
+    );
+    // 3 orbs must scale linearly (3x = 1368), never quadratically (N^2 + N).
+    assert!(
+        (three[0] - one[0] * 3.0).abs() < 6.0,
+        "3-orb Synoid Simulor must scale linearly: 1-orb={:.2}, 3-orb={:.2}",
+        one[0],
+        three[0]
+    );
+    assert!(
+        (three[1] - one[1] * 3.0).abs() < 6.0,
+        "3-orb Synoid Simulor neighbor must scale linearly: 1-orb={:.2}, 3-orb={:.2}",
+        one[1],
+        three[1]
+    );
+}
+
+#[test]
+fn cedo_3d_returning_glaive_locks_cadence_and_picks_one_nonrepeating_proc_per_bounce() {
+    use wfsim_engine::rules::damage::DamageType;
+    let make_req = |mods: &[&str], duration: f64| {
+        json!({
+            "weapon": "cedo_prime",
+            "mode": "alternate",
+            "mods": mods,
+            "enemy": "thrax_centurion",
+            "level": 200,
+            "steel_path": true,
+            "spectral_form": false,
+            "player_at": [0.0, 0.0],
+            "target_at": [0.0, 10.0],
+            "formation_half_ring": { "count": 25, "spacing_m": 3.15, "clearance_m": 2.8 },
+            "duration": duration,
+            "runs": 1,
+            "seed": 42,
+            "infinite_ammo": true,
+            "infinite_health": true,
+            "headshot_pct": 0.0,
+            "weakpoint_aim_pct": 0.0,
+            "aiming": false,
+            "recoil_mode": "off",
+            "respawn_cooldown_seconds": 5.0,
+            "retarget_delay_seconds": 0.0,
+            "scene_3d": { "preset": "source_standard", "placement": { "kind": "supplied" } }
+        })
+    };
+
+    // 1. Double fire-rate mods (theoretical 2.8/s = 56 throws in 20s) cannot bypass return-to-hand lock.
+    let p_fast = params(&make_req(&["frail_momentum", "shotgun_barrage"], 20.0));
+    let r_fast = fight::run_once(&p_fast, &mut wfsim_engine::rules::rng::Rng::new(42));
+    assert!(
+        r_fast.shots < 40,
+        "Cedo Prime alt-fire bypassed return lock: {} throws in 20s",
+        r_fast.shots
+    );
+
+    // 2. Projectile speed (+40% Fatal Acceleration) shortens bounce+return time and increases throws.
+    let p_proj = params(&make_req(
+        &["frail_momentum", "shotgun_barrage", "fatal_acceleration"],
+        20.0,
+    ));
+    let r_proj = fight::run_once(&p_proj, &mut wfsim_engine::rules::rng::Rng::new(42));
+    assert!(
+        r_proj.shots > r_fast.shots,
+        "Fatal Acceleration must speed up Cedo glaive return cadence: {} vs {}",
+        r_proj.shots,
+        r_fast.shots
+    );
+
+    // 3. Single-glaive RandomProcGlaive: every victim in a bounce blast shares one primary element,
+    //    and consecutive bounce explosions never repeat the previous element.
+    let mut p_one = params(&make_req(&[], 0.95));
+    p_one.multishot = 1.0;
+    p_one.base_status_chance = 0.0;
+    p_one.fire_rate = 0.2;
+    p_one.spread = None;
+    let rec = record(&p_one);
+    let primaries = [
+        DamageType::Heat,
+        DamageType::Cold,
+        DamageType::Electricity,
+        DamageType::Toxin,
+    ];
+    let mut blasts: std::collections::BTreeMap<i64, Vec<DamageType>> = std::collections::BTreeMap::new();
+    for ev in rec.events() {
+        if let Kind::Damage(d) = &ev.kind {
+            if d.radial {
+                let bucket = (ev.t * 1_000_000.0).round() as i64;
+                let primary: Vec<_> = d
+                    .procs
+                    .iter()
+                    .copied()
+                    .filter(|dt| primaries.contains(dt))
+                    .collect();
+                assert_eq!(
+                    primary.len(),
+                    1,
+                    "expected exactly 1 forced primary element at t={:.6}, got {:?}",
+                    ev.t,
+                    d.procs
+                );
+                blasts.entry(bucket).or_default().push(primary[0]);
+            }
+        }
+    }
+    assert!(
+        blasts.len() >= 5,
+        "expected >= 5 glaive bounce explosions in 25-enemy half-ring, got {}",
+        blasts.len()
+    );
+    let mut prev: Option<DamageType> = None;
+    for (bucket, procs) in &blasts {
+        let first = procs[0];
+        assert!(
+            procs.iter().all(|&p| p == first),
+            "all victims in bounce blast at {bucket}us must share one primary proc, got {procs:?}"
+        );
+        if let Some(last) = prev {
+            assert_ne!(
+                first, last,
+                "consecutive Cedo glaive bounces must not repeat {first:?}"
+            );
+        }
+        prev = Some(first);
+    }
+}
+
+#[test]
+fn corinth_prime_3d_remote_airburst_duds_on_impact_and_shares_midair_detonation() {
+    let make_req = |mods: &[&str], airborne_s: f64| {
+        json!({
+            "weapon": "corinth_prime",
+            "mode": "alternate",
+            "mods": mods,
+            "enemy": "corrupted_heavy_gunner",
+            "level": 200,
+            "steel_path": true,
+            "player_at": [0.0, 0.0],
+            "target_at": [0.0, 10.0],
+            "formation": [{ "at": [2.5, 10.0], "enemy": "corrupted_heavy_gunner", "level": 200 }],
+            "duration": 1.2,
+            "runs": 1,
+            "seed": 7,
+            "headshot_pct": 0.0,
+            "weakpoint_aim_pct": 0.0,
+            "aiming": false,
+            "airborne_detonation_seconds": airborne_s,
+            "scene_3d": { "preset": "source_standard", "placement": { "kind": "supplied" } }
+        })
+    };
+
+    // 1. Late manual trigger (1.0 s > 0.2 s flight to 10 m target): direct contact is a dud (0 radial blasts).
+    let mut p_dud = params(&make_req(&[], 1.0));
+    p_dud.multishot = 1.0;
+    p_dud.spread = None;
+    let rec_dud = record(&p_dud);
+    let dud_direct = rec_dud
+        .events()
+        .iter()
+        .filter(|e| matches!(&e.kind, Kind::Damage(d) if !d.radial && d.pellet.is_some()))
+        .count();
+    let dud_radial = rec_dud
+        .events()
+        .iter()
+        .filter(|e| matches!(&e.kind, Kind::Damage(d) if d.radial))
+        .count();
+    assert!(dud_direct >= 1, "expected direct contact impact on dud");
+    assert_eq!(
+        dud_radial, 0,
+        "Corinth Prime alt-fire must dud on direct impact before manual detonation, got {dud_radial} radial hits"
+    );
+
+    // 2. Default competent mid-air detonation with multishot=2: 0 direct contact duds, shared detonation time.
+    let mut p_air = params(&make_req(&[], 0.0));
+    p_air.multishot = 2.0;
+    p_air.fire_rate = 0.2;
+    p_air.spread = None;
+    let rec_air = record(&p_air);
+    let air_direct = rec_air
+        .events()
+        .iter()
+        .filter(|e| matches!(&e.kind, Kind::Damage(d) if !d.radial && d.pellet.is_some()))
+        .count();
+    let air_radial_times: Vec<f64> = rec_air
+        .events()
+        .iter()
+        .filter_map(|e| match &e.kind {
+            Kind::Damage(d) if d.radial => Some(e.t),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(air_direct, 0, "mid-air remote detonation must fire before enemy contact");
+    assert!(
+        air_radial_times.len() >= 4,
+        "expected 2 grenades x 2 targets = 4 radial hits, got {}",
+        air_radial_times.len()
+    );
+    let t0 = air_radial_times[0];
+    assert!(
+        air_radial_times.iter().all(|&t| (t - t0).abs() < 1e-6),
+        "all multishot grenades in one Corinth Prime pull must share detonation trigger: {air_radial_times:?}"
+    );
+}

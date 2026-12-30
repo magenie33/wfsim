@@ -61,6 +61,7 @@ attack:
 
 bespoke:
   radial_random_nonrepeating_primary_proc: true
+  returning_projectile: true
 
 source:
   url: https://wiki.warframe.com/w/Cedo_Prime
