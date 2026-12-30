@@ -44,20 +44,24 @@ struct HeapEntry {
     id: usize,
 }
 
+#[wfsim_gas_macro::metered]
 impl PartialEq for HeapEntry {
     fn eq(&self, other: &Self) -> bool {
         self.t == other.t && self.id == other.id
     }
 }
 
+#[wfsim_gas_macro::metered]
 impl Eq for HeapEntry {}
 
+#[wfsim_gas_macro::metered]
 impl PartialOrd for HeapEntry {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
 }
 
+#[wfsim_gas_macro::metered]
 impl Ord for HeapEntry {
     fn cmp(&self, other: &Self) -> Ordering {
         other
