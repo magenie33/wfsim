@@ -173,7 +173,6 @@ pub(super) fn finisher_knockdown(
     let scene_cc = params.scene_3d.as_deref();
     let origin_2d = bodies[from].state.at;
     let origin_3d = scene_cc.map(|scene| super::displacement::live_aabb_center(&bodies[from], scene, from, at));
-    let until = at + super::debuffs::proc_duration(KNOCKDOWN_SECONDS, params.status_duration_multiplier);
     for (i, body) in bodies.iter_mut().enumerate() {
         if i == from || body.fallen || body.state.phase != Phase::Physical {
             continue;
@@ -195,10 +194,7 @@ pub(super) fn finisher_knockdown(
         if !in_range {
             continue;
         }
-        body.debuffs.knockdown = Some(body.debuffs.knockdown.map_or(until, |e| e.max(until)));
-        if scene_cc.is_some() {
-            body.debuffs.lifted = None;
-            body.debuffs.last_interrupt = Some(at);
-        }
+        let pose_idx = scene_cc.and_then(|s| s.pose_idx(i));
+        body.debuffs.apply_knockdown(at, pose_idx, params.status_duration_multiplier);
     }
 }

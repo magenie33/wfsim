@@ -581,13 +581,7 @@ pub(super) fn launch<'p>(
     } else {
         scene
     };
-    let scene = super::displacement::posed_for_aim(
-        scene,
-        bodies,
-        l.t,
-        &mut me.bespoke.moved_scene,
-        &mut me.bespoke.moved_aim_scene,
-    );
+    let scene = super::displacement::posed(scene, bodies, l.t, &mut me.bespoke.moved_scene);
     let player_shift = scene
         .input()
         .player_travel

@@ -537,34 +537,185 @@ pub fn enemy_pose_proxies(pose_idx: u8, lifted: bool) -> Option<Vec<Affine>> {
 }
 
 /// True when `pose_code` selects an active CC reaction pose:
-/// `1 = Lifted`, `2 = KnockdownProne`, `3..=5 = static Stagger/BigStagger/StunPanic`,
-/// `16..=39 = phase-quantized Stagger (16..=23), BigStagger (24..=31), StunPanic (32..=39)`.
+/// - `1 = Lifted`, `2 = KnockdownProne`, `3..=5 = static Stagger/BigStagger/StunPanic`,
+/// - `6 = Sleep` (static kneeling/slumped), `7 = Blind/Stunned` (static shielding eyes),
+/// - `16..=31` = frontal 8-phase `Stagger` (`16..=23`) / `BigStagger` (`24..=31`),
+/// - `32..=39` = 8-phase `HeatPanic`, `40..=47` = 8-phase `ElecStun`,
+/// - `48..=55` = 8-phase `KnockdownFall`, `56..=63` = 8-phase `KnockdownGetUp`,
+/// - `64..=71` = 8-phase `LiftedBounce`, `72..=79` = 8-phase `RagdollAirborne`,
+/// - `80..=127` = directional 8-phase `Stagger`/`BigStagger` (right `80..=95`, rear `96..=111`, left `112..=127`).
 #[inline]
 pub const fn is_reaction_pose(pose_code: u8) -> bool {
-    matches!(pose_code, 1..=5 | 16..=39)
+    matches!(pose_code, 1..=7 | 16..=127)
+}
+
+/// Knockdown phase durations `(fall_s, prone_hold_s, stand_up_s)` from client `KnockdownHandlerEx`:
+/// Grineer / Heavy Gunner / Thrax (`pose_idx` 0 or 1): `(1.50, 2.00, 2.667)`,
+/// Corpus Crewman (`pose_idx` 2): `(1.067, 2.00, 2.467)`, fallback humanoid: `(1.25, 2.00, 2.50)`.
+#[inline]
+pub const fn knockdown_phase_durations(pose_idx: Option<u8>) -> (f64, f64, f64) {
+    match pose_idx {
+        Some(0 | 1) => (1.50, 2.00, 2.666_667),
+        Some(2) => (1.066_667, 2.00, 2.466_667),
+        _ => (1.25, 2.00, 2.50),
+    }
 }
 
 /// Encodes a live stagger/panic reaction pose with its quantized animation phase
-/// so 3D head-shake ("head whip / sway / panic thrash") evolves over time while
-/// keeping scene-pose cache keys compact (8 discrete phases per cycle).
+/// so 3D head-shake evolves over time while keeping scene-pose cache keys compact.
+/// `dir_quadrant` rotates Stagger/BigStagger around Y (`0 = front, 1 = right, 2 = rear, 3 = left`).
 #[inline]
-pub fn reaction_phase_code(base_pose: u8, elapsed_seconds: f64) -> u8 {
+pub fn reaction_phase_code_dir(base_pose: u8, elapsed_seconds: f64, dir_quadrant: u8) -> u8 {
     let dt = elapsed_seconds.max(0.0);
+    let q = dir_quadrant & 3;
     match base_pose {
         3 => {
             let phase = (((dt / 0.10).floor() as usize) % 8) as u8;
-            16 + phase
+            match q {
+                0 => 16 + phase,
+                1 => 80 + phase,
+                2 => 96 + phase,
+                _ => 112 + phase,
+            }
         }
         4 => {
             let phase = (((dt / 0.15).floor() as usize) % 8) as u8;
-            24 + phase
+            match q {
+                0 => 24 + phase,
+                1 => 88 + phase,
+                2 => 104 + phase,
+                _ => 120 + phase,
+            }
         }
         5 => {
             let phase = (((dt / 0.20).floor() as usize) % 8) as u8;
             32 + phase
         }
+        8 => {
+            let phase = (((dt / 0.10).floor() as usize) % 8) as u8;
+            40 + phase
+        }
         other => other,
     }
+}
+
+/// Frontal shortcut for [`reaction_phase_code_dir`].
+#[inline]
+pub fn reaction_phase_code(base_pose: u8, elapsed_seconds: f64) -> u8 {
+    reaction_phase_code_dir(base_pose, elapsed_seconds, 0)
+}
+
+/// Encodes the 3-phase `KnockdownHandlerEx` animation (`Fall -> Prone -> GetUp`)
+/// given elapsed animation-clock seconds and `(fall_s, prone_s, getup_s)`.
+#[inline]
+pub fn knockdown_phase_code(elapsed_anim: f64, phases: (f64, f64, f64)) -> u8 {
+    let (fall, prone, getup) = phases;
+    let dt = elapsed_anim.max(0.0);
+    if dt < fall {
+        let p = ((dt / fall.max(1e-6)) * 8.0).floor().clamp(0.0, 7.0) as u8;
+        48 + p
+    } else if dt < fall + prone {
+        2
+    } else {
+        let g = dt - (fall + prone);
+        let p = ((g / getup.max(1e-6)) * 8.0).floor().clamp(0.0, 7.0) as u8;
+        56 + p
+    }
+}
+
+/// Encodes the 8-phase `LotusLiftHitProc` damped vertical bounce (`64..=71`, 1.20 s cycle).
+#[inline]
+pub fn lifted_bounce_phase_code(elapsed_anim: f64) -> u8 {
+    let p = (((elapsed_anim.max(0.0) / 0.15).floor() as usize) % 8) as u8;
+    64 + p
+}
+
+/// Encodes the 8-phase airborne ragdoll tumble (`72..=79`, 0.08 s/phase).
+#[inline]
+pub fn ragdoll_phase_code(elapsed_anim: f64) -> u8 {
+    let p = (((elapsed_anim.max(0.0) / 0.08).floor() as usize) % 8) as u8;
+    72 + p
+}
+
+#[wfsim_gas_macro::metered]
+fn mat3_to_quat(r: [f64; 9]) -> [f64; 4] {
+    let tr = r[0] + r[4] + r[8];
+    let (w, x, y, z) = if tr > 0.0 {
+        let s = libm::sqrt((tr + 1.0).max(1e-18)) * 2.0;
+        (0.25 * s, (r[7] - r[5]) / s, (r[2] - r[6]) / s, (r[3] - r[1]) / s)
+    } else if r[0] > r[4] && r[0] > r[8] {
+        let s = libm::sqrt((1.0 + r[0] - r[4] - r[8]).max(1e-18)) * 2.0;
+        ((r[7] - r[5]) / s, 0.25 * s, (r[1] + r[3]) / s, (r[2] + r[6]) / s)
+    } else if r[4] > r[8] {
+        let s = libm::sqrt((1.0 + r[4] - r[0] - r[8]).max(1e-18)) * 2.0;
+        ((r[2] - r[6]) / s, (r[1] + r[3]) / s, 0.25 * s, (r[5] + r[7]) / s)
+    } else {
+        let s = libm::sqrt((1.0 + r[8] - r[0] - r[4]).max(1e-18)) * 2.0;
+        ((r[3] - r[1]) / s, (r[2] + r[6]) / s, (r[5] + r[7]) / s, 0.25 * s)
+    };
+    let inv = 1.0 / libm::sqrt((w * w + x * x + y * y + z * z).max(1e-18));
+    [w * inv, x * inv, y * inv, z * inv]
+}
+
+#[wfsim_gas_macro::metered]
+fn lerp_rigid_affine(a: Affine, b: Affine, alpha: f64) -> Affine {
+    let t = alpha.clamp(0.0, 1.0);
+    let decompose = |m: Affine| -> (f64, bool, [f64; 4], [f64; 3]) {
+        let c0 = [m.0[0], m.0[4], m.0[8]];
+        let c1 = [m.0[1], m.0[5], m.0[9]];
+        let c2 = [m.0[2], m.0[6], m.0[10]];
+        let scale = libm::sqrt((c0[0] * c0[0] + c0[1] * c0[1] + c0[2] * c0[2]).max(1e-18));
+        let inv = 1.0 / scale;
+        let det = (c0[0] * (c1[1] * c2[2] - c1[2] * c2[1])
+            - c0[1] * (c1[0] * c2[2] - c1[2] * c2[0])
+            + c0[2] * (c1[0] * c2[1] - c1[1] * c2[0]))
+            * inv
+            * inv
+            * inv;
+        let mirrored = det < 0.0;
+        let s0 = if mirrored { -inv } else { inv };
+        let r = [
+            c0[0] * s0, c1[0] * inv, c2[0] * inv,
+            c0[1] * s0, c1[1] * inv, c2[1] * inv,
+            c0[2] * s0, c1[2] * inv, c2[2] * inv,
+        ];
+        (scale, mirrored, mat3_to_quat(r), [m.0[3], m.0[7], m.0[11]])
+    };
+    let (sa, ma, qa, ta) = decompose(a);
+    let (sb, _mb, mut qb, tb) = decompose(b);
+    let dot = qa[0] * qb[0] + qa[1] * qb[1] + qa[2] * qb[2] + qa[3] * qb[3];
+    if dot < 0.0 {
+        for v in &mut qb {
+            *v = -*v;
+        }
+    }
+    let mut q = [
+        qa[0] + (qb[0] - qa[0]) * t,
+        qa[1] + (qb[1] - qa[1]) * t,
+        qa[2] + (qb[2] - qa[2]) * t,
+        qa[3] + (qb[3] - qa[3]) * t,
+    ];
+    let inv_q = 1.0 / libm::sqrt((q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]).max(1e-18));
+    for v in &mut q {
+        *v *= inv_q;
+    }
+    let [w, x, y, z] = q;
+    let s = sa + (sb - sa) * t;
+    let s0 = if ma { -s } else { s };
+    let r00 = 1.0 - 2.0 * (y * y + z * z);
+    let r01 = 2.0 * (x * y - z * w);
+    let r02 = 2.0 * (x * z + y * w);
+    let r10 = 2.0 * (x * y + z * w);
+    let r11 = 1.0 - 2.0 * (x * x + z * z);
+    let r12 = 2.0 * (y * z - x * w);
+    let r20 = 2.0 * (x * z - y * w);
+    let r21 = 2.0 * (y * z + x * w);
+    let r22 = 1.0 - 2.0 * (x * x + y * y);
+    Affine([
+        r00 * s0, r01 * s, r02 * s, ta[0] + (tb[0] - ta[0]) * t,
+        r10 * s0, r11 * s, r12 * s, ta[1] + (tb[1] - ta[1]) * t,
+        r20 * s0, r21 * s, r22 * s, ta[2] + (tb[2] - ta[2]) * t,
+    ])
 }
 
 /// Returns `(spine, r_arm, l_arm)` upper-body rotations for reaction pose `pose_code`
@@ -572,13 +723,25 @@ pub fn reaction_phase_code(base_pose: u8, elapsed_seconds: f64) -> u8 {
 #[wfsim_gas_macro::metered]
 fn reaction_pose_frames(pose_code: u8, spine_y: f64) -> Option<(Affine, Affine, Affine)> {
     let sh_y = spine_y + 0.50;
-    let (sp_angles, ra_angles, la_angles) = match pose_code {
+    let rotate_dir = |rx: f64, ry: f64, rz: f64, quadrant: u8| -> (f64, f64, f64) {
+        match quadrant & 3 {
+            0 => (rx, ry, rz),
+            1 => (rz, ry, -rx),
+            2 => (-rx, -ry, -rz),
+            _ => (-rz, ry, rx),
+        }
+    };
+    let (sp_angles, ra_angles, la_angles, spine_drop_y) = match pose_code {
         // Static base keyframes (preserved verbatim for direct snapshot queries):
-        3 => ((-16.0, 9.0, 0.0), (26.0, -18.0, -12.0), (14.0, 10.0, 8.0)),
-        4 => ((-32.0, -14.0, 5.0), (42.0, -12.0, -18.0), (38.0, 15.0, 18.0)),
-        5 => ((18.0, 6.0, 0.0), (38.0, -52.0, 128.0), (34.0, 22.0, -96.0)),
-        // Phase-quantized Stagger (0.8 s, 8 x 0.10 s): recoil back/sideways, counter-sway, recover.
-        16..=23 => {
+        3 => ((-16.0, 9.0, 0.0), (26.0, -18.0, -12.0), (14.0, 10.0, 8.0), 0.0),
+        4 => ((-32.0, -14.0, 5.0), (42.0, -12.0, -18.0), (38.0, 15.0, 18.0), 0.0),
+        5 => ((18.0, 6.0, 0.0), (38.0, -52.0, 128.0), (34.0, 22.0, -96.0), 0.0),
+        // Static Sleep (`SleepIdle01`): slumped kneeling head-down, completely still.
+        6 => ((32.0, 0.0, 0.0), (18.0, -6.0, -8.0), (18.0, 6.0, 8.0), -0.34),
+        // Static Blind / Stunned: upright with raised forearms shielding eyes.
+        7 => ((8.0, -4.0, 2.0), (44.0, -48.0, 118.0), (42.0, 44.0, -112.0), 0.0),
+        // Phase-quantized Stagger (0.8 s, 8 x 0.10 s) across 4 impact directions.
+        16..=23 | 80..=87 | 96..=103 | 112..=119 => {
             const SP: [(f64, f64, f64); 8] = [
                 (-10.0, 5.0, 6.0),
                 (-17.0, 9.0, 10.5),
@@ -589,17 +752,23 @@ fn reaction_pose_frames(pose_code: u8, spine_y: f64) -> Option<(Affine, Affine, 
                 (-3.0, -3.0, -3.0),
                 (-0.5, 0.0, 0.0),
             ];
-            let p = (pose_code - 16) as usize;
-            let s = SP[p];
+            let (q, p) = match pose_code {
+                16..=23 => (0, (pose_code - 16) as usize),
+                80..=87 => (1, (pose_code - 80) as usize),
+                96..=103 => (2, (pose_code - 96) as usize),
+                _ => (3, (pose_code - 112) as usize),
+            };
+            let s = rotate_dir(SP[p].0, SP[p].1, SP[p].2, q);
             let scale = (1.0 - p as f64 / 8.0).max(0.15);
             (
                 s,
                 (26.0 * scale, -18.0 * scale, -12.0 * scale),
                 (14.0 * scale, 10.0 * scale, 8.0 * scale),
+                0.0,
             )
         }
-        // Phase-quantized BigStagger (1.2 s, 8 x 0.15 s): deep recoil back -> head whip -> counter-sway -> recover.
-        24..=31 => {
+        // Phase-quantized BigStagger (1.2 s, 8 x 0.15 s) across 4 impact directions.
+        24..=31 | 88..=95 | 104..=111 | 120..=127 => {
             const SP: [(f64, f64, f64); 8] = [
                 (-16.0, -6.0, 7.0),
                 (-26.0, -11.0, 13.0),
@@ -610,17 +779,22 @@ fn reaction_pose_frames(pose_code: u8, spine_y: f64) -> Option<(Affine, Affine, 
                 (-5.0, 4.0, -4.5),
                 (-1.0, 0.0, 0.0),
             ];
-            let p = (pose_code - 24) as usize;
-            let s = SP[p];
+            let (q, p) = match pose_code {
+                24..=31 => (0, (pose_code - 24) as usize),
+                88..=95 => (1, (pose_code - 88) as usize),
+                104..=111 => (2, (pose_code - 104) as usize),
+                _ => (3, (pose_code - 120) as usize),
+            };
+            let s = rotate_dir(SP[p].0, SP[p].1, SP[p].2, q);
             let scale = (1.0 - p as f64 / 8.0).max(0.15);
             (
                 s,
                 (42.0 * scale, -12.0 * scale, -18.0 * scale),
                 (38.0 * scale, 15.0 * scale, 18.0 * scale),
+                0.0,
             )
         }
-        // Phase-quantized StunPanic (Heat panic / Electricity convulsion, 1.6 s sinusoidal sway):
-        // hunched torso + continuous left-right head thrash + raised flailing forearms.
+        // Phase-quantized HeatPanic (1.6 s sinusoidal sway): hunched torso + wide flailing arms.
         32..=39 => {
             const SP: [(f64, f64, f64); 8] = [
                 (18.0, 0.0, 0.0),
@@ -639,19 +813,41 @@ fn reaction_pose_frames(pose_code: u8, spine_y: f64) -> Option<(Affine, Affine, 
                 s,
                 (38.0 + 7.0 * flail, -52.0 + 10.0 * flail, 128.0 - 12.0 * flail),
                 (34.0 - 7.0 * flail, 22.0 - 10.0 * flail, -96.0 + 12.0 * flail),
+                0.0,
+            )
+        }
+        // Phase-quantized Electricity Stun (0.8 s rapid convulsion): upright tight twitch + clutched arms.
+        40..=47 => {
+            const SP: [(f64, f64, f64); 8] = [
+                (-4.0, 6.0, 5.5),
+                (5.0, -7.0, -6.5),
+                (-6.0, 8.0, 7.0),
+                (6.0, -6.0, -5.5),
+                (-5.0, -7.0, 6.0),
+                (5.0, 7.5, -6.5),
+                (-4.0, -6.0, 5.0),
+                (4.0, 5.0, -4.5),
+            ];
+            let p = (pose_code - 40) as usize;
+            let s = SP[p];
+            let jitter = if p.is_multiple_of(2) { 1.0 } else { -1.0 };
+            (
+                s,
+                (28.0 + 6.0 * jitter, -36.0, 62.0 + 8.0 * jitter),
+                (28.0 - 6.0 * jitter, 36.0, -62.0 - 8.0 * jitter),
+                0.0,
             )
         }
         _ => return None,
     };
-    let s = pivot_rotation(0.0, spine_y, -0.015, sp_angles.0, sp_angles.1, sp_angles.2);
+    let drop = Affine([1., 0., 0., 0., 0., 1., 0., spine_drop_y, 0., 0., 1., 0.]);
+    let s = drop.compose(pivot_rotation(0.0, spine_y, -0.015, sp_angles.0, sp_angles.1, sp_angles.2));
     let ra = s.compose(pivot_rotation(0.22, sh_y, -0.06, ra_angles.0, ra_angles.1, ra_angles.2));
     let la = s.compose(pivot_rotation(-0.22, sh_y, -0.06, la_angles.0, la_angles.1, la_angles.2));
     Some((s, ra, la))
 }
 
-/// Returns the local `HitProxy` matrices for any active reaction pose:
-/// `1 = Lifted`, `2 = KnockdownProne`, `3 = Stagger`, `4 = BigStagger`,
-/// `5 = StunPanic`, and `16..=39 = phase-quantized Stagger/BigStagger/StunPanic`.
+/// Returns the local `HitProxy` matrices for any active reaction pose (`1..=7`, `16..=127`).
 #[wfsim_gas_macro::metered]
 pub fn enemy_reaction_pose_proxies(
     pose_idx: Option<u8>,
@@ -661,7 +857,55 @@ pub fn enemy_reaction_pose_proxies(
     match pose_code {
         1 => enemy_pose_proxies(pose_idx?, true),
         2 => enemy_pose_proxies(pose_idx?, false),
-        3..=5 | 16..=39 => {
+        // 3-phase Knockdown Fall (`48..=55`) and Stand-Up (`56..=63`): smooth rigid NLERP
+        // between Standing and client `KnockDownBackPose` (or rigid pitch fallback for unbaked rigs).
+        48..=63 => {
+            let alpha = if pose_code <= 55 {
+                (f64::from(pose_code - 48) + 0.5) / 8.0
+            } else {
+                1.0 - (f64::from(pose_code - 56) + 0.5) / 8.0
+            };
+            if let Some(prone) = pose_idx.and_then(|idx| enemy_pose_proxies(idx, false)) {
+                if prone.len() == standing.len() {
+                    return Some(
+                        standing
+                            .iter()
+                            .zip(prone)
+                            .map(|(st, pr)| lerp_rigid_affine(st.world, pr, alpha))
+                            .collect(),
+                    );
+                }
+            }
+            let pitch = -82.0 * alpha;
+            let rot = pivot_rotation(0.0, 0.15, 0.0, pitch, 0.0, 0.0);
+            Some(standing.iter().map(|p| rot.compose(p.world)).collect())
+        }
+        // Lifted damped vertical spring bounce (`64..=71`, `[-0.10, +0.60] m` DE envelope).
+        64..=71 => {
+            const DY: [f64; 8] = [-0.08, 0.42, 0.58, 0.30, -0.10, 0.16, 0.06, -0.02];
+            const RX: [f64; 8] = [-6.0, 8.0, 12.0, 4.0, -8.0, -4.0, 3.0, 0.0];
+            const RZ: [f64; 8] = [0.0, 7.0, 10.0, 5.0, -6.0, -8.0, -4.0, 0.0];
+            let p = (pose_code - 64) as usize;
+            let lift = Affine([1., 0., 0., 0., 0., 1., 0., DY[p], 0., 0., 1., 0.]);
+            let rock = lift.compose(pivot_rotation(0.0, 1.30, 0.0, RX[p], 0.0, RZ[p]));
+            if let Some(base) = pose_idx.and_then(|idx| enemy_pose_proxies(idx, true)) {
+                if base.len() == standing.len() {
+                    return Some(base.into_iter().map(|m| rock.compose(m)).collect());
+                }
+            }
+            let fallback = Affine([1., 0., 0., 0., 0., 1., 0., 1.30 + DY[p], 0., 0., 1., 0.])
+                .compose(pivot_rotation(0.0, 1.0, 0.0, -18.0 + RX[p], 0.0, RZ[p]));
+            Some(standing.iter().map(|pr| fallback.compose(pr.world)).collect())
+        }
+        // Ragdoll airborne tumble (`72..=79`): high-impulse launch mid-air rotation.
+        72..=79 => {
+            const RX: [f64; 8] = [-36.0, -58.0, -76.0, -68.0, -52.0, -64.0, -78.0, -84.0];
+            const RZ: [f64; 8] = [14.0, 22.0, 12.0, -10.0, -20.0, -12.0, 8.0, 4.0];
+            let p = (pose_code - 72) as usize;
+            let tumble = pivot_rotation(0.0, 1.0, 0.0, RX[p], 0.0, RZ[p]);
+            Some(standing.iter().map(|pr| tumble.compose(pr.world)).collect())
+        }
+        3..=7 | 16..=47 | 80..=127 => {
             let atlas_rig = pose_idx
                 .is_some_and(|pidx| offsets().is_some_and(|o| (pidx as usize) < o.pose_enemy_count))
                 && standing.len() >= 10;

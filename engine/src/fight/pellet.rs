@@ -2556,7 +2556,7 @@ fn pellet_contact(
                     *n += 1;
                     if *n >= limit {
                         *n = 0;
-                        actor.debuffs.stunned_until = actor.debuffs.stunned_until.max(t + duration);
+                        actor.debuffs.apply_petrify(t, duration);
                         actor.debuffs.last_interrupt = Some(t);
                     }
                 }
@@ -3984,20 +3984,17 @@ fn pellet_contact(
     let can_lift = !og_blocks_cc && !lift_interrupted && scene_cc.is_none_or(|s| s.can_apply_lifted(body_index));
     let can_kd = !og_blocks_cc && scene_cc.is_none_or(|s| s.can_apply_knockdown(body_index));
     if (active.independent_procs.contains(&"lifted") || swing_forced_independent.contains(&"lifted")) && can_lift {
-        let was_lifted = bodies[body_index].debuffs.lifted.is_some_and(|e| e > t);
-        let until = t + super::debuffs::proc_duration(LIFTED_SECONDS, params.status_duration_multiplier);
-        bodies[body_index].debuffs.lifted = Some(bodies[body_index].debuffs.lifted.map_or(until, |e| e.max(until)));
-        if !was_lifted {
-            bodies[body_index].debuffs.lift_bounces = 0;
-        }
+        let heavy_bonus = if active.spends_combo || tennokai_heavy {
+            shot.combo_multiplier
+        } else {
+            0.0
+        };
+        let dur = super::debuffs::proc_duration(LIFTED_SECONDS, params.status_duration_multiplier) + heavy_bonus;
+        bodies[body_index].debuffs.apply_lifted(t, dur, false);
     }
     if swing_forced_independent.contains(&"knockdown") && can_kd {
-        let until = t + super::debuffs::proc_duration(KNOCKDOWN_SECONDS, params.status_duration_multiplier);
-        bodies[body_index].debuffs.knockdown = Some(bodies[body_index].debuffs.knockdown.map_or(until, |e| e.max(until)));
-        if scene_cc.is_some() {
-            bodies[body_index].debuffs.lifted = None;
-            bodies[body_index].debuffs.last_interrupt = Some(t);
-        }
+        let pose_idx = scene_cc.and_then(|s| s.pose_idx(body_index));
+        bodies[body_index].debuffs.apply_knockdown(t, pose_idx, params.status_duration_multiplier);
     }
     if direct && can_kd {
         if active.stun_on_contact_seconds > 0.0 {
@@ -4014,12 +4011,8 @@ fn pellet_contact(
         }
     }
     if (active.independent_procs.contains(&"knockdown") || direct && active.knockdown_on_contact) && can_kd {
-        let until = t + super::debuffs::proc_duration(KNOCKDOWN_SECONDS, params.status_duration_multiplier);
-        bodies[body_index].debuffs.knockdown = Some(bodies[body_index].debuffs.knockdown.map_or(until, |e| e.max(until)));
-        if scene_cc.is_some() {
-            bodies[body_index].debuffs.lifted = None;
-            bodies[body_index].debuffs.last_interrupt = Some(t);
-        }
+        let pose_idx = scene_cc.and_then(|s| s.pose_idx(body_index));
+        bodies[body_index].debuffs.apply_knockdown(t, pose_idx, params.status_duration_multiplier);
     }
     if direct && active.independent_procs.contains(&"big_stagger") {
         apply_independent_forced(

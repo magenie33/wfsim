@@ -1077,11 +1077,11 @@ pub(super) fn spread_hit(
         if (status_vector.displacement.knockdown || status_vector.displacement.ragdoll)
             && scene_cc.is_none_or(|s| s.can_apply_knockdown(inst.target))
         {
-            let until = t + super::debuffs::proc_duration(KNOCKDOWN_SECONDS, params.status_duration_multiplier);
-            foe.debuffs.knockdown = Some(foe.debuffs.knockdown.map_or(until, |e| e.max(until)));
-            if scene_cc.is_some() {
-                foe.debuffs.lifted = None;
-                foe.debuffs.last_interrupt = Some(t);
+            let pose_idx = scene_cc.and_then(|s| s.pose_idx(inst.target));
+            if status_vector.displacement.ragdoll {
+                foe.debuffs.apply_ragdoll(t, 0.45, pose_idx, params.status_duration_multiplier);
+            } else {
+                foe.debuffs.apply_knockdown(t, pose_idx, params.status_duration_multiplier);
             }
         } else if scene_cc.is_some()
             && status_vector.displacement.lifted
@@ -1089,12 +1089,8 @@ pub(super) fn spread_hit(
             && foe.debuffs.stunned_until <= t
             && scene_cc.is_none_or(|s| s.can_apply_lifted(inst.target))
         {
-            let was_lifted = foe.debuffs.lifted.is_some_and(|e| e > t);
-            let until = t + super::debuffs::proc_duration(LIFTED_SECONDS, params.status_duration_multiplier);
-            foe.debuffs.lifted = Some(foe.debuffs.lifted.map_or(until, |e| e.max(until)));
-            if !was_lifted {
-                foe.debuffs.lift_bounces = 0;
-            }
+            let dur = super::debuffs::proc_duration(LIFTED_SECONDS, params.status_duration_multiplier);
+            foe.debuffs.apply_lifted(t, dur, false);
         }
     }
     if by == SpreadBy::FollowThrough && active.form == crate::model::FormKind::Neutral

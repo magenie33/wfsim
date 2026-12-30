@@ -1142,14 +1142,6 @@ impl Scene {
         self
     }
 
-    /// Shallow view of this scene whose aim reticles come from `aim`, modeling
-    /// visuomotor tracking lag during rapid stagger/panic head-shake.
-    pub(crate) fn with_reticles_from(&self, aim: &Self) -> Self {
-        let mut scene = self.clone();
-        scene.reticles = aim.reticles.clone();
-        scene
-    }
-
     pub fn with_aim_regimes(
         mut self,
         default_regime: u8,
@@ -1473,6 +1465,24 @@ impl Scene {
 
     pub fn body_count(&self) -> usize {
         self.bodies.len()
+    }
+
+    pub(crate) fn pose_idx(&self, index: usize) -> Option<u8> {
+        self.bodies.get(index).and_then(|b| b.pose_idx)
+    }
+
+    /// Unit XZ forward direction of enemy `index` (local `+Z` in world space).
+    pub(crate) fn body_forward_xz(&self, index: usize) -> (f64, f64) {
+        let Some(b) = self.bodies.get(index) else {
+            return (0.0, -1.0);
+        };
+        let fwd = b.world.direction(Vec3([0.0, 0.0, 1.0]));
+        let len = libm::hypot(fwd.0[0], fwd.0[2]);
+        if len > 1e-9 {
+            (fwd.0[0] / len, fwd.0[2] / len)
+        } else {
+            (0.0, -1.0)
+        }
     }
 
     pub fn player_origin(&self) -> Vec3 {

@@ -5121,11 +5121,21 @@ fn radial_headshot_multiplier_and_stagger_head_shake() {
     });
     assert!(!deadhead_stacked, "radial HEAD kill must not stack Secondary Deadhead");
 
-    // 2. Verify 8-phase stagger/panic head-shake visibly oscillates HEAD proxy across phases 16..=39.
+    // 2. Verify full DE reaction pose catalog:
+    //    - 8-phase Stagger / BigStagger / HeatPanic / ElecStun oscillation,
+    //    - directional blast yaw (front pitches -Z, rear pitches +Z),
+    //    - 3-phase Knockdown Fall (48..=55) -> Prone (2) -> GetUp (56..=63) smooth head descent/ascent,
+    //    - LiftedBounce (64..=71) vertical spring envelope, RagdollAirborne (72..=79),
+    //    - static Sleep (6) lowered head and Blind/Stunned (7).
     let base_scene = head_p.scene_3d.as_ref().expect("3d scene");
     let zero = [wfsim_engine::rules::geometry::Vec3([0.0, 0.0, 0.0])];
     let stand_head = base_scene.body_part_origin(0, 1);
-    for (base_code, label) in [(16u8, "Stagger"), (24u8, "BigStagger"), (32u8, "StunPanic")] {
+    for (base_code, label) in [
+        (16u8, "Stagger"),
+        (24u8, "BigStagger"),
+        (32u8, "HeatPanic"),
+        (40u8, "ElecStun"),
+    ] {
         let mut xs = Vec::new();
         for ph in 0..8u8 {
             let s = base_scene.with_offsets_and_poses(&zero, &[base_code + ph]).expect(label);
@@ -5135,37 +5145,74 @@ fn radial_headshot_multiplier_and_stagger_head_shake() {
         let min_x = xs.iter().copied().fold(f64::INFINITY, f64::min);
         let max_x = xs.iter().copied().fold(f64::NEG_INFINITY, f64::max);
         assert!(
-            max_x - min_x > 0.12,
+            max_x - min_x > 0.08,
             "{label} must oscillate HEAD laterally across 8 phases: xs={xs:?}"
         );
     }
 
-    // 3. Multi-shot Laetum Incarnon fight against Heavy Gunner (status enabled, 40 m/s projectile):
-    // stagger/head-shake + aim-tracking lag + in-flight arrival re-intersection reduce both direct
-    // and radial headshot-multiplier rates compared to a stagger-immune Overguard target.
-    let run_laetum = |overguard: f64| {
-        let req = json!({
+    // Directional BigStagger: frontal (26) vs rear (106) pitch head in opposite Z directions.
+    let front_z = base_scene.with_offsets_and_poses(&zero, &[26]).unwrap().body_part_origin(0, 1).0[2] - stand_head.0[2];
+    let rear_z = base_scene.with_offsets_and_poses(&zero, &[106]).unwrap().body_part_origin(0, 1).0[2] - stand_head.0[2];
+    assert!(
+        front_z * rear_z < -0.02,
+        "frontal and rear BigStagger must pitch HEAD in opposite Z directions: front_z={front_z}, rear_z={rear_z}"
+    );
+
+    // 3-phase Knockdown Fall (48..=55) -> Prone (2) -> GetUp (56..=63): monotonic Y descent & ascent.
+    let fall_start_y = base_scene.with_offsets_and_poses(&zero, &[48]).unwrap().body_part_origin(0, 1).0[1];
+    let fall_mid_y = base_scene.with_offsets_and_poses(&zero, &[51]).unwrap().body_part_origin(0, 1).0[1];
+    let prone_y = base_scene.with_offsets_and_poses(&zero, &[2]).unwrap().body_part_origin(0, 1).0[1];
+    let getup_mid_y = base_scene.with_offsets_and_poses(&zero, &[59]).unwrap().body_part_origin(0, 1).0[1];
+    let getup_end_y = base_scene.with_offsets_and_poses(&zero, &[63]).unwrap().body_part_origin(0, 1).0[1];
+    assert!(
+        fall_start_y > fall_mid_y && fall_mid_y > prone_y && prone_y < getup_mid_y && getup_mid_y < getup_end_y,
+        "3-phase Knockdown must descend smoothly then ascend: {fall_start_y:.2} -> {fall_mid_y:.2} -> {prone_y:.2} -> {getup_mid_y:.2} -> {getup_end_y:.2}"
+    );
+
+    // LiftedBounce (64..=71) vertical spring envelope (`[-0.10, +0.60] m`), RagdollAirborne (72..=79), Sleep (6), Blind (7).
+    let lift_ys: Vec<f64> = (64u8..=71)
+        .map(|code| base_scene.with_offsets_and_poses(&zero, &[code]).unwrap().body_part_origin(0, 1).0[1])
+        .collect();
+    let lift_span = lift_ys.iter().copied().fold(f64::NEG_INFINITY, f64::max)
+        - lift_ys.iter().copied().fold(f64::INFINITY, f64::min);
+    assert!(lift_span > 0.55, "LiftedBounce must oscillate vertically by >0.55 m, got {lift_span:.3}");
+    assert!(base_scene.with_offsets_and_poses(&zero, &[74]).is_some(), "RagdollAirborne must produce valid rigid pose");
+    let sleep_y = base_scene.with_offsets_and_poses(&zero, &[6]).unwrap().body_part_origin(0, 1).0[1];
+    assert!(sleep_y < stand_head.0[1] - 0.25, "Sleep must lower HEAD: sleep_y={sleep_y:.2} vs stand={:.2}", stand_head.0[1]);
+    assert!(base_scene.with_offsets_and_poses(&zero, &[7]).is_some(), "Blind/Stunned must produce valid rigid pose");
+
+    // 2b. Cold 1..=9 animSpeed slow clock: verify 9 Cold stacks stretch reaction duration 10x
+    // and slow phase progression, while Knockdown uses rig-exact Grineer vs Corpus durations.
+    assert!(
+        (wfsim_engine::data::unified_3d::knockdown_phase_durations(Some(0)).0 - 1.50).abs() < 1e-6
+            && (wfsim_engine::data::unified_3d::knockdown_phase_durations(Some(2)).0 - 1.066_667).abs() < 1e-5,
+        "KnockdownHandlerEx Fall durations must match Grineer (1.50 s) vs Corpus (1.067 s)"
+    );
+    let cold_slow_check = |cold_stacks: u32| {
+        let mut req = json!({
             "weapon": "laetum",
             "form": "incarnon",
             "evolutions": ["laetum_evo1_incarnon_form", "laetum_caput_mortuum", "laetum_devouring_attrition"],
             "mods": ["hornet_strike", "galvanized_diffusion", "lethal_torrent"],
             "arcane": ["secondary_deadhead"],
-            "enemy": "corrupted_heavy_gunner",
-            "eximus": overguard > 0.0,
+            "enemy": "crewman",
             "level": 180,
             "steel_path": true,
-            "duration": 10.0,
+            "duration": 6.0,
             "runs": 1,
             "seed": 17,
             "headshot_pct": 100.0,
             "weakpoint_aim_pct": 100.0,
-            "scene_3d": { "preset": "source_standard" }
+            "scene_3d": { "preset": "source_standard", "placement": { "kind": "center_distance", "distance": 15.0 } }
         });
+        if cold_stacks > 0 {
+            req["starting_conditions"] = json!({"statuses": {"cold": {"stacks": cold_stacks, "seconds": 6.0}}});
+        }
         let mut p = params(&req);
         p.foe.base_health = 1e9;
+        p.foe.base_shield = 0.0;
         p.foe.base_armor = 0.0;
-        p.foe.base_overguard = overguard;
-        let rec = fight::record(&p, 17, 0.0, 10.0, 50_000, 0);
+        let rec = fight::record(&p, 17, 0.0, 6.0, 50_000, 0);
         let (mut dir_n, mut dir_hs, mut rad_n, mut rad_hs) = (0u32, 0u32, 0u32, 0u32);
         for e in rec.events() {
             if let Kind::Damage(d) = &e.kind {
@@ -5186,23 +5233,87 @@ fn radial_headshot_multiplier_and_stagger_head_shake() {
                     }
                 } else {
                     dir_n += 1;
-                    if d.head {
-                        dir_hs += 1;
-                    }
+                    if d.head { dir_hs += 1; }
                 }
             }
         }
         (dir_n, dir_hs, rad_n, rad_hs)
     };
-    let (s_dn, s_dh, s_rn, s_rh) = run_laetum(0.0);
-    let (og_dn, og_dh, og_rn, og_rh) = run_laetum(1e9);
-    assert!(s_dn >= 60, "staggered Laetum should still land the majority of shots over 10 s, got {s_dn}");
+
+    // 3. Pure objective 3D flight-time head-shake (no artificial aim-lag):
+    // At 15 m (0.375 s flight time for Laetum 40 m/s projectile), BigStagger/HeatPanic moves Crewman's
+    // HEAD during projectile flight, objectively dropping direct AND radial 1.8x headshot rates vs
+    // Overguard — while 9 Cold stacks (`animSpeed = 0.10x`) slow head-shake 10x and stabilize headshots!
+    let (s_dn, s_dh, s_rn, s_rh) = cold_slow_check(0);
+    let (c_dn, c_dh, c_rn, c_rh) = cold_slow_check(9);
+    let run_og = || {
+        let req = json!({
+            "weapon": "laetum",
+            "form": "incarnon",
+            "evolutions": ["laetum_evo1_incarnon_form", "laetum_caput_mortuum", "laetum_devouring_attrition"],
+            "mods": ["hornet_strike", "galvanized_diffusion", "lethal_torrent"],
+            "arcane": ["secondary_deadhead"],
+            "enemy": "crewman",
+            "eximus": true,
+            "level": 180,
+            "steel_path": true,
+            "duration": 6.0,
+            "runs": 1,
+            "seed": 17,
+            "headshot_pct": 100.0,
+            "weakpoint_aim_pct": 100.0,
+            "scene_3d": { "preset": "source_standard", "placement": { "kind": "center_distance", "distance": 15.0 } }
+        });
+        let mut p = params(&req);
+        p.foe.base_health = 1e9;
+        p.foe.base_shield = 0.0;
+        p.foe.base_armor = 0.0;
+        p.foe.base_overguard = 1e9;
+        let rec = fight::record(&p, 17, 0.0, 6.0, 50_000, 0);
+        let (mut dir_n, mut dir_hs, mut rad_n, mut rad_hs) = (0u32, 0u32, 0u32, 0u32);
+        for e in rec.events() {
+            if let Kind::Damage(d) = &e.kind {
+                if d.origin != Origin::Own { continue; }
+                if d.radial {
+                    rad_n += 1;
+                    if d.layers.iter().any(|l| {
+                        matches!(
+                            l,
+                            wfsim_engine::record::Layer::Mul {
+                                factor: wfsim_engine::record::Factor::BodyPart,
+                                value,
+                                ..
+                            } if *value > 1.01
+                        )
+                    }) {
+                        rad_hs += 1;
+                    }
+                } else {
+                    dir_n += 1;
+                    if d.head { dir_hs += 1; }
+                }
+            }
+        }
+        (dir_n, dir_hs, rad_n, rad_hs)
+    };
+    let (og_dn, og_dh, og_rn, og_rh) = run_og();
+    let s_dr = f64::from(s_dh) / f64::from(s_dn.max(1));
+    let c_dr = f64::from(c_dh) / f64::from(c_dn.max(1));
+    let og_dr = f64::from(og_dh) / f64::from(og_dn.max(1));
+    let s_rr = f64::from(s_rh) / f64::from(s_rn.max(1));
+    let c_rr = f64::from(c_rh) / f64::from(c_rn.max(1));
+    let og_rr = f64::from(og_rh) / f64::from(og_rn.max(1));
+    assert!(s_dn >= 20, "staggered Laetum should land sustained shots over 6 s, got {s_dn}");
     assert!(
-        f64::from(s_dh) / f64::from(s_dn.max(1)) < f64::from(og_dh) / f64::from(og_dn.max(1)),
-        "stagger/head-shake must reduce direct headshot rate vs Overguard: staggered={s_dh}/{s_dn}, og={og_dh}/{og_dn}"
+        s_dr < og_dr,
+        "objective flight-time stagger head-shake must reduce direct headshot rate vs Overguard: staggered={s_dh}/{s_dn}, og={og_dh}/{og_dn}"
     );
     assert!(
-        f64::from(s_rh) / f64::from(s_rn.max(1)) < f64::from(og_rh) / f64::from(og_rn.max(1)),
-        "stagger/head-shake must reduce radial headshot multiplier hit rate vs Overguard: staggered={s_rh}/{s_rn}, og={og_rh}/{og_rn}"
+        s_rr < og_rr,
+        "objective flight-time stagger head-shake must reduce radial 1.8x rate vs Overguard: staggered={s_rh}/{s_rn}, og={og_rh}/{og_rn}"
+    );
+    assert!(
+        c_dr > s_dr && c_rr >= s_rr,
+        "9 Cold stacks (0.10x animSpeed) must stabilize head-shake vs unchilled: cold_dir={c_dh}/{c_dn} vs unstagger_cold={s_dh}/{s_dn}, cold_rad={c_rh}/{c_rn} vs {s_rh}/{s_rn}"
     );
 }

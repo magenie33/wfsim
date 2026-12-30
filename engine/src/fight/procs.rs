@@ -73,22 +73,18 @@ pub(super) fn apply_independent_forced(
     let interrupted = scene_3d.is_some()
         && (body.debuffs.knockdown.is_some_and(|e| e > t) || body.debuffs.stunned_until > t);
     if forced.independent("lifted") && !og_blocks && !interrupted && scene_3d.is_none_or(|s| s.can_apply_lifted(body_index)) {
-        let was_lifted = body.debuffs.lifted.is_some_and(|e| e > t);
-        let until = t + super::debuffs::proc_duration(LIFTED_SECONDS, duration);
-        body.debuffs.lifted = Some(body.debuffs.lifted.map_or(until, |e| e.max(until)));
-        if !was_lifted {
-            body.debuffs.lift_bounces = 0;
-        }
+        let dur = super::debuffs::proc_duration(LIFTED_SECONDS, duration);
+        body.debuffs.apply_lifted(t, dur, false);
     }
     if (forced.independent("knockdown") || forced.independent("ragdoll"))
         && !og_blocks
         && scene_3d.is_none_or(|s| s.can_apply_knockdown(body_index))
     {
-        let until = t + super::debuffs::proc_duration(KNOCKDOWN_SECONDS, duration);
-        body.debuffs.knockdown = Some(body.debuffs.knockdown.map_or(until, |e| e.max(until)));
-        if scene_3d.is_some() {
-            body.debuffs.lifted = None;
-            body.debuffs.last_interrupt = Some(t);
+        let pose_idx = scene_3d.and_then(|s| s.pose_idx(body_index));
+        if forced.independent("ragdoll") {
+            body.debuffs.apply_ragdoll(t, 0.45, pose_idx, duration);
+        } else {
+            body.debuffs.apply_knockdown(t, pose_idx, duration);
         }
     }
     if forced.independent("big_stagger")
@@ -96,17 +92,14 @@ pub(super) fn apply_independent_forced(
         && !body.debuffs.knockdown.is_some_and(|e| e > t)
         && scene_3d.is_some_and(|s| s.can_apply_knockdown(body_index))
     {
-        body.debuffs.last_interrupt = Some(t);
-        body.debuffs.big_stagger_until = body.debuffs.big_stagger_until.max(t + 1.2);
-        body.debuffs.stagger_until = body.debuffs.stagger_until.max(t + 1.2);
+        body.debuffs.apply_stagger(t, true, 0);
     }
     if forced.independent("stagger")
         && !og_blocks
         && !body.debuffs.knockdown.is_some_and(|e| e > t)
         && scene_3d.is_some_and(|s| s.can_apply_knockdown(body_index))
     {
-        body.debuffs.last_interrupt = Some(t);
-        body.debuffs.stagger_until = body.debuffs.stagger_until.max(t + 0.8);
+        body.debuffs.apply_stagger(t, false, 0);
     }
 }
 
@@ -1770,20 +1763,8 @@ pub(super) fn settle_procs(
                     && params.scene_3d.as_ref().is_some_and(|s| s.can_apply_knockdown(body_index))
                 {
                     let heavy = debuffs.stagger.len() >= 5;
-                    let flinch = if heavy { 1.2 } else { 0.8 };
-                    let already_at_tier = if heavy {
-                        debuffs.big_stagger_until > at
-                    } else {
-                        debuffs.stagger_until > at
-                    };
-                    if !already_at_tier {
-                        debuffs.last_interrupt = Some(at);
-                    }
-                    debuffs.stagger_until = debuffs.stagger_until.max(at + flinch);
-                    if heavy {
-                        debuffs.big_stagger_until = debuffs.big_stagger_until.max(at + flinch);
-                    }
-                    if !already_at_tier {
+                    let entered = debuffs.apply_stagger(at, heavy, 0);
+                    if entered {
                         if let Some(scene) = params.scene_3d.as_deref() {
                             let origin = scene.player_origin();
                             super::displacement::flinch_debuffs_from(
@@ -1886,10 +1867,7 @@ pub(super) fn settle_procs(
                     && params.scene_3d.as_ref().is_some_and(|s| s.can_apply_knockdown(body_index))
                 {
                     let stun_dur = duration(STATUS_DURATION).min(3.0);
-                    if stun_dur > 0.0 {
-                        debuffs.last_interrupt = Some(at);
-                        debuffs.stun_panic_until = debuffs.stun_panic_until.max(at + stun_dur);
-                    }
+                    debuffs.apply_elec_stun(at, stun_dur);
                 }
             }
             DamageType::Gas => {
@@ -1964,10 +1942,7 @@ pub(super) fn settle_procs(
                     {
                         let panic_start = at + 0.5;
                         let panic_end = (at + 4.0).min(expiry);
-                        if panic_end > panic_start {
-                            debuffs.last_interrupt = Some(panic_start);
-                            debuffs.heat_panic_window = Some((panic_start, panic_end));
-                        }
+                        debuffs.apply_heat_panic(at, panic_start, panic_end);
                     }
                 }
             }

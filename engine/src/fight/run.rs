@@ -3244,9 +3244,8 @@ fn apply_stormpath_slide(
             }
             let og_blocks = params.scene_3d.is_some() && body.state.overguard > 0.0;
             if !og_blocks && params.scene_3d.as_ref().is_none_or(|s| s.can_apply_lifted(bi)) {
-                let until = t + super::debuffs::proc_duration(LIFTED_SECONDS, active.status_duration_multiplier);
-                body.debuffs.lifted = Some(body.debuffs.lifted.map_or(until, |e| e.max(until)));
-                body.debuffs.lift_bounces = 0;
+                let dur = super::debuffs::proc_duration(LIFTED_SECONDS, active.status_duration_multiplier);
+                body.debuffs.apply_lifted(t, dur, false);
                 if let Some(scene) = params.scene_3d.as_deref() {
                     super::displacement::flinch_from(body, scene, bi, origin_3d, 2.5, 0.5, t);
                 }

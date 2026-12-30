@@ -78,10 +78,29 @@ pub(super) struct DebuffState {
     pub(super) magnetic_wielder_kill_offset: Option<crate::rules::geometry::Vec3>,
     pub(super) frozen_at: Option<f64>,
     pub(super) frozen_pose: u8,
+    pub(super) petrified_until: f64,
+    pub(super) anim_clock: f64,
+    pub(super) anim_clock_at: f64,
+    pub(super) anim_slow_cached: f64,
     pub(super) stagger_until: f64,
+    pub(super) stagger_start_anim: f64,
+    pub(super) stagger_end_anim: f64,
     pub(super) big_stagger_until: f64,
+    pub(super) big_stagger_start_anim: f64,
+    pub(super) big_stagger_end_anim: f64,
+    pub(super) stagger_dir_quadrant: u8,
     pub(super) stun_panic_until: f64,
+    pub(super) elec_stun_start_anim: f64,
+    pub(super) elec_stun_end_anim: f64,
     pub(super) heat_panic_window: Option<(f64, f64)>,
+    pub(super) heat_panic_start_anim: f64,
+    pub(super) heat_panic_end_anim: f64,
+    pub(super) kd_start_anim: f64,
+    pub(super) kd_end_anim: f64,
+    pub(super) kd_phases: (f64, f64, f64),
+    pub(super) ragdoll_until: f64,
+    pub(super) ragdoll_start_anim: f64,
+    pub(super) lift_bounce_anim: f64,
     pub(super) lift_bounces: u8,
     pub(super) petrify_hits: [u32; crate::formation::MAX_COMBATANTS],
     pub(super) inkblot_until: f64,
@@ -594,25 +613,8 @@ pub(super) const MIN_PROC_DURATION: f64 = f32::EPSILON as f64;
 pub(super) fn proc_duration(base: f64, status_damage: f64) -> f64 {
     (base * status_damage).max(MIN_PROC_DURATION)
 }
-/// LIFTED's duration. Not the standard 6 s: an independent
-/// proc is its own effect with its own timer, and DE publishes none for this
-/// one. See [`DebuffState::lifted`].
-pub(super) const LIFTED_SECONDS: f64 = 1.0;
-
-/// HOW LONG A KNOCKDOWN LASTS — **A STAND-IN, NOT A MEASUREMENT**.
-///
-/// DE publishes none and the wiki's own row says only that the target "fall[s]
-/// to the ground"; the whole page is flagged by the wiki as under-researched.
-/// It takes `LIFTED_SECONDS`' value for the one reason available — the sibling
-/// status in the same table already stands at 1 s — and that is a symmetry
-/// argument, which is the weakest kind this repo accepts.
-///
-/// IT REACHES A NUMBER, so it must be measured. Every slam forces a knockdown,
-/// so on a slam build this decides whether Condition Overload reads one more
-/// type between slams: at 1 s a Magistar heavy-slam loop (about 1.5 s a swing)
-/// drops the stack before the next slam lands and at 2 s it never does, which
-/// is 80% of a base-damage bucket either way. Flagged for the owner.
-pub(super) const KNOCKDOWN_SECONDS: f64 = 1.0;
+/// `LotusLiftHitProc` base anti-gravity suspension duration (1.5 s before modded duration / heavy combo bonus).
+pub(super) const LIFTED_SECONDS: f64 = 1.5;
 pub(super) const CORROSION_DURATION: f64 = 8.0;
 /// Bullet Attractor (Void): "a small 2.5 metre radius field ... for 3 seconds"
 /// (wiki Damage/Void_Damage). Shorter than the standard 6 s, which is why it is
@@ -2370,17 +2372,7 @@ impl DebuffState {
         }
         if let Some(f) = self.frozen_until {
             if f <= now {
-                // THAW: chill is SET to exactly 3 stacks with FRESH 6 s timers
-                // issued from the trigger's context (M6/M7, and the wiki says
-                // the same: "Upon thaw: 3 Cold stacks will remain").
-                //
-                // MEASURED, NOT DERIVED, and it stays that way under this
-                // model: the ten pinned stacks are REPLACED by three, which no
-                // amount of reasoning about a stack list produces on its own.
-                // The model it replaced did not derive it either — it had the
-                // pile consumed at the tenth proc and three issued on the way
-                // out — so this is a rule either way and is written down as
-                // one rather than made to look like a consequence.
+                self.sync_anim_clock(f);
                 if let (Some(t_freeze), Some(m)) = (self.frozen_at.take(), self.displacement) {
                     let held = m.offset(t_freeze.min(f));
                     self.displacement = Some(super::displacement::Motion::stationary(held, f));
@@ -2393,7 +2385,24 @@ impl DebuffState {
                     self.freeze.resize(FROZEN_RESET_STACKS, reset_exp);
                     self.note_proc_pile_expiry(reset_exp);
                 }
+                self.sync_anim_clock(now);
             }
+        }
+        if self.petrified_until > 0.0 && self.petrified_until <= now {
+            let p_end = self.petrified_until;
+            self.sync_anim_clock(p_end);
+            self.petrified_until = 0.0;
+            if self.frozen_until.is_none_or(|f| f <= now) {
+                if let (Some(t_freeze), Some(m)) = (self.frozen_at.take(), self.displacement) {
+                    let held = m.offset(t_freeze.min(p_end));
+                    self.displacement = Some(super::displacement::Motion::stationary(held, p_end));
+                }
+                self.frozen_pose = 0;
+            }
+            self.sync_anim_clock(now);
+        }
+        if self.anim_slow_cached > 0.0 || !self.freeze.is_empty() {
+            self.sync_anim_clock(now);
         }
         if let Some(h) = &self.heat {
             // Strict: a tick scheduled at EXACTLY the expiry still lands
@@ -2551,6 +2560,7 @@ impl DebuffState {
             (false, Some(c)) => c.general,
             (false, None) => TEN_STACK_CAP,
         };
+        self.sync_anim_clock(t);
         let expiry = t + proc_duration(STATUS_DURATION + extra, status_damage);
         let pruned = self.proc_piles_live(t);
         Self::push_timed(&mut self.freeze, expiry, cap, t, pruned);
@@ -2566,67 +2576,293 @@ impl DebuffState {
         // four, an Acolyte's four — makes `len() >= TEN_STACK_CAP` unreachable
         // by arithmetic, and a unit that is simply immune says so once.
         if !no_frozen && self.freeze.len() >= TEN_STACK_CAP {
+            self.frozen_pose = self.live_unfrozen_pose(t);
             self.frozen_until = Some(t + proc_duration(FROZEN_DURATION, status_damage));
             self.frozen_at = Some(t);
-            self.frozen_pose = self.live_unfrozen_pose(t);
         }
+        self.sync_anim_clock(t);
         true
     }
 
+    /// Cold 1..=9 stack animation slow fraction (`0.50 + 0.05*(n-1)`, capped at `0.90`),
+    /// or `1.0` (`animSpeed = 0.0`) while FrozenSolid or Petrified.
     #[inline]
-    pub(super) fn live_unfrozen_pose(&self, t: f64) -> u8 {
-        if self.lifted.is_some_and(|end| end > t) {
-            1
-        } else if self.knockdown.is_some_and(|end| end > t) {
-            2
-        } else if self.big_stagger_until > t {
-            let started = self.last_interrupt.unwrap_or(t);
-            crate::data::unified_3d::reaction_phase_code(4, t - started)
-        } else if self.stun_panic_until > t
-            || self.heat_panic_window.is_some_and(|(start, end)| t >= start && t < end)
-        {
-            let started = self
-                .heat_panic_window
-                .filter(|&(start, end)| t >= start && t < end)
-                .map(|(start, _)| start)
-                .or(self.last_interrupt)
-                .unwrap_or(t);
-            crate::data::unified_3d::reaction_phase_code(5, t - started)
-        } else if self.stagger_until > t {
-            let started = self.last_interrupt.unwrap_or(t);
-            crate::data::unified_3d::reaction_phase_code(3, t - started)
+    pub(super) fn cold_slow_fraction(&self, t: f64) -> f64 {
+        if self.frozen_until.is_some_and(|f| f > t) || self.petrified_until > t {
+            return 1.0;
+        }
+        let n = self.freeze.iter().filter(|&&e| e > t).count();
+        if n == 0 {
+            0.0
         } else {
-            0
+            (0.50 + 0.05 * ((n - 1) as f64)).min(0.90)
         }
     }
 
-    /// Reaction pose lagged by `lag` seconds for human aim tracking during dynamic
-    /// stagger/panic head-shake; static poses (`0, 1, 2`) are returned unchanged.
+    /// Piecewise-exact accumulated animation-clock seconds at wall-clock `t`.
     #[inline]
-    pub(super) fn lagged_aim_pose(&self, t: f64, lag: f64) -> u8 {
-        if self.lifted.is_some_and(|end| end > t) {
-            1
+    pub(super) fn anim_time(&self, t: f64) -> f64 {
+        if t <= self.anim_clock_at {
+            self.anim_clock
+        } else {
+            self.anim_clock + (t - self.anim_clock_at) * (1.0 - self.anim_slow_cached).max(0.0)
+        }
+    }
+
+    /// Advances the piecewise animation clock to `t`, updates the cached Cold/Freeze/Petrify
+    /// slow factor, and rescales active animation-bound reaction wall-clock expiries.
+    pub(super) fn sync_anim_clock(&mut self, t: f64) {
+        if t > self.anim_clock_at {
+            let prev_speed = (1.0 - self.anim_slow_cached).max(0.0);
+            self.anim_clock += (t - self.anim_clock_at) * prev_speed;
+            self.anim_clock_at = t;
+        }
+        let new_slow = self.cold_slow_fraction(t);
+        self.anim_slow_cached = new_slow;
+        let speed = (1.0 - new_slow).max(0.0);
+        let at = self.anim_clock;
+        let wall_end = |anim_end: f64, cur_wall: f64| -> f64 {
+            if anim_end <= at {
+                t
+            } else if speed <= 1e-6 {
+                cur_wall.max(t + 30.0)
+            } else {
+                t + (anim_end - at) / speed
+            }
+        };
+        if self.kd_end_anim > 0.0 && self.knockdown.is_some() {
+            if self.kd_end_anim <= at {
+                self.knockdown = None;
+                self.kd_end_anim = 0.0;
+            } else {
+                let prev = self.knockdown.unwrap_or(t);
+                self.knockdown = Some(wall_end(self.kd_end_anim, prev));
+            }
+        }
+        if self.stagger_end_anim > 0.0 {
+            self.stagger_until = wall_end(self.stagger_end_anim, self.stagger_until);
+            if self.stagger_end_anim <= at {
+                self.stagger_end_anim = 0.0;
+            }
+        }
+        if self.big_stagger_end_anim > 0.0 {
+            self.big_stagger_until = wall_end(self.big_stagger_end_anim, self.big_stagger_until);
+            if self.big_stagger_end_anim <= at {
+                self.big_stagger_end_anim = 0.0;
+            }
+        }
+        if self.elec_stun_end_anim > 0.0 {
+            self.stun_panic_until = wall_end(self.elec_stun_end_anim, self.stun_panic_until);
+            if self.elec_stun_end_anim <= at {
+                self.elec_stun_end_anim = 0.0;
+            }
+        }
+        if self.heat_panic_end_anim > 0.0 {
+            if let Some((hs, he)) = self.heat_panic_window {
+                if self.heat_panic_end_anim <= at {
+                    self.heat_panic_window = None;
+                    self.heat_panic_end_anim = 0.0;
+                } else if t >= hs {
+                    self.heat_panic_window = Some((hs, wall_end(self.heat_panic_end_anim, he)));
+                }
+            }
+        }
+    }
+
+    /// Locks the enemy in stone (`animSpeed = 0.0`, preserving current pose) for `duration` seconds.
+    pub(super) fn apply_petrify(&mut self, t: f64, duration: f64) {
+        if duration <= 0.0 {
+            return;
+        }
+        self.sync_anim_clock(t);
+        if self.frozen_until.is_none_or(|f| f <= t) && self.petrified_until <= t {
+            self.frozen_pose = self.live_unfrozen_pose(t);
+            self.frozen_at = Some(t);
+        }
+        self.petrified_until = self.petrified_until.max(t + duration);
+        self.stunned_until = self.stunned_until.max(t + duration);
+        self.sync_anim_clock(t);
+    }
+
+    /// Starts or refreshes 3-phase `KnockdownHandlerEx` (`Fall -> Prone -> GetUp`) scaled by Cold slow.
+    pub(super) fn apply_knockdown(
+        &mut self,
+        t: f64,
+        pose_idx: Option<u8>,
+        status_duration_multiplier: f64,
+    ) {
+        self.sync_anim_clock(t);
+        let (fall, prone_base, getup) = crate::data::unified_3d::knockdown_phase_durations(pose_idx);
+        let prone = proc_duration(prone_base, status_duration_multiplier);
+        let total = fall + prone + getup;
+        let at = self.anim_clock;
+        let already_kd = self.knockdown.is_some_and(|e| e > t) && self.kd_end_anim > at;
+        if !already_kd {
+            self.kd_start_anim = at;
+            self.kd_phases = (fall, prone, getup);
+            self.last_interrupt = Some(t);
+        }
+        self.kd_end_anim = self.kd_end_anim.max(at + total);
+        let speed = (1.0 - self.anim_slow_cached).max(0.0);
+        let wall = if speed <= 1e-6 { t + 30.0 } else { t + (self.kd_end_anim - at) / speed };
+        self.knockdown = Some(self.knockdown.map_or(wall, |e| e.max(wall)));
+        self.lifted = None;
+    }
+
+    /// Launches into airborne ragdoll tumble for `flight_seconds`, then seamlessly enters 3-phase Knockdown.
+    pub(super) fn apply_ragdoll(
+        &mut self,
+        t: f64,
+        flight_seconds: f64,
+        pose_idx: Option<u8>,
+        status_duration_multiplier: f64,
+    ) {
+        self.sync_anim_clock(t);
+        let at = self.anim_clock;
+        let flight = flight_seconds.max(0.0);
+        if flight > 0.05 {
+            self.ragdoll_start_anim = at;
+            self.ragdoll_until = self.ragdoll_until.max(t + flight);
+        }
+        self.apply_knockdown(t, pose_idx, status_duration_multiplier);
+    }
+
+    /// Enters or refreshes `Lifted` (`PT_LIFT_HIT`), tracking the spring-bounce animation epoch.
+    pub(super) fn apply_lifted(&mut self, t: f64, duration_seconds: f64, is_bounce: bool) {
+        self.sync_anim_clock(t);
+        let was_lifted = self.lifted.is_some_and(|e| e > t);
+        let until = t + duration_seconds.max(MIN_PROC_DURATION);
+        self.lifted = Some(self.lifted.map_or(until, |e| e.max(until)));
+        if !was_lifted {
+            self.lift_bounces = 0;
+            self.lift_bounce_anim = self.anim_clock;
+            self.last_interrupt = Some(t);
+        } else if is_bounce {
+            self.lift_bounce_anim = self.anim_clock;
+        }
+    }
+
+    /// Applies Stagger (0.8 s) or BigStagger (1.2 s) along `dir_quadrant` (`0=front, 1=right, 2=rear, 3=left`).
+    /// Returns `true` when freshly entering or upgrading tier (caller applies knockback flinch).
+    pub(super) fn apply_stagger(&mut self, t: f64, heavy: bool, dir_quadrant: u8) -> bool {
+        self.sync_anim_clock(t);
+        let at = self.anim_clock;
+        let dur = if heavy { 1.2 } else { 0.8 };
+        let speed = (1.0 - self.anim_slow_cached).max(0.0);
+        let already = if heavy {
+            self.big_stagger_until > t
+        } else {
+            self.stagger_until > t
+        };
+        if !already {
+            self.last_interrupt = Some(t);
+            self.stagger_dir_quadrant = dir_quadrant & 3;
+            if heavy {
+                self.big_stagger_start_anim = at;
+            } else {
+                self.stagger_start_anim = at;
+            }
+        }
+        self.stagger_end_anim = self.stagger_end_anim.max(at + dur);
+        let wall_s = if speed <= 1e-6 { t + 30.0 } else { t + (self.stagger_end_anim - at) / speed };
+        self.stagger_until = self.stagger_until.max(wall_s);
+        if heavy {
+            self.big_stagger_end_anim = self.big_stagger_end_anim.max(at + dur);
+            let wall_b = if speed <= 1e-6 { t + 30.0 } else { t + (self.big_stagger_end_anim - at) / speed };
+            self.big_stagger_until = self.big_stagger_until.max(wall_b);
+        }
+        !already
+    }
+
+    /// Applies Electricity Stun convulsion (`3.0 s` cap, distinct from Heat Panic).
+    pub(super) fn apply_elec_stun(&mut self, t: f64, dur: f64) {
+        if dur <= 0.0 {
+            return;
+        }
+        self.sync_anim_clock(t);
+        let at = self.anim_clock;
+        let already = self.stun_panic_until > t;
+        if !already {
+            self.elec_stun_start_anim = at;
+            self.last_interrupt = Some(t);
+        }
+        self.elec_stun_end_anim = self.elec_stun_end_anim.max(at + dur);
+        let speed = (1.0 - self.anim_slow_cached).max(0.0);
+        let wall = if speed <= 1e-6 { t + 30.0 } else { t + (self.elec_stun_end_anim - at) / speed };
+        self.stun_panic_until = self.stun_panic_until.max(wall);
+    }
+
+    /// Schedules a Heat Panic window (`start = at + 0.5`, `end <= at + 4.0`).
+    pub(super) fn apply_heat_panic(&mut self, t: f64, panic_start: f64, panic_end: f64) {
+        if panic_end <= panic_start {
+            return;
+        }
+        self.sync_anim_clock(t);
+        let speed = (1.0 - self.anim_slow_cached).max(0.0);
+        let start_anim = self.anim_clock + (panic_start - t).max(0.0) * speed;
+        let dur = panic_end - panic_start;
+        self.heat_panic_start_anim = start_anim;
+        self.heat_panic_end_anim = start_anim + dur;
+        let wall_end = if speed <= 1e-6 {
+            panic_start + 30.0
+        } else {
+            panic_start + dur / speed
+        };
+        self.last_interrupt = Some(panic_start);
+        self.heat_panic_window = Some((panic_start, wall_end));
+    }
+
+    /// Strict DE CC pose priority chain (evaluated on the Cold-slowed animation clock):
+    /// `RagdollAirborne > Knockdown 3-phase > LiftedBounce > Sleep > BigStagger > HeatPanic > ElecStun > Blind/Stun > Stagger > Standing`.
+    #[inline]
+    pub(super) fn live_unfrozen_pose(&self, t: f64) -> u8 {
+        let anim_t = self.anim_time(t);
+        if self.ragdoll_until > t {
+            crate::data::unified_3d::ragdoll_phase_code(anim_t - self.ragdoll_start_anim)
         } else if self.knockdown.is_some_and(|end| end > t) {
-            2
+            if self.kd_phases.0 > 0.0 {
+                crate::data::unified_3d::knockdown_phase_code(anim_t - self.kd_start_anim, self.kd_phases)
+            } else {
+                2
+            }
+        } else if self.lifted.is_some_and(|end| end > t) {
+            if self.lift_bounce_anim > 0.0 || self.last_interrupt.is_some() {
+                crate::data::unified_3d::lifted_bounce_phase_code(anim_t - self.lift_bounce_anim)
+            } else {
+                1
+            }
+        } else if self.sleep_until > t || self.aero_sleep_until > t {
+            6
         } else if self.big_stagger_until > t {
-            let started = self.last_interrupt.unwrap_or(t);
-            let elapsed = t - lag - started;
-            if elapsed < 0.0 { 0 } else { crate::data::unified_3d::reaction_phase_code(4, elapsed) }
-        } else if self.stun_panic_until > t
-            || self.heat_panic_window.is_some_and(|(start, end)| t >= start && t < end)
-        {
-            let started = self
-                .heat_panic_window
-                .filter(|&(start, end)| t >= start && t < end)
-                .map(|(start, _)| start)
-                .or(self.last_interrupt)
-                .unwrap_or(t);
-            let elapsed = t - lag - started;
-            if elapsed < 0.0 { 0 } else { crate::data::unified_3d::reaction_phase_code(5, elapsed) }
+            let started = if self.big_stagger_end_anim > 0.0 {
+                self.big_stagger_start_anim
+            } else {
+                self.last_interrupt.unwrap_or(t)
+            };
+            crate::data::unified_3d::reaction_phase_code_dir(4, anim_t - started, self.stagger_dir_quadrant)
+        } else if self.heat_panic_window.is_some_and(|(start, end)| t >= start && t < end) {
+            let started = if self.heat_panic_end_anim > 0.0 {
+                self.heat_panic_start_anim
+            } else {
+                self.heat_panic_window.map_or(t, |(s, _)| s)
+            };
+            crate::data::unified_3d::reaction_phase_code(5, anim_t - started)
+        } else if self.stun_panic_until > t {
+            let started = if self.elec_stun_end_anim > 0.0 {
+                self.elec_stun_start_anim
+            } else {
+                self.last_interrupt.unwrap_or(t)
+            };
+            crate::data::unified_3d::reaction_phase_code(8, anim_t - started)
+        } else if self.stunned_until > t {
+            7
         } else if self.stagger_until > t {
-            let started = self.last_interrupt.unwrap_or(t);
-            let elapsed = t - lag - started;
-            if elapsed < 0.0 { 0 } else { crate::data::unified_3d::reaction_phase_code(3, elapsed) }
+            let started = if self.stagger_end_anim > 0.0 {
+                self.stagger_start_anim
+            } else {
+                self.last_interrupt.unwrap_or(t)
+            };
+            crate::data::unified_3d::reaction_phase_code_dir(3, anim_t - started, self.stagger_dir_quadrant)
         } else {
             0
         }
