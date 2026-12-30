@@ -9,8 +9,10 @@ export async function cachedRankInputs(sql,part,inputs,describeNative=part.nativ
  return sql.unsafe(`SELECT k.identity,coalesce(s.live,false) live,k.sha record_sha256,
   coalesce(d.descriptor,CASE WHEN $4=$5 AND s.record_sha256=k.sha THEN nullif(s.descriptor,'null'::jsonb) END) descriptor
   FROM jsonb_to_recordset($1::text::jsonb) k(identity text,sha text)
-  LEFT JOIN state_board_rank_sources s ON (s.weapon,s.ruler,s.identity)=($2,$3,k.identity)
-  LEFT JOIN state_board_rank_descriptions d ON (d.native,d.identity,d.record_sha256)=($4,k.identity,k.sha)`,
+  LEFT JOIN LATERAL(SELECT s.live,s.record_sha256,s.descriptor FROM state_board_rank_sources s
+   WHERE s.weapon=$2 AND s.ruler=$3 AND s.identity=k.identity LIMIT 1) s ON true
+  LEFT JOIN LATERAL(SELECT d.descriptor FROM state_board_rank_descriptions d
+   WHERE d.native=$4 AND d.identity=k.identity AND d.record_sha256=k.sha LIMIT 1) d ON true`,
   [JSON.stringify(keys),part.weapon,part.ruler,nativeKey,part.native]);
 }
 
@@ -38,11 +40,14 @@ export async function storeRankInputs(tx,part,sources,live,describeNative=part.n
   input_sha256:s.input_sha256,...versions(s,part.ruler)}));
  const body=JSON.stringify(items),targets=[part.weapon,part.ruler,body];
  const prior=await tx.unsafe(`SELECT s.description FROM jsonb_array_elements($3::text::jsonb) x
-  JOIN state_board_rank_input_sets s ON (s.identity,s.ruler,s.weapon)=(x->>'identity',$2,$1)`,targets);
+  CROSS JOIN LATERAL(SELECT s.description FROM state_board_rank_input_sets s
+   WHERE s.identity=x->>'identity' AND s.ruler=$2 AND s.weapon=$1 LIMIT 1) s`,targets);
  await tx.unsafe(`INSERT INTO state_board_rank_descriptions(native,identity,record_sha256,descriptor)
   SELECT $1,x.identity,x.record_sha256,x.descriptor FROM jsonb_to_recordset($2::text::jsonb)
-    x(identity text,record_sha256 text,descriptor jsonb) WHERE NOT EXISTS(SELECT 1 FROM state_board_rank_descriptions e
-     WHERE (e.native,e.identity,e.record_sha256)=($1,x.identity,x.record_sha256)) ORDER BY x.identity
+    x(identity text,record_sha256 text,descriptor jsonb)
+  LEFT JOIN LATERAL(SELECT 1 present FROM state_board_rank_descriptions e
+   WHERE e.native=$1 AND e.identity=x.identity AND e.record_sha256=x.record_sha256 LIMIT 1) e ON true
+  WHERE e.present IS NULL ORDER BY x.identity
   ON CONFLICT(native,identity,record_sha256) DO NOTHING`,[nativeKey,body]);
  await tx.unsafe(`INSERT INTO state_board_rank_sources(weapon,ruler,identity,record_sha256,descriptor,input_sha256,live)
   SELECT $1,$2,x.identity,x.record_sha256,'null'::jsonb,x.input_sha256,$4 FROM jsonb_to_recordset($3::text::jsonb)
@@ -52,8 +57,8 @@ export async function storeRankInputs(tx,part,sources,live,describeNative=part.n
  const written=await tx.unsafe(`INSERT INTO state_board_rank_input_sets(identity,ruler,weapon,description,build_version,modes,reviews)
   SELECT x.identity,$2,$1,d.id,x.build,x.modes,x.reviews FROM jsonb_to_recordset($3::text::jsonb)
    x(identity text,record_sha256 text,descriptor jsonb,build bigint,modes jsonb,reviews jsonb)
-  JOIN state_board_rank_descriptions d ON (d.native,d.identity,d.record_sha256)=($4,x.identity,x.record_sha256)
-   AND d.descriptor=x.descriptor
+  CROSS JOIN LATERAL(SELECT d.id FROM state_board_rank_descriptions d
+   WHERE d.native=$4 AND d.identity=x.identity AND d.record_sha256=x.record_sha256 AND d.descriptor=x.descriptor LIMIT 1) d
   ON CONFLICT(identity,ruler,weapon) DO UPDATE SET description=excluded.description,build_version=excluded.build_version,
     modes=excluded.modes,reviews=excluded.reviews RETURNING identity`,[...targets,nativeKey]);
  if(written.length!==sources.length)throw Error('immutable Native description disagrees with prepared source');

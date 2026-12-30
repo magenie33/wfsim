@@ -70,6 +70,13 @@ try{
  await assert.rejects(put(1,repeated),/duplicate or misplaced/);
  const collision=await prepare(1);collision.sources[0].descriptor={...collision.sources[0].descriptor,corrupt:true};
  await assert.rejects(put(1,collision),/immutable Native description/);
+ let cachedQuery=null;
+ const explainSpy={unsafe:async(text,args)=>{cachedQuery={text,args};return sql.unsafe(text,args);}};
+ await cachedRankInputs(explainSpy,parts[1],[input(1)]);
+ assert(cachedQuery);
+ const [{['QUERY PLAN']:plan}]=await sql.unsafe('EXPLAIN (FORMAT JSON) '+cachedQuery.text,cachedQuery.args);
+ const hasHash=node=>node&&(/Hash/.test(node['Node Type']||'')||(node.Plans||[]).some(hasHash));
+ assert(!hasHash(plan[0].Plan),'cachedRankInputs must use lateral index probes, never hash joins');
  await sql.end();sql=connect();assert.deepEqual(await header(),all);
  await assert.rejects(run(boardRankCompactRollback(options)),/expand compact inputs/);
  const frozen=await sql.unsafe('SELECT weapon,ruler,revision,input_sha256 FROM state_board_rank_partitions ORDER BY weapon,ruler');
