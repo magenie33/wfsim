@@ -5691,3 +5691,395 @@ fn peer_review_p0_and_p1_regressions_hold() {
         "must observe at least one mid-flight re-intersection shifting from body 0 onto rear body 1: by_cause={by_cause:?}"
     );
 }
+
+#[test]
+fn legacy_hardcoding_six_items_regressions_hold() {
+    use wfsim_engine::record::Origin;
+    use wfsim_engine::rules::rng::Rng;
+
+    // 1. Multi-target fractional kill_progress sums every living body, stays invariant under
+    //    body order swap, and never double-counts bodies in Phase::Respawning.
+    let kp_req = |hp0: f64, hp1: f64, cooldown: f64| {
+        let mut p = params(&json!({
+            "weapon": "braton_prime",
+            "mode": "base",
+            "mods": ["primed_shred"],
+            "enemy": "corrupted_heavy_gunner",
+            "eximus": false,
+            "level": 1,
+            "steel_path": false,
+            "respawn_cooldown_seconds": cooldown,
+            "duration": 0.6,
+            "runs": 1,
+            "seed": 11,
+            "headshot_pct": 0.0,
+            "weakpoint_aim_pct": 0.0,
+            "player_at": [0.0, 0.0],
+            "target_at": [0.0, 10.0],
+            "formation": [{ "id": "rear", "at": [0.0, 11.0], "eximus": false }],
+            "scene_3d": {
+                "preset": "source_standard",
+                "enemy_model": "standard_dummy",
+                "placement": { "kind": "supplied" }
+            }
+        }));
+        p.spread = None;
+        p.critical_inputs.as_mut().unwrap().set_supplied_chance(0.0, 0.0);
+        p.status_chance = 0.0;
+        p.foe.base_health = hp0;
+        p.foe.base_shield = 0.0;
+        p.foe.base_armor = 0.0;
+        p.others[0].params.base_health = hp1;
+        p.others[0].params.base_shield = 0.0;
+        p.others[0].params.base_armor = 0.0;
+        fight::run_once(&p, &mut Rng::new(11))
+    };
+    let r_b1_damaged = kp_req(1e9, 1_000.0, 0.0);
+    let r_b0_damaged = kp_req(1_000.0, 1e9, 0.0);
+    assert_eq!(r_b1_damaged.kills, 0);
+    assert!(
+        r_b1_damaged.kill_progress > 0.05,
+        "partial damage on body 1 must contribute to kill_progress: {}",
+        r_b1_damaged.kill_progress
+    );
+    assert!(
+        (r_b1_damaged.kill_progress - r_b0_damaged.kill_progress).abs() < 1e-6,
+        "swapping body 0 and body 1 HP must yield identical fractional kill_progress: {} vs {}",
+        r_b1_damaged.kill_progress,
+        r_b0_damaged.kill_progress
+    );
+    let r_respawning = kp_req(1.0, 1e9, 10.0);
+    assert_eq!(r_respawning.kills, 1);
+    assert!(
+        r_respawning.kill_progress < 1.01,
+        "a body in Phase::Respawning must not double-count partial credit: {}",
+        r_respawning.kill_progress
+    );
+
+    // 2. Target-state crit conditions (Puncture Weakened +25% flat CC) read each struck body
+    //    at impact rather than bodies[0] at launch.
+    let mut p_punc = params(&json!({
+        "weapon": "braton_prime",
+        "mode": "base",
+        "mods": ["primed_shred"],
+        "enemy": "corrupted_heavy_gunner",
+        "eximus": false,
+        "level": 100,
+        "steel_path": false,
+        "duration": 4.0,
+        "runs": 1,
+        "seed": 23,
+        "headshot_pct": 0.0,
+        "weakpoint_aim_pct": 0.0,
+        "player_at": [0.0, 0.0],
+        "target_at": [0.0, 10.0],
+        "formation": [{
+            "id": "weakened_rear",
+            "at": [0.0, 11.0],
+            "eximus": false,
+            "starting_conditions": {
+                "statuses": { "puncture": { "stacks": 5, "seconds": 10.0 } }
+            }
+        }],
+        "scene_3d": {
+            "preset": "source_standard",
+            "enemy_model": "standard_dummy",
+            "placement": { "kind": "supplied" }
+        }
+    }));
+    p_punc.spread = None;
+    p_punc.critical_inputs.as_mut().unwrap().set_supplied_chance(0.0, 0.0);
+    p_punc.status_chance = 0.0;
+    p_punc.foe.base_health = 1e9;
+    p_punc.foe.base_shield = 0.0;
+    p_punc.foe.base_armor = 0.0;
+    p_punc.others[0].params.base_health = 1e9;
+    p_punc.others[0].params.base_shield = 0.0;
+    p_punc.others[0].params.base_armor = 0.0;
+    let rec_punc = fight::record(&p_punc, 23, 0.0, 4.0, 50_000, 0);
+    let (mut b0_hits, mut b0_crits, mut b1_hits, mut b1_crits) = (0u32, 0u32, 0u32, 0u32);
+    for e in rec_punc.events() {
+        if let Kind::Damage(d) = &e.kind {
+            if !matches!(d.origin, Origin::Own | Origin::PunchThrough | Origin::Multishot) {
+                continue;
+            }
+            match e.subject {
+                Some(0) => {
+                    b0_hits += 1;
+                    if d.crit_tier > 0 { b0_crits += 1; }
+                }
+                Some(1) => {
+                    b1_hits += 1;
+                    if d.crit_tier > 0 { b1_crits += 1; }
+                }
+                _ => {}
+            }
+        }
+    }
+    assert!(
+        b0_hits >= 20 && b0_crits == 0,
+        "unweakened body 0 at 0% base CC must never crit: hits={b0_hits}, crits={b0_crits}"
+    );
+    let b1_rate = f64::from(b1_crits) / f64::from(b1_hits.max(1));
+    assert!(
+        b1_hits >= 20 && (0.10..=0.45).contains(&b1_rate),
+        "body 1 with 5 Puncture stacks must gain +25% flat CC independently of body 0: hits={b1_hits}, crits={b1_crits}, rate={b1_rate:.3}"
+    );
+
+    // 3. Galvanized Acceleration starts at +30% beam range (26 m on Boar Prime Incarnon) and
+    //    unlocks +30% per kill stack (32 m at 1 stack, 38 m at 2 stacks) to reach a 30 m target.
+    let ga_run = |b0_hp: f64, assume_max: bool| {
+        let mut p = params(&json!({
+            "weapon": "boar_prime",
+            "form": "incarnon",
+            "mods": ["galvanized_acceleration"],
+            "assume_max": assume_max,
+            "enemy": "corrupted_heavy_gunner",
+            "eximus": false,
+            "level": 1,
+            "steel_path": false,
+            "respawn_cooldown_seconds": 5.0,
+            "duration": 2.0,
+            "runs": 1,
+            "seed": 31,
+            "player_at": [0.0, 0.0],
+            "target_at": [0.0, 10.0],
+            "formation": [{ "id": "far", "at": [2.0, 30.0], "eximus": false }],
+            "scene_3d": {
+                "preset": "source_standard",
+                "enemy_model": "standard_dummy",
+                "placement": { "kind": "supplied" }
+            }
+        }));
+        p.spread = None;
+        p.foe.base_health = b0_hp;
+        p.foe.base_shield = 0.0;
+        p.foe.base_armor = 0.0;
+        p.others[0].params.base_health = 1e9;
+        p.others[0].params.base_shield = 0.0;
+        p.others[0].params.base_armor = 0.0;
+        let rec = fight::record(&p, 31, 0.0, 2.0, 50_000, 0);
+        let mut hits = [0u32; 2];
+        for e in rec.events() {
+            if let Kind::Damage(d) = &e.kind {
+                if matches!(d.origin, Origin::Own | Origin::Multishot | Origin::Chain) {
+                    if let Some(bi @ 0..=1) = e.subject {
+                        hits[bi as usize] += 1;
+                    }
+                }
+            }
+        }
+        hits
+    };
+    let ga_no_kill = ga_run(1e9, false);
+    assert!(
+        ga_no_kill[0] > 0 && ga_no_kill[1] == 0,
+        "at 0 kills Galvanized Acceleration gives 26 m beam reach and must not hit 30 m body 1: {ga_no_kill:?}"
+    );
+    let ga_one_kill = ga_run(1.0, false);
+    assert!(
+        ga_one_kill[1] >= 5,
+        "after killing body 0 Galvanized Acceleration unlocks 32 m beam reach and must hit 30 m body 1: {ga_one_kill:?}"
+    );
+    let ga_peak = ga_run(1e9, true);
+    assert!(
+        ga_peak[1] >= 5,
+        "assume_max folds Galvanized Acceleration to 38 m beam reach immediately: {ga_peak:?}"
+    );
+
+    // 4. Reaver's Rapture never stacks on Burston Prime Incarnon (Auto) or missed bursts, and
+    //    stacks up to 5x on base 3-round bursts that land every round.
+    let rr_max_stacks = |mut body: Value| -> u16 {
+        body["evolutions"] = json!(["burston_prime_reavers_rapture"]);
+        let mut p = params(&body);
+        p.spread = None;
+        let trace = fight::replay(&p, Rng::new(41).state(), 180);
+        let idx = trace
+            .buffs_of(0)
+            .iter()
+            .position(|b| b.id == "full_burst_damage")
+            .expect("full_burst_damage must appear in buff roster");
+        trace
+            .frames
+            .iter()
+            .map(|f| f.stacks[0].get(idx).copied().unwrap_or(0))
+            .max()
+            .unwrap_or(0)
+    };
+    let rr_inc_stacks = rr_max_stacks(json!({
+        "weapon": "burston_prime",
+        "form": "incarnon",
+        "enemy": "corrupted_heavy_gunner",
+        "eximus": true,
+        "level": 180,
+        "steel_path": true,
+        "duration": 3.0,
+        "runs": 1,
+        "seed": 41,
+        "scene_3d": { "preset": "source_standard", "placement": { "kind": "center_distance", "distance": 10.0 } }
+    }));
+    assert_eq!(
+        rr_inc_stacks, 0,
+        "Burston Prime Incarnon (Auto) must never stack Reaver's Rapture"
+    );
+    let rr_base_hit_stacks = rr_max_stacks(json!({
+        "weapon": "burston_prime",
+        "mode": "base",
+        "enemy": "corrupted_heavy_gunner",
+        "eximus": true,
+        "level": 180,
+        "steel_path": true,
+        "miss_pct": 0.0,
+        "duration": 3.0,
+        "runs": 1,
+        "seed": 41,
+        "scene_3d": { "preset": "source_standard", "placement": { "kind": "center_distance", "distance": 10.0 } }
+    }));
+    assert_eq!(
+        rr_base_hit_stacks, 5,
+        "base 3-round bursts that land must reach 5 stacks of Reaver's Rapture"
+    );
+    let rr_base_miss_stacks = rr_max_stacks(json!({
+        "weapon": "burston_prime",
+        "mode": "base",
+        "enemy": "corrupted_heavy_gunner",
+        "eximus": true,
+        "level": 180,
+        "steel_path": true,
+        "miss_pct": 100.0,
+        "duration": 3.0,
+        "runs": 1,
+        "seed": 41,
+        "scene_3d": { "preset": "source_standard", "placement": { "kind": "center_distance", "distance": 10.0 } }
+    }));
+    assert_eq!(
+        rr_base_miss_stacks, 0,
+        "missed bursts must never stack Reaver's Rapture"
+    );
+
+    // 5. Blast 10-stack detonation uses live 3D posed surface distance (prone body 0 + lifted
+    //    body 1 increases 3D surface separation past the 5 m Blast radius).
+    let blast_hits_b1 = |posed: bool| {
+        let mut body = json!({
+            "weapon": "braton_prime",
+            "mode": "base",
+            "enemy": "corrupted_heavy_gunner",
+            "eximus": false,
+            "level": 1,
+            "steel_path": false,
+            "duration": 1.0,
+            "runs": 1,
+            "seed": 51,
+            "headshot_pct": 0.0,
+            "weakpoint_aim_pct": 0.0,
+            "player_at": [0.0, 0.0],
+            "target_at": [0.0, 10.0],
+            "formation": [{ "id": "neighbor", "at": [5.08, 10.0], "eximus": false }],
+            "scene_3d": {
+                "preset": "source_standard",
+                "enemy_model": "standard_dummy",
+                "placement": { "kind": "supplied" }
+            }
+        });
+        if posed {
+            body["starting_conditions"] = json!({
+                "statuses": { "knockdown": { "stacks": 1, "seconds": 5.0 } }
+            });
+            body["formation"][0]["starting_conditions"] = json!({
+                "statuses": { "lifted": { "stacks": 1, "seconds": 5.0 } }
+            });
+        }
+        let mut p = params(&body);
+        p.spread = None;
+        p.fire_rate = 25.0;
+        p.status_chance = 1.0;
+        p.critical_inputs.as_mut().unwrap().set_supplied_chance(0.0, 0.0);
+        p.punch_through_m = 0.0;
+        p.damage = wfsim_engine::rules::damage::DamageVector::new()
+            .with(wfsim_engine::rules::damage::DamageType::Blast, 100.0);
+        p.foe.base_health = 1e9;
+        p.foe.base_shield = 0.0;
+        p.foe.base_armor = 0.0;
+        p.others[0].params.base_health = 1e9;
+        p.others[0].params.base_shield = 0.0;
+        p.others[0].params.base_armor = 0.0;
+        let rec = fight::record(&p, 51, 0.0, 1.0, 50_000, 0);
+        rec.events()
+            .iter()
+            .filter(|e| e.subject == Some(1) && matches!(&e.kind, Kind::Damage(d) if d.origin == Origin::Splash))
+            .count()
+    };
+    let blast_stand = blast_hits_b1(false);
+    let blast_posed = blast_hits_b1(true);
+    assert!(
+        blast_stand >= 1 && blast_posed == 0,
+        "Blast 10-stack detonation must use live 3D posed surface distance: standing_hits={blast_stand}, posed_hits={blast_posed}"
+    );
+
+    // 6. Cedo Prime Alt-Fire 3D ricochets accumulate real per-hop flight time and fire an
+    //    independent 6 m radial explosion at every seeking bounce.
+    let mut p_cedo = params(&json!({
+        "weapon": "cedo_prime",
+        "form": "alt_fire",
+        "enemy": "corrupted_heavy_gunner",
+        "eximus": true,
+        "level": 180,
+        "steel_path": true,
+        "duration": 2.0,
+        "runs": 1,
+        "seed": 61,
+        "player_at": [0.0, 0.0],
+        "target_at": [0.0, 10.0],
+        "formation": [
+            { "id": "b1", "at": [4.0, 10.0] },
+            { "id": "b2", "at": [8.0, 10.0] },
+            { "id": "b3", "at": [12.0, 10.0] },
+            { "id": "b4", "at": [16.0, 10.0] }
+        ],
+        "scene_3d": {
+            "preset": "source_standard",
+            "enemy_model": "standard_dummy",
+            "placement": { "kind": "supplied" }
+        }
+    }));
+    p_cedo.spread = None;
+    p_cedo.fire_rate = 0.2;
+    p_cedo.foe.base_health = 1e9;
+    p_cedo.foe.base_overguard = 1e9;
+    for other in &mut p_cedo.others {
+        other.params.base_health = 1e9;
+        other.params.base_overguard = 1e9;
+    }
+    let rec_cedo = fight::record(&p_cedo, 61, 0.0, 2.0, 50_000, 0);
+    let mut ric_direct_t: Vec<f64> = Vec::new();
+    let mut ric_radial_t: Vec<f64> = Vec::new();
+    for e in rec_cedo.events() {
+        if let Kind::Damage(d) = &e.kind {
+            if d.origin == Origin::Ricochet {
+                if d.radial {
+                    ric_radial_t.push(e.t);
+                } else {
+                    ric_direct_t.push(e.t);
+                }
+            }
+        }
+    }
+    assert!(
+        ric_direct_t.len() >= 4,
+        "Cedo Prime Alt-Fire must land multiple 3D ricochet direct hits: {ric_direct_t:?}"
+    );
+    assert!(
+        ric_direct_t.windows(2).all(|w| w[1] - w[0] > 0.02),
+        "Cedo Prime 3D ricochets must carry real per-hop flight time: {ric_direct_t:?}"
+    );
+    let mut distinct_rad_t: Vec<f64> = Vec::new();
+    for &t in &ric_radial_t {
+        if distinct_rad_t.last().is_none_or(|&prev| (t - prev).abs() > 1e-4) {
+            distinct_rad_t.push(t);
+        }
+    }
+    assert!(
+        distinct_rad_t.len() >= 4,
+        "Cedo Prime 3D ricochets must trigger independent per-bounce 6 m radial explosions: times={distinct_rad_t:?}"
+    );
+}

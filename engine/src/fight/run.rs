@@ -1537,12 +1537,39 @@ pub fn run_once_traced(
         let me = &mut seats[seat_index];
         if me.params.respawn_cooldown_seconds > 0.0 {
             let player_at = me.params.player_at;
-            let eff_range = me
+            let eff_active = me
                 .params
                 .cycle
                 .as_ref()
                 .filter(|_| me.incarnon.in_base_form)
-                .map_or(me.params.range_m, |c| c.base_form.range_m);
+                .map_or(me.params, |c| &c.base_form);
+            let pending_kills = r.kills.saturating_sub(me.kill_buff_mark);
+            let live_range_add = if eff_active.unmodded_range_m.is_finite() {
+                let mut pct = buff_total(
+                    eff_active,
+                    crate::model::BuffGrant::BeamRangePercent,
+                    &mut me.buff_stacks,
+                    t,
+                );
+                if pending_kills > 0 {
+                    for (i, b) in eff_active.stacking_buffs.iter().enumerate() {
+                        if b.grant == crate::model::BuffGrant::BeamRangePercent
+                            && b.trigger == crate::model::BuffTrigger::Kill
+                            && b.chance >= 1.0
+                        {
+                            let cur = me.buff_stacks.get_mut(i).map_or(0, |s| s.current(t, b.duration));
+                            let next = cur
+                                .saturating_add(pending_kills.saturating_mul(b.stacks_per_trigger))
+                                .min(b.max_stacks);
+                            pct += b.per_stack * f64::from(next.saturating_sub(cur));
+                        }
+                    }
+                }
+                eff_active.unmodded_range_m * pct
+            } else {
+                0.0
+            };
+            let eff_range = eff_active.range_m + live_range_add;
             let max_root_dist = if eff_range.is_finite() {
                 (eff_range - 0.15).max(0.5)
             } else {
@@ -2275,9 +2302,6 @@ pub fn run_once_traced(
         let Resolved {
             mut flat_crit,
             crit_chance_relative,
-            mut effective_cc,
-            mut direct_flat_crit,
-            undamaged,
             weakpoint_cd,
             weakpoint_sc,
             sc_arc_shot,
@@ -2317,7 +2341,6 @@ pub fn run_once_traced(
             me.influence_until,
             &mut me.incarnon,
             &mut me.ammo,
-            &mut bodies[0],
             &mut me.weakpoint_pile,
             &mut me.double_tap,
             &me.spool,
@@ -2528,7 +2551,6 @@ pub fn run_once_traced(
         );
         let mut passthrough_crit_damage_multiplier = 1.0;
         if active.bespoke.as_deref().is_some_and(|b| b.mutalist_passthrough) {
-            let old_flat_crit = flat_crit;
             apply_mutalist_passthrough(
                 t,
                 n_pellets,
@@ -2539,10 +2561,6 @@ pub fn run_once_traced(
                 &mut flat_crit,
                 &mut passthrough_crit_damage_multiplier,
             );
-            if (flat_crit - old_flat_crit).abs() > 1e-12 {
-                direct_flat_crit += flat_crit - old_flat_crit;
-                effective_cc = active.direct_crit_chance(crit_chance_relative, direct_flat_crit);
-            }
         }
         let drag = active.simulor_parts.as_ref()
             .filter(|_| me.params.scene_3d.is_none() || active.spontaneous_singularity.is_none())
@@ -2620,23 +2638,36 @@ pub fn run_once_traced(
             }
             s
         });
-        let falloff_scale = if buckshot {
+        let live_ps_bonus = buff_total(
+            active,
+            crate::model::BuffGrant::ProjectileSpeed,
+            &mut me.buff_stacks,
+            t,
+        );
+        let ps_ratio = if live_ps_bonus != 0.0 {
+            let static_ps = active.base_projectile_speed_scale.max(1e-9);
+            ((static_ps + live_ps_bonus).max(0.0) / static_ps).max(1e-9)
+        } else {
+            1.0
+        };
+        let falloff_scale = (if buckshot {
             me.bespoke.buckshot_ready = false;
             1. + active.bespoke.as_ref().unwrap().buckshot_exchange.unwrap().0
         } else {
             1.
-        };
+        }) * ps_ratio;
         if let Some(fraction) = magazine_damage {
             qvec = qvec.scale(fraction);
             direct_pre_snap = direct_pre_snap.scale(fraction);
             modded_base *= fraction;
         }
         let chamber = active.bespoke.as_ref().and_then(|b| b.reload_chamber);
-        let (flight_speed_multiplier, chamber_pierce) = match chamber {
+        let (base_flight_speed, chamber_pierce) = match chamber {
             Some((speed, _)) if me.bespoke.speed_chamber => (1.0 + speed, 0.0),
             Some((_, pierce)) => (1.0, pierce),
             None => (1.0, 0.0),
         };
+        let flight_speed_multiplier = base_flight_speed * ps_ratio;
         let mut landing = Landing {
             marked_body: None,
             shot_seq: r.shots,
@@ -2673,8 +2704,6 @@ pub fn run_once_traced(
             melee_struck,
             flight_speed_multiplier,
             pierce_live_m: chamber_pierce + buff_total(active, crate::model::BuffGrant::PunchThrough, &mut me.buff_stacks, t),
-            effective_cc,
-            direct_flat_crit,
             frenzy_down,
             piled_element_count,
             crit_chance_relative,
@@ -2696,7 +2725,6 @@ pub fn run_once_traced(
             } else {
                 0.0
             },
-            undamaged,
             n_pellets,
             beam_merge,
             blob_stacks,
@@ -2725,7 +2753,6 @@ pub fn run_once_traced(
             {
                 let proj_mb = proj.dot_modified_base.unwrap_or_else(|| proj.damage.total());
                 let proj_qvec = proj.damage.quantized_against(proj_mb);
-                let proj_cc = proj.direct_crit_chance(crit_chance_relative, direct_flat_crit);
                 let proj_spatial = me.params.scene_3d.is_some() && !proj.uses_melee_volume();
                 for si_idx in 0..soul_volley {
                     let mut sl = Landing {
@@ -2739,7 +2766,6 @@ pub fn run_once_traced(
                         swing_forced_types: Vec::new(),
                         swing_forced_independent: Vec::new(),
                         melee_struck: Vec::new(),
-                        effective_cc: proj_cc,
                         n_pellets: 1,
                         rounds: super::resolve::Rounds::single(1, 1.0),
                         burst_completed: Some(true),
@@ -2858,10 +2884,12 @@ pub fn run_once_traced(
             } else if spatial {
                 spatial::launch(landing, active, me, &mut r, &bodies, rec, &mut entities);
             } else {
-                let burst_len = active.burst.map_or(1, |b| b.count.max(1));
+                let burst_done = active
+                    .burst
+                    .is_some_and(|b| b.count >= 2 && me.ammo.rounds_this_mag.is_multiple_of(b.count));
                 me.in_flight.push_back(Landing {
                     t: t + arrival_delay,
-                    burst_completed: Some(me.ammo.rounds_this_mag.is_multiple_of(burst_len)),
+                    burst_completed: Some(burst_done),
                     ..landing
                 });
             }
@@ -3086,37 +3114,30 @@ pub fn run_once_traced(
         }
     }
 
-    // Partial credit: the fraction of the current individual's TOTAL bar
-    // already depleted — overguard + shield + health: the
-    // whole bar counts, so shield damage earns progress and shield REGEN
-    // gives it back). If health has hit 0 the unit is DEAD, so the whole bar
-    // is gone regardless of any overguard/shield left (e.g. a Toxin-bypass
-    // kill that never broke the shield) — full credit.
-    // InfiniteHealth pools never deplete -> 0.
-    //
-    // A THRAX'S BAR IS BOTH OF ITS FORMS. With the spectral switch on, emptying
-    // the physical form is real progress and is not the kill, so the spectre's
-    // health joins the denominator: a gun that cannot touch it stalls at the
-    // physical form's share of the individual instead of scoring a kill.
-    let aimed = &bodies[0].state;
-    let spectral_health = match params.foe.spectral {
-        Some(sp) => aimed.max_health * sp.health_share,
-        None => 0.0,
-    };
-    let pool = aimed.max_overguard
-        + aimed.max_shield
-        + aimed.max_health
-        + spectral_health;
-    let remaining = if aimed.health <= 0.0 {
-        0.0
-    } else {
-        aimed.overguard + aimed.shield_at(&params.foe, params.duration_seconds) + aimed.health
-    };
-    let partial = if pool > 0.0 {
-        (1.0 - remaining / pool).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
+    // Partial credit: the fraction of each living target's TOTAL bar already
+    // depleted (overguard + shield + health + spectral share). Targets in
+    // `Phase::Respawning` already credited their kill in `r.kills`.
+    let mut partial = 0.0;
+    for (bi, body) in bodies.iter().enumerate() {
+        if matches!(body.state.phase, Phase::Respawning { .. }) {
+            continue;
+        }
+        let Some(spec) = params.body(bi) else { continue };
+        let st = &body.state;
+        let spectral_health = match spec.params.spectral {
+            Some(sp) => st.max_health * sp.health_share,
+            None => 0.0,
+        };
+        let pool = st.max_overguard + st.max_shield + st.max_health + spectral_health;
+        let remaining = if st.health <= 0.0 {
+            0.0
+        } else {
+            st.overguard + st.shield_at(spec.params, params.duration_seconds) + st.health
+        };
+        if pool > 0.0 {
+            partial += (1.0 - remaining / pool).clamp(0.0, 1.0);
+        }
+    }
     r.kill_progress = r.kills as f64 + partial;
 
     r

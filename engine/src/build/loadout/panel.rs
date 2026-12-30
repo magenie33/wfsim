@@ -550,6 +550,10 @@ pub struct ResolvedPanel {
     /// weapon that takes one was transcribed with a measurement behind it;
     /// melee's Reach pair is the same quantity said the other way, in metres.
     pub range_m: f64,
+    /// Unmodded beam/attack range in metres before percentage and flat bonuses.
+    pub unmodded_range_m: f64,
+    /// Static projectile-speed multiplier `(1 + static_projectile_speed_bonus).max(0)`.
+    pub base_projectile_speed_scale: f64,
     /// Post-hierarchy damage vector (physical × (1+base_damage) + combined elements).
     /// It carries the passive's injected elements (Frenzy's Toxin) — the hit
     /// with the buff UP.

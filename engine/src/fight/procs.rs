@@ -1012,15 +1012,82 @@ pub(super) fn drain_area_for(
             break;
         }
         did_any = true;
+        let mut blast_moved_scene = None;
         for (from, hit) in &blows {
             let from = *from;
             let hit = *hit;
             let at_now = hit.at;
             let dtype = hit.shares.dominant();
             let reach_max = hit.radius_m + crate::rules::space::BODY_RADIUS_M + 1e-9;
+            let has_pose = scene_3d.is_some()
+                && bodies
+                    .iter()
+                    .any(|b| super::displacement::active_pose(b, at_now) != 0);
             let dynamic = hit.origin_offset != crate::rules::geometry::Vec3([0.; 3])
+                || has_pose
                 || bodies.iter().any(|b| b.debuffs.displacement.is_some());
-            let recipients: Vec<(usize, f64)> = if !dynamic {
+            let posed_scene = (has_pose && scene_3d.is_some()).then(|| {
+                super::displacement::posed(
+                    scene_3d.unwrap().clone(),
+                    bodies,
+                    at_now,
+                    &mut blast_moved_scene,
+                )
+            });
+            let origin_3d = if let Some(live) = posed_scene.as_ref() {
+                if hit.origin_offset != crate::rules::geometry::Vec3([0.; 3]) {
+                    scene_3d.map(|s| s.body_aabb_center(from).along(hit.origin_offset, 1.))
+                } else {
+                    Some(live.body_aabb_center(from))
+                }
+            } else {
+                scene_3d.map(|s| s.body_aabb_center(from).along(hit.origin_offset, 1.))
+            };
+            let recipients: Vec<(usize, f64)> = if let (Some(live), Some(origin)) = (posed_scene.as_ref(), origin_3d) {
+                let reach = hit.radius_m + 1e-9;
+                let mut v = Vec::new();
+                for j in 0..bodies.len() {
+                    if j == from {
+                        continue;
+                    }
+                    let surf_d = live.distance_if_near(origin, j, reach);
+                    if surf_d <= reach {
+                        v.push((j, surf_d + crate::rules::space::BODY_RADIUS_M));
+                    }
+                }
+                v
+            } else if let (Some(scene), Some(origin)) = (scene_3d, origin_3d) {
+                let reach = hit.radius_m + 1e-9;
+                let mut v = Vec::new();
+                if !dynamic {
+                    let broad = reach_max + 2.0;
+                    for &(centre_gap, j_u32) in area.near.list_from(from) {
+                        if centre_gap > broad {
+                            break;
+                        }
+                        let j = j_u32 as usize;
+                        if j == from {
+                            continue;
+                        }
+                        let surf_d = scene.distance_if_near(origin, j, reach);
+                        if surf_d <= reach {
+                            v.push((j, surf_d + crate::rules::space::BODY_RADIUS_M));
+                        }
+                    }
+                } else {
+                    for (j, foe) in bodies.iter().enumerate() {
+                        if j == from {
+                            continue;
+                        }
+                        let local = origin.minus(super::displacement::live_offset(foe, at_now));
+                        let surf_d = scene.distance_if_near(local, j, reach);
+                        if surf_d <= reach {
+                            v.push((j, surf_d + crate::rules::space::BODY_RADIUS_M));
+                        }
+                    }
+                }
+                v
+            } else if !dynamic {
                 let mut v = Vec::new();
                 for &(centre_gap, j_u32) in area.near.list_from(from) {
                     if centre_gap > reach_max {
@@ -1029,21 +1096,6 @@ pub(super) fn drain_area_for(
                     let j = j_u32 as usize;
                     if j != from {
                         v.push((j, centre_gap));
-                    }
-                }
-                v
-            } else if let Some(scene) = scene_3d {
-                let origin = scene.body_aabb_center(from).along(hit.origin_offset, 1.);
-                let mut v = Vec::new();
-                for (j, foe) in bodies.iter().enumerate() {
-                    if j == from {
-                        continue;
-                    }
-                    let local = origin.minus(super::displacement::live_offset(foe, at_now));
-                    let reach = hit.radius_m + 1e-9;
-                    let surf_d = scene.distance_if_near(local, j, reach);
-                    if surf_d <= reach {
-                        v.push((j, surf_d + crate::rules::space::BODY_RADIUS_M));
                     }
                 }
                 v
@@ -1069,11 +1121,19 @@ pub(super) fn drain_area_for(
                 Vec::new()
             };
             for (j, centre_gap) in recipients {
-                if hit.corpse_explosion && params.scene_3d.as_ref().is_some_and(|scene| {
-                    let p_from = scene.body_aabb_center(from).along(hit.origin_offset, 1.);
-                    let p_j = super::displacement::live_aabb_center(&bodies[j], scene, j, at_now);
-                    scene.obstructed(p_from, p_j)
-                }) { continue; }
+                if hit.corpse_explosion {
+                    if let (Some(live), Some(p_from)) = (posed_scene.as_ref(), origin_3d) {
+                        let p_j = live.body_aabb_center(j);
+                        if live.obstructed(p_from, p_j) {
+                            continue;
+                        }
+                    } else if let (Some(scene), Some(p_from)) = (scene_3d, origin_3d) {
+                        let p_j = super::displacement::live_aabb_center(&bodies[j], scene, j, at_now);
+                        if scene.obstructed(p_from, p_j) {
+                            continue;
+                        }
+                    }
+                }
                 let (Some(spec), Some(here)) = (params.body(j), bodies.get_mut(j)) else { continue };
                 if here.state.phase != crate::fight::target_state::Phase::Physical {
                     continue;

@@ -24,6 +24,8 @@ use wfsim_engine::rules::scaling;
 fn dual_toxocyst_baseline() -> FightParams {
     FightParams {
         by_round_reload: None,
+        unmodded_range_m: f64::INFINITY,
+        base_projectile_speed_scale: 1.0,
         summoned_by: None,
         triggers_pistol_ammo: false,
         mercy_weakpoint_damage: 0.0,

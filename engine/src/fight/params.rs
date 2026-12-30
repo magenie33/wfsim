@@ -803,6 +803,10 @@ pub struct FightParams {
     /// HOW FAR THIS WEAPON REACHES, metres — `INFINITY` when it declares none.
     /// See [`crate::data::weapons::AttackSpec::range_m`].
     pub range_m: f64,
+    /// Unmodded beam/attack range in metres before percentage and flat bonuses.
+    pub unmodded_range_m: f64,
+    /// Static projectile-speed multiplier `(1 + static_projectile_speed_bonus).max(0)`.
+    pub base_projectile_speed_scale: f64,
     pub tendril_range_m: f64,
     pub tendril_acquire_deg: f64,
     /// Sentient Surge's crit chance per ACTIVE tendril, relative to the

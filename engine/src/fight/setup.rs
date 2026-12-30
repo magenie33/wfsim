@@ -2265,6 +2265,8 @@ impl FightParams {
             projectile_reverse_query: panel.projectile_reverse_query,
             scene_3d,
             range_m: panel.range_m,
+            unmodded_range_m: panel.unmodded_range_m,
+            base_projectile_speed_scale: panel.base_projectile_speed_scale,
             tendril_range_m: panel.tendril_range_m,
             tendril_acquire_deg: panel.tendril_acquire_deg,
             crit_chance_per_tendril: panel.crit_chance_per_tendril,

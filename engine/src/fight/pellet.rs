@@ -85,7 +85,6 @@ pub(super) struct Strike<'a> {
     pub(super) chain_multishot: Option<&'a [crate::rules::chain::Instance]>,
     pub(super) ricochet_layout: &'a Option<crate::rules::chain::Layout>,
     pub(super) aim_off_axis: f64,
-    pub(super) effective_cc: f64,
     pub(super) crit_chance_relative: f64,
     pub(super) flat_crit: f64,
     pub(super) cc_mult: f64,
@@ -107,7 +106,6 @@ pub(super) struct Strike<'a> {
     /// Longbow Sharpshot's bonus on THIS shot — 0.0 unless the last one hit a
     /// weak point. Every pellet and the explosion of the shot carry it.
     pub(super) next_shot_bonus: f64,
-    pub(super) undamaged: bool,
     pub(super) t: f64,
     pub(super) bar: &'a BuffBar,
     pub(super) rec_roster: &'a [BuffSeries],
@@ -329,7 +327,6 @@ fn pellet_contact(
         chain_multishot,
         ricochet_layout,
         aim_off_axis,
-        effective_cc,
         crit_chance_relative,
         flat_crit,
         cc_mult,
@@ -349,7 +346,6 @@ fn pellet_contact(
         beam_ramp,
         target_ramp_ctx,
         next_shot_bonus,
-        undamaged,
         t,
         bar,
         rec_roster,
@@ -511,18 +507,34 @@ fn pellet_contact(
         Some(pair) if bodies[body_index].debuffs.frozen_until.is_some_and(|e| e > t) => pair,
         _ => (0.0, 0.0),
     };
+    let lifted_sc = if bodies[body_index].debuffs.lifted.is_some_and(|e| e > t) {
+        active.status_chance_on_lifted
+    } else {
+        0.0
+    };
+    let sc_arc_shot = sc_arc_shot + lifted_sc;
+    let weakened_cc =
+        WEAKENED_FLAT_CC_PER_STACK * bodies[body_index].debuffs.weakened_active(t) as f64;
+    let undamaged = (active.crit_chance_on_undamaged > 0.0
+        || active.crit_damage_on_undamaged > 0.0)
+        && target_undamaged(&bodies[body_index].state, &params.foe, t);
+    let derived_cc = match active.derived_crit_from_status {
+        Some((rate, cap, folded)) => {
+            let live_sc = active.status_chance + active.base_status_chance * sc_arc_shot;
+            (rate * live_sc).min(cap) - folded
+        }
+        None => 0.0,
+    };
     let concealed = active.bespoke.as_ref().filter(|_| t < bespoke.invisible_until);
     // ShotgunBuffWeakpointHit and ShotgunBuffBodyHit use STACKING_MULTIPLY.
     // Read the live windows before this pellet can advance either counter.
     let chipflip_cc = arc.chipflip_cc(params, t);
-    let effective_cc = if chipflip_cc > 0.0 {
-        let delta = active.direct_crit_chance(crit_chance_relative + chipflip_cc, 0.0)
-            - active.direct_crit_chance(crit_chance_relative, 0.0);
-        effective_cc + delta
-    } else {
-        effective_cc
-    };
     let crit_chance_relative = crit_chance_relative + chipflip_cc;
+    let direct_flat_crit = flat_crit
+        + weakened_cc
+        + derived_cc
+        + if undamaged { active.crit_chance_on_undamaged } else { 0.0 };
+    let effective_cc = active.direct_crit_chance(crit_chance_relative, direct_flat_crit);
     let crit_damage_relative = arc.chipflip_cd(params, t) + bespoke.discharge_live_bonus + concealed.map_or(0.,|b|b.concealed_crit) + bespoke.reload_critical + arc.total(&params.arcane.buffs, ArcGrant::CritDamage, t)
         + arc.cd_bonus(active, t)
         + buff_total(active, crate::model::BuffGrant::CritDamage, &mut *buff_stacks, t)

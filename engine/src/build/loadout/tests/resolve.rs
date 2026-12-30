@@ -209,23 +209,38 @@ fn beam_length_takes_the_flat_metres_after_the_percentage() {
     let accel = by_id("galvanized_acceleration");
     let base = super::WeaponBase::from_data("phantasma", false, &[]);
     assert!((base.range_m - 19.0).abs() < 1e-9, "the Phantasma's own reach: {}", base.range_m);
-    let range = |mods: &[&_]| super::resolve(&base, mods, super::StackPolicy::Emergent).range_m;
-    assert!((range(&[reach]) - 31.0).abs() < 1e-9, "flat alone: {}", range(&[reach]));
-    // The percentage is three times 0.2999997 (notes: package_rank_value):
-    // the card's own line plus its on-kill half at the assumed max every
-    // indirect buff grant is read at, two stacks. 19 x 1.8999991.
-    let pct = 1.0 + 3.0 * 0.2999997;
-    assert!((range(&[accel]) - 19.0 * pct).abs() < 1e-9, "percent alone: {}", range(&[accel]));
-    // …and BOTH is 19 x 1.9 + 12, never (19 + 12) x 1.9 = 60.8. The two
-    // readings are 10.8 m apart on this weapon, which is three ranks of the
-    // group ruler's grid.
-    let both = range(&[reach, accel]);
-    assert!((both - (19.0 * pct + 12.0)).abs() < 1e-9, "the flat metres land outside the percentage: {both}");
-    assert!((both - (base.range_m + 12.0) * pct).abs() > 1.0, "and not inside it");
-    // AN ATTACK THAT STATES NO REACH KEEPS NONE under either bonus, which
-    // is what makes the page's per-attack notes need no transcription —
-    // "only affects Panthera's Alt-fire", "only affects Phantasma's primary
-    // fire" exclude exactly the entries with nothing to extend.
+    let range = |mods: &[&_], policy| super::resolve(&base, mods, policy).range_m;
+    assert!((range(&[reach], super::StackPolicy::Emergent) - 31.0).abs() < 1e-9, "flat alone");
+    // Under Emergent, Galvanized Acceleration starts at its base +30% and earns
+    // the 2x +30% on-kill stacks dynamically via its live stacking buff; under
+    // AssumedMax, all three +30% terms fold directly into static beam range.
+    let base_pct = 1.0 + 0.2999997;
+    let peak_pct = 1.0 + 3.0 * 0.2999997;
+    assert!(
+        (range(&[accel], super::StackPolicy::Emergent) - 19.0 * base_pct).abs() < 1e-9,
+        "emergent starts at base +30%: {}",
+        range(&[accel], super::StackPolicy::Emergent)
+    );
+    assert!(
+        (range(&[accel], super::StackPolicy::AssumedMax) - 19.0 * peak_pct).abs() < 1e-9,
+        "assumed-max folds full +90%: {}",
+        range(&[accel], super::StackPolicy::AssumedMax)
+    );
+    let emergent_panel = super::resolve(&base, &[accel], super::StackPolicy::Emergent);
+    assert!(
+        emergent_panel.stacking_buffs.iter().any(|b| b.id == "galvanized_acceleration"
+            && b.grant == crate::model::BuffGrant::BeamRangePercent
+            && b.max_stacks == 2
+            && (b.duration - 10.0).abs() < 1e-9),
+        "emergent must expose live Galvanized Acceleration beam-range kill stacks"
+    );
+    // Flat metres (Sinister Reach) add after percentage bonuses in both policies.
+    let both_peak = range(&[reach, accel], super::StackPolicy::AssumedMax);
+    assert!((both_peak - (19.0 * peak_pct + 12.0)).abs() < 1e-9, "flat metres land outside percentage: {both_peak}");
+    assert!((both_peak - (base.range_m + 12.0) * peak_pct).abs() > 1.0, "and not inside it");
+    let both_emergent = range(&[reach, accel], super::StackPolicy::Emergent);
+    assert!((both_emergent - (19.0 * base_pct + 12.0)).abs() < 1e-9, "emergent flat outside base pct: {both_emergent}");
+    // AN ATTACK THAT STATES NO REACH KEEPS NONE under either bonus.
     let no_reach = super::WeaponBase { range_m: f64::INFINITY, ..base.clone() };
     for mods in [&[reach][..], &[accel][..], &[reach, accel][..]] {
         assert!(

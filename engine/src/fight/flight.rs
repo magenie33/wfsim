@@ -62,8 +62,6 @@ pub(super) struct Landing {
     /// that lands while it flies does not lengthen it.
     pub(super) pierce_live_m: f64,
     pub(super) flight_speed_multiplier: f64,
-    pub(super) effective_cc: f64,
-    pub(super) direct_flat_crit: f64,
     pub(super) frenzy_down: bool,
     pub(super) piled_element_count: u32,
     pub(super) crit_chance_relative: f64,
@@ -81,7 +79,6 @@ pub(super) struct Landing {
     pub(super) live_rate: f64,
     pub(super) beam_ramp: f64,
     pub(super) next_shot_bonus: f64,
-    pub(super) undamaged: bool,
     pub(super) n_pellets: u32,
     pub(super) beam_merge: f64,
     pub(super) blob_stacks: u32,
@@ -284,6 +281,7 @@ pub(super) fn land_the_shot(
         }
         if !radial_only {
             me.bespoke.burst_rounds_fired = 0;
+            me.bespoke.burst_all_hit = true;
             me.bespoke.burst_all_headshots = true;
         }
     }
@@ -579,10 +577,23 @@ pub(super) fn land_the_shot(
         let shot = Strike {
             paid_ammo: l.spend_this_shot,
             falloff_scale: l.falloff_scale,
-            trace_range: if firing_params.scene_3d.is_none() {
-                me.bespoke.deployed_range(active, t, l.live_rate)
-            } else {
-                active.range_m
+            trace_range: {
+                let live_range_add = if active.unmodded_range_m.is_finite() {
+                    active.unmodded_range_m
+                        * super::run::buff_total(
+                            active,
+                            crate::model::BuffGrant::BeamRangePercent,
+                            &mut me.buff_stacks,
+                            t,
+                        )
+                } else {
+                    0.0
+                };
+                if firing_params.scene_3d.is_none() {
+                    me.bespoke.deployed_range(active, t, l.live_rate) + live_range_add
+                } else {
+                    active.range_m + live_range_add
+                }
             },
             spread: l.spread,
             body_index: recipient,
@@ -637,7 +648,6 @@ pub(super) fn land_the_shot(
             chain_multishot: cached_chains.map(|(ms, _)| ms),
             ricochet_layout: &firing_fixed.ricochet_layout,
             aim_off_axis: if l.marked_body.is_some() { 0. } else { firing_fixed.aim_off_axis },
-            effective_cc: l.effective_cc,
             crit_chance_relative: l.crit_chance_relative,
             flat_crit: l.flat_crit,
             cc_mult: l.cc_mult,
@@ -657,7 +667,6 @@ pub(super) fn land_the_shot(
             beam_ramp,
             target_ramp_ctx,
             next_shot_bonus: l.next_shot_bonus,
-            undamaged: l.undamaged,
             t,
             bar: &me.bar,
             rec_roster: &firing_fixed.rec_roster,
@@ -795,7 +804,6 @@ pub(super) fn land_the_shot(
                     direct_pre_snap: &damage,
                     modded_base,
                     co_base: additional.co_base,
-                    effective_cc: additional.direct_crit_chance(l.crit_chance_relative, l.direct_flat_crit),
                     ..shot
                 };
                 let mut aims = [RoundAim::default(); super::resolve::Rounds::MAX];
@@ -1200,6 +1208,9 @@ pub(super) fn land_the_shot(
     }
     if finalizes && !radial_only {
         me.bespoke.burst_rounds_fired += 1;
+        if !landed_this_shot {
+            me.bespoke.burst_all_hit = false;
+        }
         if !any_head {
             me.bespoke.burst_all_headshots = false;
         }

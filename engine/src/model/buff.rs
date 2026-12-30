@@ -336,6 +336,8 @@ pub enum BuffGrant {
     PunchThrough,
     Accuracy,
     Recoil,
+    ProjectileSpeed,
+    BeamRangePercent,
 }
 
 #[wfsim_gas_macro::metered]
@@ -369,6 +371,8 @@ impl BuffGrant {
             BuffGrant::PunchThrough => "punch_through",
             BuffGrant::Accuracy => "accuracy",
             BuffGrant::Recoil => "recoil",
+            BuffGrant::ProjectileSpeed => "projectile_speed",
+            BuffGrant::BeamRangePercent => "beam_range_percent",
         }
     }
 
@@ -380,6 +384,7 @@ impl BuffGrant {
             G::FireRate, G::BaseCritDamage, G::CritDamage, G::CritChance, G::FlatCritChance,
             G::StatusChance, G::FlatStatusChance, G::AmmoEfficiency, G::InfiniteAmmo, G::HeadshotDamage, G::WeakpointDamage,
             G::InitialCombo, G::MeleeRange, G::StatusDamage, G::PunchThrough, G::Accuracy, G::Recoil,
+            G::ProjectileSpeed, G::BeamRangePercent,
         ]
         .into_iter()
         .find(|g| g.id() == id)
@@ -416,6 +421,8 @@ impl BuffGrant {
             BuffGrant::PunchThrough => "punch_through",
             BuffGrant::Accuracy => "accuracy",
             BuffGrant::Recoil => "recoil",
+            BuffGrant::ProjectileSpeed => "projectile_speed",
+            BuffGrant::BeamRangePercent => "beam_range_percent",
         }
     }
 
@@ -449,6 +456,8 @@ impl BuffGrant {
             BuffGrant::PunchThrough => "Punch Through",
             BuffGrant::Accuracy => "Accuracy",
             BuffGrant::Recoil => "Recoil",
+            BuffGrant::ProjectileSpeed => "Projectile Speed",
+            BuffGrant::BeamRangePercent => "Beam Range",
         }
     }
 }

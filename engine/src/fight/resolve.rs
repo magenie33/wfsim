@@ -13,9 +13,6 @@ use super::*;
 pub(super) struct Resolved {
     pub(super) flat_crit: f64,
     pub(super) crit_chance_relative: f64,
-    pub(super) effective_cc: f64,
-    pub(super) direct_flat_crit: f64,
-    pub(super) undamaged: bool,
     pub(super) weakpoint_cd: f64,
     pub(super) weakpoint_sc: f64,
     pub(super) sc_arc_shot: f64,
@@ -192,9 +189,6 @@ pub(super) fn resolve_the_shot(
     influence_until: f64,
     incarnon: &mut IncarnonState,
     ammo: &mut Ammo,
-    // THE BODY THIS SHOT IS AIMED AT. Its pools and the statuses on them are
-    // one thing, so they arrive as one.
-    body: &mut Body,
     weakpoint_pile: &mut LiveStacks,
     double_tap: &mut DoubleTap,
     spool: &Spool,
@@ -202,7 +196,6 @@ pub(super) fn resolve_the_shot(
     // MELEE ANIMOSITY'S PILE when this swing is a heavy attack, else zero.
     heavy_crit_relative: f64,
 ) -> Resolved {
-    let Body { state: target, debuffs, .. } = body;
         // Timed buffs (Frenzy) lapse before this shot reads the bar;
         // Permanent locks re-assert — only in phases where the perk exists
         // (Frenzy belongs to the base form).
@@ -375,7 +368,6 @@ pub(super) fn resolve_the_shot(
             + crate::data::abilities::flat_crit_at(&params.abilities_now(), t)
             + buff_total(active, crate::model::BuffGrant::FlatCritChance, buff_stacks, t)
             + bespoke_flat_crit;
-        let weakened_cc = WEAKENED_FLAT_CC_PER_STACK * debuffs.weakened_active(t) as f64;
         // Relative, shared by every stage: Crosshairs' on-headshot buff and
         // its per-stack-expiry kill stacks (assumes constant aiming), plus the
         // arcane's assumed-max conditionals (Overcharge).
@@ -437,18 +429,8 @@ pub(super) fn resolve_the_shot(
                 .and_then(|b| b.slam_hit_buff)
                 .filter(|sh| sh.grant == crate::model::WeaponBuffGrant::CritChance && t < bespoke.slam_hit_until)
                 .map_or(0.0, |sh| sh.per_stack * f64::from(bespoke.slam_hit_stacks));
-        // VICIOUS PROMISE, both halves of it. VERBATIM (wiki, Paris Incarnon
-        // Genesis): "Enemies are undamaged as long as their health and shield
-        // have not been damaged. Damaging Overguard is not taken into account."
-        // So OVERGUARD IS EXCLUDED from the test — a target being chewed
-        // through its overguard is still undamaged, and reading all three pools
-        // would have switched this off on the first shot of every Eximus fight.
-        //
-        // Read per SHOT beside `effective_cc`, which is where the weapon's crit
-        // chance is decided; the grants are already converted by `resolve` into
-        // the post-mod numbers the card's "Base" wording earns.
-        let undamaged = (active.crit_chance_on_undamaged > 0.0 || active.crit_damage_on_undamaged > 0.0)
-            && target_undamaged(target, &params.foe, t);
+        // Target-dependent states (Puncture Weakened, Lifted, and Undamaged) are
+        // evaluated per recipient at impact time in `pellet.rs`.
         // THE ARCANE'S STATUS BONUS, hoisted to SHOT level so a derived stat can
         // read the live status chance the same way it reads the live crit one.
         // The pellet loop below re-reads it for its own roll; this is the same
@@ -498,10 +480,6 @@ pub(super) fn resolve_the_shot(
             // because that is this loop's name for "relative status the panel
             // could not fold in", which is exactly what a live counter is.
             + active.status_chance_per_combo * (combo_multiplier - 1.0)
-            // ENDURING AFFLICTION, whose gate is a status the engine tracks:
-            // every heavy slam forces `Lifted`, so from the second slam on the
-            // target is carrying it and the card pays.
-            + if debuffs.lifted.is_some_and(|e| e > t) { active.status_chance_on_lifted } else { 0.0 }
             // …AND AN ON-KILL STATUS BUFF (Galvanized Elementalist), which is
             // relative like every other card in this bracket.
             + buff_total(active, crate::model::BuffGrant::StatusChance, buff_stacks, t)
@@ -520,20 +498,6 @@ pub(super) fn resolve_the_shot(
                 .and_then(|b| b.slam_hit_buff)
                 .filter(|sh| sh.grant == crate::model::WeaponBuffGrant::StatusChance && t < bespoke.slam_hit_until)
                 .map_or(0.0, |sh| sh.per_stack * f64::from(bespoke.slam_hit_stacks));
-        // HIGH GROUND, LIVE: "+25% of CURRENT Status Chance". The panel folded
-        // in what it could see; this takes that back and pays what the shot
-        // actually has, which is the panel's status plus whatever the arcanes
-        // are adding right now.
-        let derived_cc = match active.derived_crit_from_status {
-            Some((rate, cap, folded)) => {
-                let live_sc = active.status_chance + active.base_status_chance * sc_arc_shot;
-                (rate * live_sc).min(cap) - folded
-            }
-            None => 0.0,
-        };
-        let direct_flat_crit = flat_crit + weakened_cc + derived_cc
-            + if undamaged { active.crit_chance_on_undamaged } else { 0.0 };
-        let effective_cc = active.direct_crit_chance(crit_chance_relative, direct_flat_crit);
 
         // Live fire rate (base + Pressurized Magazine's on-reload buff, ×
         // the BuffBar multiplier) — schedules shots below and gates
@@ -810,9 +774,6 @@ pub(super) fn resolve_the_shot(
     Resolved {
         flat_crit,
         crit_chance_relative,
-        effective_cc,
-        direct_flat_crit,
-        undamaged,
         weakpoint_cd,
         weakpoint_sc,
         sc_arc_shot,

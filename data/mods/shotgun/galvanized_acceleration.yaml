@@ -30,10 +30,8 @@ effects:
   - kind: beam_range_percent
     rank0: 0.0272727
     rankMax: 0.2999997   # see notes: package_rank_value
-  # TWO grants off ONE trigger, the way Primary Frostbite grants crit damage
-  # and multishot off one Cold proc. They are the same stack count by
-  # construction — the card gives them one number and one timer.
-  - kind: buff
+  # Two on-kill grants share one trigger, stack cap, and 10 s decay clock.
+  - kind: stacking_buff
     trigger: kill
     grants: projectile_speed
     rank0: 0.0272727
@@ -41,19 +39,7 @@ effects:
     max_stacks: 2
     duration: 10
     decay: lose_one_and_reset
-  # THE ON-KILL HALF IS READ AT ASSUMED MAX, which is the house reading every
-  # `kind: buff` with an indirect grant already takes ("a build carrying this
-  # mod is played at its cap" — see `added_spread`), and which its
-  # projectile-speed twin above has always taken.
-  #
-  # IT IS LOAD-BEARING HERE in a way it never was for a display stat, so the
-  # reason it is still right is worth writing down: reach only decides anything
-  # in a fight with DISTANCE in it, and the only such fight this app runs is the
-  # group ruler, where 361 bodies die continuously and the buff is up. The
-  # single-target ruler stands the two bodies at CONTACT, so no wall of any
-  # length is ever read there. The assumption and the fights it applies to do
-  # not overlap with the fights that would expose it.
-  - kind: buff
+  - kind: stacking_buff
     trigger: kill
     grants: beam_range_percent
     rank0: 0.0272727

@@ -147,6 +147,8 @@ impl Default for FightParams {
             projectile_reverse_query: false,
             scene_3d: None,
             range_m: f64::INFINITY,
+            unmodded_range_m: f64::INFINITY,
+            base_projectile_speed_scale: 1.0,
             damage: Self::dual_toxocyst_base_vector(),
             resting: None,
             per_hit_element: None,

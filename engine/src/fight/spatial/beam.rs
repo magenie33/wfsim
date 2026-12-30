@@ -54,9 +54,10 @@ impl Seed {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 #[wfsim_gas_macro::metered]
 pub(super) fn seeds(
-    scene: &Scene, path: &mut Flight, active: &FightParams, eligible: &[bool], conductors: &[bool], tendrils: u32,
+    scene: &Scene, path: &mut Flight, active: &FightParams, live_range: f64, eligible: &[bool], conductors: &[bool], tendrils: u32,
     radius_cache: &mut RadiusCache,
 ) -> Seeds {
     let beam = active.beam.filter(|b| b.chain_hops > 0 || b.damage_radius_m > 0. || b.beams_count > 1);
@@ -79,8 +80,8 @@ pub(super) fn seeds(
             let endpoint = path
                 .stopped_at
                 .or_else(|| path.impacts.last().map(|hit| hit.point))
-                .or_else(|| scene.floor_contact(path.muzzle, line, None, active.range_m).map(|(p, _, _)| p))
-                .unwrap_or_else(|| path.muzzle.along(line, active.range_m));
+                .or_else(|| scene.floor_contact(path.muzzle, line, None, live_range).map(|(p, _, _)| p))
+                .unwrap_or_else(|| path.muzzle.along(line, live_range));
             path.beam_endpoint = Some(endpoint);
             radius_cache.visit(
                 scene, radius::Query { center: endpoint, radius: beam.damage_radius_m, node: None },
@@ -94,7 +95,7 @@ pub(super) fn seeds(
         let count = (beam.beams_count as usize).saturating_sub(path.impacts.len());
         if beam.beams_count > 1 && count > 0 {
             let muzzle = path.muzzle;
-            let range = beam.beams_range_m + (active.range_m - beam.range_m);
+            let range = beam.beams_range_m + (live_range - beam.range_m);
             let candidates = scene.beam_acquire(muzzle, path.camera, sight_line, beam.beams_acquire_deg, range, eligible);
             let mut remaining = count;
             for impact in candidates {
@@ -140,9 +141,10 @@ pub(super) fn seeds(
     seeds
 }
 
+#[allow(clippy::too_many_arguments)]
 #[wfsim_gas_macro::metered]
 pub(super) fn forked_seeds(
-    scene: &Scene, paths: &mut [Flight], active: &FightParams, eligible: &[bool], conductors: &[bool], tendrils: u32,
+    scene: &Scene, paths: &mut [Flight], active: &FightParams, live_range: f64, eligible: &[bool], conductors: &[bool], tendrils: u32,
     radius_cache: &mut RadiusCache,
 ) -> ForkedSeeds {
     let mut out = ForkedSeeds::default();
@@ -210,7 +212,7 @@ pub(super) fn forked_seeds(
         let count = (beam.beams_count as usize).saturating_sub(out.direct.len());
         if beam.beams_count > 1 && count > 0 {
             let muzzle = paths[0].muzzle;
-            let range = beam.beams_range_m + (active.range_m - beam.range_m);
+            let range = beam.beams_range_m + (live_range - beam.range_m);
             let candidates = scene.beam_acquire(muzzle, paths[0].camera, sight_line, beam.beams_acquire_deg, range, eligible);
             let mut remaining = count;
             for impact in candidates {

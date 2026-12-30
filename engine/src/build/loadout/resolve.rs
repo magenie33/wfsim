@@ -573,6 +573,26 @@ pub fn resolve_for(
                         }
                         b.trigger = crate::model::BuffTrigger::Headshot;
                     }
+                    if matches!(b.grant, BuffGrant::ProjectileSpeed | BuffGrant::BeamRangePercent) {
+                        match policy {
+                            StackPolicy::AssumedMax => {
+                                let stat = if b.grant == BuffGrant::ProjectileSpeed {
+                                    IndirectStat::ProjectileSpeed
+                                } else {
+                                    IndirectStat::BeamRangePercent
+                                };
+                                let v = b.per_stack * f64::from(b.max_stacks);
+                                if let Some(x) = indirect.iter_mut().find(|(s, _)| *s == stat) {
+                                    x.1 += v;
+                                } else {
+                                    indirect.push((stat, v));
+                                }
+                            }
+                            StackPolicy::Emergent => mod_buffs.push(b),
+                            StackPolicy::BaseOnly => {}
+                        }
+                        continue;
+                    }
                     mod_buffs.push(b);
                 }
                 ModEffect::LastRoundDamage(v) => last_round_damage += v,
@@ -2615,6 +2635,8 @@ pub fn resolve_for(
         // A THROWN GLAIVE OR FINITE-LIVED PROJECTILE FLIES FURTHER AS IT FLIES FASTER
         // (maximum flight lifetime is invariant to projectile speed).
         range_m: beam_range_m * projectile_range_scale,
+        unmodded_range_m: base.range_m,
+        base_projectile_speed_scale: ps,
         damage,
         adaptive_element,
         resting,

@@ -606,9 +606,9 @@ pub(super) fn launch<'p>(
     } else { None };
     let projectile_speed_mps = active.projectile_speed_mps.map(|speed| speed * l.flight_speed_multiplier);
     let burst_completed = Some(
-        me.ammo
-            .rounds_this_mag
-            .is_multiple_of(active.burst.map_or(1, |b| b.count.max(1))),
+        active
+            .burst
+            .is_some_and(|b| b.count >= 2 && me.ammo.rounds_this_mag.is_multiple_of(b.count)),
     );
     let Some(scene) = me.params.scene_3d.as_ref().cloned() else {
         return;
@@ -726,7 +726,18 @@ pub(super) fn launch<'p>(
         .sum();
     let all: f64 = parts.iter().map(|p| p.aim_weight).sum();
     let extension = active.bespoke.as_ref().and_then(|b| b.extending_beam);
-    let range = me.bespoke.deployed_range(active, l.t, l.live_rate);
+    let live_range_add = if active.unmodded_range_m.is_finite() {
+        active.unmodded_range_m
+            * super::run::buff_total(
+                active,
+                crate::model::BuffGrant::BeamRangePercent,
+                &mut me.buff_stacks,
+                l.t,
+            )
+    } else {
+        0.0
+    };
+    let range = me.bespoke.deployed_range(active, l.t, l.live_rate) + live_range_add;
     let groups = l.rounds.groups(l.n_pellets);
     let misses = (scene.miss_chance > 0.).then(|| {
         groups.iter().map(|&copies| copies > 0 && me.d.aim.chance(scene.miss_chance)).collect::<Vec<_>>()
@@ -1127,7 +1138,7 @@ pub(super) fn launch<'p>(
                 path.stopped_at = Some(hit.point);
                 path.blast_center = None;
             } else if let Some(lock) = active.lock_on {
-                lock_shot(&scene, active, lock, &eligible, head, l.t, bodies, me, &mut path);
+                lock_shot(&scene, active, lock, max_range, &eligible, head, l.t, bodies, me, &mut path);
             }
             let reflected = if projectile_attracted {
                 usize::MAX
@@ -1247,7 +1258,7 @@ pub(super) fn launch<'p>(
             }
             path.impacts.truncate(1);
         }
-        let mut seeds = beam::seeds(&scene, &mut path, active, &eligible, conductors, me.tendril.count, &mut me.beam_radius_cache);
+        let mut seeds = beam::seeds(&scene, &mut path, active, range, &eligible, conductors, me.tendril.count, &mut me.beam_radius_cache);
         let mut contact_blasts = Vec::new();
         let mut surface_blasts = Vec::new();
         let arming_m = active.ballistics.map_or(0.0, |b| f64::from(b.arming_distance_m));
@@ -1575,14 +1586,55 @@ pub(super) fn launch<'p>(
                     ..PendingLanding::new(l.t + hit.seconds, *hit)
                 });
                 if let Some(rc) = active.ricochet.filter(|r| !active.continuous && !r.reflects_from_surfaces && (!r.weakpoint_only || hit.part == 1)) {
-                    for impact in redirects(&scene, *hit, rc, &eligible, &mut me.d.spine) {
+                    let bounce_contact_base = path.impacts.len();
+                    for (hop_idx, impact) in redirects(&scene, *hit, rc, projectile_speed_mps, &eligible, &mut me.d.spine).into_iter().enumerate() {
+                        let hop_contact = bounce_contact_base + hop_idx;
                         path.redirects.push(impact);
                         events.push(PendingLanding {
                             instance,
+                            follows,
+                            contact: hop_contact,
                             redirected: true,
                             round_multishot: instance_each,
-                            ..PendingLanding::new(l.t + hit.seconds, impact)
+                            ..PendingLanding::new(l.t + impact.seconds, impact)
                         });
+                        if let Some(rad) = active.radial.filter(|r| r.on_direct_hit && impact.travel >= arming_m) {
+                            let delay = if sticky_delay > 0.0 {
+                                sticky_delay
+                            } else {
+                                rad.contact_delay(&mut me.d.extra)
+                            };
+                            for (body, distance) in scene.radial_distances(impact.point, rad.radius_m, &eligible) {
+                                if rad.falloff_at(distance) <= 0.0 {
+                                    continue;
+                                }
+                                let (proxy, part) = scene.nearest_proxy_to(impact.point, body);
+                                let rad_impact = crate::scene::Impact {
+                                    body,
+                                    proxy,
+                                    part,
+                                    point: impact.point,
+                                    exit: impact.point,
+                                    seconds: impact.seconds,
+                                    travel: impact.travel,
+                                    material: 0.0,
+                                    remaining: 0.0,
+                                    radial: true,
+                                    radial_distance: distance,
+                                };
+                                path.radial_impacts.push(rad_impact);
+                                events.push(PendingLanding {
+                                    instance,
+                                    follows,
+                                    contact: hop_contact,
+                                    splash: body != impact.body,
+                                    redirected: true,
+                                    radial_only: true,
+                                    round_multishot: instance_each,
+                                    ..PendingLanding::new(l.t + impact.seconds + delay, rad_impact)
+                                });
+                            }
+                        }
                     }
                 }
                 if let Some(rule) = active.bespoke.as_ref().and_then(|b| b.lightning_chain) {
@@ -1976,7 +2028,7 @@ fn launch_forked_beam<'p>(
     }
     let forked = match direct {
         Some(direct) => beam::ForkedSeeds { direct: direct.into_direct(), indirect: Vec::new() },
-        None => beam::forked_seeds(scene, &mut paths, active, eligible, conductors, me.tendril.count, &mut me.beam_radius_cache),
+        None => beam::forked_seeds(scene, &mut paths, active, range, eligible, conductors, me.tendril.count, &mut me.beam_radius_cache),
     };
     if let Some(key) = key {
         ForkContacts::store(&mut me.fork_contacts, active, scene, key, &forked.direct);
@@ -2018,10 +2070,12 @@ fn launch_forked_beam<'p>(
 #[wfsim_gas_macro::metered]
 fn redirects(
     scene: &crate::scene::Scene, seed: crate::scene::Impact, rc: crate::model::Ricochet,
-    eligible: &[bool], rng: &mut Rng,
+    projectile_speed_mps: Option<f64>, eligible: &[bool], rng: &mut Rng,
 ) -> Vec<crate::scene::Impact> {
     let mut eligible = eligible.to_vec();
     let mut current = seed;
+    let mut elapsed_s = seed.seconds;
+    let mut total_travel = seed.travel;
     let mut path = Vec::new();
     for _ in 0..rc.bounces {
         if rc.chance <= 0.0 || (rc.chance < 1.0 && !rng.chance(rc.chance)) {
@@ -2052,7 +2106,14 @@ fn redirects(
         };
         let Some(direction) = anchor.minus(current.point).normalized() else { break };
         let reach = anchor.minus(current.point).length() + 1e-6;
-        let Some(hit) = scene.contact_impact(current.point, direction, reach, 0., &eligible) else { break };
+        let Some(mut hit) = scene.contact_impact(current.point, direction, reach, 0., &eligible) else { break };
+        let hop_dist = hit.travel;
+        total_travel += hop_dist;
+        if let Some(speed) = projectile_speed_mps {
+            elapsed_s += hop_dist / speed.max(1e-9);
+        }
+        hit.travel = total_travel;
+        hit.seconds = elapsed_s;
         path.push(hit);
         current = hit;
     }
@@ -2062,7 +2123,7 @@ fn redirects(
 #[allow(clippy::too_many_arguments)]
 #[wfsim_gas_macro::metered]
 fn lock_shot(
-    scene: &crate::scene::Scene, active: &FightParams, lock: crate::model::LockOn,
+    scene: &crate::scene::Scene, active: &FightParams, lock: crate::model::LockOn, live_range: f64,
     eligible: &[bool], head: bool, now: f64, bodies: &[Body], me: &mut Combatant, path: &mut crate::scene::Flight,
 ) {
     let forward = path.aim_target.minus(path.camera).normalized()
@@ -2071,12 +2132,13 @@ fn lock_shot(
     if lock.beam_auto_lock {
         // LotusBeamFireBehavior::FireLocked locks within LockOnDistanceOverride,
         // hardcodes TORSO (part = 0), and skips punch-through while locked.
-        let candidates = scene.beam_acquire(path.muzzle, path.camera, forward, lock.acquire_deg, lock.range_m, eligible);
+        let lock_range = lock.range_m + (live_range - active.range_m);
+        let candidates = scene.beam_acquire(path.muzzle, path.camera, forward, lock.acquire_deg, lock_range, eligible);
         let Some(chosen) = candidates.first() else { return; };
         let actor = chosen.body;
         let anchor = scene.target_anchor(actor, false);
         let Some(dir) = anchor.minus(path.muzzle).normalized() else { return; };
-        if let Some(mut hit) = scene.contact_impact(path.muzzle, dir, active.range_m, 0.0, eligible) {
+        if let Some(mut hit) = scene.contact_impact(path.muzzle, dir, live_range, 0.0, eligible) {
             hit.part = 0;
             hit.seconds = active.projectile_speed_mps.map_or(0.0, |speed| hit.travel / speed);
             path.steering_target = Some(actor);

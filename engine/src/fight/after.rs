@@ -117,14 +117,22 @@ pub(super) fn after_the_landing(
         //
         // A weapon with no burst has a count of one, and then every round
         // completes its own burst — which is what the trigger means there.
+        // Full-burst triggers require an actual multi-round burst (`burst.count >= 2`)
+        // whose rounds all landed a valid hit (Auto Incarnon forms never complete a burst).
         let completed = burst_completed.unwrap_or_else(|| {
-            ammo.rounds_this_mag.is_multiple_of(active.burst.map_or(1, |b| b.count.max(1)))
+            active
+                .burst
+                .is_some_and(|b| b.count >= 2 && ammo.rounds_this_mag.is_multiple_of(b.count))
         });
-        if completed {
-            bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::FullBurst, *t, rng);
-            if active.burst.is_some_and(|b| b.count >= 2 && bespoke.burst_rounds_fired == b.count)
-                && bespoke.burst_all_headshots
-            {
+        if completed
+            && active
+                .burst
+                .is_some_and(|b| b.count >= 2 && bespoke.burst_rounds_fired == b.count)
+        {
+            if bespoke.burst_all_hit {
+                bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::FullBurst, *t, rng);
+            }
+            if bespoke.burst_all_headshots {
                 bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::BurstHeadshot, *t, rng);
             }
         }
