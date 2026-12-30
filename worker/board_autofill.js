@@ -201,23 +201,23 @@ async function hasRankWinnersTable(db) {
   return !!row?.ok;
 }
 
-/// Count genuinely open or pending auto-fill items across zones 20..22,
-/// excluding withdrawn scheduling entries so retired items never hold back the watermark.
+/// Count genuinely open Zone 20..22 scheduling tasks plus un-admitted
+/// auto-fill items, excluding withdrawn rows so retired items never hold
+/// back the watermark while staying index-only on `compute_scheduling_zone`.
 export async function countOpenAutofillItems(db) {
   const row = await db.prepare(
-    `SELECT count(*)::bigint AS n
-     FROM entity_board_orders o
-     JOIN relation_board_order_items i ON i.order_id = o.id
-     WHERE o.state IN ('admitting', 'active')
-       AND o.zone IN (?1::bigint, ?2::bigint, ?3::bigint)
-       AND o.id LIKE (?4::text || '%')
-       AND (
-         i.state = 'pending'
-         OR (
-           i.state = 'queued'
-           AND EXISTS (SELECT 1 FROM state_compute_effective_open q WHERE q.id = i.computation)
-         )
-       )`
+    `SELECT (
+       (SELECT count(*) FROM state_compute_scheduling
+        WHERE state = 'open'
+          AND coalesce(zone, factory_default_zone(producer)) BETWEEN ?1::bigint AND ?3::bigint)
+       +
+       (SELECT count(*) FROM entity_board_orders o
+        JOIN relation_board_order_items i ON i.order_id = o.id
+        WHERE o.state IN ('admitting', 'active')
+          AND o.zone IN (?1::bigint, ?2::bigint, ?3::bigint)
+          AND o.id LIKE (?4::text || '%')
+          AND i.state = 'pending')
+     )::bigint AS n`
   ).bind(AUTOFILL_BASE_ZONE, AUTOFILL_FAMILY_ZONE, AUTOFILL_LIBRARY_ZONE, AUTOFILL_ORDER_PREFIX).first();
   return Number(row?.n || 0);
 }

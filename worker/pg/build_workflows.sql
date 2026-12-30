@@ -1040,7 +1040,8 @@ BEGIN
   IF NOT FOUND THEN RETURN NULL; END IF;
   IF $2 IS NULL OR $2<1 OR $2>16 THEN RAISE EXCEPTION 'family admission limit must be 1..16'; END IF;
   SELECT greatest(100,trunc(value)::bigint) INTO cap FROM state_factory_parameters WHERE name='board_autofill_max_open';
-  IF cap IS NOT NULL AND (SELECT count(*) FROM (SELECT 1 FROM state_compute_effective_open WHERE zone IN(20,21,22) LIMIT cap) q)>=cap THEN RETURN NULL; END IF;
+  IF cap IS NOT NULL AND (SELECT count(*) FROM (SELECT 1 FROM state_compute_scheduling
+    WHERE state='open' AND coalesce(zone,factory_default_zone(producer)) BETWEEN 20 AND 22 LIMIT cap) q)>=cap THEN RETURN NULL; END IF;
   PERFORM compute_order_cut_lock();
   SELECT w.* INTO held FROM state_build_admission_work w
     WHERE w.family AND w.retry_at<=$1 AND (w.lease IS NULL OR w.lease_until<=$1)

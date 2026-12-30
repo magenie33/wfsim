@@ -76,7 +76,7 @@ export async function familyBoardPass(sql,{binary,max=16,maxOpen=null,clock=()=>
  if(Number.isSafeInteger(maxOpen)&&maxOpen>0){
   try{
    const [{n}]=await sql.unsafe(
-    'SELECT count(*)::bigint n FROM (SELECT 1 FROM state_compute_effective_open WHERE zone IN(20,21,22) LIMIT $1::bigint) q',
+    "SELECT count(*)::bigint n FROM (SELECT 1 FROM state_compute_scheduling WHERE state='open' AND coalesce(zone,factory_default_zone(producer)) BETWEEN 20 AND 22 LIMIT $1::bigint) q",
     [maxOpen]);
    if(Number(n)>=maxOpen)return input?{input:input.id,admission:null,watermark_full:true}:{idle:true,watermark_full:true};
   }catch(error){
