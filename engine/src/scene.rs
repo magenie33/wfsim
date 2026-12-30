@@ -1470,6 +1470,369 @@ impl Scene {
         pick(true).or_else(|| pick(false)).unwrap_or((0, 0))
     }
 
+    /// Exact surface distance from world `point` to a uniformly scaled rigid proxy `world`.
+    #[inline]
+    fn rigid_proxy_distance(point: Vec3, shape: Shape, world: Affine) -> f64 {
+        let m = world.0;
+        let dx = point.0[0] - m[3];
+        let dy = point.0[1] - m[7];
+        let dz = point.0[2] - m[11];
+        let scale_sq = (m[0] * m[0] + m[4] * m[4] + m[8] * m[8]).max(1e-18);
+        let inv_sq = 1.0 / scale_sq;
+        let scale = libm::sqrt(scale_sq);
+        let x = (m[0] * dx + m[4] * dy + m[8] * dz) * inv_sq;
+        let y = (m[1] * dx + m[5] * dy + m[9] * dz) * inv_sq;
+        let z = (m[2] * dx + m[6] * dy + m[10] * dz) * inv_sq;
+        match shape {
+            Shape::Box { half_extents: [hx, hy, hz] } => {
+                let offset = Vec3([x - x.clamp(-hx, hx), y - y.clamp(-hy, hy), z - z.clamp(-hz, hz)]);
+                offset.length() * scale
+            }
+            _ => {
+                let (radius, half) = shape.radius_and_half_height();
+                let offset = Vec3([x, y - y.clamp(-half, half), z]);
+                (offset.length() - radius).max(0.0) * scale
+            }
+        }
+    }
+
+    #[inline]
+    fn shifted_body_world(&self, index: usize, offset: Vec3) -> Affine {
+        let mut w = self.bodies[index].world;
+        w.0[3] += offset.0[0];
+        w.0[7] += offset.0[1];
+        w.0[11] += offset.0[2];
+        w
+    }
+
+    /// Zero-allocation single-body posed surface distance and nearest ray-enabled proxy `(dist, cache_index, part)`.
+    #[wfsim_gas_macro::metered]
+    pub fn distance_and_nearest_proxy_posed(
+        &self,
+        origin: Vec3,
+        index: usize,
+        offset: Vec3,
+        pose_code: u8,
+    ) -> (f64, usize, u8) {
+        if !crate::data::unified_3d::is_reaction_pose(pose_code) {
+            let local = origin.minus(offset);
+            let dist = self.distance_to_body(local, index);
+            let (proxy, part) = self.nearest_proxy_to(local, index);
+            return (dist, proxy, part);
+        }
+        let Some(body) = self.bodies.get(index) else {
+            return (f64::INFINITY, 0, 0);
+        };
+        let standing = &self.input.enemies[index].proxies;
+        let body_world = self.shifted_body_world(index, offset);
+        let mut best_dist = f64::INFINITY;
+        let mut best_ray_sq = f64::INFINITY;
+        let mut best_ray: Option<(usize, u8)> = None;
+        let mut best_any_sq = f64::INFINITY;
+        let mut best_any: Option<(usize, u8)> = None;
+        let ok = crate::data::unified_3d::for_each_reaction_pose_proxy(
+            body.pose_idx,
+            pose_code,
+            standing,
+            |slot, local_mat| {
+                let src = &standing[slot];
+                let world_mat = body_world.compose(local_mat);
+                let center = Vec3([world_mat.0[3], world_mat.0[7], world_mat.0[11]]);
+                let d = center.minus(origin);
+                let sq = d.dot(d);
+                if sq < best_any_sq {
+                    best_any_sq = sq;
+                    best_any = Some((src.cache_index, src.part));
+                }
+                if src.ray_enabled {
+                    if sq < best_ray_sq {
+                        best_ray_sq = sq;
+                        best_ray = Some((src.cache_index, src.part));
+                    }
+                    if best_dist > 0.0 {
+                        let sd = Self::rigid_proxy_distance(origin, src.shape, world_mat);
+                        if sd < best_dist {
+                            best_dist = sd;
+                        }
+                    }
+                }
+            },
+        );
+        if !ok {
+            let local = origin.minus(offset);
+            let dist = self.distance_to_body(local, index);
+            let (proxy, part) = self.nearest_proxy_to(local, index);
+            return (dist, proxy, part);
+        }
+        let (proxy, part) = best_ray.or(best_any).unwrap_or((0, 0));
+        (best_dist, proxy, part)
+    }
+
+    /// Zero-allocation single-body posed surface distance with conservative coarse bounding-sphere reject.
+    #[wfsim_gas_macro::metered]
+    pub fn distance_if_near_posed(
+        &self,
+        origin: Vec3,
+        index: usize,
+        offset: Vec3,
+        pose_code: u8,
+        radius: f64,
+    ) -> f64 {
+        if !crate::data::unified_3d::is_reaction_pose(pose_code) {
+            return self.distance_if_near(origin.minus(offset), index, radius);
+        }
+        let Some(body) = self.bodies.get(index) else {
+            return f64::INFINITY;
+        };
+        let root_d = body.root.along(offset, 1.0).minus(origin);
+        let bound = radius + 4.5;
+        if root_d.dot(root_d) > bound * bound {
+            return f64::INFINITY;
+        }
+        let standing = &self.input.enemies[index].proxies;
+        let body_world = self.shifted_body_world(index, offset);
+        let mut best = f64::INFINITY;
+        let ok = crate::data::unified_3d::for_each_reaction_pose_proxy(
+            body.pose_idx,
+            pose_code,
+            standing,
+            |slot, local_mat| {
+                if best == 0.0 {
+                    return;
+                }
+                let src = &standing[slot];
+                if !src.ray_enabled {
+                    return;
+                }
+                let world_mat = body_world.compose(local_mat);
+                let sd = Self::rigid_proxy_distance(origin, src.shape, world_mat);
+                if sd < best {
+                    best = sd;
+                }
+            },
+        );
+        if ok {
+            best
+        } else {
+            self.distance_if_near(origin.minus(offset), index, radius)
+        }
+    }
+
+    /// Zero-allocation single-body posed radial surface distance with conservative coarse reject.
+    #[wfsim_gas_macro::metered]
+    pub fn distance_if_near_radial_body_posed(
+        &self,
+        origin: Vec3,
+        index: usize,
+        offset: Vec3,
+        pose_code: u8,
+        radius: f64,
+    ) -> f64 {
+        let Some(body) = self.bodies.get(index) else {
+            return f64::INFINITY;
+        };
+        if let Some(proxy) = &body.radial_proxy {
+            return proxy.distance(origin.minus(offset));
+        }
+        self.distance_if_near_posed(origin, index, offset, pose_code, radius)
+    }
+
+    /// Zero-allocation single-body posed nearest ray-enabled hit proxy `(cache_index, part)`.
+    #[wfsim_gas_macro::metered]
+    pub fn nearest_proxy_to_posed(
+        &self,
+        origin: Vec3,
+        index: usize,
+        offset: Vec3,
+        pose_code: u8,
+    ) -> (usize, u8) {
+        if !crate::data::unified_3d::is_reaction_pose(pose_code) {
+            return self.nearest_proxy_to(origin.minus(offset), index);
+        }
+        let Some(body) = self.bodies.get(index) else {
+            return (0, 0);
+        };
+        let standing = &self.input.enemies[index].proxies;
+        let body_world = self.shifted_body_world(index, offset);
+        let mut best_ray_sq = f64::INFINITY;
+        let mut best_ray: Option<(usize, u8)> = None;
+        let mut best_any_sq = f64::INFINITY;
+        let mut best_any: Option<(usize, u8)> = None;
+        let ok = crate::data::unified_3d::for_each_reaction_pose_proxy(
+            body.pose_idx,
+            pose_code,
+            standing,
+            |slot, local_mat| {
+                let src = &standing[slot];
+                let world_mat = body_world.compose(local_mat);
+                let center = Vec3([world_mat.0[3], world_mat.0[7], world_mat.0[11]]);
+                let d = center.minus(origin);
+                let sq = d.dot(d);
+                if sq < best_any_sq {
+                    best_any_sq = sq;
+                    best_any = Some((src.cache_index, src.part));
+                }
+                if src.ray_enabled && sq < best_ray_sq {
+                    best_ray_sq = sq;
+                    best_ray = Some((src.cache_index, src.part));
+                }
+            },
+        );
+        if ok {
+            best_ray.or(best_any).unwrap_or((0, 0))
+        } else {
+            self.nearest_proxy_to(origin.minus(offset), index)
+        }
+    }
+
+    /// Zero-allocation single-body posed nearest ray-enabled hit proxy part (`0 = TORSO`, `1 = HEAD`, ...).
+    #[wfsim_gas_macro::metered]
+    pub fn nearest_part_to_posed(
+        &self,
+        origin: Vec3,
+        index: usize,
+        offset: Vec3,
+        pose_code: u8,
+    ) -> u8 {
+        if !crate::data::unified_3d::is_reaction_pose(pose_code) {
+            return self.nearest_part_to(origin.minus(offset), index);
+        }
+        let Some(body) = self.bodies.get(index) else {
+            return 0;
+        };
+        let standing = &self.input.enemies[index].proxies;
+        let body_world = self.shifted_body_world(index, offset);
+        let mut best_ray_sq = f64::INFINITY;
+        let mut best_ray: Option<u8> = None;
+        let mut best_any_sq = f64::INFINITY;
+        let mut best_any: Option<u8> = None;
+        let ok = crate::data::unified_3d::for_each_reaction_pose_proxy(
+            body.pose_idx,
+            pose_code,
+            standing,
+            |slot, local_mat| {
+                let src = &standing[slot];
+                let world_mat = body_world.compose(local_mat);
+                let center = Vec3([world_mat.0[3], world_mat.0[7], world_mat.0[11]]);
+                let d = center.minus(origin);
+                let sq = d.dot(d);
+                if sq < best_any_sq {
+                    best_any_sq = sq;
+                    best_any = Some(src.part);
+                }
+                if src.ray_enabled && sq < best_ray_sq {
+                    best_ray_sq = sq;
+                    best_ray = Some(src.part);
+                }
+            },
+        );
+        if ok {
+            best_ray.or(best_any).unwrap_or(0)
+        } else {
+            self.nearest_part_to(origin.minus(offset), index)
+        }
+    }
+
+    /// Zero-allocation single-body posed AABB midpoint (`Entity::GetCenter`).
+    #[wfsim_gas_macro::metered]
+    pub fn body_aabb_center_posed(&self, index: usize, offset: Vec3, pose_code: u8) -> Vec3 {
+        if !crate::data::unified_3d::is_reaction_pose(pose_code) {
+            return self.body_aabb_center(index).along(offset, 1.0);
+        }
+        let Some(body) = self.bodies.get(index) else {
+            return Vec3([0.0; 3]);
+        };
+        let standing = &self.input.enemies[index].proxies;
+        let body_world = self.shifted_body_world(index, offset);
+        let mut low = Vec3([f64::INFINITY; 3]);
+        let mut high = Vec3([f64::NEG_INFINITY; 3]);
+        let ok = crate::data::unified_3d::for_each_reaction_pose_proxy(
+            body.pose_idx,
+            pose_code,
+            standing,
+            |slot, local_mat| {
+                let src = &standing[slot];
+                let world_mat = body_world.compose(local_mat);
+                let m = world_mat.0;
+                let scale = libm::sqrt((m[0] * m[0] + m[4] * m[4] + m[8] * m[8]).max(1e-18));
+                let (ext_x, ext_y, ext_z) = match src.shape {
+                    Shape::Box { half_extents: [hx, hy, hz] } => (
+                        m[0].abs() * hx + m[1].abs() * hy + m[2].abs() * hz,
+                        m[4].abs() * hx + m[5].abs() * hy + m[6].abs() * hz,
+                        m[8].abs() * hx + m[9].abs() * hy + m[10].abs() * hz,
+                    ),
+                    _ => {
+                        let (r, half) = src.shape.radius_and_half_height();
+                        let rw = r * scale;
+                        (
+                            m[1].abs() * half + rw,
+                            m[5].abs() * half + rw,
+                            m[9].abs() * half + rw,
+                        )
+                    }
+                };
+                low.0[0] = low.0[0].min(m[3] - ext_x);
+                high.0[0] = high.0[0].max(m[3] + ext_x);
+                low.0[1] = low.0[1].min(m[7] - ext_y);
+                high.0[1] = high.0[1].max(m[7] + ext_y);
+                low.0[2] = low.0[2].min(m[11] - ext_z);
+                high.0[2] = high.0[2].max(m[11] + ext_z);
+            },
+        );
+        if ok && low.0[0].is_finite() {
+            Vec3([
+                0.5 * (low.0[0] + high.0[0]),
+                0.5 * (low.0[1] + high.0[1]),
+                0.5 * (low.0[2] + high.0[2]),
+            ])
+        } else {
+            self.body_aabb_center(index).along(offset, 1.0)
+        }
+    }
+
+    /// Zero-allocation single-body posed radial status origin (`0 = TORSO`, `1 = HEAD`, `6 = ANY_PART`).
+    #[wfsim_gas_macro::metered]
+    pub fn body_part_origin_posed(
+        &self,
+        index: usize,
+        part: u8,
+        offset: Vec3,
+        pose_code: u8,
+    ) -> Vec3 {
+        if !crate::data::unified_3d::is_reaction_pose(pose_code) {
+            return self.body_part_origin(index, part).along(offset, 1.0);
+        }
+        if part >= 6 {
+            return self.body_aabb_center_posed(index, offset, pose_code);
+        }
+        let Some(body) = self.bodies.get(index) else {
+            return Vec3([0.0; 3]);
+        };
+        let standing = &self.input.enemies[index].proxies;
+        let body_world = self.shifted_body_world(index, offset);
+        let mut found: Option<Vec3> = None;
+        let ok = crate::data::unified_3d::for_each_reaction_pose_proxy(
+            body.pose_idx,
+            pose_code,
+            standing,
+            |slot, local_mat| {
+                if found.is_some() {
+                    return;
+                }
+                let src = &standing[slot];
+                if src.ray_enabled && src.part == part {
+                    let world_mat = body_world.compose(local_mat);
+                    found = Some(Vec3([world_mat.0[3], world_mat.0[7], world_mat.0[11]]));
+                }
+            },
+        );
+        if ok {
+            found.unwrap_or_else(|| self.body_aabb_center_posed(index, offset, pose_code))
+        } else {
+            self.body_part_origin(index, part).along(offset, 1.0)
+        }
+    }
+
     /// Nearest ray-enabled hit proxy part on `recipient` to world point `origin` (3D Euclidean).
     pub fn nearest_part_to(&self, origin: Vec3, recipient: usize) -> u8 {
         self.nearest_proxy_to(origin, recipient).1

@@ -129,6 +129,15 @@ pub(super) struct MovedScene {
     offsets: Vec<Vec3>,
     poses: Vec<u8>,
     moved: Arc<crate::scene::Scene>,
+    generation: u64,
+}
+
+#[derive(Clone)]
+pub(super) struct AimedSceneCache {
+    target_idx: usize,
+    base_ptr: usize,
+    pose_gen: u64,
+    aimed: Arc<crate::scene::Scene>,
 }
 
 /// Cardinal impact direction quadrant relative to enemy `index`'s XZ facing:
@@ -163,22 +172,35 @@ pub(super) fn blast_dir_quadrant(
 }
 
 #[wfsim_gas_macro::metered]
-pub(super) fn posed(
+fn posed_inner(
     base: Arc<crate::scene::Scene>,
     bodies: &[Body],
     at: f64,
     cache: &mut Option<MovedScene>,
-) -> Arc<crate::scene::Scene> {
+    aimed_cache: Option<&mut Option<AimedSceneCache>>,
+) -> (Arc<crate::scene::Scene>, u64) {
     if !any_active(bodies, at) {
-        return base;
+        return (base, 0);
+    }
+    if let Some(saved) = cache.as_ref().filter(|s| {
+        Arc::ptr_eq(&s.base, &base)
+            && s.offsets.len() == bodies.len()
+            && s.poses.len() == bodies.len()
+            && bodies.iter().enumerate().all(|(i, b)| {
+                live_offset(b, at) == s.offsets[i] && active_pose(b, at) == s.poses[i]
+            })
+    }) {
+        return (saved.moved.clone(), saved.generation);
+    }
+    // Drop any cached yaw-rotated view BEFORE unwrapping `s.moved` so both `s.moved`
+    // and its shared `Arc<Scene3d>` have strong count 1 and `recycle_pose` runs in place.
+    if let Some(ac) = aimed_cache {
+        *ac = None;
     }
     let offsets: Vec<_> = bodies.iter().map(|b| live_offset(b, at)).collect();
     let poses: Vec<_> = bodies.iter().map(|b| active_pose(b, at)).collect();
-    let previous = cache.as_ref().filter(|s| Arc::ptr_eq(&s.base, &base));
-    if let Some(saved) = previous.filter(|s| s.offsets == offsets && s.poses == poses) {
-        return saved.moved.clone();
-    }
     let saved = cache.take().filter(|s| Arc::ptr_eq(&s.base, &base));
+    let next_gen = saved.as_ref().map_or(1, |s| s.generation.wrapping_add(1).max(1));
     let updated = if let Some(s) = saved {
         match Arc::try_unwrap(s.moved) {
             Ok(mut prior) => base.recycle_pose(&offsets, &poses, &mut prior, &s.offsets, &s.poses),
@@ -188,7 +210,7 @@ pub(super) fn posed(
         base.update_pose(&offsets, &poses, None)
     };
     let Some(scene) = updated else {
-        return base;
+        return (base, 0);
     };
     let moved = Arc::new(scene);
     *cache = Some(MovedScene {
@@ -196,8 +218,65 @@ pub(super) fn posed(
         offsets,
         poses,
         moved: moved.clone(),
+        generation: next_gen,
     });
-    moved
+    (moved, next_gen)
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn posed(
+    base: Arc<crate::scene::Scene>,
+    bodies: &[Body],
+    at: f64,
+    cache: &mut Option<MovedScene>,
+) -> Arc<crate::scene::Scene> {
+    posed_inner(base, bodies, at, cache, None).0
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn posed_reusing(
+    base: Arc<crate::scene::Scene>,
+    bodies: &[Body],
+    at: f64,
+    cache: &mut Option<MovedScene>,
+    aimed_cache: &mut Option<AimedSceneCache>,
+) -> Arc<crate::scene::Scene> {
+    posed_inner(base, bodies, at, cache, Some(aimed_cache)).0
+}
+
+/// Poses the scene and (when `target_idx` is `Some`) returns the yaw-rotated view aimed at
+/// `target_idx` without holding a strong `Arc` to `MovedScene::moved`.
+/// Returns `(scene, aimed_rebuilt)`.
+#[wfsim_gas_macro::metered]
+pub(super) fn posed_aimed(
+    base: Arc<crate::scene::Scene>,
+    bodies: &[Body],
+    at: f64,
+    target_idx: Option<usize>,
+    cache: &mut Option<MovedScene>,
+    aimed_cache: &mut Option<AimedSceneCache>,
+) -> (Arc<crate::scene::Scene>, bool) {
+    let base_ptr = Arc::as_ptr(&base) as usize;
+    let (posed_scene, pose_gen) = posed_inner(base, bodies, at, cache, Some(aimed_cache));
+    let Some(tidx) = target_idx else {
+        return (posed_scene, false);
+    };
+    if let Some(cached) = aimed_cache.as_ref() {
+        if cached.target_idx == tidx
+            && cached.base_ptr == base_ptr
+            && cached.pose_gen == pose_gen
+        {
+            return (cached.aimed.clone(), false);
+        }
+    }
+    let aimed = Arc::new(posed_scene.with_aimed_body(tidx));
+    *aimed_cache = Some(AimedSceneCache {
+        target_idx: tidx,
+        base_ptr,
+        pose_gen,
+        aimed: aimed.clone(),
+    });
+    (aimed, true)
 }
 
 #[wfsim_gas_macro::metered]

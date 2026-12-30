@@ -225,15 +225,22 @@ pub(super) fn impact_reload_grenade(
         }
     }
 
-    let distances: Vec<(usize, f64, bool, bool, bool)> = if let (Some(base_scene), Some(center)) = (&params.scene_3d, impact.center_3d) {
-        let mut cache = None;
-        let scene = super::displacement::posed(base_scene.clone(), bodies, impact.at, &mut cache);
-        let eligible: Vec<_> = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
-        scene.radial_distances(center, blast.radius_m, &eligible)
-            .filter(|&(_, gap)| gap <= blast.radius_m)
-            .map(|(b, gap)| {
-                let (rh, rw, rnh) = radial_part_flags(&scene, params, center, b);
-                (b, gap, rh, rw, rnh)
+    let distances: Vec<(usize, f64, bool, bool, bool)> = if let (Some(base_scene), Some(center)) = (params.scene_3d.as_deref(), impact.center_3d) {
+        bodies
+            .iter()
+            .enumerate()
+            .filter_map(|(b, foe)| {
+                if foe.state.phase != Phase::Physical {
+                    return None;
+                }
+                let off = super::displacement::live_offset(foe, impact.at);
+                let pose = super::displacement::active_pose(foe, impact.at);
+                let gap = base_scene.distance_if_near_posed(center, b, off, pose, blast.radius_m);
+                if gap > blast.radius_m {
+                    return None;
+                }
+                let (rh, rw, rnh) = radial_part_flags_posed(base_scene, params, center, b, off, pose);
+                Some((b, gap, rh, rw, rnh))
             })
             .collect()
     } else {

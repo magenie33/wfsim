@@ -747,6 +747,7 @@ pub fn run_once_traced(
     rec.damage_callbacks = has_hounds.then(Vec::new);
     let mut confusion_poll = seats.iter().any(|s| s.arc.confusion_crit.is_some()).then_some(0.0);
     let mut turns_until_beat = 128u8;
+    let mut last_advanced_until = f64::NEG_INFINITY;
     let solo_counters_before = (!track_counter_turns).then(|| SeatCounters::of(&r));
     loop {
         // Count completed turns, including landings and waits that `continue`.
@@ -1057,15 +1058,26 @@ pub fn run_once_traced(
         // including during the last reload. Deliver that timestamp first.
         if weapon_kill_entities {
             let until = before.min(params.duration_seconds);
-            let at = timeline::next_status_at(&bodies, until);
-            if at < until {
-                timeline::advance_status(&mut seats, &mut bodies, &mut area_procs, at.next_up(), &mut r, rec);
-                continue;
+            if seats.len() > 1 || until > last_advanced_until {
+                let at = timeline::next_status_at(&bodies, until);
+                if at < until {
+                    let step = at.next_up();
+                    timeline::advance_status(&mut seats, &mut bodies, &mut area_procs, step, &mut r, rec);
+                    if seats.len() == 1 {
+                        last_advanced_until = last_advanced_until.max(step);
+                    }
+                    continue;
+                }
             }
         }
         if before.is_finite() && (bodies.len() > 1 || seats.len() > 1 || has_hounds) {
             let until = if seats.len() > 1 { before.next_up() } else { before };
-            timeline::advance_status(&mut seats, &mut bodies, &mut area_procs, until, &mut r, rec);
+            if seats.len() > 1 || until > last_advanced_until {
+                timeline::advance_status(&mut seats, &mut bodies, &mut area_procs, until, &mut r, rec);
+                if seats.len() == 1 {
+                    last_advanced_until = until;
+                }
+            }
         }
         if let Some((si, at)) = entity_due {
             for b in &mut bodies {
@@ -1268,11 +1280,12 @@ pub fn run_once_traced(
                                 != ray.launched_pose;
                         if moved {
                             if let Some(base_scene) = me.params.scene_3d.as_ref().cloned() {
-                                let live_scene = super::displacement::posed(
+                                let live_scene = super::displacement::posed_reusing(
                                     base_scene,
                                     &bodies,
                                     arrival_t,
                                     &mut me.bespoke.moved_scene,
+                                    &mut me.aimed_scene_cache,
                                 );
                                 let eligible: Vec<_> = bodies
                                     .iter()
@@ -1339,6 +1352,10 @@ pub fn run_once_traced(
                                                 other.spatial.impact.proxy = proxy;
                                                 other.spatial.impact.part = part;
                                                 other.spatial.splash = hit_body != Some(ob);
+                                                other.spatial.launched_offset =
+                                                    super::displacement::live_offset(&bodies[ob], arrival_t);
+                                                other.spatial.launched_pose =
+                                                    super::displacement::active_pose(&bodies[ob], arrival_t);
                                             } else {
                                                 other.spatial.miss = true;
                                             }
@@ -1367,12 +1384,14 @@ pub fn run_once_traced(
                                                     radial: true,
                                                     radial_distance: dist,
                                                 };
+                                                let lo = super::displacement::live_offset(&bodies[ob], arrival_t);
                                                 let lp = super::displacement::active_pose(&bodies[ob], arrival_t);
                                                 extra_radials.push(arrival.spawn_radial(
                                                     at_t,
                                                     impact,
                                                     hit_body != Some(ob),
                                                     false,
+                                                    lo,
                                                     lp,
                                                 ));
                                             }
@@ -1399,12 +1418,14 @@ pub fn run_once_traced(
                                                     radial: true,
                                                     radial_distance: dist,
                                                 };
+                                                let lo = super::displacement::live_offset(&bodies[ob], arrival_t);
                                                 let lp = super::displacement::active_pose(&bodies[ob], arrival_t);
                                                 extra_radials.push(arrival.spawn_radial(
                                                     at_t,
                                                     impact,
                                                     hit_body != Some(ob),
                                                     true,
+                                                    lo,
                                                     lp,
                                                 ));
                                             }
@@ -1428,19 +1449,13 @@ pub fn run_once_traced(
                 } else if arrival.radial_only && !arrival.spatial.miss {
                     let h = &mut arrival.spatial.impact;
                     let b = &bodies[h.body];
-                    if b.debuffs.displacement.is_some()
-                        || super::displacement::active_pose(b, arrival_t) != 0
-                        || arrival.spatial.launched_pose != 0
-                    {
-                        if let Some(base_scene) = me.params.scene_3d.as_ref().cloned() {
-                            let live_scene = super::displacement::posed(
-                                base_scene,
-                                &bodies,
-                                arrival_t,
-                                &mut me.bespoke.moved_scene,
-                            );
-                            h.radial_distance = live_scene.distance_to_body(h.point, h.body);
-                            let (proxy, part) = live_scene.nearest_proxy_to(h.point, h.body);
+                    let off = super::displacement::live_offset(b, arrival_t);
+                    let pose = super::displacement::active_pose(b, arrival_t);
+                    if off != arrival.spatial.launched_offset || pose != arrival.spatial.launched_pose {
+                        if let Some(base_scene) = me.params.scene_3d.as_deref() {
+                            let (dist, proxy, part) = base_scene
+                                .distance_and_nearest_proxy_posed(h.point, h.body, off, pose);
+                            h.radial_distance = dist;
                             h.proxy = proxy;
                             h.part = part;
                         }
@@ -1833,32 +1848,17 @@ pub fn run_once_traced(
                     let pitch_now = 5.0 * me.bespoke.spring_py;
                     let yaw_now = 5.0 * me.bespoke.spring_px;
                     if pitch_now.abs() > 1e-9 || yaw_now.abs() > 1e-9 {
-                        let posed_scene = super::displacement::posed(
+                        let (aimed_scene, aimed_rebuilt) = super::displacement::posed_aimed(
                             scene.clone(),
                             &bodies,
                             t,
+                            (me.params.respawn_cooldown_seconds > 0.0).then_some(me.aimed_body),
                             &mut me.bespoke.moved_scene,
+                            &mut me.aimed_scene_cache,
                         );
-                        let aimed_scene = if me.params.respawn_cooldown_seconds > 0.0 {
-                            let target_idx = me.aimed_body;
-                            match &me.aimed_scene_cache {
-                                Some((cached_idx, cached_in, cached_out))
-                                    if *cached_idx == target_idx
-                                        && std::sync::Arc::ptr_eq(cached_in, &posed_scene) =>
-                                {
-                                    cached_out.clone()
-                                }
-                                _ => {
-                                    let aimed =
-                                        std::sync::Arc::new(posed_scene.with_aimed_body(target_idx));
-                                    me.aimed_scene_cache = Some((target_idx, posed_scene, aimed.clone()));
-                                    me.ray_screen = None;
-                                    aimed
-                                }
-                            }
-                        } else {
-                            posed_scene
-                        };
+                        if aimed_rebuilt {
+                            me.ray_screen = None;
+                        }
                         let charging = me.incarnon.in_base_form
                             && !me.params.gauge_charging_body_parts.is_empty();
                         let parts = if charging {
@@ -2792,7 +2792,13 @@ pub fn run_once_traced(
         let mut sampled_flight = None;
         let sampled_delay = match (&me.params.scene_3d, active.melee_sweep, &landing.swing) {
             (Some(scene), Some(profile), Some(hit)) if hit.event_timing.is_some_and(|e| e.stationary_clock.is_some()) => {
-                let scene = super::displacement::posed(scene.clone(), &bodies, t, &mut me.bespoke.moved_scene);
+                let scene = super::displacement::posed_reusing(
+                    scene.clone(),
+                    &bodies,
+                    t,
+                    &mut me.bespoke.moved_scene,
+                    &mut me.aimed_scene_cache,
+                );
                 let timing = hit.event_timing.unwrap();
                 let (at, duration) = timing.stationary_clock.unwrap();
                 let rate = live_rate.max(1e-9);

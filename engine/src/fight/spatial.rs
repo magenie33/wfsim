@@ -107,6 +107,7 @@ pub(super) struct SpatialLanding {
     pub sweep: Option<SweepContact>,
     pub impact: crate::scene::Impact,
     pub in_flight_ray: Option<InFlightRay>,
+    pub launched_offset: crate::rules::geometry::Vec3,
     pub launched_pose: u8,
     pub miss: bool,
     pub first: bool,
@@ -240,6 +241,7 @@ impl SpatialArrival {
         impact: crate::scene::Impact,
         splash: bool,
         impact_pulse: bool,
+        launched_offset: crate::rules::geometry::Vec3,
         launched_pose: u8,
     ) -> Self {
         Self {
@@ -248,6 +250,7 @@ impl SpatialArrival {
                 sweep: None,
                 impact,
                 in_flight_ray: None,
+                launched_offset,
                 launched_pose,
                 miss: false,
                 first: false,
@@ -419,6 +422,7 @@ struct PendingLanding {
     t: f64,
     impact: crate::scene::Impact,
     in_flight_ray: Option<InFlightRay>,
+    launched_offset: crate::rules::geometry::Vec3,
     launched_pose: u8,
     beam: Option<beam::Seed>,
     instance: u32,
@@ -450,6 +454,7 @@ impl PendingLanding {
             t,
             impact,
             in_flight_ray: None,
+            launched_offset: crate::rules::geometry::Vec3([0.; 3]),
             launched_pose: 0,
             beam: None,
             instance: 0,
@@ -498,6 +503,7 @@ impl PendingLanding {
                 sweep: self.sweep,
                 impact: self.impact,
                 in_flight_ray: self.in_flight_ray,
+                launched_offset: self.launched_offset,
                 launched_pose: self.launched_pose,
                 miss: self.miss,
                 first,
@@ -613,25 +619,17 @@ pub(super) fn launch<'p>(
     let Some(scene) = me.params.scene_3d.as_ref().cloned() else {
         return;
     };
-    let scene = super::displacement::posed(scene, bodies, l.t, &mut me.bespoke.moved_scene);
-    let scene = if me.params.respawn_cooldown_seconds > 0.0 {
-        let target_idx = me.aimed_body;
-        match &me.aimed_scene_cache {
-            Some((cached_idx, cached_in, cached_out))
-                if *cached_idx == target_idx && std::sync::Arc::ptr_eq(cached_in, &scene) =>
-            {
-                cached_out.clone()
-            }
-            _ => {
-                let aimed = std::sync::Arc::new(scene.with_aimed_body(target_idx));
-                me.aimed_scene_cache = Some((target_idx, scene, aimed.clone()));
-                me.ray_screen = None;
-                aimed
-            }
-        }
-    } else {
-        scene
-    };
+    let (scene, aimed_rebuilt) = super::displacement::posed_aimed(
+        scene,
+        bodies,
+        l.t,
+        (me.params.respawn_cooldown_seconds > 0.0).then_some(me.aimed_body),
+        &mut me.bespoke.moved_scene,
+        &mut me.aimed_scene_cache,
+    );
+    if aimed_rebuilt {
+        me.ray_screen = None;
+    }
     let player_shift = scene
         .input()
         .player_travel
@@ -1535,6 +1533,7 @@ pub(super) fn launch<'p>(
                 }
             }
         }
+        let initial_radial_len = path.radial_impacts.len();
         for (contact, hit) in path.impacts.iter().enumerate() {
             let count = if split_multishot || contact == 0 || rebound.is_some() {
                 copies
@@ -1655,7 +1654,7 @@ pub(super) fn launch<'p>(
                     let radial_impacts = if rebound.is_some() || active.radial_on_every_pierced_body {
                         contact_blasts[contact].as_slice()
                     } else if !terminal_wave && contact == blast_contact {
-                        path.radial_impacts.as_slice()
+                        &path.radial_impacts[..initial_radial_len]
                     } else {
                         &[]
                     };
@@ -1823,6 +1822,7 @@ pub(super) fn launch<'p>(
     });
     for ev in &mut events {
         if let Some(b) = bodies.get(ev.impact.body) {
+            ev.launched_offset = super::displacement::live_offset(b, l.t);
             ev.launched_pose = super::displacement::active_pose(b, l.t);
         }
     }
@@ -2316,7 +2316,7 @@ mod enqueue_tests {
             shot,
             Some(true),
         );
-        assert_eq!(queue.candidates().count(), 5);
+        assert_eq!(queue.len(), 5);
         let mut queued = queue.iter();
         assert_eq!(queued.next().unwrap().shot().shot, Some(7));
         let batch: Vec<_> = queued.map(|event| match event {
@@ -2390,9 +2390,7 @@ mod enqueue_tests {
             (2, 2.0, (false, true, false), (false, true, false)),
             (1, 3.0, (false, false, false), (true, false, true)),
         ] {
-            let (index, _) = queue.candidates().enumerate().min_by(|(_, a), (_, b)| {
-                a.time().total_cmp(&b.time())
-            }).unwrap();
+            let (index, _) = queue.peek_best(None, f64::INFINITY, None).unwrap();
             let Arrival::Spatial(event) = queue.remove(index).unwrap() else {
                 panic!("expected spatial arrival");
             };

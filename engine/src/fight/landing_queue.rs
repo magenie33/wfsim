@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use std::collections::{vec_deque, VecDeque};
+use std::cmp::Ordering;
+use std::collections::{BinaryHeap, VecDeque};
 
 use super::flight::Landing;
 use super::spatial::SpatialArrival;
@@ -35,74 +36,131 @@ impl Arrival {
     }
 }
 
-/// Insertion order for all readers, with a front-only pick while arrivals are ordered.
+/// Min-heap key ordered by ascending timestamp, breaking ties (including `-0.0 == 0.0`)
+/// by ascending insertion sequence `id`. Only non-NaN timestamps are pushed into the heap.
+#[derive(Clone, Copy, Debug)]
+struct HeapEntry {
+    t: f64,
+    id: usize,
+}
+
+impl PartialEq for HeapEntry {
+    fn eq(&self, other: &Self) -> bool {
+        self.t == other.t && self.id == other.id
+    }
+}
+
+impl Eq for HeapEntry {}
+
+impl PartialOrd for HeapEntry {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for HeapEntry {
+    fn cmp(&self, other: &Self) -> Ordering {
+        other
+            .t
+            .partial_cmp(&self.t)
+            .unwrap_or(Ordering::Equal)
+            .then_with(|| other.id.cmp(&self.id))
+    }
+}
+
+/// Insertion-ordered slot ring backed by an O(log n) min-heap of `(time, id)` keys.
+/// Removals clear a slot in place (zero memmove of `Arrival` payloads) and trim leading
+/// tombstones so `iter()` / `iter_mut()` stay compact and in exact insertion order.
 pub(super) struct LandingQueue {
-    events: VecDeque<Arrival>,
-    /// When true, every timestamp is comparable and the deque is nondecreasing.
-    ordered: bool,
+    slots: VecDeque<Option<Arrival>>,
+    head_offset: usize,
+    len: usize,
+    has_nan: bool,
+    heap: BinaryHeap<HeapEntry>,
 }
 
 #[wfsim_gas_macro::metered]
 impl LandingQueue {
-    pub(super) const fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self {
-            events: VecDeque::new(),
-            ordered: true,
+            slots: VecDeque::new(),
+            head_offset: 0,
+            len: 0,
+            has_nan: false,
+            heap: BinaryHeap::new(),
         }
     }
 
     pub(super) fn len(&self) -> usize {
-        self.events.len()
+        self.len
     }
 
-    pub(super) fn iter(&self) -> vec_deque::Iter<'_, Arrival> {
-        self.events.iter()
+    pub(super) fn iter(&self) -> impl Iterator<Item = &Arrival> {
+        self.slots.iter().flatten()
     }
 
-    pub(super) fn iter_mut(&mut self) -> vec_deque::IterMut<'_, Arrival> {
-        self.events.iter_mut()
+    pub(super) fn iter_mut(&mut self) -> impl Iterator<Item = &mut Arrival> {
+        self.slots.iter_mut().flatten()
     }
 
-    pub(super) fn time_at(&self, index: usize) -> f64 {
-        self.events[index].time()
+    pub(super) fn time_at(&self, id: usize) -> f64 {
+        self.slots[id - self.head_offset]
+            .as_ref()
+            .expect("live landing slot")
+            .time()
+    }
+
+    fn is_live(&self, id: usize) -> bool {
+        id.checked_sub(self.head_offset)
+            .and_then(|rel| self.slots.get(rel))
+            .is_some_and(Option::is_some)
+    }
+
+    fn trim_heap_top(&mut self) {
+        while let Some(&top) = self.heap.peek() {
+            if self.is_live(top.id) {
+                break;
+            }
+            self.heap.pop();
+        }
+    }
+
+    fn push_arrival(&mut self, event: Arrival) {
+        let t = event.time();
+        let id = self.head_offset + self.slots.len();
+        self.slots.push_back(Some(event));
+        self.len += 1;
+        if t.is_nan() {
+            self.has_nan = true;
+        } else {
+            self.heap.push(HeapEntry { t, id });
+        }
     }
 
     pub(super) fn push_back(&mut self, event: Landing) {
-        if self.ordered {
-            self.ordered = match self.events.back() {
-                Some(last) => last.time() <= event.t,
-                None => !event.t.is_nan(),
-            };
-        }
-        self.events.push_back(Arrival::Shot(event));
+        self.push_arrival(Arrival::Shot(event));
     }
 
     pub(super) fn push_spatial(&mut self, event: SpatialArrival) {
-        if self.ordered {
-            self.ordered = match self.events.back() {
-                Some(last) => last.time() <= event.t,
-                None => !event.t.is_nan(),
-            };
-        }
-        self.events.push_back(Arrival::Spatial(event));
+        self.push_arrival(Arrival::Spatial(event));
     }
 
     /// Append a batch sorted by `f64::total_cmp` with the given endpoint times.
     pub(super) fn extend_sorted_iter(
         &mut self,
-        first: f64,
-        last: f64,
+        _first: f64,
+        _last: f64,
         events: impl ExactSizeIterator<Item = Arrival>,
     ) {
-        if self.ordered && events.len() != 0 {
-            // A total_cmp sort places every NaN at one of the two ends.
-            self.ordered = first <= last
-                && match self.events.back() {
-                    Some(tail) => tail.time() <= first,
-                    None => true,
-                };
+        let n = events.len();
+        if n == 0 {
+            return;
         }
-        self.events.extend(events);
+        self.slots.reserve(n);
+        self.heap.reserve(n);
+        for event in events {
+            self.push_arrival(event);
+        }
     }
 
     #[cfg(test)]
@@ -113,43 +171,112 @@ impl LandingQueue {
     }
 
     pub(super) fn replace_rebound(&mut self, contact: &SpatialArrival, replacements: impl Iterator<Item = Arrival>) {
-        self.events.retain(|a| {
-            !matches!(a, Arrival::Spatial(s) if s.same_shot(contact)
-            && s.spatial.instance == contact.spatial.instance && s.t > contact.t)
-        });
-        self.events.extend(replacements);
+        for slot in &mut self.slots {
+            let remove = matches!(slot.as_ref(), Some(Arrival::Spatial(s)) if s.same_shot(contact)
+                && s.spatial.instance == contact.spatial.instance && s.t > contact.t);
+            if remove {
+                *slot = None;
+                self.len -= 1;
+            }
+        }
+        for event in replacements {
+            self.push_arrival(event);
+        }
+        while matches!(self.slots.front(), Some(None)) {
+            self.slots.pop_front();
+            self.head_offset += 1;
+        }
         let mut last = None;
-        for (i, event) in self.events.iter_mut().enumerate() {
-            if let Arrival::Spatial(s) = event {
+        for (rel, slot) in self.slots.iter_mut().enumerate() {
+            if let Some(Arrival::Spatial(s)) = slot.as_mut() {
                 if s.same_shot(contact) {
                     s.spatial.last = false;
                     if last.is_none_or(|(_, t)| s.t >= t) {
-                        last = Some((i, s.t));
+                        last = Some((rel, s.t));
                     }
                 }
             }
         }
-        if let Some((i, _)) = last {
-            if let Arrival::Spatial(s) = &mut self.events[i] {
+        if let Some((rel, _)) = last {
+            if let Some(Arrival::Spatial(s)) = self.slots[rel].as_mut() {
                 s.spatial.last = true;
             }
         }
-        self.ordered = false;
-    }
-
-    pub(super) fn remove(&mut self, index: usize) -> Option<Arrival> {
-        let event = self.events.remove(index);
-        if self.events.is_empty() {
-            self.ordered = true;
+        self.heap.clear();
+        self.has_nan = false;
+        for (rel, slot) in self.slots.iter().enumerate() {
+            if let Some(ev) = slot {
+                let t = ev.time();
+                if t.is_nan() {
+                    self.has_nan = true;
+                } else {
+                    self.heap.push(HeapEntry { t, id: self.head_offset + rel });
+                }
+            }
         }
-        event
+        if self.len == 0 {
+            self.slots.clear();
+            self.head_offset = 0;
+        }
     }
 
-    /// An ordered front either wins its seat or misses an upper bound along with its tail.
-    pub(super) fn candidates(&self) -> std::iter::Take<vec_deque::Iter<'_, Arrival>> {
-        self.events
-            .iter()
-            .take(if self.ordered { 1 } else { usize::MAX })
+    pub(super) fn remove(&mut self, id: usize) -> Option<Arrival> {
+        let rel = id.checked_sub(self.head_offset)?;
+        let event = self.slots.get_mut(rel)?.take()?;
+        self.len -= 1;
+        while matches!(self.slots.front(), Some(None)) {
+            self.slots.pop_front();
+            self.head_offset += 1;
+        }
+        if self.len == 0 {
+            self.slots.clear();
+            self.heap.clear();
+            self.head_offset = 0;
+            self.has_nan = false;
+        } else {
+            self.trim_heap_top();
+            if self.has_nan && event.time().is_nan() {
+                self.has_nan = self.slots.iter().flatten().any(|a| a.time().is_nan());
+            }
+        }
+        Some(event)
+    }
+
+    /// Earliest eligible arrival inside `[..end)` and `<= by` that improves on `best_so_far`,
+    /// breaking ties by insertion order. Runs in O(1) whenever no NaN timestamp is queued.
+    pub(super) fn peek_best(
+        &self,
+        by: Option<f64>,
+        end: f64,
+        best_so_far: Option<f64>,
+    ) -> Option<(usize, f64)> {
+        if self.len == 0 {
+            return None;
+        }
+        if !self.has_nan {
+            let top = *self.heap.peek()?;
+            if top.t >= end || by.is_some_and(|b| top.t > b) {
+                return None;
+            }
+            if best_so_far.is_none_or(|bt| top.t < bt) {
+                return Some((top.id, top.t));
+            }
+            return None;
+        }
+        let mut best: Option<(usize, f64)> = None;
+        let mut best_t = best_so_far;
+        for (rel, slot) in self.slots.iter().enumerate() {
+            let Some(ev) = slot else { continue };
+            let t = ev.time();
+            if t >= end || by.is_some_and(|b| t > b) {
+                continue;
+            }
+            if best_t.is_none_or(|bt| t < bt) {
+                best = Some((self.head_offset + rel, t));
+                best_t = Some(t);
+            }
+        }
+        best
     }
 }
 
@@ -231,17 +358,11 @@ pub(in crate::fight) mod tests {
 
     fn pick(seats: &[LandingQueue], by: Option<f64>, end: f64) -> Option<(usize, usize)> {
         let mut best = None;
-        let mut best_t = f64::INFINITY;
+        let mut best_t = None;
         for (si, q) in seats.iter().enumerate() {
-            for (k, l) in q.candidates().enumerate() {
-                let t = l.time();
-                if t >= end || by.is_some_and(|b| t > b) {
-                    continue;
-                }
-                if best.is_none() || t < best_t {
-                    best = Some((si, k));
-                    best_t = t;
-                }
+            if let Some((k, t)) = q.peek_best(by, end, best_t) {
+                best = Some((si, k));
+                best_t = Some(t);
             }
         }
         best
@@ -251,7 +372,8 @@ pub(in crate::fight) mod tests {
         let mut best = None;
         let mut best_t = f64::INFINITY;
         for (si, q) in seats.iter().enumerate() {
-            for (k, l) in q.iter().enumerate() {
+            for (rel, slot) in q.slots.iter().enumerate() {
+                let Some(l) = slot else { continue };
                 let t = l.time();
                 if t >= end {
                     continue;
@@ -262,7 +384,7 @@ pub(in crate::fight) mod tests {
                     }
                 }
                 if best.is_none() || t < best_t {
-                    best = Some((si, k));
+                    best = Some((si, q.head_offset + rel));
                     best_t = t;
                 }
             }
@@ -287,7 +409,7 @@ pub(in crate::fight) mod tests {
         seats[0].extend_sorted(vec![landing(-0.0, 1), landing(0.0, 2), landing(0.0, 3)]);
         seats[0].extend_sorted(Vec::new());
         seats[1].push_back(landing(-0.0, 4));
-        assert!(seats.iter().all(|q| q.ordered));
+        assert!(seats.iter().all(|q| !q.has_nan));
         assert_eq!(pop(&mut seats, None, 0.0), None);
         assert_eq!(pop(&mut seats, Some(-1.0), 1.0), None);
         for id in 0..5 {
@@ -303,7 +425,7 @@ pub(in crate::fight) mod tests {
         seats[0].extend_sorted(vec![landing(1.0, 2), landing(4.0, 3)]);
         seats[1].push_back(landing(4.0, 4));
         seats[0].push_back(landing(2.0, 5));
-        assert!(!seats[0].ordered);
+        assert!(!seats[0].has_nan);
         assert_eq!(pop(&mut seats, Some(1.0), 7.0), Some(2));
         assert_eq!(seats[0].len(), 4);
         assert_eq!(
@@ -315,9 +437,9 @@ pub(in crate::fight) mod tests {
         }
         assert_eq!(pop(&mut seats, None, 7.0), None);
         assert_eq!(pop(&mut seats, None, 8.0), Some(1));
-        assert!(seats[0].ordered);
+        assert_eq!(seats[0].len(), 0);
         seats[0].push_back(landing(0.0, 6));
-        assert!(seats[0].ordered);
+        assert_eq!(seats[0].len(), 1);
     }
 
     #[test]
@@ -337,7 +459,7 @@ pub(in crate::fight) mod tests {
             landing(f64::NEG_INFINITY, 4),
             landing(f64::INFINITY, 5),
         ]);
-        assert!(!seats[1].ordered);
+        assert!(seats[1].has_nan);
         assert_eq!(pick(&seats, None, 3.0), Some((2, 0)));
         assert_eq!(pick(&seats[..2], None, 3.0), Some((1, 1)));
         assert_eq!(pop(&mut seats, Some(1.0), 3.0), Some(1));
@@ -351,7 +473,7 @@ pub(in crate::fight) mod tests {
         for nan in [-f64::NAN, f64::NAN] {
             let q = &mut seats[0];
             q.extend_sorted(vec![landing(nan, 6)]);
-            assert!(!q.ordered);
+            assert!(q.has_nan);
             assert_eq!(pop(&mut seats, Some(f64::NEG_INFINITY), 0.0), Some(6));
         }
     }
@@ -409,18 +531,18 @@ pub(in crate::fight) mod tests {
             }
         }
         while pop(&mut seats, None, f64::NAN).is_some() {}
-        assert!(seats.iter().all(|q| q.ordered && q.len() == 0));
+        assert!(seats.iter().all(|q| !q.has_nan && q.len() == 0));
     }
 
     #[test]
-    fn ordered_selection_visits_one_entry_at_any_length() {
+    fn heap_peek_handles_out_of_order_insertions_and_trims_slots() {
         let mut q = LandingQueue::new();
-        assert_eq!(q.candidates().count(), 0);
+        assert_eq!(q.peek_best(None, f64::INFINITY, None), None);
         q.push_back(landing(1.0, 0));
-        assert_eq!(q.candidates().count(), 1);
-        q.extend_sorted((1..256).map(|id| landing(1.0, id)).collect());
-        assert_eq!(q.candidates().count(), 1);
-        q.push_back(landing(0.0, 256));
-        assert_eq!(q.candidates().count(), 257);
+        q.extend_sorted((1..256).map(|id| landing(1.0 + id as f64 * 0.01, id)).collect());
+        q.push_back(landing(0.5, 256));
+        let (id, t) = q.peek_best(None, f64::INFINITY, None).unwrap();
+        assert_eq!((t, q.remove(id).unwrap().shot().shot), (0.5, Some(256)));
+        assert_eq!(q.len(), 256);
     }
 }

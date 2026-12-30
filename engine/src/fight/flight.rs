@@ -162,30 +162,15 @@ fn additional_projectile_damage(projectile: &FightParams, landing: &Landing) -> 
 /// precedes. Ties go to the lower seat, then to the earlier pull.
 #[wfsim_gas_macro::metered]
 pub(super) fn next_landing(seats: &[Combatant], by: Option<f64>, end: f64) -> Option<(usize, usize)> {
-    let mut best_si = 0usize;
-    let mut best_k = 0usize;
-    let mut best_t = f64::INFINITY;
-    let mut found = false;
+    let mut best = None;
+    let mut best_t = None;
     for (si, c) in seats.iter().enumerate() {
-        for (k, l) in c.in_flight.candidates().enumerate() {
-            let t = l.time();
-            if t >= end {
-                continue;
-            }
-            if let Some(b) = by {
-                if t > b {
-                    continue;
-                }
-            }
-            if !found || t < best_t {
-                best_si = si;
-                best_k = k;
-                best_t = t;
-                found = true;
-            }
+        if let Some((k, t)) = c.in_flight.peek_best(by, end, best_t) {
+            best = Some((si, k));
+            best_t = Some(t);
         }
     }
-    if found { Some((best_si, best_k)) } else { None }
+    best
 }
 
 /// THE WORLD A HIT LANDS IN — the fight's shared state, which a turn borrows
@@ -321,24 +306,14 @@ pub(super) fn land_the_shot(
     let mut direct_proc_draw = crate::rules::status::SceneProcDraw::new(&l.qvec);
     let mut pellet_aims = Vec::new();
     let melee_3d = if let Some(scene) = me.params.scene_3d.as_ref().filter(|_| spatial.is_none() && !radial_only) {
-        let posed = super::displacement::posed(scene.clone(), g.bodies, t, &mut me.bespoke.moved_scene);
-        let posed = if me.params.respawn_cooldown_seconds > 0.0 {
-            let target_idx = me.aimed_body;
-            match &me.aimed_scene_cache {
-                Some((cached_idx, cached_in, cached_out))
-                    if *cached_idx == target_idx && std::sync::Arc::ptr_eq(cached_in, &posed) =>
-                {
-                    cached_out.clone()
-                }
-                _ => {
-                    let aimed = std::sync::Arc::new(posed.with_aimed_body(target_idx));
-                    me.aimed_scene_cache = Some((target_idx, posed, aimed.clone()));
-                    aimed
-                }
-            }
-        } else {
-            posed
-        };
+        let (posed, _) = super::displacement::posed_aimed(
+            scene.clone(),
+            g.bodies,
+            t,
+            (me.params.respawn_cooldown_seconds > 0.0).then_some(me.aimed_body),
+            &mut me.bespoke.moved_scene,
+            &mut me.aimed_scene_cache,
+        );
         let decorated = me.shard_scene.as_mut().and_then(|cache| cache.for_shot(&posed, g.bodies, t));
         let scene = decorated.as_ref().unwrap_or(&posed);
         let eligible: Vec<bool> = g.bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();

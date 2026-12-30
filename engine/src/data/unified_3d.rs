@@ -1015,25 +1015,51 @@ fn reaction_pose_frames(pose_code: u8, spine_y: f64) -> Option<(Affine, Affine, 
     Some((s, ra, la))
 }
 
-/// Returns the local `HitProxy` matrices for any active reaction pose (`1..=7`, `16..=127`).
+/// Visits each local `HitProxy` transform `(slot, Affine)` for active reaction pose `pose_code`
+/// without heap allocation. Returns `true` when `pose_code` resolved to a valid pose.
 #[wfsim_gas_macro::metered]
-pub fn enemy_reaction_pose_proxies(
+pub fn for_each_reaction_pose_proxy<F: FnMut(usize, Affine)>(
     pose_idx: Option<u8>,
     pose_code: u8,
     standing: &[crate::rules::geometry::Proxy],
-) -> Option<Vec<Affine>> {
+    mut f: F,
+) -> bool {
     if let (Some(idx), Some((slot, frame_idx))) = (pose_idx, pose_code_to_hitreact_slot(pose_code)) {
-        if let Some(mut baked) = hitreact_pose_proxies(idx, slot, frame_idx) {
-            if baked.len() == standing.len() {
-                // LotusLiftHitProc overlays its vertical damped spring on the LiftLoop FK clip.
-                if (64..=71).contains(&pose_code) {
-                    const DY: [f64; 8] = [-0.08, 0.42, 0.58, 0.30, -0.10, 0.16, 0.06, -0.02];
-                    let dy = DY[(pose_code - 64) as usize];
-                    for m in &mut baked {
-                        m.0[7] += dy;
+        if let Some((proxy_count, frames_per_clip, _, data_off)) = hitreact_slot_entry(idx, slot) {
+            if proxy_count == standing.len() {
+                let fi = (frame_idx as usize).min(frames_per_clip - 1);
+                let frame_bytes = proxy_count * 28;
+                let base = data_off + fi * frame_bytes;
+                if base + frame_bytes <= HITREACT_ATLAS.len() {
+                    let dy = if (64..=71).contains(&pose_code) {
+                        const DY: [f64; 8] = [-0.08, 0.42, 0.58, 0.30, -0.10, 0.16, 0.06, -0.02];
+                        DY[(pose_code - 64) as usize]
+                    } else {
+                        0.0
+                    };
+                    for p in 0..proxy_count {
+                        let o = base + p * 28;
+                        let qx = f64::from(hr_f32(o));
+                        let qy = f64::from(hr_f32(o + 4));
+                        let qz = f64::from(hr_f32(o + 8));
+                        let qw = f64::from(hr_f32(o + 12));
+                        let tx = f64::from(hr_f32(o + 16));
+                        let ty = f64::from(hr_f32(o + 20)) + dy;
+                        let tz = f64::from(hr_f32(o + 24));
+                        let (xx, yy, zz) = (qx * qx, qy * qy, qz * qz);
+                        let (xy, xz, yz) = (qx * qy, qx * qz, qy * qz);
+                        let (wx, wy, wz) = (qw * qx, qw * qy, qw * qz);
+                        f(
+                            p,
+                            Affine([
+                                1.0 - 2.0 * (yy + zz), 2.0 * (xy - wz), 2.0 * (xz + wy), tx,
+                                2.0 * (xy + wz), 1.0 - 2.0 * (xx + zz), 2.0 * (yz - wx), ty,
+                                2.0 * (xz - wy), 2.0 * (yz + wx), 1.0 - 2.0 * (xx + yy), tz,
+                            ]),
+                        );
                     }
+                    return true;
                 }
-                return Some(baked);
             }
         }
     }
@@ -1041,24 +1067,34 @@ pub fn enemy_reaction_pose_proxies(
         1 => {
             if let Some(base) = pose_idx.and_then(|idx| enemy_pose_proxies(idx, true)) {
                 if base.len() == standing.len() {
-                    return Some(base);
+                    for (i, m) in base.into_iter().enumerate() {
+                        f(i, m);
+                    }
+                    return true;
                 }
             }
             let fallback = Affine([1., 0., 0., 0., 0., 1., 0., 1.30, 0., 0., 1., 0.])
                 .compose(pivot_rotation(0.0, 1.0, 0.0, -18.0, 0.0, 0.0));
-            Some(standing.iter().map(|pr| fallback.compose(pr.world)).collect())
+            for (i, pr) in standing.iter().enumerate() {
+                f(i, fallback.compose(pr.world));
+            }
+            true
         }
         2 => {
             if let Some(prone) = pose_idx.and_then(|idx| enemy_pose_proxies(idx, false)) {
                 if prone.len() == standing.len() {
-                    return Some(prone);
+                    for (i, m) in prone.into_iter().enumerate() {
+                        f(i, m);
+                    }
+                    return true;
                 }
             }
             let rot = pivot_rotation(0.0, 0.15, 0.0, -82.0, 0.0, 0.0);
-            Some(standing.iter().map(|p| rot.compose(p.world)).collect())
+            for (i, pr) in standing.iter().enumerate() {
+                f(i, rot.compose(pr.world));
+            }
+            true
         }
-        // 3-phase Knockdown Fall (`48..=55`) and Stand-Up (`56..=63`): smooth rigid NLERP
-        // between Standing and client `KnockDownBackPose` (or rigid pitch fallback for unbaked rigs).
         48..=63 => {
             let alpha = if pose_code <= 55 {
                 (f64::from(pose_code - 48) + 0.5) / 8.0
@@ -1067,20 +1103,19 @@ pub fn enemy_reaction_pose_proxies(
             };
             if let Some(prone) = pose_idx.and_then(|idx| enemy_pose_proxies(idx, false)) {
                 if prone.len() == standing.len() {
-                    return Some(
-                        standing
-                            .iter()
-                            .zip(prone)
-                            .map(|(st, pr)| lerp_rigid_affine(st.world, pr, alpha))
-                            .collect(),
-                    );
+                    for (i, (st, pr)) in standing.iter().zip(prone).enumerate() {
+                        f(i, lerp_rigid_affine(st.world, pr, alpha));
+                    }
+                    return true;
                 }
             }
             let pitch = -82.0 * alpha;
             let rot = pivot_rotation(0.0, 0.15, 0.0, pitch, 0.0, 0.0);
-            Some(standing.iter().map(|p| rot.compose(p.world)).collect())
+            for (i, pr) in standing.iter().enumerate() {
+                f(i, rot.compose(pr.world));
+            }
+            true
         }
-        // Lifted damped vertical spring bounce (`64..=71`, `[-0.10, +0.60] m` DE envelope).
         64..=71 => {
             const DY: [f64; 8] = [-0.08, 0.42, 0.58, 0.30, -0.10, 0.16, 0.06, -0.02];
             const RX: [f64; 8] = [-6.0, 8.0, 12.0, 4.0, -8.0, -4.0, 3.0, 0.0];
@@ -1090,20 +1125,28 @@ pub fn enemy_reaction_pose_proxies(
             let rock = lift.compose(pivot_rotation(0.0, 1.30, 0.0, RX[p], 0.0, RZ[p]));
             if let Some(base) = pose_idx.and_then(|idx| enemy_pose_proxies(idx, true)) {
                 if base.len() == standing.len() {
-                    return Some(base.into_iter().map(|m| rock.compose(m)).collect());
+                    for (i, m) in base.into_iter().enumerate() {
+                        f(i, rock.compose(m));
+                    }
+                    return true;
                 }
             }
             let fallback = Affine([1., 0., 0., 0., 0., 1., 0., 1.30 + DY[p], 0., 0., 1., 0.])
                 .compose(pivot_rotation(0.0, 1.0, 0.0, -18.0 + RX[p], 0.0, RZ[p]));
-            Some(standing.iter().map(|pr| fallback.compose(pr.world)).collect())
+            for (i, pr) in standing.iter().enumerate() {
+                f(i, fallback.compose(pr.world));
+            }
+            true
         }
-        // Ragdoll airborne tumble (`72..=79`): high-impulse launch mid-air rotation.
         72..=79 => {
             const RX: [f64; 8] = [-36.0, -58.0, -76.0, -68.0, -52.0, -64.0, -78.0, -84.0];
             const RZ: [f64; 8] = [14.0, 22.0, 12.0, -10.0, -20.0, -12.0, 8.0, 4.0];
             let p = (pose_code - 72) as usize;
             let tumble = pivot_rotation(0.0, 1.0, 0.0, RX[p], 0.0, RZ[p]);
-            Some(standing.iter().map(|pr| tumble.compose(pr.world)).collect())
+            for (i, pr) in standing.iter().enumerate() {
+                f(i, tumble.compose(pr.world));
+            }
+            true
         }
         3..=7 | 16..=47 | 80..=127 => {
             let atlas_rig = pose_idx
@@ -1112,17 +1155,17 @@ pub fn enemy_reaction_pose_proxies(
             let spine_y = if atlas_rig {
                 1.02
             } else {
-                let head_y = standing
-                    .iter()
-                    .find(|p| p.part == 1)
-                    .map(|p| p.world.0[7])?;
+                let Some(head_y) = standing.iter().find(|p| p.part == 1).map(|p| p.world.0[7]) else {
+                    return false;
+                };
                 (head_y * 0.62).clamp(0.4, 2.0)
             };
-            let (spine, r_arm, l_arm) = reaction_pose_frames(pose_code, spine_y)?;
+            let Some((spine, r_arm, l_arm)) = reaction_pose_frames(pose_code, spine_y) else {
+                return false;
+            };
             let n = standing.len();
-            let mut out = Vec::with_capacity(n);
-            for (idx, p) in standing.iter().enumerate() {
-                let m = p.world;
+            for (idx, pr) in standing.iter().enumerate() {
+                let m = pr.world;
                 let posed = if atlas_rig {
                     if idx == 0 || idx == 1 || (n == 11 && idx == 10) || (n == 13 && idx == 12) {
                         spine.compose(m)
@@ -1134,7 +1177,7 @@ pub fn enemy_reaction_pose_proxies(
                         m
                     }
                 } else {
-                    match p.part {
+                    match pr.part {
                         1 => spine.compose(m),
                         2 => l_arm.compose(m),
                         3 => r_arm.compose(m),
@@ -1142,12 +1185,24 @@ pub fn enemy_reaction_pose_proxies(
                         _ => m,
                     }
                 };
-                out.push(posed);
+                f(idx, posed);
             }
-            Some(out)
+            true
         }
-        _ => None,
+        _ => false,
     }
+}
+
+/// Returns the local `HitProxy` matrices for any active reaction pose (`1..=7`, `16..=127`).
+#[wfsim_gas_macro::metered]
+pub fn enemy_reaction_pose_proxies(
+    pose_idx: Option<u8>,
+    pose_code: u8,
+    standing: &[crate::rules::geometry::Proxy],
+) -> Option<Vec<Affine>> {
+    let mut out = Vec::with_capacity(standing.len());
+    for_each_reaction_pose_proxy(pose_idx, pose_code, standing, |_, m| out.push(m))
+        .then_some(out)
 }
 
 pub fn pickup_rules() -> Pickup3d {

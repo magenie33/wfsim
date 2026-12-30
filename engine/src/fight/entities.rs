@@ -567,46 +567,51 @@ fn cloud_tick(
             ctx.crit_damage_relative_mods *= 2.;
         }
         let mut aimed_died = false;
-        let posed_scene = params.scene_3d.as_ref().map(|base_scene| {
-            let mut cache = None;
-            super::displacement::posed(base_scene.clone(), bodies, at, &mut cache)
-        });
+        let base_scene = params.scene_3d.as_deref();
+        let max_r = f.attraction.map_or(part.radius_m, |a| a.radius_m);
         for (b, foe) in bodies.iter_mut().enumerate() {
             let Some(spec) = params.body(b) else { continue };
             if foe.state.phase != Phase::Physical { continue; }
             if f.evolution && foe.state.last_death_at == Some(at) { continue; }
             if f.attached_host.is_some_and(|host| host != (b, foe.state.generation)) { continue; }
             if f.glass_recipient.is_some_and(|(host, only)| (b == host) != only) { continue; }
-            let gap = posed_scene.as_ref().map_or_else(|| crate::rules::space::blast_reach(
-                crate::rules::space::Vec2::new(center.0[0], center.0[2]).distance(spec.at)),
-                |scene| scene.distance_to_body(center, b));
-            if let Some((rule, scene)) = f.attraction.zip(params.scene_3d.as_deref()) {
+            let off = base_scene.map(|_| super::displacement::live_offset(foe, at));
+            let pose = base_scene.map(|_| super::displacement::active_pose(foe, at));
+            let gap = if f.attached_host.is_some() {
+                0.
+            } else if let (Some(scene), Some(off), Some(pose)) = (base_scene, off, pose) {
+                scene.distance_if_near_posed(center, b, off, pose, max_r)
+            } else {
+                crate::rules::space::blast_reach(
+                    crate::rules::space::Vec2::new(center.0[0], center.0[2]).distance(spec.at),
+                )
+            };
+            if let Some((rule, scene)) = f.attraction.zip(base_scene) {
                 if gap > rule.radius_m {
                     continue;
                 }
                 super::displacement::attract(foe, scene, b, center, rule.pull_mps, at);
             }
-            let gap = if f.attached_host.is_some() { 0. } else { gap };
             let share = if f.attraction.is_some() {
                 1.
             } else {
                 part.falloff_at(gap)
             };
-            if share <= 0. || gap > f.attraction.map_or(part.radius_m, |a| a.radius_m) {
+            if share <= 0. || gap > max_r {
                 continue;
             }
             if let modular::Attack::Suspend(seconds) = f.attack {
-                if foe.state.overguard <= 0. && params.scene_3d.as_ref().is_none_or(|s| s.can_apply_lifted(b)) {
+                if foe.state.overguard <= 0. && base_scene.is_none_or(|s| s.can_apply_lifted(b)) {
                     foe.debuffs.suspended_until = foe.debuffs.suspended_until.max(at + f64::from(seconds));
                 }
             }
             if f.attack == modular::Attack::SlideOrb {
                 let contact = f.ticks_left == 8;
                 if foe.fallen || (contact && gap > active.range_m) { continue; }
-                if contact && foe.state.overguard <= 0. && params.scene_3d.as_ref().is_none_or(|s| s.can_apply_knockdown(b)) {
+                if contact && foe.state.overguard <= 0. && base_scene.is_none_or(|s| s.can_apply_knockdown(b)) {
                     foe.debuffs.apply_knockdown(
                         at,
-                        params.scene_3d.as_ref().and_then(|s| s.pose_idx(b)),
+                        base_scene.and_then(|s| s.pose_idx(b)),
                         params.status_duration_multiplier,
                     );
                 }
@@ -623,18 +628,18 @@ fn cloud_tick(
                 continue;
             }
             if f.attack == modular::Attack::Contagion && f.attached_host.is_none()
-                && foe.state.overguard <= 0. && params.scene_3d.as_ref().is_none_or(|s| s.can_apply_knockdown(b)) {
+                && foe.state.overguard <= 0. && base_scene.is_none_or(|s| s.can_apply_knockdown(b)) {
                 foe.debuffs.apply_knockdown(
                     at,
-                    params.scene_3d.as_ref().and_then(|s| s.pose_idx(b)),
+                    base_scene.and_then(|s| s.pose_idx(b)),
                     params.status_duration_multiplier,
                 );
             }
             part.takes_condition_overload = receives_co(b, foe.state.generation);
             let tick_ctx = if !ctx.direct_hit && head_chance.is_none() && f.attack != modular::Attack::Force {
-                if let Some(scene) = posed_scene.as_ref() {
+                if let (Some(scene), Some(off), Some(pose)) = (base_scene, off, pose) {
                     let (radial_head, radial_weakpoint, radial_non_head) =
-                        radial_part_flags(scene, params, center, b);
+                        radial_part_flags_posed(scene, params, center, b, off, pose);
                     FieldCtx {
                         radial_head,
                         radial_weakpoint,

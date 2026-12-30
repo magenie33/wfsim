@@ -6200,3 +6200,82 @@ fn client_hitreact_atlas_and_hp_bucket_stagger_and_dot_sleep_wakeup_hold() {
         .count();
     assert!(bleed_ticks >= 2, "Bleed ticks must fire during sleep window: {bleed_ticks}");
 }
+
+#[test]
+fn single_body_posed_queries_match_full_scene_rebuild() {
+    use wfsim_engine::rules::geometry::Vec3;
+
+    let p = params(&json!({
+        "weapon": "cedo_prime",
+        "form": "alt_fire",
+        "enemy": "thrax_centurion",
+        "eximus": false,
+        "level": 200,
+        "steel_path": true,
+        "duration": 1.0,
+        "runs": 1,
+        "player_at": [0.0, 0.0],
+        "target_at": [0.0, 10.0],
+        "formation": [
+            { "id": "b1", "at": [3.0, 10.0], "eximus": false },
+            { "id": "b2", "at": [-3.0, 12.0], "eximus": false }
+        ],
+        "scene_3d": { "preset": "source_standard", "placement": { "kind": "supplied" } }
+    }));
+    let base = p.scene_3d.as_ref().unwrap();
+    let probes = [
+        Vec3([0.2, 2.5, 9.6]),
+        Vec3([3.4, 0.4, 10.5]),
+        Vec3([-2.7, 1.5, 11.4]),
+        Vec3([0.0, 1.0, 10.0]),
+    ];
+    let offsets_all = [
+        Vec3([0.0, 0.0, 0.0]),
+        Vec3([0.35, 0.15, -0.40]),
+        Vec3([-0.25, 0.0, 0.55]),
+    ];
+    for pose in [0u8, 1, 2, 6, 7, 18, 26, 35, 43, 52, 60, 67, 74, 90] {
+        let poses = [pose, pose, 0];
+        let full = base.with_offsets_and_poses(&offsets_all, &poses).unwrap();
+        for bi in 0..3 {
+            let off = offsets_all[bi];
+            let pcode = poses[bi];
+            let c_fast = base.body_aabb_center_posed(bi, off, pcode);
+            let c_full = full.body_aabb_center(bi);
+            for k in 0..3 {
+                assert!(
+                    (c_fast.0[k] - c_full.0[k]).abs() < 1e-6,
+                    "pose={pcode} bi={bi} aabb center[{k}] mismatch: fast={} full={}",
+                    c_fast.0[k],
+                    c_full.0[k]
+                );
+            }
+            for part in [0u8, 1, 6] {
+                let o_fast = base.body_part_origin_posed(bi, part, off, pcode);
+                let o_full = full.body_part_origin(bi, part);
+                for k in 0..3 {
+                    assert!(
+                        (o_fast.0[k] - o_full.0[k]).abs() < 1e-6,
+                        "pose={pcode} bi={bi} part={part} origin[{k}] mismatch"
+                    );
+                }
+            }
+            for &pt in &probes {
+                let (d_fast, px_fast, pt_fast) =
+                    base.distance_and_nearest_proxy_posed(pt, bi, off, pcode);
+                let d_full = full.distance_to_body(pt, bi);
+                let (px_full, pt_full) = full.nearest_proxy_to(pt, bi);
+                assert!(
+                    (d_fast - d_full).abs() < 1e-5,
+                    "pose={pcode} bi={bi} dist mismatch: fast={d_fast} full={d_full}"
+                );
+                assert_eq!((px_fast, pt_fast), (px_full, pt_full), "pose={pcode} bi={bi} nearest proxy mismatch");
+                let near_fast = base.distance_if_near_posed(pt, bi, off, pcode, 6.0);
+                if d_full <= 6.0 {
+                    assert!((near_fast - d_full).abs() < 1e-5, "pose={pcode} bi={bi} near dist mismatch");
+                }
+                assert_eq!(base.nearest_part_to_posed(pt, bi, off, pcode), pt_full);
+            }
+        }
+    }
+}

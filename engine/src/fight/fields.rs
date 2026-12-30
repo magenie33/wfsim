@@ -86,13 +86,15 @@ pub(super) struct FieldCtx {
 }
 
 #[wfsim_gas_macro::metered]
-pub(super) fn radial_part_flags(
+pub(super) fn radial_part_flags_posed(
     scene: &crate::scene::Scene,
     params: &FightParams,
     center: crate::rules::geometry::Vec3,
     b: usize,
+    offset: crate::rules::geometry::Vec3,
+    pose: u8,
 ) -> (bool, bool, bool) {
-    let (proxy, part) = scene.nearest_proxy_to(center, b);
+    let (proxy, part) = scene.nearest_proxy_to_posed(center, b, offset, pose);
     let is_head = part == 1;
     let is_weakpoint = is_head
         || params

@@ -22,6 +22,11 @@ impl PendingEvents {
     }
 
     #[inline]
+    pub(super) fn area_flag(&self) -> bool {
+        self.area.get()
+    }
+
+    #[inline]
     pub(super) fn area_due(&self, bodies: &[Body], at: f64) -> bool {
         if !self.area.get() {
             Self::check_area(false, bodies);

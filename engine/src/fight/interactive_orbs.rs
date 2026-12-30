@@ -164,13 +164,7 @@ pub(super) fn settle_area_radial(
     live_ctx.weakpoint_direct = false;
     live_ctx.critical_head_direct = false;
     let body_at = params.body_positions();
-    let posed_scene = match (centre, params.scene_3d.as_ref()) {
-        (OrbCentre::Spatial(_), Some(base_scene)) => {
-            let mut cache = None;
-            Some(super::displacement::posed(base_scene.clone(), bodies, at, &mut cache))
-        }
-        _ => None,
-    };
+    let base_scene = params.scene_3d.as_deref();
     let (mut hit, mut big_crit) = (false, false);
     for (b, &pos) in body_at.iter().enumerate() {
         let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };
@@ -188,18 +182,23 @@ pub(super) fn settle_area_radial(
             spec.params,
             b,
         );
-        let reach = match (centre, posed_scene.as_ref()) {
-            (OrbCentre::Spatial(point), Some(scene)) => scene.distance_to_radial_body(point, b),
-            _ => centre.reach(params, b, pos),
+        let (reach, off_pose) = match (centre, base_scene) {
+            (OrbCentre::Spatial(point), Some(scene)) => {
+                let off = super::displacement::live_offset(here, at);
+                let pose = super::displacement::active_pose(here, at);
+                let reach = scene.distance_if_near_radial_body_posed(point, b, off, pose, area.radius_m);
+                (reach, Some((off, pose)))
+            }
+            _ => (centre.reach(params, b, pos), None),
         };
         let falloff = area.falloff_at(reach);
         if falloff <= 0.0 {
             continue;
         }
-        let body_ctx = match (centre, posed_scene.as_ref()) {
-            (OrbCentre::Spatial(point), Some(scene)) => {
+        let body_ctx = match (centre, base_scene, off_pose) {
+            (OrbCentre::Spatial(point), Some(scene), Some((off, pose))) => {
                 let (radial_head, radial_weakpoint, radial_non_head) =
-                    radial_part_flags(scene, params, point, b);
+                    radial_part_flags_posed(scene, params, point, b, off, pose);
                 FieldCtx {
                     radial_head,
                     radial_weakpoint,
@@ -275,13 +274,7 @@ fn settle_area_field_tick(
     live_ctx.weakpoint_direct = false;
     live_ctx.critical_head_direct = false;
     let body_at = params.body_positions();
-    let posed_scene = match (centre, params.scene_3d.as_ref()) {
-        (OrbCentre::Spatial(_), Some(base_scene)) => {
-            let mut cache = None;
-            Some(super::displacement::posed(base_scene.clone(), bodies, at, &mut cache))
-        }
-        _ => None,
-    };
+    let base_scene = params.scene_3d.as_deref();
     for (b, &pos) in body_at.iter().enumerate() {
         let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };
         process_ticks(
@@ -298,18 +291,23 @@ fn settle_area_field_tick(
             spec.params,
             b,
         );
-        let reach = match (centre, posed_scene.as_ref()) {
-            (OrbCentre::Spatial(point), Some(scene)) => scene.distance_to_radial_body(point, b),
-            _ => centre.reach(params, b, pos),
+        let (reach, off_pose) = match (centre, base_scene) {
+            (OrbCentre::Spatial(point), Some(scene)) => {
+                let off = super::displacement::live_offset(here, at);
+                let pose = super::displacement::active_pose(here, at);
+                let reach = scene.distance_if_near_radial_body_posed(point, b, off, pose, area.radius_m);
+                (reach, Some((off, pose)))
+            }
+            _ => (centre.reach(params, b, pos), None),
         };
         let falloff = area.falloff_at(reach);
         if falloff <= 0.0 {
             continue;
         }
-        let body_ctx = match (centre, posed_scene.as_ref()) {
-            (OrbCentre::Spatial(point), Some(scene)) => {
+        let body_ctx = match (centre, base_scene, off_pose) {
+            (OrbCentre::Spatial(point), Some(scene), Some((off, pose))) => {
                 let (radial_head, radial_weakpoint, radial_non_head) =
-                    radial_part_flags(scene, params, point, b);
+                    radial_part_flags_posed(scene, params, point, b, off, pose);
                 FieldCtx {
                     radial_head,
                     radial_weakpoint,

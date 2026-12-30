@@ -123,11 +123,7 @@ pub(super) struct Combatant<'a> {
     pub(super) straight_flights: Option<Box<super::spatial::StraightFlights<'a>>>,
     pub(super) spatial_recipient: Option<Box<super::spatial::Recipient<'a>>>,
     pub(super) aimed_body: usize,
-    pub(super) aimed_scene_cache: Option<(
-        usize,
-        std::sync::Arc<crate::scene::Scene>,
-        std::sync::Arc<crate::scene::Scene>,
-    )>,
+    pub(super) aimed_scene_cache: Option<super::displacement::AimedSceneCache>,
     pub(super) direct_damage: DamageSummaryCache,
     pub(super) radial_damage: RadialDamageCache,
     pub(super) variant_damage: DamageSummaryCache,
