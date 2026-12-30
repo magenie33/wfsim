@@ -54,6 +54,10 @@ pub(super) struct FieldCtx {
     pub(super) critical_head_direct: bool,
     /// True when a 3D radial blast's nearest ray-enabled HitProxy is `HEAD (1)`.
     pub(super) radial_head: bool,
+    /// True when a 3D radial blast's nearest ray-enabled HitProxy is a weak point.
+    pub(super) radial_weakpoint: bool,
+    /// True when a 3D radial blast's nearest ray-enabled HitProxy is non-`HEAD`.
+    pub(super) radial_non_head: bool,
     /// Attacker BuffBar flat crit chance — ABSOLUTE, lands on every part.
     pub(super) flat_crit: f64,
     /// Σ RELATIVE crit-chance bonuses from MOD buffs.
@@ -79,6 +83,23 @@ pub(super) struct FieldCtx {
     pub(super) head_landing: f64,
     /// Compounds final critical chance and critical multiplier from parent to child projectile.
     pub(super) compounds_crit: bool,
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn radial_part_flags(
+    scene: &crate::scene::Scene,
+    params: &FightParams,
+    center: crate::rules::geometry::Vec3,
+    b: usize,
+) -> (bool, bool, bool) {
+    let (proxy, part) = scene.nearest_proxy_to(center, b);
+    let is_head = part == 1;
+    let is_weakpoint = is_head
+        || params
+            .body(b)
+            .and_then(|spec| spec.params.body_part_for_proxy(proxy, spec.body_parts))
+            .is_some_and(|p| p.is_weak_point);
+    (is_head, is_weakpoint, !is_head)
 }
 
 #[wfsim_gas_macro::metered]
@@ -338,7 +359,7 @@ pub(super) fn field_tick_seeded(
         + if at < arc.darkshot_until { params.arcane.darkshot_crit_chance } else { 0.0 }
         + gal.mutation.bonus
         + bf_cc_rel;
-    let relative = crit_chance_relative + if ctx.weakpoint_direct || ctx.radial_head {
+    let relative = crit_chance_relative + if ctx.weakpoint_direct || ctx.radial_head || ctx.radial_weakpoint {
         active.weakpoint_crit_chance_relative + params.arcane.weakpoint_crit_chance_relative
     } else { 0.0 };
     let flat = ctx.flat_crit + if ctx.direct_hit { WEAKENED_FLAT_CC_PER_STACK * debuffs.weakened_active(at) as f64 } else { 0.0 };
@@ -427,6 +448,7 @@ pub(super) fn field_tick_seeded(
         Some(p) if p.is_head => ctx.head_factor,
         Some(p) => p.multiplier,
         None if ctx.radial_head && !independent => ctx.head_landing,
+        None if ctx.radial_non_head && !independent => 1.0 + active.bodyshot_damage_bonus,
         None => 1.0,
     };
 

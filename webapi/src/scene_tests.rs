@@ -5317,3 +5317,377 @@ fn radial_headshot_multiplier_and_stagger_head_shake() {
         "9 Cold stacks (0.10x animSpeed) must stabilize head-shake vs unchilled: cold_dir={c_dh}/{c_dn} vs unstagger_cold={s_dh}/{s_dn}, cold_rad={c_rh}/{c_rn} vs {s_rh}/{s_rn}"
     );
 }
+
+#[test]
+fn primary_acuity_radial_takes_weakpoint_crit_chance_without_weakpoint_damage() {
+    use wfsim_engine::record::Origin;
+    let run_braton = |mods: &[&str]| {
+        let req = json!({
+            "weapon": "braton_prime",
+            "form": "incarnon",
+            "mods": mods,
+            "enemy": "corrupted_heavy_gunner",
+            "eximus": true,
+            "level": 180,
+            "steel_path": true,
+            "duration": 6.0,
+            "runs": 1,
+            "seed": 31,
+            "headshot_pct": 100.0,
+            "weakpoint_aim_pct": 100.0,
+            "scene_3d": { "preset": "source_standard", "placement": { "kind": "center_distance", "distance": 10.0 } }
+        });
+        let mut p = params(&req);
+        p.foe.base_health = 1e9;
+        p.foe.base_shield = 0.0;
+        p.foe.base_armor = 0.0;
+        p.foe.base_overguard = 1e9;
+        let rec = fight::record(&p, 31, 0.0, 6.0, 50_000, 0);
+        let (mut rad_n, mut rad_tiers, mut rad_bp_max) = (0u32, 0u32, 0.0f64);
+        let (mut dir_n, mut dir_bp_min) = (0u32, f64::INFINITY);
+        for e in rec.events() {
+            if let Kind::Damage(d) = &e.kind {
+                if d.origin != Origin::Own {
+                    continue;
+                }
+                let bp = d
+                    .layers
+                    .iter()
+                    .find_map(|l| match l {
+                        wfsim_engine::record::Layer::Mul {
+                            factor: wfsim_engine::record::Factor::BodyPart,
+                            value,
+                            ..
+                        } => Some(*value),
+                        _ => None,
+                    })
+                    .unwrap_or(1.0);
+                if d.radial {
+                    rad_n += 1;
+                    rad_tiers += d.crit_tier;
+                    rad_bp_max = rad_bp_max.max(bp);
+                } else {
+                    dir_n += 1;
+                    dir_bp_min = dir_bp_min.min(bp);
+                }
+            }
+        }
+        (
+            rad_n,
+            f64::from(rad_tiers) / f64::from(rad_n.max(1)),
+            rad_bp_max,
+            dir_n,
+            dir_bp_min,
+        )
+    };
+    let (bare_rn, bare_tier, bare_bp, _, bare_dir_bp) = run_braton(&[]);
+    let (ac_rn, ac_tier, ac_bp, ac_dn, ac_dir_bp) = run_braton(&["primary_acuity"]);
+    assert!(bare_rn >= 15 && ac_rn >= 15 && ac_dn >= 15);
+    assert!(
+        (bare_bp - 1.0).abs() < 1e-6 && (ac_bp - 1.0).abs() < 1e-6,
+        "Primary Acuity must NOT add +350% weakpoint damage to radial blasts: bare_bp={bare_bp}, ac_bp={ac_bp}"
+    );
+    assert!(
+        ac_dir_bp > bare_dir_bp * 2.5,
+        "Primary Acuity must apply weakpoint damage to direct headshots: ac_dir_bp={ac_dir_bp} vs bare={bare_dir_bp}"
+    );
+    assert!(
+        ac_tier > bare_tier + 0.8,
+        "Primary Acuity must grant +350% weakpoint crit chance to radial nearest-weakpoint blasts: ac_tier={ac_tier:.2} vs bare={bare_tier:.2}"
+    );
+}
+
+#[test]
+fn peer_review_p0_and_p1_regressions_hold() {
+    use wfsim_engine::record::Origin;
+    // 1. P0-1: Multi-target retargeting stays locked onto living body 1 even when body 2 has an active 3D pose.
+    let mut retarget_req = json!({
+        "weapon": "braton_prime",
+        "mods": [],
+        "enemy": "corrupted_heavy_gunner",
+        "eximus": false,
+        "level": 1,
+        "steel_path": false,
+        "duration": 2.0,
+        "runs": 1,
+        "seed": 11,
+        "weakpoint_aim_pct": 0.0,
+        "headshot_pct": 0.0,
+        "respawn_cooldown_seconds": 5.0,
+        "retarget_delay_seconds": 0.0,
+        "target_at": [0.0, 10.0],
+        "formation": [
+            { "id": "target_b", "at": [4.0, 10.0], "eximus": false },
+            { "id": "posed_c", "at": [-4.0, 10.0], "eximus": false, "starting_conditions": { "statuses": { "knockdown": { "stacks": 1, "seconds": 4.0 } } } }
+        ],
+        "scene_3d": {
+            "preset": "source_standard",
+            "enemy_model": "standard_dummy",
+            "placement": { "kind": "supplied" }
+        }
+    });
+    let mut p_ret = params(&retarget_req);
+    p_ret.foe.base_health = 1.0;
+    p_ret.foe.base_shield = 0.0;
+    p_ret.foe.base_armor = 0.0;
+    p_ret.others[0].params.base_health = 1e9;
+    p_ret.others[0].params.base_shield = 0.0;
+    p_ret.others[0].params.base_armor = 0.0;
+    p_ret.others[1].params.base_health = 1e9;
+    let rec_ret = fight::record(&p_ret, 11, 0.0, 2.0, 20_000, 0);
+    let hits_on = |idx: u16| {
+        rec_ret
+            .events()
+            .iter()
+            .filter(|e| e.subject == Some(idx) && matches!(e.kind, Kind::Damage(ref d) if d.origin == Origin::Own))
+            .count()
+    };
+    let (hits_on_b0, hits_on_b1, hits_on_b2) = (hits_on(0), hits_on(1), hits_on(2));
+    assert!(
+        hits_on_b1 >= 5,
+        "active pose on body 2 must not wipe aimed body 1 back to dead body 0: b0={hits_on_b0}, b1={hits_on_b1}, b2={hits_on_b2}, kills={}",
+        rec_ret.events().iter().filter(|e| matches!(e.kind, Kind::Damage(ref d) if d.killed)).count()
+    );
+    let _ = &mut retarget_req;
+
+    // 2. P0-3: Additive GunCO must not dilute Eclipse or Longbow Sharpshot on non-CO radial stages.
+    let bow_req = json!({
+        "weapon": "kuva_bramma",
+        "mode": "charged",
+        "mods": ["galvanized_aptitude", "serration"],
+        "arcane": ["longbow_sharpshot"],
+        "abilities": [{ "id": "eclipse", "strength": 2.0 }],
+        "assume_max": true,
+        "enemy": "corrupted_heavy_gunner",
+        "eximus": true,
+        "level": 180,
+        "steel_path": true,
+        "duration": 3.0,
+        "runs": 1,
+        "seed": 7,
+        "headshot_pct": 100.0,
+        "weakpoint_aim_pct": 100.0,
+        "starting_conditions": {
+            "statuses": {
+                "impact": { "stacks": 1, "seconds": 10.0 },
+                "puncture": { "stacks": 1, "seconds": 10.0 },
+                "slash": { "stacks": 1, "seconds": 10.0 },
+                "viral": { "stacks": 1, "seconds": 10.0 },
+                "heat": { "stacks": 1, "seconds": 10.0 }
+            }
+        },
+        "scene_3d": { "preset": "source_standard", "placement": { "kind": "center_distance", "distance": 12.0 } }
+    });
+    let mut p_bow = params(&bow_req);
+    p_bow.foe.base_health = 1e9;
+    p_bow.foe.base_overguard = 1e9;
+    let rec_bow = fight::record(&p_bow, 7, 0.0, 3.0, 20_000, 0);
+    let mut rad_eclipse_vals = Vec::new();
+    let mut dir_eclipse_vals = Vec::new();
+    for e in rec_bow.events() {
+        if let Kind::Damage(d) = &e.kind {
+            if d.origin != Origin::Own {
+                continue;
+            }
+            if let Some(ec) = d.layers.iter().find_map(|l| match l {
+                wfsim_engine::record::Layer::Mul {
+                    factor: wfsim_engine::record::Factor::WarframeAbility,
+                    value,
+                    ..
+                } => Some(*value),
+                _ => None,
+            }) {
+                if d.radial {
+                    rad_eclipse_vals.push(ec);
+                } else {
+                    dir_eclipse_vals.push(ec);
+                }
+            }
+        }
+    }
+    assert!(
+        !rad_eclipse_vals.is_empty() && !dir_eclipse_vals.is_empty(),
+        "must observe both direct and radial Eclipse layers"
+    );
+    let rad_ec = rad_eclipse_vals[0];
+    let dir_ec = dir_eclipse_vals[0];
+    assert!(
+        rad_ec > dir_ec + 0.5,
+        "non-CO radial blast must receive full undiluted Eclipse vs additive-CO direct hit: rad_ec={rad_ec:.3}, dir_ec={dir_ec:.3}"
+    );
+
+    // 3. P1-1: standard_dummy (pose_idx = None) stays prone during Knockdown Prone Hold (pose 2) and elevated during Lifted (pose 1).
+    let dummy_req = json!({
+        "weapon": "soma_prime",
+        "mods": [],
+        "enemy": "thrax_centurion",
+        "level": 100,
+        "steel_path": false,
+        "duration": 1.0,
+        "runs": 1,
+        "seed": 1,
+        "scene_3d": {
+            "preset": "source_standard",
+            "enemy_model": "standard_dummy",
+            "placement": { "kind": "center_distance", "distance": 10.0 }
+        }
+    });
+    let p_dum = params(&dummy_req);
+    let dum_scene = p_dum.scene_3d.as_ref().expect("standard_dummy scene");
+    let zero = [wfsim_engine::rules::geometry::Vec3([0.0, 0.0, 0.0])];
+    let stand_y = dum_scene.body_part_origin(0, 1).0[1];
+    let prone_y = dum_scene
+        .with_offsets_and_poses(&zero, &[2])
+        .expect("standard_dummy prone pose 2")
+        .body_part_origin(0, 1)
+        .0[1];
+    let lifted_y = dum_scene
+        .with_offsets_and_poses(&zero, &[1])
+        .expect("standard_dummy lifted pose 1")
+        .body_part_origin(0, 1)
+        .0[1];
+    assert!(
+        prone_y < 0.65 && stand_y > 1.5,
+        "standard_dummy pose 2 must stay prone: stand_y={stand_y:.2}, prone_y={prone_y:.2}"
+    );
+    assert!(
+        lifted_y > stand_y + 1.0,
+        "standard_dummy pose 1 must stay lifted: stand_y={stand_y:.2}, lifted_y={lifted_y:.2}"
+    );
+
+    // 4. P1-4b: Hitscan BlastKind::Terminal (Burston Prime Incarnon) with punch-through detonates at the final pierced body.
+    let term_req = json!({
+        "weapon": "burston_prime",
+        "form": "incarnon",
+        "mods": ["primed_shred"],
+        "aiming": true,
+        "enemy": "corrupted_heavy_gunner",
+        "eximus": true,
+        "level": 180,
+        "steel_path": true,
+        "duration": 1.0,
+        "runs": 1,
+        "seed": 5,
+        "headshot_pct": 0.0,
+        "weakpoint_aim_pct": 0.0,
+        "player_at": [0.0, 0.0],
+        "target_at": [0.0, 10.0],
+        "formation": [{ "id": "back", "at": [0.0, 12.6] }],
+        "scene_3d": {
+            "preset": "source_standard",
+            "enemy_model": "standard_dummy",
+            "placement": { "kind": "supplied" }
+        }
+    });
+    let mut p_term = params(&term_req);
+    p_term.spread = None;
+    assert!(p_term.radial.is_some(), "burston_prime form=incarnon must have radial");
+    p_term.foe.base_health = 1e9;
+    p_term.foe.base_overguard = 1e9;
+    p_term.others[0].params.base_health = 1e9;
+    p_term.others[0].params.base_overguard = 1e9;
+    let rec_term = fight::record(&p_term, 5, 0.0, 1.0, 20_000, 0);
+    let (mut b0_dir, mut b0_rad, mut b1_dir, mut b1_rad) = (0u32, 0u32, 0u32, 0u32);
+    for e in rec_term.events() {
+        if let Kind::Damage(d) = &e.kind {
+            if !matches!(d.origin, Origin::Own | Origin::PunchThrough) {
+                continue;
+            }
+            match (e.subject, d.radial) {
+                (Some(0), false) => b0_dir += 1,
+                (Some(0), true) => b0_rad += 1,
+                (Some(1), false) => b1_dir += 1,
+                (Some(1), true) => b1_rad += 1,
+                _ => {}
+            }
+        }
+    }
+    assert!(
+        b0_dir > 0 && b1_dir > 0 && b1_rad > 0 && b0_rad == 0,
+        "Terminal punch-through blast must detonate at final pierced body 1 (2.6 m > 2 m from body 0): b0=({b0_dir}d,{b0_rad}r), b1=({b1_dir}d,{b1_rad}r)"
+    );
+
+    // 5. P0-2: Straight projectile re-intersection shifting from front body 0 to rear body 1
+    // (outside body 0's 2 m blast radius) cancels stale punch-through (never double-hitting body 1)
+    // and spawns the shifted radial blast on body 1.
+    // At t = 0 launch, both body 0 and rear body 1 are lifted (+1.30 m), so the punch-through ray
+    // schedules contact 0 on body 0 (+ radial on body 0 only) and contact 1 on body 1.
+    // Body 0 drops back to standing at t = 0.30 s while shot 0 is mid-flight (arriving at t = 0.60 s),
+    // shifting contact 0 cleanly onto lifted body 1.
+    let shift_req = json!({
+        "weapon": "laetum",
+        "form": "incarnon",
+        "evolutions": ["laetum_evo1_incarnon_form"],
+        "aiming": true,
+        "enemy": "corrupted_heavy_gunner",
+        "eximus": false,
+        "level": 180,
+        "steel_path": true,
+        "duration": 1.0,
+        "runs": 1,
+        "seed": 19,
+        "headshot_pct": 100.0,
+        "weakpoint_aim_pct": 100.0,
+        "player_at": [0.0, 0.0],
+        "target_at": [0.0, 30.0],
+        "starting_conditions": { "statuses": { "lifted": { "stacks": 1, "seconds": 0.30 } } },
+        "formation": [{
+            "id": "rear",
+            "at": [0.0, 32.5],
+            "eximus": false,
+            "starting_conditions": { "statuses": { "lifted": { "stacks": 1, "seconds": 5.0 } } }
+        }],
+        "scene_3d": {
+            "preset": "source_standard",
+            "enemy_model": "standard_dummy",
+            "placement": { "kind": "supplied" }
+        }
+    });
+    let mut p_shift = params(&shift_req);
+    p_shift.spread = None;
+    p_shift.projectile_width_m = 0.0;
+    p_shift.projectile_speed_mps = Some(50.0);
+    p_shift.punch_through_m = 2.5;
+    p_shift.foe.base_health = 1e9;
+    p_shift.foe.base_shield = 0.0;
+    p_shift.foe.base_armor = 0.0;
+    p_shift.others[0].params.base_health = 1e9;
+    p_shift.others[0].params.base_shield = 0.0;
+    p_shift.others[0].params.base_armor = 0.0;
+    let rec_shift = fight::record(&p_shift, 19, 0.0, 1.0, 50_000, 0);
+    let mut by_cause: std::collections::BTreeMap<u32, (u32, u32, u32, u32)> = Default::default();
+    for e in rec_shift.events() {
+        if let Kind::Damage(d) = &e.kind {
+            if !matches!(d.origin, Origin::Own | Origin::PunchThrough | Origin::Multishot) {
+                continue;
+            }
+            let Some(cause) = e.cause else { continue };
+            let entry = by_cause.entry(cause).or_default();
+            match (e.subject, d.radial) {
+                (Some(0), false) => entry.0 += 1,
+                (Some(0), true) => entry.1 += 1,
+                (Some(1), false) => entry.2 += 1,
+                (Some(1), true) => entry.3 += 1,
+                _ => {}
+            }
+        }
+    }
+    let mut shifted_to_b1 = 0u32;
+    for (cause, (b0d, _b0r, b1d, b1r)) in &by_cause {
+        assert!(
+            *b1d <= 1,
+            "shot {cause} must never double-hit body 1 via stale punch-through: b0d={b0d}, b1d={b1d}, b1r={b1r}"
+        );
+        if *b0d == 0 && *b1d == 1 {
+            shifted_to_b1 += 1;
+            assert_eq!(
+                *b1r, 1,
+                "shot {cause} shifted past staggered body 0 onto body 1 must deliver radial blast to body 1"
+            );
+        }
+    }
+    assert!(
+        shifted_to_b1 >= 1,
+        "must observe at least one mid-flight re-intersection shifting from body 0 onto rear body 1: by_cause={by_cause:?}"
+    );
+}

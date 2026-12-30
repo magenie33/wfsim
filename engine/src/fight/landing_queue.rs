@@ -77,6 +77,16 @@ impl LandingQueue {
         self.events.push_back(Arrival::Shot(event));
     }
 
+    pub(super) fn push_spatial(&mut self, event: SpatialArrival) {
+        if self.ordered {
+            self.ordered = match self.events.back() {
+                Some(last) => last.time() <= event.t,
+                None => !event.t.is_nan(),
+            };
+        }
+        self.events.push_back(Arrival::Spatial(event));
+    }
+
     /// Append a batch sorted by `f64::total_cmp` with the given endpoint times.
     pub(super) fn extend_sorted_iter(
         &mut self,

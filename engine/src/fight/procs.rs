@@ -804,23 +804,45 @@ pub(super) fn drain_area_for(
         if pulses.len() > 1 {
             pulses.sort_by(|a, b| a.1.at.total_cmp(&b.1.at).then(a.0.cmp(&b.0)));
         }
+        let mut moved_scene_cache = None;
         for (from, pulse) in pulses {
             let reach_max = pulse.radius_m
                 + crate::rules::space::BODY_RADIUS_M
                 + if scene_3d.is_some() { 2.0 } else { 1e-9 };
+            let has_pose = bodies
+                .iter()
+                .any(|b| super::displacement::active_pose(b, pulse.at) != 0);
             let dynamic = pulse.origin_offset.is_some()
+                || has_pose
                 || bodies.iter().any(|b| b.debuffs.displacement.is_some());
             let host_off = pulse
                 .origin_offset
                 .unwrap_or_else(|| super::displacement::live_offset(&bodies[from], pulse.at));
+            let posed_scene = (has_pose && scene_3d.is_some()).then(|| {
+                super::displacement::posed(
+                    scene_3d.unwrap().clone(),
+                    bodies,
+                    pulse.at,
+                    &mut moved_scene_cache,
+                )
+            });
             let mut origin = (!dynamic).then(|| {
                 scene_3d.map(|scene| {
                     SceneRadialGeometry::origin(&mut area.radial_geometry, scene, from, pulse.origin_part)
                 })
             }).flatten();
-            let point = scene_3d.filter(|_| dynamic)
-                .map(|scene| scene.body_part_origin(from, pulse.origin_part).along(host_off, 1.));
-            let neighbours = (!dynamic).then(|| area.near.list_from(from));
+            let point = if let Some(live) = posed_scene.as_ref() {
+                if let Some(off) = pulse.origin_offset {
+                    scene_3d.map(|scene| scene.body_part_origin(from, pulse.origin_part).along(off, 1.))
+                } else {
+                    Some(live.body_part_origin(from, pulse.origin_part))
+                }
+            } else {
+                scene_3d
+                    .filter(|_| dynamic)
+                    .map(|scene| scene.body_part_origin(from, pulse.origin_part).along(host_off, 1.))
+            };
+            let neighbours = (!dynamic && pulse.host_generation.is_some()).then(|| area.near.list_from(from));
             for index in 0..neighbours.map_or(bodies.len(), |row| row.len()) {
                 let (slot_opt, j) = if let Some(row) = neighbours {
                     let (centre_gap, j) = row[index];
@@ -831,8 +853,10 @@ pub(super) fn drain_area_for(
                 } else {
                     (None, index)
                 };
-                if j == from { continue; }
                 let (Some(spec), Some(here)) = (params.body(j), bodies.get_mut(j)) else { continue };
+                if j == from && pulse.host_generation == Some(here.state.generation) {
+                    continue;
+                }
                 if here.state.phase != crate::fight::target_state::Phase::Physical {
                     continue;
                 }
@@ -858,6 +882,17 @@ pub(super) fn drain_area_for(
                     if let Some(hp) = head_part.filter(|_| {
                         *geometry.head.get_or_insert_with(|| scene.nearest_part_to(point, j) == 1)
                     }) {
+                        ProcLanding::at(pulse.head_landing, hp)
+                    } else {
+                        ProcLanding::default()
+                    }
+                } else if let (Some(live), Some(point)) = (posed_scene.as_ref(), point) {
+                    let reach = pulse.radius_m + 1e-9;
+                    if live.distance_if_near(point, j, reach) > reach {
+                        continue;
+                    }
+                    let head_part = parts.iter().find(|part| part.is_head);
+                    if let Some(hp) = head_part.filter(|_| live.nearest_part_to(point, j) == 1) {
                         ProcLanding::at(pulse.head_landing, hp)
                     } else {
                         ProcLanding::default()
@@ -1222,11 +1257,16 @@ pub(super) fn drain_area_for(
                     && bodies[j].state.overguard <= 0.
                     && scene_3d.is_none_or(|s| s.can_apply_knockdown(j))
                 {
-                    bodies[j].debuffs.last_interrupt = Some(at_now);
-                    bodies[j].debuffs.stagger_until = bodies[j].debuffs.stagger_until.max(at_now + 0.8);
-                    if let Some(scene) = scene_3d {
+                    let dir_quad = scene_3d.map_or(0, |scene| {
                         let p_from = scene.body_aabb_center(from).along(hit.origin_offset, 1.);
-                        super::displacement::flinch_from(&mut bodies[j], scene, j, p_from, 0.35, 0.35, at_now);
+                        let j_off = super::displacement::live_offset(&bodies[j], at_now);
+                        super::displacement::blast_dir_quadrant(scene, j, p_from, j_off)
+                    });
+                    if bodies[j].debuffs.apply_stagger(at_now, false, dir_quad) {
+                        if let Some(scene) = scene_3d {
+                            let p_from = scene.body_aabb_center(from).along(hit.origin_offset, 1.);
+                            super::displacement::flinch_from(&mut bodies[j], scene, j, p_from, 0.35, 0.35, at_now);
+                        }
                     }
                 }
             }

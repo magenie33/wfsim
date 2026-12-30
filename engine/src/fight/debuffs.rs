@@ -1366,6 +1366,7 @@ impl DebuffState {
                         no_corpse_explosion: !self.allows_corpse_explosion_from_status(DamageType::Gas),
                         non_weapon: all_non_weapon,
                         origin_offset: Some(death_offset),
+                        host_generation: None,
                     });
                 }
                 if let Some(pulse) = pulse {
@@ -2335,6 +2336,9 @@ impl DebuffState {
             return;
         }
         self.pruned_at = Some(now);
+        // Integrate the Cold-slowed animation clock across every Cold stack expiry,
+        // Freeze thaw, Petrify unlock, and Heat Panic onset before dropping expired stacks.
+        self.advance_anim_clock_piecewise(now, status_damage);
         self.vip_slots.retain(|slot| slot.2 > now);
         if let Some(e) = self.lifted {
             if e <= now { self.lifted = None; }
@@ -2369,40 +2373,6 @@ impl DebuffState {
         }
         if self.subtick_heat_until.is_some_and(|e| e <= now) {
             self.subtick_heat_until = None;
-        }
-        if let Some(f) = self.frozen_until {
-            if f <= now {
-                self.sync_anim_clock(f);
-                if let (Some(t_freeze), Some(m)) = (self.frozen_at.take(), self.displacement) {
-                    let held = m.offset(t_freeze.min(f));
-                    self.displacement = Some(super::displacement::Motion::stationary(held, f));
-                }
-                self.frozen_pose = 0;
-                self.frozen_until = None;
-                let reset_exp = f + STATUS_DURATION * status_damage;
-                self.freeze.clear();
-                if reset_exp > now {
-                    self.freeze.resize(FROZEN_RESET_STACKS, reset_exp);
-                    self.note_proc_pile_expiry(reset_exp);
-                }
-                self.sync_anim_clock(now);
-            }
-        }
-        if self.petrified_until > 0.0 && self.petrified_until <= now {
-            let p_end = self.petrified_until;
-            self.sync_anim_clock(p_end);
-            self.petrified_until = 0.0;
-            if self.frozen_until.is_none_or(|f| f <= now) {
-                if let (Some(t_freeze), Some(m)) = (self.frozen_at.take(), self.displacement) {
-                    let held = m.offset(t_freeze.min(p_end));
-                    self.displacement = Some(super::displacement::Motion::stationary(held, p_end));
-                }
-                self.frozen_pose = 0;
-            }
-            self.sync_anim_clock(now);
-        }
-        if self.anim_slow_cached > 0.0 || !self.freeze.is_empty() {
-            self.sync_anim_clock(now);
         }
         if let Some(h) = &self.heat {
             // Strict: a tick scheduled at EXACTLY the expiry still lands
@@ -2560,7 +2530,7 @@ impl DebuffState {
             (false, Some(c)) => c.general,
             (false, None) => TEN_STACK_CAP,
         };
-        self.sync_anim_clock(t);
+        self.advance_anim_clock_piecewise(t, status_damage);
         let expiry = t + proc_duration(STATUS_DURATION + extra, status_damage);
         let pruned = self.proc_piles_live(t);
         Self::push_timed(&mut self.freeze, expiry, cap, t, pruned);
@@ -2606,6 +2576,91 @@ impl DebuffState {
             self.anim_clock
         } else {
             self.anim_clock + (t - self.anim_clock_at) * (1.0 - self.anim_slow_cached).max(0.0)
+        }
+    }
+
+    /// Advances the piecewise animation clock across every Cold stack expiry, Freeze thaw,
+    /// Petrify unlock, and Heat Panic onset in `(anim_clock_at, now]`.
+    pub(super) fn advance_anim_clock_piecewise(&mut self, now: f64, status_damage: f64) {
+        let has_freeze_or_petrify = self.frozen_until.is_some()
+            || self.petrified_until > 0.0
+            || !self.freeze.is_empty()
+            || self.anim_slow_cached > 0.0;
+        let has_panic_onset = self
+            .heat_panic_window
+            .is_some_and(|(hs, _)| hs > self.anim_clock_at && hs <= now);
+        if !has_freeze_or_petrify && !has_panic_onset {
+            return;
+        }
+        loop {
+            let prev_t = self.anim_clock_at;
+            let mut next_t = now;
+            if let Some(f) = self.frozen_until {
+                if f <= next_t && f >= prev_t {
+                    next_t = f;
+                }
+            }
+            if self.petrified_until > 0.0 && self.petrified_until <= next_t && self.petrified_until >= prev_t {
+                next_t = self.petrified_until;
+            }
+            if let Some((hs, _)) = self.heat_panic_window {
+                if hs > prev_t && hs < next_t {
+                    next_t = hs;
+                }
+            }
+            for &e in &self.freeze {
+                if e > prev_t && e < next_t {
+                    next_t = e;
+                }
+            }
+            if next_t > self.anim_clock_at {
+                let prev_speed = (1.0 - self.anim_slow_cached).max(0.0);
+                self.anim_clock += (next_t - self.anim_clock_at) * prev_speed;
+                self.anim_clock_at = next_t;
+            }
+            let mut state_changed = false;
+            if let Some(f) = self.frozen_until {
+                if f <= next_t + 1e-12 {
+                    if let (Some(t_freeze), Some(m)) = (self.frozen_at.take(), self.displacement) {
+                        let held = m.offset(t_freeze.min(f));
+                        self.displacement = Some(super::displacement::Motion::stationary(held, f));
+                    }
+                    self.frozen_pose = 0;
+                    self.frozen_until = None;
+                    let reset_exp = f + STATUS_DURATION * status_damage;
+                    self.freeze.clear();
+                    if reset_exp > f {
+                        self.freeze.resize(FROZEN_RESET_STACKS, reset_exp);
+                        self.note_proc_pile_expiry(reset_exp);
+                    }
+                    state_changed = true;
+                }
+            }
+            if self.petrified_until > 0.0 && self.petrified_until <= next_t + 1e-12 {
+                let p_end = self.petrified_until;
+                self.petrified_until = 0.0;
+                if self.frozen_until.is_none_or(|f| f <= next_t + 1e-12) {
+                    if let (Some(t_freeze), Some(m)) = (self.frozen_at.take(), self.displacement) {
+                        let held = m.offset(t_freeze.min(p_end));
+                        self.displacement = Some(super::displacement::Motion::stationary(held, p_end));
+                    }
+                    self.frozen_pose = 0;
+                }
+                state_changed = true;
+            }
+            let before_len = self.freeze.len();
+            retain_gt(&mut self.freeze, next_t);
+            if self.freeze.len() != before_len {
+                state_changed = true;
+            }
+            self.sync_anim_clock(next_t);
+            if next_t >= now {
+                break;
+            }
+            if next_t <= prev_t && !state_changed {
+                self.sync_anim_clock(now);
+                break;
+            }
         }
     }
 
@@ -2662,7 +2717,14 @@ impl DebuffState {
                 if self.heat_panic_end_anim <= at {
                     self.heat_panic_window = None;
                     self.heat_panic_end_anim = 0.0;
-                } else if t >= hs {
+                } else if t < hs {
+                    let dur = (self.heat_panic_end_anim - self.heat_panic_start_anim).max(0.0);
+                    let start_anim = at + (hs - t) * speed;
+                    self.heat_panic_start_anim = start_anim;
+                    self.heat_panic_end_anim = start_anim + dur;
+                    let wall_he = if speed <= 1e-6 { hs + 30.0 } else { hs + dur / speed };
+                    self.heat_panic_window = Some((hs, wall_he));
+                } else {
                     self.heat_panic_window = Some((hs, wall_end(self.heat_panic_end_anim, he)));
                 }
             }
@@ -2674,6 +2736,7 @@ impl DebuffState {
         if duration <= 0.0 {
             return;
         }
+        self.advance_anim_clock_piecewise(t, 1.0);
         self.sync_anim_clock(t);
         if self.frozen_until.is_none_or(|f| f <= t) && self.petrified_until <= t {
             self.frozen_pose = self.live_unfrozen_pose(t);
@@ -2691,18 +2754,29 @@ impl DebuffState {
         pose_idx: Option<u8>,
         status_duration_multiplier: f64,
     ) {
+        self.advance_anim_clock_piecewise(t, status_duration_multiplier);
         self.sync_anim_clock(t);
         let (fall, prone_base, getup) = crate::data::unified_3d::knockdown_phase_durations(pose_idx);
         let prone = proc_duration(prone_base, status_duration_multiplier);
         let total = fall + prone + getup;
         let at = self.anim_clock;
         let already_kd = self.knockdown.is_some_and(|e| e > t) && self.kd_end_anim > at;
-        if !already_kd {
+        if !already_kd || at >= self.kd_start_anim + self.kd_phases.0 + self.kd_phases.1 {
             self.kd_start_anim = at;
             self.kd_phases = (fall, prone, getup);
-            self.last_interrupt = Some(t);
+            self.kd_end_anim = at + total;
+            if !already_kd {
+                self.last_interrupt = Some(t);
+            }
+        } else {
+            self.kd_end_anim = self.kd_end_anim.max(at + total);
+            let extended_prone = (self.kd_end_anim
+                - self.kd_start_anim
+                - self.kd_phases.0
+                - self.kd_phases.2)
+                .max(self.kd_phases.1);
+            self.kd_phases.1 = extended_prone;
         }
-        self.kd_end_anim = self.kd_end_anim.max(at + total);
         let speed = (1.0 - self.anim_slow_cached).max(0.0);
         let wall = if speed <= 1e-6 { t + 30.0 } else { t + (self.kd_end_anim - at) / speed };
         self.knockdown = Some(self.knockdown.map_or(wall, |e| e.max(wall)));
@@ -3081,5 +3155,58 @@ impl DebuffState {
     ) {
         self.radiant_attractor_until = Some(expiry);
         self.radiant_attractor_part = part;
+    }
+}
+
+#[cfg(test)]
+mod anim_clock_and_knockdown_tests {
+    use super::*;
+
+    #[test]
+    fn cold_expiry_and_frozen_thaw_integrate_anim_clock_piecewise() {
+        // 9 Cold stacks applied at t = 0 expire at t = 6.0 (0.10x animSpeed on [0, 6], 1.0x on [6, 10]).
+        let mut db = DebuffState::default();
+        for _ in 0..9 {
+            assert!(db.apply_cold_proc(0.0, 1.0, false, None, false));
+        }
+        db.prune(10.0, 1.0);
+        let expected = 6.0 * 0.10 + 4.0 * 1.0;
+        assert!(
+            (db.anim_time(10.0) - expected).abs() < 1e-6,
+            "piecewise Cold expiry must yield {expected}, got {}",
+            db.anim_time(10.0)
+        );
+
+        // 10th Cold stack freezes for 3.0 s (0.0x), thaws to 3 stacks (0.40x) for 6.0 s, then 1.0x.
+        let mut frozen = DebuffState::default();
+        for _ in 0..10 {
+            assert!(frozen.apply_cold_proc(0.0, 1.0, false, None, false));
+        }
+        frozen.prune(11.0, 1.0);
+        let expected_thaw = 3.0 * 0.0 + 6.0 * 0.40 + 2.0 * 1.0;
+        assert!(
+            (frozen.anim_time(11.0) - expected_thaw).abs() < 1e-6,
+            "Frozen thaw + 3-stack reset must yield {expected_thaw}, got {}",
+            frozen.anim_time(11.0)
+        );
+    }
+
+    #[test]
+    fn repeated_knockdown_extends_prone_without_clamping_to_standing() {
+        let mut db = DebuffState::default();
+        // Grineer rig (pose_idx = Some(0)): Fall 1.50 s, Prone 2.00 s, GetUp 2.67 s (total 6.17 s).
+        db.apply_knockdown(0.0, Some(0), 1.0);
+        // Re-knockdown mid-Prone at t = 2.5 s extends Prone instead of clamping at GetUp end (63).
+        db.apply_knockdown(2.5, Some(0), 1.0);
+        assert_eq!(
+            db.live_unfrozen_pose(5.5),
+            2,
+            "repeated knockdown mid-Prone must stay Prone (2) at t = 5.5 s"
+        );
+        let late_getup = db.live_unfrozen_pose(7.5);
+        assert!(
+            (56..=63).contains(&late_getup),
+            "extended knockdown must transition into GetUp (56..=63) near end, got {late_getup}"
+        );
     }
 }

@@ -107,6 +107,7 @@ pub(super) struct SpatialLanding {
     pub sweep: Option<SweepContact>,
     pub impact: crate::scene::Impact,
     pub in_flight_ray: Option<InFlightRay>,
+    pub launched_pose: u8,
     pub miss: bool,
     pub first: bool,
     pub last: bool,
@@ -231,6 +232,48 @@ impl SpatialArrival {
     }
     pub(super) fn same_shot(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.shot, &other.shot)
+    }
+
+    pub(super) fn spawn_radial(
+        &self,
+        t: f64,
+        impact: crate::scene::Impact,
+        splash: bool,
+        impact_pulse: bool,
+        launched_pose: u8,
+    ) -> Self {
+        Self {
+            t,
+            spatial: SpatialLanding {
+                sweep: None,
+                impact,
+                in_flight_ray: None,
+                launched_pose,
+                miss: false,
+                first: false,
+                last: false,
+                instance: self.spatial.instance,
+                follows: self.spatial.follows,
+                contact: self.spatial.contact,
+                splash,
+                unattached: false,
+                impact_pulse,
+                dissolving_blast: None,
+                planted_contact: false,
+                grenade_fuse: None,
+                mercy: false,
+                bubble: None,
+                ray: self.spatial.ray,
+                rebound_leg: None,
+                lightning: false,
+                beam: None,
+                redirected: self.spatial.redirected,
+            },
+            radial_only: true,
+            round_multishot: self.round_multishot,
+            beam_merge: None,
+            shot: Rc::clone(&self.shot),
+        }
     }
 
     pub(super) fn reflect_from_corpse(
@@ -376,6 +419,7 @@ struct PendingLanding {
     t: f64,
     impact: crate::scene::Impact,
     in_flight_ray: Option<InFlightRay>,
+    launched_pose: u8,
     beam: Option<beam::Seed>,
     instance: u32,
     contact: usize,
@@ -406,6 +450,7 @@ impl PendingLanding {
             t,
             impact,
             in_flight_ray: None,
+            launched_pose: 0,
             beam: None,
             instance: 0,
             contact: 0,
@@ -453,6 +498,7 @@ impl PendingLanding {
                 sweep: self.sweep,
                 impact: self.impact,
                 in_flight_ray: self.in_flight_ray,
+                launched_pose: self.launched_pose,
                 miss: self.miss,
                 first,
                 last,
@@ -567,13 +613,18 @@ pub(super) fn launch<'p>(
     let Some(scene) = me.params.scene_3d.as_ref().cloned() else {
         return;
     };
+    let scene = super::displacement::posed(scene, bodies, l.t, &mut me.bespoke.moved_scene);
     let scene = if me.params.respawn_cooldown_seconds > 0.0 {
         let target_idx = me.aimed_body;
         match &me.aimed_scene_cache {
-            Some((cached_idx, cached_scene)) if *cached_idx == target_idx => cached_scene.clone(),
+            Some((cached_idx, cached_in, cached_out))
+                if *cached_idx == target_idx && std::sync::Arc::ptr_eq(cached_in, &scene) =>
+            {
+                cached_out.clone()
+            }
             _ => {
                 let aimed = std::sync::Arc::new(scene.with_aimed_body(target_idx));
-                me.aimed_scene_cache = Some((target_idx, aimed.clone()));
+                me.aimed_scene_cache = Some((target_idx, scene, aimed.clone()));
                 me.ray_screen = None;
                 aimed
             }
@@ -581,7 +632,6 @@ pub(super) fn launch<'p>(
     } else {
         scene
     };
-    let scene = super::displacement::posed(scene, bodies, l.t, &mut me.bespoke.moved_scene);
     let player_shift = scene
         .input()
         .player_travel
@@ -1310,7 +1360,14 @@ pub(super) fn launch<'p>(
                 path.radial_impacts.extend_from_slice(&hits);
                 contact_blasts.push(hits);
             }
-        } else if let (Some(hit), Some(radial)) = (path.impacts.first().copied(), active.radial) {
+        } else if let (Some(hit), Some(radial)) = (
+            if active.radial.is_some_and(|r| r.blast_kind == crate::model::BlastKind::Terminal) {
+                path.impacts.last().copied()
+            } else {
+                path.impacts.first().copied()
+            },
+            active.radial,
+        ) {
             if radial.on_direct_hit
                 && hit.travel >= arming_m
                 && expiry_only_fuse_m.is_none_or(|fuse_m| hit.travel + 1e-6 >= fuse_m)
@@ -1538,9 +1595,14 @@ pub(super) fn launch<'p>(
                     }
                 }
                 if let Some(rad) = active.radial {
+                    let blast_contact = if rad.blast_kind == crate::model::BlastKind::Terminal {
+                        path.impacts.len().saturating_sub(1)
+                    } else {
+                        0
+                    };
                     let radial_impacts = if rebound.is_some() || active.radial_on_every_pierced_body {
                         contact_blasts[contact].as_slice()
-                    } else if !terminal_wave && contact == 0 {
+                    } else if !terminal_wave && contact == blast_contact {
                         path.radial_impacts.as_slice()
                     } else {
                         &[]
@@ -1707,6 +1769,11 @@ pub(super) fn launch<'p>(
             })
             .sum()
     });
+    for ev in &mut events {
+        if let Some(b) = bodies.get(ev.impact.body) {
+            ev.launched_pose = super::displacement::active_pose(b, l.t);
+        }
+    }
     enqueue_contacts(&mut me.in_flight, events, l, burst_completed, contacts);
 }
 

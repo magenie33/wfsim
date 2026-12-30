@@ -367,6 +367,7 @@ fn crowd(case: Case) {
             no_corpse_explosion: false,
             non_weapon: false,
             origin_offset: None,
+            host_generation: Some(0),
         };
         if matches!(case, Host | Survivor) {
             seed!(1, Electricity, 0.25, 4000.);
@@ -474,6 +475,7 @@ fn simultaneous_pulses_use_each_owners_faction() {
             no_corpse_explosion: false,
             non_weapon: false,
             origin_offset: None,
+            host_generation: Some(0),
         });
     }
     let mut area = AreaProcs::new(crate::rules::space::Neighbours::build_within(

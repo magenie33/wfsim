@@ -164,6 +164,13 @@ pub(super) fn settle_area_radial(
     live_ctx.weakpoint_direct = false;
     live_ctx.critical_head_direct = false;
     let body_at = params.body_positions();
+    let posed_scene = match (centre, params.scene_3d.as_ref()) {
+        (OrbCentre::Spatial(_), Some(base_scene)) => {
+            let mut cache = None;
+            Some(super::displacement::posed(base_scene.clone(), bodies, at, &mut cache))
+        }
+        _ => None,
+    };
     let (mut hit, mut big_crit) = (false, false);
     for (b, &pos) in body_at.iter().enumerate() {
         let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };
@@ -181,23 +188,34 @@ pub(super) fn settle_area_radial(
             spec.params,
             b,
         );
-        let reach = match (centre, params.scene_3d.as_deref(), here.debuffs.displacement) {
-            (OrbCentre::Spatial(point), Some(scene), Some(_)) => {
-                super::displacement::radial_distance(here, scene, b, point, at)
-            }
+        let reach = match (centre, posed_scene.as_ref()) {
+            (OrbCentre::Spatial(point), Some(scene)) => scene.distance_to_radial_body(point, b),
             _ => centre.reach(params, b, pos),
         };
         let falloff = area.falloff_at(reach);
         if falloff <= 0.0 {
             continue;
         }
+        let body_ctx = match (centre, posed_scene.as_ref()) {
+            (OrbCentre::Spatial(point), Some(scene)) => {
+                let (radial_head, radial_weakpoint, radial_non_head) =
+                    radial_part_flags(scene, params, point, b);
+                FieldCtx {
+                    radial_head,
+                    radial_weakpoint,
+                    radial_non_head,
+                    ..live_ctx
+                }
+            }
+            _ => live_ctx,
+        };
         let outcome = field_tick_seeded(
             w,
             seat,
             &area,
             falloff,
             at,
-            &live_ctx,
+            &body_ctx,
             here,
             b,
             gal,
@@ -257,6 +275,13 @@ fn settle_area_field_tick(
     live_ctx.weakpoint_direct = false;
     live_ctx.critical_head_direct = false;
     let body_at = params.body_positions();
+    let posed_scene = match (centre, params.scene_3d.as_ref()) {
+        (OrbCentre::Spatial(_), Some(base_scene)) => {
+            let mut cache = None;
+            Some(super::displacement::posed(base_scene.clone(), bodies, at, &mut cache))
+        }
+        _ => None,
+    };
     for (b, &pos) in body_at.iter().enumerate() {
         let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };
         process_ticks(
@@ -273,18 +298,34 @@ fn settle_area_field_tick(
             spec.params,
             b,
         );
-        let reach = centre.reach(params, b, pos);
+        let reach = match (centre, posed_scene.as_ref()) {
+            (OrbCentre::Spatial(point), Some(scene)) => scene.distance_to_radial_body(point, b),
+            _ => centre.reach(params, b, pos),
+        };
         let falloff = area.falloff_at(reach);
         if falloff <= 0.0 {
             continue;
         }
+        let body_ctx = match (centre, posed_scene.as_ref()) {
+            (OrbCentre::Spatial(point), Some(scene)) => {
+                let (radial_head, radial_weakpoint, radial_non_head) =
+                    radial_part_flags(scene, params, point, b);
+                FieldCtx {
+                    radial_head,
+                    radial_weakpoint,
+                    radial_non_head,
+                    ..live_ctx
+                }
+            }
+            _ => live_ctx,
+        };
         let outcome = field_tick_seeded(
             w,
             seat,
             area,
             falloff,
             at,
-            &live_ctx,
+            &body_ctx,
             here,
             b,
             gal,

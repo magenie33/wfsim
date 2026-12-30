@@ -567,15 +567,19 @@ fn cloud_tick(
             ctx.crit_damage_relative_mods *= 2.;
         }
         let mut aimed_died = false;
+        let posed_scene = params.scene_3d.as_ref().map(|base_scene| {
+            let mut cache = None;
+            super::displacement::posed(base_scene.clone(), bodies, at, &mut cache)
+        });
         for (b, foe) in bodies.iter_mut().enumerate() {
             let Some(spec) = params.body(b) else { continue };
             if foe.state.phase != Phase::Physical { continue; }
             if f.evolution && foe.state.last_death_at == Some(at) { continue; }
             if f.attached_host.is_some_and(|host| host != (b, foe.state.generation)) { continue; }
             if f.glass_recipient.is_some_and(|(host, only)| (b == host) != only) { continue; }
-            let gap = params.scene_3d.as_ref().map_or_else(|| crate::rules::space::blast_reach(
+            let gap = posed_scene.as_ref().map_or_else(|| crate::rules::space::blast_reach(
                 crate::rules::space::Vec2::new(center.0[0], center.0[2]).distance(spec.at)),
-                |scene| super::displacement::distance(foe, scene, b, center, at));
+                |scene| scene.distance_to_body(center, b));
             if let Some((rule, scene)) = f.attraction.zip(params.scene_3d.as_deref()) {
                 if gap > rule.radius_m {
                     continue;
@@ -600,7 +604,11 @@ fn cloud_tick(
                 let contact = f.ticks_left == 8;
                 if foe.fallen || (contact && gap > active.range_m) { continue; }
                 if contact && foe.state.overguard <= 0. && params.scene_3d.as_ref().is_none_or(|s| s.can_apply_knockdown(b)) {
-                    foe.debuffs.knockdown = Some(foe.debuffs.knockdown.unwrap_or(0.).max(at + 2.));
+                    foe.debuffs.apply_knockdown(
+                        at,
+                        params.scene_3d.as_ref().and_then(|s| s.pose_idx(b)),
+                        params.status_duration_multiplier,
+                    );
                 }
                 if !spec.params.status_immunities.contains(&DamageType::Tau) {
                     let cap = spec.params.stack_caps.as_ref().map_or(TEN_STACK_CAP, |c| TEN_STACK_CAP.min(c.general));
@@ -616,11 +624,31 @@ fn cloud_tick(
             }
             if f.attack == modular::Attack::Contagion && f.attached_host.is_none()
                 && foe.state.overguard <= 0. && params.scene_3d.as_ref().is_none_or(|s| s.can_apply_knockdown(b)) {
-                foe.debuffs.knockdown = Some(foe.debuffs.knockdown.unwrap_or(0.).max(at + 2.));
+                foe.debuffs.apply_knockdown(
+                    at,
+                    params.scene_3d.as_ref().and_then(|s| s.pose_idx(b)),
+                    params.status_duration_multiplier,
+                );
             }
             part.takes_condition_overload = receives_co(b, foe.state.generation);
+            let tick_ctx = if !ctx.direct_hit && head_chance.is_none() && f.attack != modular::Attack::Force {
+                if let Some(scene) = posed_scene.as_ref() {
+                    let (radial_head, radial_weakpoint, radial_non_head) =
+                        radial_part_flags(scene, params, center, b);
+                    FieldCtx {
+                        radial_head,
+                        radial_weakpoint,
+                        radial_non_head,
+                        ..ctx
+                    }
+                } else {
+                    ctx
+                }
+            } else {
+                ctx
+            };
             let killed = field_tick(
-                turn.w, owner, &part, damage_multiplier * share, at, &ctx, foe, b,
+                turn.w, owner, &part, damage_multiplier * share, at, &tick_ctx, foe, b,
                 turn.gal, turn.arc, params, active, r, rec, turn.d, spec.params,
                 match f.attack {
                     modular::Attack::Ordinary => crate::record::Origin::Field,
@@ -1100,6 +1128,8 @@ fn toxin_burst_strike(
         weakpoint_direct: false,
         critical_head_direct: false,
         radial_head: false,
+        radial_weakpoint: false,
+        radial_non_head: false,
         flat_crit: 0.0,
         crit_chance_relative_mods: 0.0,
         crit_damage_relative_mods: 0.0,

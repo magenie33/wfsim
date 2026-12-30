@@ -452,4 +452,7 @@ pub(super) struct RadialTick {
     pub(super) no_corpse_explosion: bool,
     pub(super) non_weapon: bool,
     pub(super) origin_offset: Option<crate::rules::geometry::Vec3>,
+    /// Live host generation that already received this tick directly; `None` for
+    /// dead-host corpse clouds so respawned bodies in the same slot take damage.
+    pub(super) host_generation: Option<u32>,
 }

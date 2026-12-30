@@ -855,8 +855,25 @@ pub fn enemy_reaction_pose_proxies(
     standing: &[crate::rules::geometry::Proxy],
 ) -> Option<Vec<Affine>> {
     match pose_code {
-        1 => enemy_pose_proxies(pose_idx?, true),
-        2 => enemy_pose_proxies(pose_idx?, false),
+        1 => {
+            if let Some(base) = pose_idx.and_then(|idx| enemy_pose_proxies(idx, true)) {
+                if base.len() == standing.len() {
+                    return Some(base);
+                }
+            }
+            let fallback = Affine([1., 0., 0., 0., 0., 1., 0., 1.30, 0., 0., 1., 0.])
+                .compose(pivot_rotation(0.0, 1.0, 0.0, -18.0, 0.0, 0.0));
+            Some(standing.iter().map(|pr| fallback.compose(pr.world)).collect())
+        }
+        2 => {
+            if let Some(prone) = pose_idx.and_then(|idx| enemy_pose_proxies(idx, false)) {
+                if prone.len() == standing.len() {
+                    return Some(prone);
+                }
+            }
+            let rot = pivot_rotation(0.0, 0.15, 0.0, -82.0, 0.0, 0.0);
+            Some(standing.iter().map(|p| rot.compose(p.world)).collect())
+        }
         // 3-phase Knockdown Fall (`48..=55`) and Stand-Up (`56..=63`): smooth rigid NLERP
         // between Standing and client `KnockDownBackPose` (or rigid pitch fallback for unbaked rigs).
         48..=63 => {

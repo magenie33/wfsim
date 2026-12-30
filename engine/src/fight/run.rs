@@ -1279,51 +1279,147 @@ pub fn run_once_traced(
                                     .map(|b| b.state.phase == Phase::Physical)
                                     .collect();
                                 let prev_seconds = arrival.spatial.impact.seconds;
-                                let (new_det, rad_radius) = if let Some(mut new_hit) =
-                                    live_scene.contact_impact(
-                                        ray.muzzle,
-                                        ray.direction,
-                                        ray.range_m,
-                                        ray.width_m * 0.5,
-                                        &eligible,
-                                    )
-                                {
+                                let old_body = target_idx;
+                                let old_contact = arrival.spatial.contact;
+                                let new_det = if let Some(mut new_hit) = live_scene.contact_impact(
+                                    ray.muzzle,
+                                    ray.direction,
+                                    ray.range_m,
+                                    ray.width_m * 0.5,
+                                    &eligible,
+                                ) {
                                     new_hit.seconds = prev_seconds;
                                     let pt = new_hit.point;
+                                    let tr = new_hit.travel;
+                                    let bd = new_hit.body;
                                     arrival.spatial.impact = new_hit;
-                                    (Some((pt, Some(new_hit.body))), active.radial.map(|r| r.radius_m))
+                                    Some((pt, Some(bd), tr))
                                 } else {
                                     arrival.spatial.miss = true;
-                                    let floor = live_scene
+                                    live_scene
                                         .floor_contact(ray.muzzle, ray.direction, None, ray.range_m)
-                                        .map(|(pt, _, _)| (pt, None));
-                                    (floor, active.radial.map(|r| r.radius_m))
+                                        .map(|(pt, tr, _)| (pt, None, tr))
                                 };
                                 let inst = arrival.spatial.instance;
+                                let hit_changed = new_det.and_then(|(_, b, _)| b) != Some(old_body);
+                                let mut seen_rad: Vec<usize> = Vec::new();
+                                let mut seen_pulse: Vec<usize> = Vec::new();
+                                let mut rad_t: Option<f64> = None;
+                                let mut pulse_t: Option<f64> = None;
                                 for queued in me.in_flight.iter_mut() {
                                     if let Arrival::Spatial(other) = queued {
-                                        if other.same_shot(arrival)
-                                            && other.spatial.instance == inst
-                                            && other.radial_only
-                                        {
-                                            if let (Some((det_pt, hit_body)), Some(r_m)) = (new_det, rad_radius) {
-                                                let ob = other.spatial.impact.body;
-                                                let dist = live_scene.distance_to_body(det_pt, ob);
-                                                if dist <= r_m {
-                                                    let (proxy, part) = live_scene.nearest_proxy_to(det_pt, ob);
-                                                    other.spatial.impact.point = det_pt;
-                                                    other.spatial.impact.exit = det_pt;
-                                                    other.spatial.impact.radial_distance = dist;
-                                                    other.spatial.impact.proxy = proxy;
-                                                    other.spatial.impact.part = part;
-                                                    other.spatial.splash = hit_body != Some(ob);
-                                                } else {
-                                                    other.spatial.miss = true;
-                                                }
+                                        if !other.same_shot(arrival) || other.spatial.instance != inst {
+                                            continue;
+                                        }
+                                        if hit_changed && other.spatial.contact > old_contact {
+                                            other.spatial.miss = true;
+                                            continue;
+                                        }
+                                        if !other.radial_only || other.spatial.contact != old_contact {
+                                            continue;
+                                        }
+                                        let ob = other.spatial.impact.body;
+                                        let blast_spec = if other.spatial.impact_pulse {
+                                            seen_pulse.push(ob);
+                                            pulse_t.get_or_insert(other.t);
+                                            active.impact_radial
+                                        } else {
+                                            seen_rad.push(ob);
+                                            rad_t.get_or_insert(other.t);
+                                            active.radial
+                                        };
+                                        if let (Some((det_pt, hit_body, det_tr)), Some(rad)) = (new_det, blast_spec) {
+                                            let dist = live_scene.distance_to_body(det_pt, ob);
+                                            if dist <= rad.radius_m && rad.falloff_at(dist) > 0.0 {
+                                                let (proxy, part) = live_scene.nearest_proxy_to(det_pt, ob);
+                                                other.spatial.impact.point = det_pt;
+                                                other.spatial.impact.exit = det_pt;
+                                                other.spatial.impact.travel = det_tr;
+                                                other.spatial.impact.radial_distance = dist;
+                                                other.spatial.impact.proxy = proxy;
+                                                other.spatial.impact.part = part;
+                                                other.spatial.splash = hit_body != Some(ob);
                                             } else {
                                                 other.spatial.miss = true;
                                             }
+                                        } else {
+                                            other.spatial.miss = true;
                                         }
+                                    }
+                                }
+                                let mut extra_radials = Vec::new();
+                                if let Some((det_pt, hit_body, det_tr)) = new_det {
+                                    if let Some(rad) = active.radial.filter(|r| r.on_direct_hit || hit_body.is_none()) {
+                                        let at_t = rad_t.unwrap_or(arrival_t + rad.delay_seconds);
+                                        for (ob, dist) in live_scene.radial_distances(det_pt, rad.radius_m, &eligible) {
+                                            if rad.falloff_at(dist) > 0.0 && !seen_rad.contains(&ob) {
+                                                let (proxy, part) = live_scene.nearest_proxy_to(det_pt, ob);
+                                                let impact = crate::scene::Impact {
+                                                    body: ob,
+                                                    proxy,
+                                                    part,
+                                                    point: det_pt,
+                                                    exit: det_pt,
+                                                    seconds: prev_seconds,
+                                                    travel: det_tr,
+                                                    material: 0.0,
+                                                    remaining: 0.0,
+                                                    radial: true,
+                                                    radial_distance: dist,
+                                                };
+                                                let lp = super::displacement::active_pose(&bodies[ob], arrival_t);
+                                                extra_radials.push(arrival.spawn_radial(
+                                                    at_t,
+                                                    impact,
+                                                    hit_body != Some(ob),
+                                                    false,
+                                                    lp,
+                                                ));
+                                            }
+                                        }
+                                    }
+                                    if let Some(pulse) = active
+                                        .impact_radial
+                                        .filter(|r| r.takes_multishot || !arrival.spatial.follows)
+                                    {
+                                        let at_t = pulse_t.unwrap_or(arrival_t);
+                                        for (ob, dist) in live_scene.radial_distances(det_pt, pulse.radius_m, &eligible) {
+                                            if pulse.falloff_at(dist) > 0.0 && !seen_pulse.contains(&ob) {
+                                                let (proxy, part) = live_scene.nearest_proxy_to(det_pt, ob);
+                                                let impact = crate::scene::Impact {
+                                                    body: ob,
+                                                    proxy,
+                                                    part,
+                                                    point: det_pt,
+                                                    exit: det_pt,
+                                                    seconds: prev_seconds,
+                                                    travel: det_tr,
+                                                    material: 0.0,
+                                                    remaining: 0.0,
+                                                    radial: true,
+                                                    radial_distance: dist,
+                                                };
+                                                let lp = super::displacement::active_pose(&bodies[ob], arrival_t);
+                                                extra_radials.push(arrival.spawn_radial(
+                                                    at_t,
+                                                    impact,
+                                                    hit_body != Some(ob),
+                                                    true,
+                                                    lp,
+                                                ));
+                                            }
+                                        }
+                                    }
+                                }
+                                if !extra_radials.is_empty() {
+                                    if arrival.spatial.last {
+                                        arrival.spatial.last = false;
+                                        if let Some(last) = extra_radials.last_mut() {
+                                            last.spatial.last = true;
+                                        }
+                                    }
+                                    for ev in extra_radials {
+                                        me.in_flight.push_spatial(ev);
                                     }
                                 }
                             }
@@ -1334,6 +1430,7 @@ pub fn run_once_traced(
                     let b = &bodies[h.body];
                     if b.debuffs.displacement.is_some()
                         || super::displacement::active_pose(b, arrival_t) != 0
+                        || arrival.spatial.launched_pose != 0
                     {
                         if let Some(base_scene) = me.params.scene_3d.as_ref().cloned() {
                             let live_scene = super::displacement::posed(
@@ -1709,21 +1806,31 @@ pub fn run_once_traced(
                     let pitch_now = 5.0 * me.bespoke.spring_py;
                     let yaw_now = 5.0 * me.bespoke.spring_px;
                     if pitch_now.abs() > 1e-9 || yaw_now.abs() > 1e-9 {
+                        let posed_scene = super::displacement::posed(
+                            scene.clone(),
+                            &bodies,
+                            t,
+                            &mut me.bespoke.moved_scene,
+                        );
                         let aimed_scene = if me.params.respawn_cooldown_seconds > 0.0 {
                             let target_idx = me.aimed_body;
                             match &me.aimed_scene_cache {
-                                Some((cached_idx, cached_scene)) if *cached_idx == target_idx => {
-                                    cached_scene.clone()
+                                Some((cached_idx, cached_in, cached_out))
+                                    if *cached_idx == target_idx
+                                        && std::sync::Arc::ptr_eq(cached_in, &posed_scene) =>
+                                {
+                                    cached_out.clone()
                                 }
                                 _ => {
-                                    let aimed = std::sync::Arc::new(scene.with_aimed_body(target_idx));
-                                    me.aimed_scene_cache = Some((target_idx, aimed.clone()));
+                                    let aimed =
+                                        std::sync::Arc::new(posed_scene.with_aimed_body(target_idx));
+                                    me.aimed_scene_cache = Some((target_idx, posed_scene, aimed.clone()));
                                     me.ray_screen = None;
                                     aimed
                                 }
                             }
                         } else {
-                            scene.clone()
+                            posed_scene
                         };
                         let charging = me.incarnon.in_base_form
                             && !me.params.gauge_charging_body_parts.is_empty();
@@ -2363,6 +2470,8 @@ pub fn run_once_traced(
                 weakpoint_direct: false,
                 critical_head_direct: false,
                 radial_head: false,
+                radial_weakpoint: false,
+                radial_non_head: false,
                 flat_crit,
                 crit_chance_relative_mods: crit_chance_relative - me.params.arcane.crit_chance_relative,
                 crit_damage_relative_mods: buff_total(active, crate::model::BuffGrant::CritDamage, &mut me.buff_stacks, t),

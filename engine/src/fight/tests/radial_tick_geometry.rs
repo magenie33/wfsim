@@ -110,6 +110,7 @@ fn pulse(
         no_corpse_explosion: false,
         non_weapon: false,
         origin_offset: None,
+        host_generation: Some(0),
     }
 }
 
@@ -184,9 +185,10 @@ fn deliver(reuse: bool) -> (Vec<Event>, u64, u64, u32) {
                 bodies[2].state.phase = Phase::Physical;
                 p.others[0].body_parts = all_head();
                 bodies[0].state.generation += 1;
+                let g0 = bodies[0].state.generation;
                 bodies[0].debuffs.radial_ticks.extend([
-                    pulse(gas, 5., 3., u8::MAX, 8., 50),
-                    pulse(electric, 5., 3., 1, 5., 51),
+                    RadialTick { host_generation: Some(g0), ..pulse(gas, 5., 3., u8::MAX, 8., 50) },
+                    RadialTick { host_generation: Some(g0), ..pulse(electric, 5., 3., 1, 5., 51) },
                 ]);
                 bodies[2]
                     .debuffs
@@ -197,10 +199,11 @@ fn deliver(reuse: bool) -> (Vec<Event>, u64, u64, u32) {
                 let mut moved = input.clone();
                 moved.enemies[1].world.0[7] += 4.;
                 p.scene_3d = Some(Arc::new(Scene::new(moved, 4).unwrap()));
+                let g0 = bodies[0].state.generation;
                 bodies[0]
                     .debuffs
                     .radial_ticks
-                    .push(pulse(gas, 6., 3.3, 1, 7., 60));
+                    .push(RadialTick { host_generation: Some(g0), ..pulse(gas, 6., 3.3, 1, 7., 60) });
             }
         }
         if !reuse {
@@ -402,4 +405,43 @@ fn area_poll_preserves_a_future_blast_until_its_timestamp() {
         .map(|e| e.t)
         .collect();
     assert_eq!(times, [1.]);
+}
+
+#[test]
+fn respawned_body_in_same_slot_takes_lingering_corpse_gas_cloud_damage() {
+    let (p, mut bodies, mut area) = area_pair();
+    let _events = PendingEvents::bind(&mut bodies);
+    // Simulate body 0 dying (generation bumps 0 -> 1) and leaving a corpse Gas cloud at slot 0.
+    bodies[0].state.generation += 1;
+    bodies[0].debuffs.corpse_clouds.push((
+        RadialTick {
+            host_generation: None,
+            origin_offset: Some(crate::rules::geometry::Vec3([0.; 3])),
+            ..pulse(DamageType::Gas, 1.0, 3.0, 0, 1.0, 99)
+        },
+        2.5,
+    ));
+    let mut rec = Record::window(0.0, 3.0, 100, 0);
+    drain_area_procs(
+        &mut windows_for(&p),
+        &mut bodies,
+        &p,
+        &p,
+        &mut area,
+        &mut GalStacks::default(),
+        &mut ArcRuntime::init(&p),
+        &mut RunResult::default(),
+        &mut rec,
+        1.5,
+        &mut Rng::new(7),
+    );
+    let subjects: Vec<_> = rec
+        .events()
+        .iter()
+        .filter_map(|e| matches!(e.kind, Kind::Damage(_)).then_some(e.subject?))
+        .collect();
+    assert!(
+        subjects.contains(&0) && subjects.contains(&1),
+        "lingering corpse Gas cloud must damage respawned body 0 as well as neighbour 1: {subjects:?}"
+    );
 }

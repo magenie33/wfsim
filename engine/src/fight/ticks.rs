@@ -1239,6 +1239,7 @@ pub(super) fn process_due_ticks(
                             no_corpse_explosion: !debuffs.allows_corpse_explosion_from_status(dtype),
                             non_weapon,
                             origin_offset: None,
+                            host_generation: Some(target.generation),
                         });
                     }
                 }

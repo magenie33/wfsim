@@ -2209,10 +2209,8 @@ fn pellet_contact(
         let omitted = active.compression_multiplier * range_falloff * (1.0 + next_shot_bonus);
         let beside_co = if fixed_stage {
             1.0
-        } else if is_bomblet_contact {
-            beside_adding_co(omitted, gunco.co_share, gunco.behavior)
         } else {
-            beside_adding_co(omitted, co_mult.co_share, active.co_behavior)
+            beside_adding_co(omitted, gunco.co_share, gunco.behavior)
         };
         let dt_here = if fixed_stage
             || (direct && active.consecutive_hit_radial_only)
@@ -2222,7 +2220,7 @@ fn pellet_contact(
             dt_mult
         };
         let faction_now = params.faction_at_time(t);
-        let eclipse_now = if fixed_stage { 1.0 } else { eclipse_at(params.weapon_final_at(active, t), co_mult.co_share) };
+        let eclipse_now = if fixed_stage { 1.0 } else { eclipse_at(params.weapon_final_at(active, t), gunco.co_share) };
         macro_rules! raw_before_roll {
             ($cm:expr, $attr:expr) => {
                 if fixed_stage {
@@ -3116,7 +3114,7 @@ fn pellet_contact(
                     (crate::record::Factor::TargetMultiplier, melee_mult),
                     (crate::record::Factor::ArcaneFinal, arc_final * beside_co / range_falloff.max(1e-12)),
                     (crate::record::Factor::Attrition, attrition),
-                    (crate::record::Factor::WarframeAbility, eclipse_at(params.weapon_final_at(active, t), co_mult.co_share)),
+                    (crate::record::Factor::WarframeAbility, eclipse_now),
                     (crate::record::Factor::BeamRamp, beam_ramp),
                     (crate::record::Factor::DoubleTap, dt_here),
                     (crate::record::Factor::SynthCharge, sc_mult),
@@ -3497,7 +3495,7 @@ fn pellet_contact(
         let ledger_eclipse = if fixed_stage {
             (0.0, 1.0)
         } else {
-            (params.weapon_final_at(active, t) - 1.0, 1.0 - co_mult.co_share.clamp(0.0, 1.0))
+            (params.weapon_final_at(active, t) - 1.0, 1.0 - gunco.co_share.clamp(0.0, 1.0))
         };
         macro_rules! log_this_pellet {
             ($procs:expr) => {

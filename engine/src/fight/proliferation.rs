@@ -912,8 +912,12 @@ pub(super) fn deliver_saxum_explosion(
             dbf.on_death(at, ev.owner, None, fp);
         } else if state.overguard <= 0.0 {
             // Outer forced PT_BIG_STAGGER.
-            dbf.last_interrupt = Some(at);
-            dbf.stagger_until = dbf.stagger_until.max(at + 1.2);
+            let dir_quad = scene_3d.map_or(0, |scene| {
+                let p_from = scene.root(from).along(ev.origin_offset, 1.0);
+                let j_off = super::displacement::live_offset(&bodies[j], at);
+                super::displacement::blast_dir_quadrant(scene, j, p_from, j_off)
+            });
+            bodies[j].debuffs.apply_stagger(at, true, dir_quad);
             // Inner 0-damage forced PT_RAGDOLL + impulse (2/4/6 m).
             let in_inner = if scene_3d.is_some() {
                 gap <= saxum.knockback_radius_m + 1e-9
@@ -921,7 +925,12 @@ pub(super) fn deliver_saxum_explosion(
                 gap <= saxum.knockback_radius_m + crate::rules::space::BODY_RADIUS_M
             };
             if in_inner && scene_3d.is_none_or(|s| s.can_apply_knockdown(j)) {
-                dbf.knockdown = Some(dbf.knockdown.unwrap_or(0.0).max(at + 2.0));
+                bodies[j].debuffs.apply_ragdoll(
+                    at,
+                    0.6,
+                    scene_3d.and_then(|s| s.pose_idx(j)),
+                    params.status_duration_multiplier,
+                );
                 if let Some(scene) = scene_3d {
                     let p_from = scene.root(from).along(ev.origin_offset, 1.0);
                     super::displacement::flinch_from(
