@@ -837,3 +837,53 @@ fn recycled_scene_matches_every_fresh_pose() {
         }
     }
 }
+
+#[test]
+fn with_aimed_body_tracks_live_body_and_head_proxies_including_prone() {
+    let mut model = scene(1, 3, false).input().clone();
+    model.enemies.truncate(2);
+    model.ballistic_target_velocities_mps.truncate(2);
+    model.inkblot_hits.retain(|h| h.body < 2);
+    model.placement = crate::model::Placement::Supplied;
+    for e in &mut model.enemies {
+        e.enemy_id = Some("thrax_centurion".into());
+    }
+    let base = Scene::prepare(model, 2, false, None).unwrap();
+
+    let aimed0 = base.with_aimed_body(0);
+    for slot in [0usize, 1] {
+        for k in 0..3 {
+            assert!(
+                (aimed0.reticles[slot].anchor.0[k] - base.reticles[slot].anchor.0[k]).abs() < 1e-9,
+                "standing reticle[{slot}].anchor[{k}] mismatch: {} vs {}",
+                aimed0.reticles[slot].anchor.0[k],
+                base.reticles[slot].anchor.0[k]
+            );
+        }
+    }
+
+    // Knock both targets prone (`pose = 2`); `with_aimed_body` must track the live prone proxy.
+    let prone = base
+        .with_offsets_and_poses(&[Vec3([0.; 3]); 2], &[2, 2])
+        .unwrap();
+    let eligible = [true, true];
+    for target_idx in [0usize, 1] {
+        let aimed = prone.with_aimed_body(target_idx);
+        let live_body_center = prone.bodies[target_idx]
+            .proxies
+            .iter()
+            .find(|p| p.proxy.cache_index == prone.input.body_proxy)
+            .unwrap()
+            .center;
+        for k in 0..3 {
+            assert!(
+                (aimed.reticles[0].anchor.0[k] - live_body_center.0[k]).abs() < 1e-9,
+                "prone body[{target_idx}] anchor[{k}] did not follow live body_proxy"
+            );
+        }
+        assert!(
+            aimed.recoil_hits_aimed_part(None, target_idx, false, Some(0), (0.0, 0.0), &eligible),
+            "zero-recoil baseline ray on prone body[{target_idx}] must hit part 0"
+        );
+    }
+}

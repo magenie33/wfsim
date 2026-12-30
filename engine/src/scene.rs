@@ -1178,13 +1178,26 @@ impl Scene {
     }
 
     /// Lightweight yaw-rotated view of the same scene aimed at `bodies[target_idx]`,
-    /// targeting its `steering_center` for body shots and head proxy for weak-point shots.
+    /// targeting its live body proxy for body shots and live head proxy for weak-point shots.
     pub(crate) fn with_aimed_body(&self, target_idx: usize) -> Self {
         let mut scene = self.clone();
         let Some(body) = self.bodies.get(target_idx) else {
             return scene;
         };
-        let anchor = Vec3(body.center.map(f64::from));
+        let body_proxy_id = self.floor_aim.map_or(self.input.body_proxy, |a| a.body_proxy);
+        let head_proxy_id = self.floor_aim.map_or(self.input.head_proxy, |a| a.head_proxy);
+        let body_anchor = body
+            .proxies
+            .iter()
+            .find(|p| p.proxy.cache_index == body_proxy_id)
+            .or_else(|| body.proxies.iter().find(|p| p.proxy.ray_enabled && p.proxy.part == 0))
+            .map_or_else(|| Vec3(body.center.map(f64::from)), |p| p.center);
+        let head_anchor = body
+            .proxies
+            .iter()
+            .find(|p| p.proxy.cache_index == head_proxy_id)
+            .or_else(|| body.proxies.iter().find(|p| p.proxy.ray_enabled && p.proxy.part == 1))
+            .map_or(body.anchor, |p| p.center);
         let (hx0, hz0) = self.player_heading_xz;
         let dx = body.root.0[0] - self.player_origin.0[0];
         let dz = body.root.0[2] - self.player_origin.0[2];
@@ -1226,12 +1239,7 @@ impl Scene {
                 fallback,
             }
         };
-        let head_anchor = body
-            .proxies
-            .iter()
-            .find(|p| p.proxy.ray_enabled && p.proxy.part == 1)
-            .map_or(body.anchor, |p| p.center);
-        scene.reticles = [make_reticle(anchor), make_reticle(head_anchor)];
+        scene.reticles = [make_reticle(body_anchor), make_reticle(head_anchor)];
         scene
     }
 

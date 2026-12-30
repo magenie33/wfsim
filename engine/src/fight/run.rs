@@ -1888,6 +1888,14 @@ pub fn run_once_traced(
                             .collect();
                         let form_id = Some(active.form.id());
                         let target_idx = me.aimed_body;
+                        let baseline_hits = aimed_scene.recoil_hits_aimed_part(
+                            form_id,
+                            target_idx,
+                            check_head,
+                            req_part,
+                            (0.0, 0.0),
+                            &eligible,
+                        );
                         let hits_part = |px: f64, py: f64| {
                             let pitch = (5.0 * py).clamp(-85.0, 85.0);
                             let yaw = (5.0 * px).clamp(-85.0, 85.0);
@@ -1901,8 +1909,8 @@ pub fn run_once_traced(
                                     &eligible,
                                 )
                         };
-                        if !hits_part(me.bespoke.spring_px, me.bespoke.spring_py)
-                            && hits_part(0.0, 0.0)
+                        if baseline_hits
+                            && !hits_part(me.bespoke.spring_px, me.bespoke.spring_py)
                         {
                             let (mut px, mut vx, mut py, mut vy, mut ix, mut iy) = (
                                 me.bespoke.spring_px,

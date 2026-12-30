@@ -6279,3 +6279,71 @@ fn single_body_posed_queries_match_full_scene_rebuild() {
         }
     }
 }
+
+#[test]
+fn aimed_part_recoil_and_with_aimed_body_crowd_regressions() {
+    let make_req = |weapon: &str, mods: &[&str], rc: f64, recoil_mode: &str, duration: f64| {
+        json!({
+            "weapon": weapon,
+            "form": "base",
+            "mods": mods,
+            "arcane": ["primary_merciless"],
+            "enemy": "thrax_centurion",
+            "level": 200,
+            "steel_path": true,
+            "spectral_form": false,
+            "player_at": [0.0, 0.0],
+            "target_at": [0.0, 10.0],
+            "formation_half_ring": { "count": 25, "spacing_m": 3.15, "clearance_m": 2.8 },
+            "duration": duration,
+            "runs": 1,
+            "seed": 12648430,
+            "infinite_ammo": true,
+            "infinite_health": true,
+            "headshot_pct": 0.0,
+            "weakpoint_aim_pct": 0.0,
+            "miss_pct": 0.0,
+            "aiming": false,
+            "recoil_mode": recoil_mode,
+            "respawn_cooldown_seconds": rc,
+            "retarget_delay_seconds": 0.0,
+            "scene_3d": { "preset": "source_standard", "placement": { "kind": "supplied" } }
+        })
+    };
+
+    // 1. Kuva Tonkor: with_aimed_body (rc=5) must not collapse vs rc=0 when shooting prone/staggered bodies.
+    let tonkor_mods = &["galvanized_chamber", "primed_firestorm", "critical_delay", "vital_sense", "serration", "vile_acceleration", "primed_cryo_rounds", "malignant_force"];
+    let p_rc0 = params(&make_req("kuva_tonkor", tonkor_mods, 0.0, "off", 20.0));
+    let p_rc5 = params(&make_req("kuva_tonkor", tonkor_mods, 5.0, "off", 20.0));
+    let r_rc0 = fight::run_once(&p_rc0, &mut wfsim_engine::rules::rng::Rng::new(12648430));
+    let r_rc5 = fight::run_once(&p_rc5, &mut wfsim_engine::rules::rng::Rng::new(12648430));
+    assert!(
+        r_rc5.kill_progress > r_rc0.kill_progress * 0.45,
+        "kuva_tonkor rc=5 ({:.2}) collapsed vs rc=0 ({:.2})",
+        r_rc5.kill_progress,
+        r_rc0.kill_progress
+    );
+
+    // 2. Cinta, Kuva Bramma, and Kuva Tonkor under aimed_part recoil must not deadlock for >2.5s.
+    let cinta_mods = &["galvanized_chamber", "galvanized_aptitude", "critical_delay", "vital_sense", "vile_acceleration", "primed_cryo_rounds", "malignant_force", "hunter_munitions"];
+    let bramma_mods = &["galvanized_chamber", "primed_firestorm", "critical_delay", "vital_sense", "hunter_munitions", "primed_cryo_rounds", "malignant_force", "vile_acceleration"];
+    for (weapon, mods) in [
+        ("cinta", cinta_mods.as_slice()),
+        ("kuva_bramma", bramma_mods.as_slice()),
+        ("kuva_tonkor", tonkor_mods.as_slice()),
+    ] {
+        let p = params(&make_req(weapon, mods, 5.0, "aimed_part", 18.0));
+        let rec = record(&p);
+        let mut shot_times: Vec<f64> = rec.spatial_flights().iter().map(|f| f.time).collect();
+        shot_times.dedup_by(|a, b| (*a - *b).abs() < 1e-9);
+        assert!(shot_times.len() >= 6, "{weapon} stalled: only {} shots in 18s", shot_times.len());
+        let max_gap = shot_times
+            .windows(2)
+            .map(|w| w[1] - w[0])
+            .fold(0.0_f64, f64::max);
+        assert!(
+            max_gap < 2.5,
+            "{weapon} suffered aimed_part recoil deadlock: max inter-shot gap = {max_gap:.3}s (shots={shot_times:?})"
+        );
+    }
+}
