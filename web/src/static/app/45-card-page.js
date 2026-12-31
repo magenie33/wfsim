@@ -65,14 +65,15 @@ async function renderCardPage(w, ask) {
   // THE CARDS ARE DRAWN ONLY WHEN THEY GO STRAIGHT ONTO THE PAGE: a riven's
   // values arrive into the elements already there, so nothing may sit between.
   box.classList.toggle("lc-way-in", card.wayIn);
-  box.innerHTML = card.draw(qr && qr.svg);
+  box.innerHTML = card.draw(qr && qr.svg).replace(/ loading="lazy"/g, ' loading="eager"');
   await refreshComputationNames();
   // READY WHEN NOTHING IS STILL ARRIVING: every riven's values, every picture —
   // fetched NOW, since a lazy picture below the fold of a screenshot never is.
   while (rivenCardPending.size) await Promise.allSettled([...rivenCardPending]);
-  box.querySelectorAll("img").forEach((im) => { im.loading = "eager"; });
   await Promise.all([...box.querySelectorAll("img")].map((im) => (im.complete ? null
     : new Promise((ok) => { im.onload = ok; im.onerror = ok; }))));
+  await Promise.allSettled([...box.querySelectorAll("img")].map((im) => (typeof im.decode === "function" ? im.decode() : null)));
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
   document.body.dataset.cardReady = "1";
 }
 

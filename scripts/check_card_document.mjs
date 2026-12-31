@@ -130,9 +130,11 @@ for (const f of cases) for (const lang of ["zh", "en"]) {
   }
   if (f.includes("result=") && !(doc.verdict && doc.verdict.ok)) fail(`${f} (${lang}): the replay did not answer (${JSON.stringify(doc.verdict)})`);
   if (same) continue;
+  const botPng = await renderDocument(doc.html);
+  const pngDims = (b) => b.length >= 24 ? `${b.readUInt32BE(16)}x${b.readUInt32BE(20)} (${b.length}B)` : `${b.length}B`;
   writeFileSync(join(out, `${tag}.page.png`), page.png);
-  writeFileSync(join(out, `${tag}.bot.png`), await renderDocument(doc.html));
-  fail(`${f} (${lang}): the bot's picture is not the page's — ${out}/${tag}.{page,bot}.png`);
+  writeFileSync(join(out, `${tag}.bot.png`), botPng);
+  fail(`${f} (${lang}): the bot's picture is not the page's [page ${pngDims(page.png)} vs bot ${pngDims(botPng)}] — ${out}/${tag}.{page,bot}.png`);
 }
 door.close();
 srv && srv.close();

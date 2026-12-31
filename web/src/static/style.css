@@ -182,7 +182,7 @@ body.on-wbench [data-module="builder"],body.on-build-library [data-module="build
 .sb-cost .pol{width:11px;height:11px;object-fit:contain;flex:none}
 .sb-cost .pol-txt{width:12px;height:12px;font-size:9px}
 .sb-mod-body{grid-row:2;display:flex;align-items:center;gap:6px;min-width:0}
-.sb-name{font-size:11.5px;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sb-name{font-size:12px;line-height:1.25;min-width:0;flex:1;overflow-wrap:break-word}
 .sb-rbar{position:absolute;left:0;right:0;bottom:0;height:2px;background:color-mix(in srgb,var(--gold) 18%,transparent);pointer-events:none}
 .sb-rbar::after{content:"";display:block;height:100%;width:var(--r,0%);background:var(--gold)}
 .sb-slot-empty{display:grid;grid-template-rows:auto 1fr;align-items:center;padding:5px 7px 6px;min-height:54px;min-width:0;border:1px dashed var(--line);border-radius:8px;background:color-mix(in srgb,var(--panel2) 60%,transparent);color:var(--muted)}
@@ -431,7 +431,7 @@ body:is(.on-enemies,.on-rivens,.on-ranalyst,.on-build-library,.on-optimizer) :is
 .fd-card .sb-cost{font-size:10px}
 .fd-card .sb-mod-body{gap:4px}
 .fd-card .sb-chip img.sb-img{width:17px;height:17px}
-.fd-card .sb-name{font-size:11px;line-height:1.2;-webkit-line-clamp:1}
+.fd-card .sb-name{font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fd-card .sb-chip.rv{border-color:color-mix(in srgb,var(--gold) 50%,var(--line));color:var(--gold)}
 .fd-card .sb-chip.rv:not(.sb-mod){padding-left:7px}
 .fd-card.cmp .sb-chip.same{opacity:.45}
@@ -516,7 +516,7 @@ body:is(.on-enemies,.on-rivens,.on-ranalyst,.on-build-library,.on-optimizer) :is
 .fd-card.big .sb-chip.sb-mod{padding:5px 7px 6px;min-height:50px;gap:3px}
 .fd-card.big .sb-slot-empty{padding:5px 7px 6px;min-height:50px}
 .fd-card.big .sb-chip img.sb-img{width:22px;height:22px}
-.fd-card.big .sb-name{font-size:11.5px;-webkit-line-clamp:2}
+.fd-card.big .sb-name{font-size:11.5px;white-space:normal;overflow:visible;text-overflow:clip}
 .fd-why{display:grid;grid-template-columns:minmax(160px,1.4fr) minmax(110px,1fr) minmax(140px,1.2fr) max-content;align-items:center;column-gap:12px}
 .fd-why-head,.fd-why-row{display:contents}
 .fd-why-head span{font-size:10.5px;color:var(--muted);font-weight:600;padding-bottom:4px}
