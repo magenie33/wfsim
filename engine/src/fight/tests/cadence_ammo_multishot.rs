@@ -169,7 +169,7 @@ fn m126_stug_blazing_barrel_resets_in_both_forms() {
         let mut ammo = Ammo {
             landed_shots_this_magazine: Vec::new(), landed_shot_cap: 0,
             reserve_bonus: 0.,
-            drop_kill_mark: 0, refill_kill_mark: 0, rounds_this_mag: 0,
+            drop_kill_mark: 0, refill_kill_mark: 0, rounds_this_mag: 0, volley_rounds: 0.,
             refills: 0, cap: p.magazine_size, growth_stacks: 0,
             summon_multiplier: 1.0, owed_shells: 0, loaded: p.magazine_size,
             reserve: p.reserve_ammo, instant_reload_now: false, grenade_thrown_at: None, reload_cold: None,

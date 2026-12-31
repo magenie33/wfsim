@@ -955,7 +955,7 @@ pub(super) fn land_the_shot(
         };
         if let Some(pile) = embed_blob(g.entities, part, me.seat, contact, l.blob_stacks, t) {
             detonate_blob(
-                &mut me.windows, pile, t, &mut me.gal, &mut me.arc,
+                g.entities, &mut me.windows, pile, t, &mut me.gal, &mut me.arc,
                 me.params, active, &me.field_ctx, g.r, g.rec, d, g.bodies, &mut me.incarnon,
                 &mut BlobEvents { stacks: &mut me.buff_stacks, weakpoint_pile: &mut me.weakpoint_pile,
                     rec_index: &me.fixed.rec_buff_index, bar: &mut me.bar, enervate: &mut me.enervate },

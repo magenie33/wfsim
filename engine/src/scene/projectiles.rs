@@ -108,6 +108,101 @@ impl Scene {
         first
     }
 
+    /// Direct projectile integration (PROJ-HITSCAN-01, GUN-3D-PHYSICS-CLOSURE-01).
+    /// Return the actual terrain contact so a miss can deploy a cloud or blast.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn trace_direct_arc(
+        &self, path: &mut Flight, mut pos: Vec3, profile: &crate::model::BallisticsRuntime,
+        speed: f64, radius: f64, range: f64, pierce: f64, every_body: bool,
+        eligible: &[bool], aimed: usize,
+    ) -> Option<(Vec3, f64, f64)> {
+        use crate::rules::geometry::ballistics::step_kinematic_flight;
+        path.impacts.clear();
+        path.stopped_at = None;
+        let mut available = eligible.to_vec();
+        let mut budget = pierce.max(0.) as f32;
+        let mut vel = path.direction.0.map(|v| (v * speed) as f32);
+        let mut delay = profile.gravity_delay_seconds;
+        let mut elapsed = 0.;
+        let mut travel = 0.;
+        let mut lifetime = self.input.maximum_flight_seconds;
+        if profile.max_life_seconds > 0. { lifetime = lifetime.min(profile.max_life_seconds.into()); }
+        let scale = speed as f32 / profile.initial_speed_mps.max(1e-6);
+        let mut lock = None;
+        while elapsed < lifetime && travel < range {
+            let dt = self.input.frame_seconds.min(lifetime - elapsed);
+            if profile.head_seek_delay > 0. && elapsed + 1e-8 >= f64::from(profile.head_seek_delay) {
+                let direction = Vec3(vel.map(f64::from)).normalized()?;
+                let score = |i| {
+                    let delta = self.target_anchor(i, true).minus(pos);
+                    delta.normalized().map_or(-1., |d| d.dot(direction))
+                };
+                let target = *lock.get_or_insert_with(|| {
+                    if available.get(aimed) == Some(&true) && score(aimed) > 0. {
+                        Some(aimed)
+                    } else {
+                        (0..available.len()).filter(|&i| available[i] && score(i) > 0.)
+                            .max_by(|&a,&b| score(a).total_cmp(&score(b)))
+                    }
+                });
+                if let Some(i) = target {
+                    path.steering_target = target;
+                    let line = self.target_anchor(i, true).minus(pos).normalized()?;
+                    vel = line.0.map(|v| (v * speed) as f32);
+                }
+            }
+            (_, vel) = step_kinematic_flight(pos.0.map(|v| v as f32), vel, dt as f32,
+                profile.accel_mps2, profile.velocity_acceleration, profile.min_speed_mps * scale,
+                profile.max_speed_mps * scale.max(1.), profile.gravity_multiplier > 0.,
+                profile.gravity_multiplier, &mut delay);
+            let velocity = Vec3(vel.map(f64::from));
+            let speed = velocity.length();
+            let line = velocity.normalized()?;
+            let step = (speed * dt).min(range - travel);
+            let surface = self.projectile_surface(pos, line).0;
+            while let Some(mut hit) = self.ballistic_contact(pos, line, step.min(surface), speed, elapsed, radius, &available) {
+                let idx = hit.body;
+                available[idx] = false;
+                hit.seconds = elapsed + hit.travel / speed;
+                hit.travel += travel;
+                let crossed = if every_body { true } else if budget > 0. {
+                    let body = &self.bodies[idx];
+                    let proxy = body.proxies.iter().find(|p| p.proxy.cache_index == hit.proxy)?;
+                    let collider = body.radial_proxy.as_ref().unwrap_or(&proxy.collider);
+                    let anchor = hit.point.0.map(|v| v as f32);
+                    let dir = line.0.map(|v| v as f32);
+                    let start = Vec3(reverse_start(anchor, dir, budget).map(f64::from));
+                    let delta = hit.point.minus(start);
+                    let record = collider.shape.intersect(collider.inverse.point(start), collider.inverse.direction(delta))
+                        .filter(|&t| t <= 1.).map(|t| ReverseHit { reference: 1, point: start.along(delta, t).0.map(|v| v as f32) });
+                    if let Some(exit) = projectile_exit(anchor, dir, 1, record.as_slice(), budget) {
+                        budget = exit.remaining;
+                        hit.remaining = budget;
+                        hit.exit = Vec3(exit.point.map(f64::from));
+                        hit.material = f64::from(exit.material);
+                        true
+                    } else { false }
+                } else { false };
+                path.impacts.push(hit);
+                if !crossed {
+                    path.stopped_at = Some(hit.point);
+                    return None;
+                }
+                lock = None;
+            }
+            if surface <= step {
+                let p = pos.along(line, surface);
+                path.stopped_at = Some(p);
+                return Some((p, travel + surface, elapsed + surface / speed));
+            }
+            pos = pos.along(line, step);
+            travel += step;
+            elapsed += dt;
+        }
+        path.stopped_at = Some(pos);
+        None
+    }
+
     pub(crate) fn burst_distances<'a>(&'a self, point: Vec3, radius: f64, at: f64, eligible: &'a [bool])
         -> impl Iterator<Item = (usize, f64)> + 'a {
         let velocities = &self.input.ballistic_target_velocities_mps;
@@ -209,7 +304,17 @@ impl Scene {
             let Some(direction) = velocity.normalized() else { break };
             let step = speed * dt;
             let (surface, surface_normal) = self.projectile_surface(pos, direction);
-            let hit = self.ballistic_contact(pos, direction, step.min(surface), speed, time, radius, &available);
+            let mut hit = self.ballistic_contact(pos, direction, step.min(surface), speed, time, radius, &available);
+            // A free contact records the kinetic hit without consuming a surface reflection.
+            if profile.free_avatar_pierce {
+                while let Some(mut contact) = hit {
+                    available[contact.body] = false;
+                    contact.seconds = time + contact.travel / speed;
+                    contact.travel += travel;
+                    path.impacts.push(contact);
+                    hit = self.ballistic_contact(pos, direction, step.min(surface), speed, time, radius, &available);
+                }
+            }
             if hit.is_none() && surface > step {
                 pos = pos.along(direction, step);
                 travel += step;
@@ -232,6 +337,7 @@ impl Scene {
             if remaining == 0 { break; }
             first.get_or_insert(path.impacts.len());
             remaining -= 1;
+            if profile.free_avatar_pierce { available.copy_from_slice(eligible); }
             if let Some(body) = last_body.take() { available[body] = eligible[body]; }
             if let Some(contact) = hit {
                 available[contact.body] = false;
@@ -1149,5 +1255,58 @@ pub(super) fn floor_distance(from: Vec3, direction: Vec3, floor: f64) -> f64 {
         f64::INFINITY
     } else {
         (floor - from.0[1]) / direction.0[1]
+    }
+}
+
+#[cfg(test)]
+mod direct_arc_tests {
+    use super::*;
+    use crate::model::{BallisticsRuntime, Placement, Scene3d};
+
+    fn row() -> Scene {
+        let mut input: Scene3d =
+            serde_json::from_value(crate::scene::fixture::scene(1, 1, false, false, false)).unwrap();
+        input.placement = Placement::Supplied;
+        let template = input.enemies[0].clone();
+        input.enemies.clear();
+        for z in [10., 20., 30.] {
+            let mut body = template.clone();
+            body.world.0[3] = 0.;
+            body.world.0[11] = z;
+            input.enemies.push(body);
+        }
+        Scene::new(input,3).unwrap()
+    }
+
+    #[test]
+    fn stepped_projectile_expires_before_contacts_and_obeys_reverse_exit_budget() {
+        let scene = row();
+        let eligible = [true;3];
+        let launch = |budget: f64, life: f32| {
+            let mut path = scene.launch_flight(false, 0., 0., &eligible, None);
+            let profile = BallisticsRuntime { initial_speed_mps: 50., max_speed_mps: 50.,
+                max_life_seconds: life, step_contact: true, ..Default::default() };
+            let start = scene.target_anchor(0,false).along(Vec3([0.,0.,-1.]), 10.);
+            path.direction = Vec3([0.,0.,1.]);
+            scene.trace_direct_arc(&mut path,start,&profile,50.,0.,40.,budget,false,&eligible,0);
+            path.impacts
+        };
+        assert!(launch(0.,0.1).is_empty());
+        assert_eq!(launch(0.,1.).len(),1);
+        let hits = launch(6.,1.);
+        assert_eq!(hits.len(),3);
+        assert!(hits.windows(2).all(|h| h[0].seconds < h[1].seconds && h[0].remaining > h[1].remaining));
+    }
+
+    #[test]
+    fn head_lock_drops_on_pierce_and_skips_ineligible_targets() {
+        let scene = row();
+        let eligible = [true,false,true];
+        let mut path = scene.launch_flight(false,0.,0.,&eligible,None);
+        let profile = BallisticsRuntime { initial_speed_mps: 50., max_speed_mps: 50.,
+            max_life_seconds: 5., head_seek_delay: 0.1, ..Default::default() };
+        let start = path.muzzle;
+        scene.trace_direct_arc(&mut path,start,&profile,50.,0.,40.,6.,false,&eligible,0);
+        assert_eq!(path.impacts.iter().map(|h|(h.body,h.part)).collect::<Vec<_>>(),[(0,1),(2,1)]);
     }
 }

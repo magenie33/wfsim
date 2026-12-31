@@ -423,6 +423,8 @@ pub(super) struct Ammo {
     /// instant it happened. That is the precise part and the part that decides
     /// which shots carry which stack count.
     pub(super) rounds_this_mag: u32,
+    /// Loaded rounds available at the start of the draw, before efficiency.
+    pub(super) volley_rounds: f64,
     /// SobekNightwaveOnHitSubMod counts distinct pulls. Impacts from different
     /// shots can interleave, so keep their ids up to the largest card cap.
     pub(super) landed_shots_this_magazine: Vec<u32>,

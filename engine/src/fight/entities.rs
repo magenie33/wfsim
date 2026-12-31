@@ -21,6 +21,7 @@ use super::*;
 pub(super) enum Entity {
     Cloud(FieldState),
     Pile(BlobPile),
+    Fragment(BlobFragment),
     Orb(OrbState),
     Attractor(AttractorField),
     Dagger(DaggerState),
@@ -157,6 +158,7 @@ impl Entity {
         match self {
             Entity::Cloud(f) => f.owner,
             Entity::Pile(p) => p.owner,
+            Entity::Fragment(p) => p.owner,
             Entity::Orb(o) => o.owner,
             Entity::Attractor(f) => f.owner,
             Entity::Dagger(g) => g.owner,
@@ -184,6 +186,7 @@ impl Entity {
     pub(super) fn due(&self) -> Option<f64> {
         match self {
             Entity::Cloud(f) => (f.ticks_left > 0).then_some(f.next_tick),
+            Entity::Fragment(p) => Some(p.at),
             Entity::Pile(p) => Some(p.next_tick.min(p.fuse_at)),
             Entity::Orb(o) => {
                 let strike_due = o.strikes_left > 0 && o.next_strike <= o.fuse_at;
@@ -319,12 +322,17 @@ pub(super) fn process_entities(
         };
         let flow = match entities[i] {
             Entity::Cloud(_) => cloud_tick(entities, i, at, turn, r, rec, bodies),
+            Entity::Fragment(hit) => {
+                entities.remove(i);
+                hit.settle(turn, r, rec, bodies);
+                Flow::Go
+            }
             Entity::Pile(_) => {
                 let Entity::Pile(pile) = entities[i] else { unreachable!() };
                 if pile.fuse_at <= pile.next_tick + 1e-9 {
                     entities.remove(i);
                     detonate_blob(
-                        turn.w, pile, at, turn.gal, turn.arc, turn.params, turn.active, turn.ctx, r, rec,
+                        entities, turn.w, pile, at, turn.gal, turn.arc, turn.params, turn.active, turn.ctx, r, rec,
                         turn.d, bodies, turn.incarnon, &mut BlobEvents {
                             stacks: turn.buff_stacks, weakpoint_pile: turn.weakpoint_pile,
                             rec_index: turn.rec_buff_index,

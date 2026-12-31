@@ -32,6 +32,8 @@ reload_seconds: 2
 # see notes: condition_overload_no_row_3
 co_behavior: additive_with_base_damage
 
+bespoke:
+  cluster_flight: { speed: 8, lifetime: 5, vertical: 1, arc_deg: 180, shift_deg: 25 }
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from_2

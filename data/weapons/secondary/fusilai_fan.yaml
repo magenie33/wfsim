@@ -31,9 +31,6 @@ attack:
   # see notes: no_range_row_attack
   damage: { puncture: 30.8, slash: 46.2 }   # 77 a pellet, 231 a shot
 
-unmodeled:
-  - "The fan has a 'very wide spread' (wiki) but the module gives a cone of zero; the module's figure is used, so every knife lands on the reticle here."
-
 source:
   url: https://wiki.warframe.com/w/Fusilai
 

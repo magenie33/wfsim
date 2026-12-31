@@ -1775,11 +1775,10 @@ verbatim separate-status rule above from the perk side.
 
 ### Cluster bomblets — the third layer
 
-Five entries throw **bomblets**: the shell detonates, and its detonation
+Some attacks throw **bomblets**: the shell detonates, and its detonation
 releases child projectiles that each land a **contact hit** and an **explosion
 of their own**. It is a third damage layer under the attack's own, declared as
-`cluster:` beside `radial:` (`data::weapons::ClusterSpec`), and it is what made
-those five read as a floor before it existed.
+`cluster:` beside `radial:` (`data::weapons::ClusterSpec`), with independent critical and status rolls.
 
 | entry | count | contact | explosion |
 | --- | --- | --- | --- |
@@ -1787,26 +1786,28 @@ those five read as a floor before it existed.
 | Zarr (cannon) | 6 | 15 Impact | 50 Blast, 3 m |
 | Kuva Zarr (cannon) | 3 | 15 Impact | 50 Blast, 3 m |
 | Kuva Bramma | 3 | 49 Impact | 57 Blast, 3.5 m |
-| Kulstar | 3 | 75 Impact | 90 Blast, 3.9 m |
+| Kulstar | 3 | 75 Impact | 90 Blast, 4 m |
+| Sporelacer secondary | 3 | 9 Impact | 33 Toxin, 1.9 m |
 
-Four rules, and each is a decision a reader can argue with:
-
-1. **THEY GO OFF WHERE THE SHELL WENT OFF.** They are seeking projectiles that
-   fan out and come down on what the shell landed on, which is the arrangement
-   a player sees and the only one this plane can answer. A bomblet that found a
-   body the shell missed is geometry this arena does not hold.
-2. **A CONTACT HIT IS AN EXPLOSION OF ONE BODY RADIUS.** Both halves resolve
-   through the radial machinery so neither re-derives a damage rule, and the
-   contact's radius is `space::BODY_RADIUS_M` — the smallest sphere that means
-   "the body this bomblet touched and nobody else", since `falloff_at` is
-   exclusive at the edge and a zero would reach nobody at all.
+1. **Spatial emission.** A declared `cluster_flight` spawns each child from
+   the parent impact. The incoming horizontal direction sets the axis of
+   the outgoing fan. The initial host is excluded from child contacts but
+   can be caught by any blast. Each child sweeps its own gravity arc until
+   contact or expiry. Only a body contact generates a contact packet.
+   Planar simulations and entries without child geometry use the parent center.
+   Client `GrnTorpedoProjectile` and `GrnTorpedoClusterProjectile` declare
+   8 m/s, 5 s, direction (0,1,1), 180° arc and 25° offset.
+   `EggClusterProjectile` and `EggClusterMiniProjectile` declare 3 m/s,
+   2 ± 0.25 s, direction (0,0.5,1) and 45° offset. Its parent has no direct
+   distance falloff (WEAPON-CLOSURE-LUA-EDGES, projectile impact behavior).
+2. **Contact and blast.** Both use the radial packet machinery. The contact
+   is restricted to the struck body. Each blast queries its own center.
 3. **MULTISHOT DOES NOT RAISE THE COUNT**, and two pages say so in words:
    *"each main projectile will always produce 6 cluster bombs"* (Zarr) and
    *"the number of bomblets generated per rocket will always be 3"* (Kulstar).
    The module's `Multishot` on a cluster attack IS that per-parent count.
    Blast-radius mods DO reach the bomblet's explosion, like any other AoE part.
-4. **NO BOMBLETS WITHOUT THE DETONATION THAT THREW THEM.** They are stages
-   under the radial, so a pellet that never detonated releases none.
+4. **NO BOMBLETS WITHOUT THE DETONATION THAT THREW THEM.** A pellet that never detonates releases none.
 
 **CONDITION OVERLOAD ON BOMBLETS.** A bomblet's direct contact stage resolves
 Condition Overload from `cluster.contact_co_behavior` and
@@ -1946,9 +1947,13 @@ tick or tick at the expiry instant (M127).
 
 Attached ticks use a 2 m radius and 100% falloff. Explosion radius interpolates
 from 0.3 m to 2.8 m at the cap, with 70% falloff (M109). Intermediate radius
-and falloff still need measurements. Reflected Incarnon child projectiles are
-assumed to fly out of the fight and hit nobody, including crowds; their
-repeated hits and 1600/2080 headshot readings are recorded in M127.
+and falloff still need measurements. In 3D, `StugIncarnon.lua` emits
+one more child than the stack count, capped at 70 live projectiles
+(GUN-3D-PHYSICS-CLOSURE-01, track 1). Each travels at 7.5–15 m/s
+with 15–75° launch pitch, gravity multiplier 1.25 and restitution 0.75.
+Avatar crossings deal contact damage without spending a bounce. The first
+two surface hits deal 200 Corrosive in 1.5 m. The third hit or 4 s expiry
+deals 500 Corrosive in 3.75 m. Each blast checks live body positions.
 
 Declared in `blob:` (`BlobSpec`), carried through `BlobBase` and
 `ResolvedBlob`, and scheduled by `fight::entities`. Blob events can fill the
@@ -4692,11 +4697,36 @@ magazine. This reproduces the published 22-round example (2, 2, 2, 3, 3, 4,
 its impact and blast settle. The curve outside the example is an assumption.
 [Phantasma](https://wiki.warframe.com/w/Phantasma)
 
+### Secondary projectile flight in 3D
+
+The client projectile roster (PROJ-HITSCAN-01, track 2) supplies the
+`step_contact` profiles. Each frame applies speed limits, acceleration
+and delayed gravity before sweeping the segment against bodies and terrain.
+A successful reverse exit spends penetration depth and excludes that body.
+A surface can deploy a cloud even when no enemy intercepts the projectile.
+`CrpAirPistolProjectile` accelerates from 50 toward 80 m/s at 10 m/s².
+The [Sonicor](https://wiki.warframe.com/w/Sonicor) range fuse detonates at
+15 m with the integrated flight time. The secondary fire behavior of
+`GlassKunaiWeapon` uses the horizontal fan sampler with StartAngle −6°
+and EndAngle 4°.
+
+Client metadata `KunaiAltFireGuidedProj` sets HEAD, InstantTurn and
+0.1 s unguided flight. Both Incarnon variants permit penetration and
+clear the lock on crossing (`GuidedProjectile::ClearLock`, 0xb627e0).
+The next forward target can acquire the lock independently of manual aim.
+`CrpAmalgPistolProjectile` starts with SeekCone 18°, SeekDistance 18 m
+and TurningSpeed 0.22. The [Cyanex](https://wiki.warframe.com/w/Cyanex) bounce uses 180° and can redirect once to a new enemy. `AngstrumGlaiveProjectile`
+sets the same bounce cone with 30 m reach, two total reflections and
+one avatar reflection. A non-returning shot pays hop flight time without
+a recall lock. See GUN-3D-PHYSICS-CLOSURE-01 and the secondary guided
+closure, track 3, `Glaive` re-acquisition at 0x1088948.
+
 For Angstrum and Prisma Angstrum, charging scales linearly with magazine size
 at one rocket per base charge interval (`0.5 s` and `0.2 s`). A full hold
 consumes the loaded magazine and fires one rocket per consumed round in a
-single volley; `charge_release_pct` selects a partial volley of at least one
-rocket. Base rockets accelerate exponentially from `0.5 m/s` to `150 m/s`
+single volley. `charge_release_pct` selects a partial volley of at least one
+rocket. The remaining magazine limits both the rocket count and the draw
+before ammo efficiency applies. Base rockets accelerate exponentially from `0.5 m/s` to `150 m/s`
 (`velocity_acceleration = 15`) scaled by projectile speed modifiers.
 [Angstrum](https://wiki.warframe.com/w/Angstrum)
 

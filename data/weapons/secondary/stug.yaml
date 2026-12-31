@@ -19,7 +19,6 @@ unmodeled:
   - reason: secondary_other_behavior
   - reason: secondary_blob
   - reason: projectile_callbacks
-  - "Bouncing Incarnon child projectiles are assumed to leave the fight and hit nobody, including crowds (M127). Their damage and parameters are recorded."
   - "Attachment is resolved per body part; separate nearby patches on one part are not modelled (M127)."
   - "Unmeasured: spawn-time projectile quantities beyond one full blob are capped here; the emitter's handling of the remainder is not traced (M109)."
 accuracy: 100

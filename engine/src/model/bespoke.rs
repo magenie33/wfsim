@@ -543,6 +543,34 @@ pub enum GrenadePayload {
     Tether { targets: u32, radius_m: f64 },
 }
 
+/// ClusterBombProjectile launch data (PROJ-HITSCAN-01).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClusterFlight {
+    pub speed: f64,
+    pub lifetime: f64,
+    pub vertical: f64,
+    pub arc_deg: f64,
+    pub shift_deg: f64,
+    #[serde(default)]
+    pub lifetime_variance: f64,
+}
+
+/// StackableProjectile child launch and impact script (GUN-3D-PHYSICS-CLOSURE-01).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BlobChildren {
+    pub cap: usize,
+    pub speed: [f64; 2],
+    pub pitch_deg: [f64; 2],
+    pub gravity: f32,
+    pub restitution: f32,
+    pub lifetime: f64,
+    pub impacts: u32,
+    pub radius: f64,
+    pub terminal_multiplier: f64,
+}
+
 /// Weapon-declared bespoke combat mechanics, boxed so ordinary weapons pay one pointer.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -663,6 +691,8 @@ pub struct BespokeSpec {
     pub burst_empties_magazine: bool,
     /// Charging consumes up to the loaded magazine and fires one projectile per round.
     pub charge_volley: bool,
+    pub cluster_flight: Option<ClusterFlight>,
+    pub blob_children: Option<BlobChildren>,
     pub fixed_burst_delay: bool,
     pub shard_damage_cycle: bool,
     pub radial_random_nonrepeating_primary_proc: bool,

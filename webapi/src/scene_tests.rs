@@ -6970,3 +6970,226 @@ fn vondar_alt_returning_missiles_cap_three_hits_and_home_torso_in_3d() {
         r_reseek.pellets
     );
 }
+
+fn ballistic_case(id: &str, form: &str, z: f64) -> fight::FightParams {
+    let mut p = params(&json!({
+        "weapon":id, "form":form, "enemy":"corrupted_heavy_gunner","level":9999,
+        "aiming":false,"headshot_pct":0,"target_at":[0.,z],"duration":6.,
+        "formation":[{"at":[2.,z+2.]},{"at":[-3.,z+5.]}],
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}
+    }));
+    p.spread = None;
+    p.fire_rate = 0.05;
+    p
+}
+
+#[test]
+fn ballistic_seek_hits_a_second_live_body_with_flight_time() {
+    for (id, form) in [
+        ("angstrum", "incarnon"),
+        ("prisma_angstrum", "incarnon"),
+        ("cyanex", "base"),
+    ] {
+        let p = ballistic_case(id, form, 10.);
+        let r = record(&p);
+        let hits: Vec<_> = r
+            .events()
+            .iter()
+            .filter_map(|e| match &e.kind {
+                Kind::Damage(d) if !d.radial && d.part.is_some() => Some((e.subject, e.t)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(hits.len(), 2, "{id} {hits:?}");
+        assert_eq!(hits[0].0, Some(0));
+        assert_ne!(hits[1].0, Some(0));
+        assert!(hits[1].1 > hits[0].1);
+        if id == "cyanex" {
+            assert_eq!(r.spatial_flights()[0].flight.steering_target, Some(0));
+            assert!(
+                r.events()
+                    .iter()
+                    .filter(|e| matches!(&e.kind,Kind::Damage(d) if d.radial))
+                    .count()
+                    >= 2
+            );
+        }
+    }
+}
+
+#[test]
+fn ballistic_head_guidance_works_from_body_aim() {
+    for id in ["kunai", "mk1_kunai"] {
+        for z in [10., 20., 30.] {
+            let p = ballistic_case(id, "incarnon", z);
+            let r = record(&p);
+            let path = &r.spatial_flights()[0].flight;
+            assert_eq!(path.steering_target, Some(0), "{id} {z}");
+            assert_eq!(path.impacts[0].part, 1, "{id} {z}");
+            assert!(direct(&r).contains(&(0, true)));
+        }
+    }
+}
+
+#[test]
+fn ballistic_cluster_flight_is_independent_of_the_parent() {
+    for id in ["kulstar", "sporelacer_secondary"] {
+        let p = ballistic_case(id, "base", 10.);
+        let r = record(&p);
+        let paths: Vec<_> = r
+            .spatial_flights()
+            .iter()
+            .filter(|s| s.flight.entity == Some("cluster"))
+            .collect();
+        assert_eq!(paths.len(), 3, "{id}");
+        for child in &paths {
+            assert!(child.time > 0.);
+            assert_eq!(child.flight.detonations.len(), 1);
+            assert!(child.flight.detonations[0].seconds > 0.);
+            assert!(child.flight.impacts.iter().all(|h| h.body != 0));
+        }
+        assert!(paths
+            .windows(2)
+            .all(|a| a[0].flight.detonations[0].point != a[1].flight.detonations[0].point));
+    }
+}
+
+#[test]
+fn ballistic_blob_children_have_separate_surface_and_expiry_clocks() {
+    let p = ballistic_case("stug", "incarnon", 10.);
+    let r = record(&p);
+    let paths: Vec<_> = r
+        .spatial_flights()
+        .iter()
+        .filter(|s| s.flight.entity == Some("blob_fragment"))
+        .collect();
+    assert_eq!(paths.len(), 2);
+    for child in paths {
+        let det = &child.flight.detonations;
+        assert!(child.time > 1.5);
+        assert!((1..=3).contains(&det.len()));
+        assert!(det.windows(2).all(|t| t[0].seconds < t[1].seconds));
+        assert!(det.iter().all(|h| h.body.is_none() && h.seconds <= 4.));
+        assert!(det.len() == 3 || det.last().unwrap().expired);
+    }
+}
+
+#[test]
+fn ballistic_fan_gravity_and_fuse_use_their_own_paths() {
+    let mut p = params(
+        &json!({"weapon":"fusilai","form":"semi_auto","target_at":[0.,10.],
+        "duration":0.5,"scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}}),
+    );
+    p.fire_rate = 0.05;
+    let r = record(&p);
+    let rays = r.spatial_flights();
+    assert_eq!(rays.len(), 3);
+    assert!((rays[0].flight.direction.0[0] - rays[2].flight.direction.0[0]).abs() > 0.08);
+    for z in [10., 20., 30.] {
+        let p = ballistic_case("epitaph", "base", z);
+        let r = record(&p);
+        let path = &r.spatial_flights()[0].flight;
+        let point = path
+            .impacts
+            .first()
+            .map(|h| h.point)
+            .unwrap_or_else(|| path.detonations[0].point);
+        let regime = p
+            .scene_3d
+            .as_ref()
+            .unwrap()
+            .active_aim_regime(Some(p.form.id()));
+        let origin = if regime == 1 {
+            path.basis_origin
+        } else {
+            path.muzzle
+        };
+        let straight = origin.along(path.direction, point.minus(origin).length());
+        assert!(point.0[1] < straight.0[1], "{z} {point:?} {straight:?}");
+        if z == 10. {
+            assert_eq!(path.impacts[0].body, 0);
+        }
+    }
+    // A short lob strikes terrain before the reticle. Its shell still opens
+    // even if the parent blast has no recipients.
+    let mut lob = ballistic_case("sporelacer_secondary", "base", 30.);
+    lob.projectile_speed_mps = Some(12.);
+    let r = record(&lob);
+    let shell = r.spatial_flights().iter().find(|s| s.flight.entity.is_none()).unwrap();
+    assert!(shell.flight.impacts.is_empty());
+    let ground = &shell.flight.detonations[0];
+    assert!(ground.body.is_none() && ground.travel < 15.);
+    let children: Vec<_> = r.spatial_flights().iter()
+        .filter(|s| s.flight.entity == Some("cluster")).collect();
+    assert_eq!(children.len(), 3);
+    assert!(children.iter().all(|s| s.flight.muzzle == ground.point));
+    let p = ballistic_case("sonicor", "base", 17.);
+    let r = record(&p);
+    let path = &r.spatial_flights()[0].flight;
+    assert!(path.impacts.is_empty());
+    assert_eq!(path.detonations[0].travel, 15.);
+    assert!((0.28..0.30).contains(&path.detonations[0].seconds));
+    assert!(r
+        .events()
+        .iter()
+        .any(|e| matches!(&e.kind, Kind::Damage(d) if d.radial)));
+}
+
+#[test]
+fn ballistic_partial_volley_spends_only_remaining_rounds() {
+    let mut p = params(
+        &json!({"weapon":"angstrum","charge_release_pct":67.,"duration":9.,"level":9999,
+        "target_at":[0.,10.],"scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}}),
+    );
+    if let Some(cycle) = p.cycle.take() {
+        p = *cycle.base_form;
+    }
+    p.spread = None;
+    p.infinite_reserve = true;
+    let r = record(&p);
+    let strikes: Vec<_> = r
+        .events()
+        .iter()
+        .filter(|e| matches!(e.kind, Kind::Strike { .. }))
+        .collect();
+    assert!(strikes.len() >= 2);
+    assert_eq!(
+        (strikes[0].weapon.magazine, strikes[1].weapon.magazine),
+        (1, 0)
+    );
+    let second = strikes[1].t;
+    assert_eq!(
+        r.spatial_flights()
+            .iter()
+            .filter(|f| f.time == second)
+            .count(),
+        1
+    );
+    let reload = r
+        .events()
+        .iter()
+        .find(|e| matches!(e.kind, Kind::ReloadStart { .. }))
+        .unwrap();
+    // One remaining rocket draws for half a second and pays the 2 Hz trigger interval.
+    assert!((reload.t - second - 1.).abs() < 1e-6);
+}
+
+#[test]
+fn ballistic_live_seek_in_the_standard_half_ring() {
+    for (weapon, form) in [("angstrum", "incarnon"), ("cyanex", "base")] {
+        let mut p = params(&json!({
+            "weapon":weapon, "form":form, "enemy":"thrax_centurion",
+            "level":200,"steel_path":true,"target_at":[0.,10.],"duration":3.,
+            "formation_half_ring":{"count":100,"spacing_m":3.15,"clearance_m":2.8},
+            "aiming":false,"weakpoint_aim_pct":0.,"headshot_pct":0.,
+            "respawn_cooldown_seconds":5.,
+            "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}
+        }));
+        p.spread = None;
+        p.fire_rate = 0.05;
+        let r = record(&p);
+        let hits = direct(&r);
+        assert_eq!(hits.len(), 2, "{weapon} {hits:?}");
+        assert_ne!(hits[0].0, hits[1].0);
+    }
+}

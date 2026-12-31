@@ -1469,14 +1469,20 @@ fn pellet_contact(
         && !no_headshot_bonus
         && active.embed.is_some_and(|e| e.head_only);
     let attached = spatial.map_or(pellet_lands && struck.len() <= 1, |s| !s.unattached);
-    let radial_stage = match attack_radial.map(|r| r.for_attachment(attached)) {
+    let child = spatial.and_then(|s| s.child);
+    let radial_stage = if let Some((packet, c)) = child.zip(active.cluster) {
+        Some(match packet {
+            super::spatial::ChildPacket::Contact => c.contact,
+            super::spatial::ChildPacket::Blast => c.blast,
+        })
+    } else { match attack_radial.map(|r| r.for_attachment(attached)) {
         _ if skip_radial || under_arming || early_impact_dud || head_embed_suppresses_radial || spatial.is_some_and(|s| s.impact_pulse) => None,
         Some(r) if pellet_lands && !r.on_direct_hit && spatial.is_none_or(|s| !s.splash) => None,
         Some(r) if !r.takes_multishot && multishot_copy => None,
         // A THROW NOBODY DETONATES explodes not at all.
         Some(r) if r.blast_kind == crate::model::BlastKind::InFlight && !detonates => None,
         other => other,
-    };
+    } };
     let stance_slam = !tennokai_heavy
         && active.slam.is_some()
         && swing_slam_mult.is_some();
@@ -1523,7 +1529,8 @@ fn pellet_contact(
             r.radius_m += sc.radius_per_stack_m * n;
         }
     }
-    let cluster = if radial_stage.is_some() && !dissolved {
+    let spatial_children = spatial.is_some() && active.bespoke.as_ref().is_some_and(|b| b.cluster_flight.is_some());
+    let cluster = if radial_stage.is_some() && !dissolved && !spatial_children {
         active.cluster
     } else {
         None
@@ -2098,7 +2105,7 @@ fn pellet_contact(
         // THE BRACKET, AND WHAT IT IS MADE OF. The engine multiplies
         // by `gunco.bucket`; the ledger shows the terms, which is the
         // difference between an algebraic rearrangement and a fiction.
-        let is_bomblet_contact = !replay
+        let is_bomblet_contact = child == Some(super::spatial::ChildPacket::Contact) || !replay
             && stage >= 2
             && stage < first_shock
             && (stage - 2) % 2 == 0
