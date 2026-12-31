@@ -4879,3 +4879,23 @@ and 3 exclude the body struck by the previous hop while allowing hop 3 to
 return to hop 1's target. Proboscis Cernos tendril pulses land at `2/3 s` and
 `4/3 s` before the `1.7 s` radial blast. Scyotid's snare projectile refuses
 punch-through mods.
+
+## Secondary weapon event rules
+
+Q95 AccumulateDmgForAltFire.lua PROTO 7 and 9 bank post-mitigation beam
+damage and owned damage-over-time ticks up to 5,000 per displayed rank
+(30,000 at maximum). [Vile Discharge](https://wiki.warframe.com/w/Vile_Discharge)
+enables a full-bank cycle in the normal mod pool. The next firing action
+spends the bank and uses 150 RPM recovery (0.4 s). The 3D sac launches at
+20 m/s with 0.1 gravity. Its 5 m radius takes blast radius upgrades.
+The damage is pure Toxin with one forced Toxin status, no critical roll and
+no cover check. The distance multiplier is `sqrt(1 − clamp(d/R, 0, 1))`.
+
+Q95 IncarnonReplenishAmmoOnKill.lua rolls Hunter's Rearmament on either
+form. A successful 10% roll adds up to ten missing reserve rounds.
+[Modular attacks](KITGUNS.md) use separate field and projectile clocks.
+[Secondary Irradiate](SECONDARY_IRRADIATE.md) resumes at the next frame.
+Secondary Encumber uses the same condition on each eligible beam branch
+(ExtraProcOnProc, status-arcane-windows). [Secondary Enervate](https://wiki.warframe.com/w/Secondary_Enervate)
+reads individual arrivals with separate 30 Hz gain and big-critical gates.
+Q93 CritOnHit.lua excludes disc traces fired by the alternate behavior.

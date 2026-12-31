@@ -632,6 +632,9 @@ fn mod_sources(
                 ConsecutiveThrowDamage { .. } => conditionals.push(json!({
                     "mod": name, "desc": e.describe(), "active": true,
                     "why": "A buffered throw adds one stack. Its hits, explosions and status damage use the multiplier from release."})),
+                DischargeBank { .. } => conditionals.push(json!({
+                    "mod": name, "desc": e.describe(), "active": true,
+                    "why": "At full charge the next attack releases a Toxin sac and resumes primary fire after recovery."})),
                 BounceCount(_) | ExplodeOnBounce(_) | BounceBlastRadius(_) => conditionals.push(json!({
                     "mod": name, "desc": e.describe(), "active": true,
                     "why": "a thrown glaive's bounces: each body it cannot pass turns it, and the last its count allows sends it home (docs/MELEE.md §10)"})),

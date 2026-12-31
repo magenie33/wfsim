@@ -1,12 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! WHAT HAPPENS AFTER A SHOT — everything the trigger pull owes once its last
-//! pellet has settled: the counters a whole pull moves, the one `Hit` event
-//! the shot is, what the swing did to the combo counter, and when the next
-//! shot comes due.
-//!
-//! ONCE PER PULL, NOT PER PELLET, which is what each of these mechanics says
-//! of itself — a card that applies "once per enemy hit" is tenfold on a
-//! shotgun if it is rolled a pellet at a time.
+//! Per-landing perk events precede trigger-wide counters and shot recovery.
 
 use super::*;
 
@@ -16,6 +9,7 @@ use super::*;
 #[wfsim_gas_macro::metered]
 pub(super) fn after_the_landing(
     finalizes: bool,
+    arrival_hit: Option<Hit>,
     base_form_at_fire: bool,
     params: &FightParams,
     apl: &crate::data::apl::Apl,
@@ -64,6 +58,17 @@ pub(super) fn after_the_landing(
         if let (Seat::WIELDER, Some(motion), Some(loc)) = (arc.owner_seat, &mut rec.melee_motion, &melee.locomotion_3d) {
             motion.landed(*t, loc, bodies[0].state.at);
         }
+        // CritOnHit reads the launch behavior. Each landing advances the
+        // independent gain and reset gates before trigger-wide aggregation.
+        if let Some(en) = enervate.as_mut() {
+            for pop in arc.blast_pops.drain(..) {
+                en.on_event(&Event::Hit(Hit { big_crit: false, headshot: false, target_alive: true }), pop, bar);
+            }
+            if let Some(hit) = arrival_hit.filter(|_| active.blob.is_none()
+                && active.bespoke.as_deref().is_none_or(|b| b.turret_disc.is_none())) {
+                en.on_event(&Event::Hit(hit), *t, bar);
+            }
+        } else { arc.blast_pops.clear(); }
         if !finalizes {
             if let Some((cy,charge_on))=params.cycle.as_ref().and_then(|cy|match cy.arms {
                 Arms::Gauge{charge_on,..}=>Some((cy,charge_on)),_=>None,
@@ -193,33 +198,6 @@ pub(super) fn after_the_landing(
             headshot: any_head,
             target_alive: true,
         });
-        // A BLAST THAT WENT OFF SINCE THE LAST SHOT IS A HIT TOO — one per
-        // MOMENT, however many stacks shared it, which is what the pile records.
-        //
-        // A fuse paying out is a damage number at a moment, and that is what an
-        // arcane counting hits sees: nine stacks expiring one at a time are
-        // nine, ten going off together are one. AND BLAST NEVER CRITS, so a pop
-        // only ever BUILDS the ramp — it can never fill the big-crit counter
-        // that resets it, which is why `big_crit` is false here and not read
-        // from anything.
-        //
-        // Fed at the pop's own time and before this shot's, because both are
-        // true: the arcane is rate-limited, and the ramp this shot fires under
-        // is the one the pops left behind.
-        for pop in arc.blast_pops.drain(..) {
-            if let Some(en) = enervate.as_mut() {
-                en.on_event(
-                    &Event::Hit(Hit { big_crit: false, headshot: false, target_alive: true }),
-                    pop,
-                    bar,
-                );
-            }
-        }
-        // A blob's creation tick already submitted the contact's damage.
-        if let Some(en) = enervate.as_mut().filter(|_| active.blob.is_none()
-            && active.bespoke.as_deref().is_none_or(|b| b.turret_disc.is_none())) {
-            en.on_event(&hit, *t, bar);
-        }
         if active.frenzy {
             frenzy.on_event(&hit, *t, bar);
         }

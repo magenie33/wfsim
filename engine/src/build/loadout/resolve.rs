@@ -614,6 +614,9 @@ pub fn resolve_for(
                 ModEffect::BounceCount(v) => bounce_delta += v,
                 ModEffect::ExplodeOnBounce(v) => explode_on_bounce += v,
                 ModEffect::BounceBlastRadius(v) => bounce_blast_radius_m += v,
+                ModEffect::DischargeBank { cap, radius, rpm } => {
+                    bespoke.get_or_insert_with(Default::default).discharge_bank = Some((cap, radius, 60. / rpm));
+                }
                 // CARRIED, NOT SPENT — the player is not here. It is folded in
                 // `resolve_for`, which has the Tenno, exactly as `gated` is.
                 ModEffect::TennoScaled { stat, above, unit, per_unit, cap, grant } => {
@@ -3228,6 +3231,9 @@ pub fn resolve_for(
         no_resupply: base.no_resupply,
         super_crit_on_status: base.super_crit_on_status,
         bespoke: {
+            if let Some((_, radius, _)) = bespoke.as_mut().and_then(|b| b.discharge_bank.as_mut()) {
+                *radius *= 1. + br;
+            }
             if overshield_damage != 0. {
                 bespoke.get_or_insert_with(Default::default).overshield_damage = overshield_damage;
             }

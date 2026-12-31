@@ -12,8 +12,14 @@ id: catchmoon_secondary
 name: Catchmoon
 chamber: catchmoon
 # https://wiki.warframe.com/w/Pax_Seeker
-seeker: { multiplier: 1, include_grip: false, head: false }
 slot: secondary
+# Q95 kitgun_chamber_grip_table, direct AttackData and rounded grip adjustments.
+seeker:
+  direct: 256
+  grip_delta: {ulnaris: 34, ramble: -48, lovetap: 102, haymaker: 204, gibber: -96}
+  multiplier: 1
+  include_grip: false
+  head: false
 
 # see notes: stats_are_chambers_own
 crit_chance: 0.21

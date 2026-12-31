@@ -154,22 +154,7 @@ fn primary_suppresses_branch_activation_while_branch_activates_when_primary_unir
             body_parts: mono_body(1.),
             at: Vec2::new(9., 5.),
         });
-        p.beam = Some(crate::model::BeamGeometry {
-            ramp: None,
-            range_m: 20.,
-            damage_radius_m: 0.,
-            radius_takes_multishot: false,
-            chain_hops: 2,
-            chain_range_m: 7.,
-            chain_damage_per_hop: 0.6,
-            chain_compounds: false,
-            chain_branching: crate::rules::chain::Branching::EachContact,
-            chain_takes_multishot: true,
-            chain_nodes_have_radius: false,
-            beams_count: 1,
-            beams_acquire_deg: 0.,
-            beams_range_m: 20.,
-        });
+        chain(&mut p);
         let r = events(&p, 7);
         let far = hits(&r, 3, Origin::Echo);
         if primary {
@@ -253,4 +238,69 @@ fn whisper_bonus_and_void_copy_end_together() {
         assert!(live > 0 && expired > 0);
         assert_eq!(hits(&r, 1, Origin::ExtraHit).len(), live);
     }
+}
+
+#[test]
+fn crowded_link_waits_one_frame_and_collects_repeated_contacts() {
+    let mut p = beam();
+    p.continuous = false;
+    p.multishot = 3.;
+    p.base_multishot = 3.;
+    p.duration_seconds = 0.075;
+    p.foe = victim(true);
+    p.body_parts = BodyPart::humanoid();
+    p.scene_3d = Some(std::sync::Arc::new(
+        super::larkspur_and_tau4504::line_scene(&[(0.,5.),(-3.,5.),(3.,5.)], None)
+            .with_shooting_policy(Some(0.), 0.)
+    ));
+    let r = events(&p, 7);
+    let echoes = hits(&r, 1, Origin::Echo);
+    assert_eq!(echoes.len(), 1);
+    assert!((echoes[0].raw - 540.).abs() < 0.01);
+    let time = r.events().iter().find(|e| matches!(&e.kind, Kind::Damage(d) if d.origin == Origin::Echo)).unwrap().t;
+    assert!((time - p.scene_3d.as_ref().unwrap().input().frame_seconds).abs() < 1e-8);
+}
+
+fn chain(p: &mut FightParams) {
+    p.beam = Some(crate::model::BeamGeometry {
+        ramp: None,
+        range_m: 20.,
+        damage_radius_m: 0.,
+        radius_takes_multishot: false,
+        chain_hops: 2,
+        chain_range_m: 7.,
+        chain_damage_per_hop: 0.6,
+        chain_compounds: false,
+        chain_branching: crate::rules::chain::Branching::EachContact,
+        chain_takes_multishot: true,
+        chain_nodes_have_radius: false,
+        beams_count: 1,
+        beams_acquire_deg: 0.,
+        beams_range_m: 20.,
+    });
+}
+
+#[test]
+fn linked_hits_share_the_condition_when_the_direct_victim_is_ineligible() {
+    let mut p = beam();
+    chain(&mut p);
+    p.duration_seconds = 0.08;
+    p.status_chance = 1.;
+    p.arcane = arc("secondary_encumber");
+    p.arcane.encumber_chance = 1.;
+    p.foe.valid_double_procs = 0;
+    p.body_parts = BodyPart::humanoid();
+    for foe in &mut p.others {
+        foe.params.valid_double_procs = crate::model::ProcCounters::ORDINARY_MASK;
+        foe.body_parts = BodyPart::humanoid();
+    }
+    p.scene_3d = Some(std::sync::Arc::new(
+        super::larkspur_and_tau4504::line_scene(&[(0.,5.),(-3.,5.),(3.,5.)], None)
+            .with_shooting_policy(Some(0.), 0.)
+    ));
+    let r = events(&p, 7);
+    assert_eq!(hits(&r, 0, Origin::Own)[0].procs.len(), 1);
+    let mut lengths = [1,2].map(|i| hits(&r, i, Origin::Chain)[0].procs.len());
+    lengths.sort();
+    assert_eq!(lengths, [1,2]);
 }

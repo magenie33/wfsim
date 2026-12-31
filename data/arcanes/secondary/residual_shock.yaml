@@ -22,7 +22,7 @@ effects:
     radius0: 10
     radiusMax: 10
     interval: 2
-    status: 0
+    status: 0.2
 
 source:
   url: https://wiki.warframe.com/w/Residual_Shock

@@ -8,7 +8,7 @@ description: "On Kill: 10% chance to replenish 10 Ammo."
 # see notes: genesis_family_s_adapter
 selection: choose_one
 
-base_form_only: true
+# Q95 EntratiWristGunEvoTier2C credits the shared reserve in either form.
 effects:
   - kind: reserve_on_kill
     chance: 0.10

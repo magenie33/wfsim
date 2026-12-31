@@ -192,3 +192,20 @@ fn one_primary_callback_can_select_multiple_compound_types_and_coalesce_shared_c
     }
     assert_eq!(seen.into_iter().collect::<Vec<_>>(), [1, 2]);
 }
+
+#[test]
+fn branch_can_select_after_an_empty_primary_and_suppresses_a_second_branch() {
+    let mut p = flat_base();
+    p.arcane = arc("secondary_encumber");
+    p.arcane.encumber_chance = 1.;
+    let mut live = ArcRuntime::init(&p);
+    let mut empty = crate::rules::status::HitProcs::default();
+    live.encumber(&p, 0., &p.foe, &mut empty);
+    let mut target = p.foe.clone();
+    target.valid_double_procs = 1 << 12;
+    for expected in [2,1] {
+        let mut payload = crate::rules::status::HitProcs::from_slice(&[DamageType::Corrosive]);
+        live.encumber(&p, 0., &target, &mut payload);
+        assert_eq!(payload.len(), expected);
+    }
+}

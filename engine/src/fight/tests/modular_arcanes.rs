@@ -89,9 +89,9 @@ fn force_rolls_per_status_and_falls_off_from_the_player() {
 #[test]
 fn residual_ranked_damage_and_clocks_are_independent_of_the_gun() {
     for (id, element, start, interval, status) in [
-        ("residual_boils", DamageType::Heat, 20., 3., 0.),
+        ("residual_boils", DamageType::Heat, 20., 3., 0.2),
         ("residual_malodor", DamageType::Cold, 40., 1., 0.2),
-        ("residual_shock", DamageType::Electricity, 50., 2., 0.),
+        ("residual_shock", DamageType::Electricity, 50., 2., 0.2),
         ("residual_viremia", DamageType::Toxin, 10., 1., 0.),
     ] {
         for rank in 0..4 {
@@ -109,6 +109,11 @@ fn residual_ranked_damage_and_clocks_are_independent_of_the_gun() {
             );
             assert_eq!((f.duration, f.interval, f.status), (3. * n, interval, status));
             let hit = |p: &FightParams, seed| run_once(p, &mut Rng::new(seed));
+            if matches!(element, DamageType::Heat | DamageType::Electricity) {
+                p.duration_seconds = interval + 0.01;
+                p.fire_rate = 0.1;
+                p.respawn_cooldown_seconds = 10.;
+            }
             let seed = (1..=100).find(|&seed| hit(&p, seed).sources.field > 0.).unwrap();
             let first = hit(&p, seed);
             assert_eq!(first.field_ticks, 1);
@@ -148,13 +153,13 @@ fn seeker_uses_chamber_before_grip_and_doubles_mod_crit() {
         1.,
     );
     let &(rule, part) = p.seeker.as_deref().unwrap();
-    assert_eq!(rule.scaled, 168.);
+    assert_eq!(rule.scaled, 86.);
     let mut rng = Rng::new(123);
     let rolls: Vec<_> = (0..100)
         .map(|_| modular::seeker_damage(rule, 1., 2.5, &mut rng) - rule.grip)
         .collect();
-    assert!(rolls.contains(&672.) && rolls.contains(&1008.));
-    assert!(rolls.iter().all(|x| [672., 1008.].contains(x)));
+    assert!(rolls.contains(&344.) && rolls.contains(&516.));
+    assert!(rolls.iter().all(|x| [344., 516.].contains(x)));
     assert_eq!(part.damage.get(DamageType::Slash), 0.5);
     assert_eq!(part.damage.get(DamageType::Puncture), 0.5);
     assert!((part.damage.get(DamageType::Heat) - 0.9).abs() < 1e-6);
@@ -179,6 +184,7 @@ fn seeker_requires_head_and_another_live_target_and_forces_impact_per_bolt() {
         p.others = shot("pax_seeker", rank, &[21.]).others;
         assert_eq!(run(&p).sources.field, 0.);
         p.others = shot("pax_seeker", rank, &[2., 4.]).others;
+        p.duration_seconds = 0.99;
         let crowd = run(&p);
         assert!(crowd.sources.field > 0.);
         assert_eq!(crowd.procs, rank + 1);
@@ -235,7 +241,7 @@ fn seeker_reaches_a_neighbour_on_a_lethal_tick_between_shots() {
     p.status_chance = 1.;
     p.fire_rate = 0.25;
     assert_eq!(run_once(&p, &mut Rng::new(42)).kills, 0);
-    p.duration_seconds = 1.5;
+    p.duration_seconds = 2.5;
     let r = run_once(&p, &mut Rng::new(42));
     assert_eq!(r.kills, 1);
     assert!(r.sources.field > 0.);
@@ -353,4 +359,118 @@ fn slide_applies_tau_on_contact_and_beams_respect_immunity() {
     let applied = count(&p);
     p.foe.status_immunities.push(DamageType::Tau);
     assert!(applied >= count(&p) + 5);
+}
+
+fn crowd(p: &mut FightParams, points: &[(f64, f64)]) {
+    p.body_parts = BodyPart::humanoid();
+    p.foe = Foe::training_dummy();
+    p.target_at = Vec2::new(points[0].0, points[0].1);
+    p.player_at = Vec2::new(0., 0.);
+    p.others = points.iter().skip(1).map(|&(x,z)| crate::formation::FoeSpec {
+        id: String::new(), params: p.foe.clone(), body_parts: p.body_parts.clone(), at: Vec2::new(x,z),
+    }).collect();
+    p.scene_3d = Some(std::sync::Arc::new(
+        super::larkspur_and_tau4504::line_scene(points, None).with_shooting_policy(Some(0.), 0.)
+    ));
+}
+
+#[test]
+fn locked_children_spend_the_first_tick_and_share_the_next_five_ways() {
+    let mut p = build_weapon_fight("vermisplicer_secondary", &[], &[], 0.04);
+    crowd(&mut p, &[(0.,5.),(1.,5.),(-1.,5.),(2.,5.),(-2.,5.),(3.,5.)]);
+    let first = run_once(&p, &mut Rng::new(7));
+    assert_eq!(first.sources.direct, 0.);
+    assert!(first.ammo_spent > 0.);
+    p.duration_seconds = 0.15;
+    let result = run_once(&p, &mut Rng::new(7));
+    let taken = result.taken.by_body().0;
+    assert!(taken[..5].iter().all(|&n| n > 0.), "{taken:?}");
+    assert_eq!(taken[5], 0.);
+    assert_eq!(result.headshots, 0);
+}
+
+#[test]
+fn reverse_blast_keeps_the_direct_hit_and_rejects_the_far_side() {
+    let mut p = build_weapon_fight("tombfinger_secondary", &[], &[], 0.2);
+    p.spread = None;
+    crowd(&mut p, &[(0.,5.),(-1.1,4.4),(-1.1,5.6)]);
+    let r = run_once(&p, &mut Rng::new(13));
+    let damage = r.taken.by_body().0;
+    assert!(damage[0] > 0. && damage[1] > 0., "{:?}", &damage[..3]);
+    assert_eq!(damage[2], 0.);
+}
+
+#[test]
+fn scripted_strike_skips_first_candidate_and_cysts_expire_at_field_end() {
+    let mut p = shot("residual_boils", 3, &[]);
+    crowd(&mut p, &[(0.,5.),(3.,5.),(1.,5.)]);
+    let (g, mut me) = open(&p, Seat::WIELDER, &mut Rng::new(7), &crate::record::Record::off(), &None);
+    let center = p.scene_3d.as_ref().unwrap().root(0);
+    assert_eq!(modular::shock_target(&p, &g.bodies, center, 0., 10.), Some(2));
+    assert_eq!(modular::shock_target(&p, &g.bodies, center, 0., 0.5), Some(0));
+    me.arc.residual_kill(Seat(0), &p, 0., 0, p.target_at);
+    let mut entities = Vec::new();
+    modular::enqueue(me.arc.pending_fields[0], &mut entities, &mut me.d.extra);
+    assert_eq!(entities.len(), 4);
+    for (i,e) in entities.iter().enumerate() {
+        let Entity::Cloud(f) = e else { panic!() };
+        assert_eq!(f.next_tick, 3. * (i + 1) as f64);
+        assert!(f.center.unwrap().minus(center).length() <= 9.);
+        assert_eq!(f.attack, modular::Attack::Pod { end: 12. });
+    }
+}
+
+#[test]
+fn bolts_choose_live_targets_in_roster_order_and_travel_before_damage() {
+    let mut p = shot("pax_seeker", 3, &[]);
+    p.seeker = build_weapon_fight("gaze_secondary", &[], &[], 1.).seeker;
+    crowd(&mut p, &[(0.,5.),(6.,5.),(2.,5.),(30.,5.)]);
+    let (g, mut me) = open(&p, Seat::WIELDER, &mut Rng::new(7), &crate::record::Record::off(), &None);
+    me.arc.weapon_kill(Seat(0), &p, 0., 0, p.target_at, true);
+    assert_eq!(me.arc.pending_fields.len(), 4);
+    for (i, f) in me.arc.pending_fields.iter_mut().enumerate() {
+        assert!(!modular::advance_bolt(f, &p, &g.bodies, 0., &mut me.d.extra));
+        assert_eq!(f.attached_host.unwrap().0, 1 + i % 2);
+        assert!((1.3..=2.7).contains(&f.expires_at.unwrap()));
+        let mut hit = false;
+        for _ in 0..300 {
+            let now = f.next_tick;
+            hit = modular::advance_bolt(f, &p, &g.bodies, now, &mut me.d.extra);
+            if hit || f.ticks_left == 0 { break; }
+        }
+        assert!(hit && f.next_tick >= 0.2);
+    }
+}
+
+#[test]
+fn bank_consumes_only_at_cap_and_radius_tracks_mods() {
+    for (mods, radius) in [
+        (vec!["vile_discharge"], 5.),
+        (vec!["vile_discharge","fulmination"], 6.2),
+        (vec!["vile_discharge","primed_fulmination"], 7.2),
+    ] {
+        let mut p = build_weapon_fight("embolist", &mods, &[], 1.);
+        crowd(&mut p, &[(0.,5.),(2.5,5.),(12.,5.)]);
+        let (g, mut me) = open(&p, Seat::WIELDER, &mut Rng::new(7), &crate::record::Record::off(), &None);
+        me.arc.bank_damage(&p, 29999.);
+        assert_eq!(me.arc.discharge(&p, &g.bodies, 0, 0.), None);
+        me.arc.bank_damage(&p, 123.);
+        assert_eq!(me.arc.discharge(&p, &g.bodies, 0, 0.), Some(0.4));
+        assert_eq!(me.arc.banked_damage, 0.);
+        let sac = me.arc.pending_fields[0];
+        assert!((sac.part.radius_m - radius).abs() < 1e-5);
+        assert_eq!(sac.part.damage.get(DamageType::Toxin), 30000.);
+        assert_eq!(sac.part.crit_chance, 0.);
+    }
+}
+
+#[test]
+fn discharge_cycle_pays_recovery_and_lands_a_single_radial_packet_per_recipient() {
+    let mut p = build_weapon_fight("embolist", &["vile_discharge"], &[], 0.6);
+    crowd(&mut p, &[(0.,5.),(2.5,5.),(12.,5.)]);
+    p.damage = DamageVector::new().with(DamageType::Toxin, 200000.);
+    let r = run_once(&p, &mut Rng::new(17));
+    assert!(r.sources.radial > 30000., "{:?}", r.sources);
+    assert!(r.shots < 5);
+    assert_eq!(r.taken.by_body().0[2], 0.);
 }

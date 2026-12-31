@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Immediate scene adapter; native producer and Sleep(0) ordering remain unbound.
+//! Q83 listener submissions and Q85 single-slot Sleep(0) scheduling.
 
 use super::*;
 use crate::rules::perks::secondary_irradiate::{HitClass, Listener, Source};
@@ -19,22 +19,29 @@ pub(super) struct WeaponHit {
 }
 
 pub(super) struct ReadyEcho {
-    propagate: bool,
+    pub(super) due: f64,
     victim: usize,
-    coefficient: f64,
-    scene_calibration: f64,
-    strike: SpreadStrike,
+    generation: u32,
+    job: crate::rules::perks::secondary_irradiate::Job<SpreadStrike>,
+    scale: f64,
+}
+
+pub(super) fn frame(params: &FightParams, t: f64) -> (u64, f64) {
+    let dt = params.scene_3d.as_ref().map_or(1. / 60., |s| s.input().frame_seconds);
+    let n = (t / dt + 1e-9).floor() as u64;
+    (n, (n + 1) as f64 * dt)
 }
 
 #[wfsim_gas_macro::metered]
-pub(super) fn submit_immediate_direct_echo(foe: &mut Body, victim: usize,
+pub(super) fn submit_direct_echo(t: f64, foe: &mut Body, victim: usize,
     params: &FightParams, arc: &mut ArcRuntime, context: impl FnOnce() -> SpreadStrike)
 {
     if params.arcane.echo_share <= 0.0 || params.arcane.echo_radius_m <= 0.0 { return; }
     // mMaxConditionalStacks = 1 across Sleep(0): when an earlier target in the
     // same shot/tick (e.g. primary beam) already occupied the slot, later chain
     // targets on the same tick are suppressed.
-    if arc.irradiate_slot.is_some_and(|(shot, owner)| shot == arc.shot_key && owner != victim) {
+    let (tick, due) = frame(params, t);
+    if arc.irradiate_slot.is_some_and(|(shot, owner)| shot == tick && owner != victim) {
         return;
     }
     let radiation = foe.debuffs.confusion.len();
@@ -46,25 +53,14 @@ pub(super) fn submit_immediate_direct_echo(foe: &mut Body, victim: usize,
     let source = Some(Source { weapon_type: 0, source_proc_type: crate::rules::perks::secondary_irradiate::NO_SOURCE_PROC, arcane_intermediate: false });
     let Some(job) = arc.irradiate.activate(&mut foe.irradiate.listener, victim,
         radiation, HitClass::Ordinary, source, context()) else { return; };
-    arc.irradiate_slot = Some((arc.shot_key, victim));
+    arc.irradiate_slot = Some((tick, victim));
     let packet = crate::model::DamageData::new(0.0_f32);
     arc.irradiate.collect(&foe.irradiate.listener, victim, radiation, source,
         |stored| stored == 0, false, packet.GetNumHits());
-    // M59 remains a recipient calibration until the native producer/window is bound.
-    // It must not be converted into a fabricated GetNumHits value.
-    let Some(emission) = arc.irradiate.resume(job, true, params.arcane.echo_share, |original, _| {
-        original.status_vector.echo.map_or(
-            (original.raw_per_bucket, original.modded_base, original.status_chance, true),
-            |hit| (hit.raw, hit.modified_base, hit.status_chance, true),
-        )
-    }) else { return; };
-    let mut strike = emission.context;
-    let (raw, base, chance, propagate) = emission.queried;
-    strike.raw_per_bucket = raw;
-    strike.modded_base = base;
-    strike.status_chance = chance;
-    arc.ready_echoes.push(ReadyEcho { propagate, victim, coefficient: emission.coefficient,
-        scene_calibration: params.echo_multiplier, strike });
+    if arc.ready_echoes.is_empty() {
+        arc.ready_echoes.push(ReadyEcho { due, victim, generation: foe.state.generation, job,
+            scale: params.arcane.echo_share * params.echo_multiplier });
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -74,16 +70,22 @@ pub(super) fn drain_echoes(seat: Seat, w: &mut CardWindows, bodies: &mut [Body],
     gal: &mut GalStacks, arc: &mut ArcRuntime,
     r: &mut RunResult, rec: &mut crate::record::Record, d: &mut crate::rules::rng::Draws, t: f64)
 {
-    if arc.ready_echoes.is_empty() { return; }
-    let mut ready = std::mem::take(&mut arc.ready_echoes);
-    for echo in ready.drain(..) {
-        let s = echo.strike;
+    if arc.ready_echoes.first().is_none_or(|e| e.due > t) { return; }
+    while let Some(echo) = arc.ready_echoes.pop() {
+        let Some(emission) = arc.irradiate.resume(echo.job, true, echo.scale, |original, _| {
+            original.status_vector.echo.map_or(
+                (original.raw_per_bucket, original.modded_base, original.status_chance),
+                |hit| (hit.raw, hit.modified_base, hit.status_chance),
+            )
+        }) else { continue };
+        if bodies[echo.victim].state.generation != echo.generation { continue; }
+        let mut s = emission.context;
+        (s.raw_per_bucket, s.modded_base, s.status_chance) = emission.queried;
         let recipients = geometry.echo_recipients(echo.victim);
-        spread_from_echo(seat, w, bodies, recipients, echo.coefficient * echo.scene_calibration, params, active,
-            s.raw_per_bucket, s.shares, echo.propagate,
+        spread_from_echo(seat, w, bodies, recipients, emission.coefficient, params, active,
+            s.raw_per_bucket, s.shares, true,
             s.modded_base, s.status_chance, &s.forced, s.triggered_procs.as_ref(), &s.status_vector, gal, arc, r, rec, d, t);
     }
-    arc.ready_echoes = ready;
 }
 
 #[cfg(test)]
@@ -127,6 +129,10 @@ mod tests {
         let geometry = spread::SpreadGeometry::new(&p);
         drain_echoes(Seat::WIELDER, &mut w, &mut bodies, &p, &p, &geometry,
             &mut gal, &mut arc, &mut r, &mut rec, &mut d, 0.0);
+        if !arc.ready_echoes.is_empty() {
+            drain_echoes(Seat::WIELDER, &mut w, &mut bodies, &p, &p, &geometry,
+                &mut gal, &mut arc, &mut r, &mut rec, &mut d, 1. / 60.);
+        }
         assert!(arc.ready_echoes.is_empty());
         r
     }

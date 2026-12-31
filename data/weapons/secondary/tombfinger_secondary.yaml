@@ -44,6 +44,9 @@ reload_seconds: 2.1
 #   Tombfinger (Secondary) | Normal Attack | Projectile | 18 | 18 | 100% | Multiplying
 co_behavior: independent
 
+bespoke:
+  reverse_blast: true
+
 attack:
   extra_hit_reads: { impact: 0, slash: 0.5, puncture: 0.5 }   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from
@@ -81,9 +84,6 @@ attack:
     falloff_reduction: 0.30
     # "The status chance remains the same for both the direct hit and the
     # explosion" — so it inherits, and is deliberately not restated.
-
-unmodeled:
-- The explosion is a reverse cone that damages enemies in front of the target (page); this fight gives a blast no facing, so it is a full 1.9 m sphere. Against a crowd it reaches enemies the game would not, so the number reads high.
 
 source:
   url: https://wiki.warframe.com/w/Tombfinger

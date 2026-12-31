@@ -934,6 +934,12 @@ pub(super) fn spread_hit(
             &ordinary
         }
     };
+    let mut branch;
+    let procs = if params.arcane.encumber_chance > 0. && matches!(by, SpreadBy::Chain | SpreadBy::Tendril) {
+        branch = status::HitProcs::from_slice(procs);
+        arc.encumber(params, t, spec.params, &mut branch);
+        &branch[..]
+    } else { procs };
     let mut packet;
     let procs = if !matches!(by, SpreadBy::Echo) && (active.slash_on_crit > 0. || active.proc_conversion.is_some()
         || active.independent_status_proc.is_some()
@@ -1115,7 +1121,7 @@ pub(super) fn spread_hit(
     if params.arcane.echo_share > 0.0 && matches!(by, SpreadBy::Chain | SpreadBy::Tendril
         | SpreadBy::Ricochet | SpreadBy::PunchThrough | SpreadBy::Contact)
     {
-        irradiate::submit_immediate_direct_echo(foe, inst.target, params, arc, || SpreadStrike {
+        irradiate::submit_direct_echo(t, foe, inst.target, params, arc, || SpreadStrike {
             raw_per_bucket, shares, crit_multiplier, crit_tier, attrition, modded_base,
             status_chance, forced: status::HitProcs::from_slice(forced),
             triggered_procs: Some(status::HitProcs::from_slice(procs)),

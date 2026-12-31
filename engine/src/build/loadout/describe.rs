@@ -100,6 +100,7 @@ impl ModEffect {
             BounceCount(v) => format!("{v:+} Bounce"),
             ExplodeOnBounce(v) => format!("{} Chance to explode on Bounce (no Punch Through)", pct(v)),
             BounceBlastRadius(v) => format!("+{v} m Bounce explosion radius"),
+            DischargeBank { cap, .. } => format!("Stores up to {cap} damage for alternate fire"),
             AimedShotDamage(v) => format!("{} Aimed Shot Damage", pct(v)),
             DischargeDamage(v) => format!("{} Discharge Damage", pct(v)),
             BaseDamage(v) => format!("{} Base Damage", pct(v)),

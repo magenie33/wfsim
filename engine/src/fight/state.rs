@@ -110,6 +110,7 @@ pub(super) struct SniperComboCount {
 pub(super) struct BespokeState {
     pub(super) heavy_status_spent: bool,
     pub(super) second_shock: bool,
+    pub(super) beam_locks: Vec<(usize, u32)>,
     pub(super) lock_slots: [Option<(usize, u32)>; 4],
     pub(super) lock_polled_at: f64,
     pub(super) empty_reload_burst_at: Option<f64>,
@@ -258,6 +259,7 @@ impl BespokeState {
 
     pub(super) fn new() -> Self {
         Self {
+            beam_locks: Vec::new(),
             lock_slots: [None; 4],
             lock_polled_at: f64::NEG_INFINITY,
             empty_reload_burst_at: None,

@@ -328,8 +328,8 @@ pub(super) fn field_tick_seeded(
     let Body { state: target, debuffs, .. } = body;
     // MELEE CAREEN reaches a spectral dagger, and a melee weapon's only timed
     // parts are its daggers.
-    let residual = matches!(ctx.attack, modular::Attack::Residual | modular::Attack::Shockwave | modular::Attack::Suspend(_));
-    let independent = residual || matches!(ctx.attack, modular::Attack::Oversphere { .. });
+    let residual = matches!(ctx.attack, modular::Attack::Pod { .. } | modular::Attack::Residual | modular::Attack::Shockwave | modular::Attack::Suspend(_));
+    let independent = residual || ctx.attack == modular::Attack::Discharge || matches!(ctx.attack, modular::Attack::Oversphere { .. });
     let fixed = independent || ctx.attack == modular::Attack::Force;
     let careen = if fixed { 1. } else { careen_factor(params, debuffs, at) };
     let status_damage = params.status_duration_multiplier;
@@ -454,7 +454,8 @@ pub(super) fn field_tick_seeded(
     } else {
         1.0
     };
-    let mb_live = f.modified_base * bucket;
+    let mb_live = f.modified_base * bucket
+        * if ctx.attack == modular::Attack::Discharge { damage_multiplier } else { 1. };
 
     // WHAT THE PART IS WORTH — the head ladder as of this shot (`FieldCtx`), or
     // the part's own multiplier, or 1.0 for a field with no part at all.

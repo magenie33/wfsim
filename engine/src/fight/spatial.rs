@@ -8,6 +8,10 @@ mod direct_fork;
 mod fork_contacts;
 mod straight_flights;
 mod lightning;
+
+fn reverse_side(incoming: crate::rules::geometry::Vec3, offset: crate::rules::geometry::Vec3) -> bool {
+    incoming.dot(offset) <= 0.
+}
 pub(super) use fork_contacts::ForkContacts;
 pub(super) use straight_flights::StraightFlights;
 
@@ -1280,12 +1284,41 @@ pub(super) fn launch<'p>(
         Some(crate::model::BeamSpreadMode::Smoothed { .. }) => l.spread.is_some_and(|s| !s.is_pinpoint()),
         None => l.blob_stacks > 1 && l.spread.is_some_and(|s| !s.is_pinpoint()),
     };
-    if enter_forked_beam {
+    // Q83 BehaviorOverrides and W3D UpdateEndpoint. A single lock accepts
+    // every child. The initial acquisition costs one firing tick (wiki).
+    let mut locked = false;
+    if let Some(angle) = active.bespoke.as_ref().and_then(|b| b.multi_lock_deg) {
+        let manual = scene.weakpoint_aim.unwrap_or(head_weight / all.max(1e-20));
+        let path = scene.launch_flight(false, 0., 0., &eligible, None);
+        let forward = path.aim_target.minus(path.camera).normalized().unwrap_or(path.direction);
+        let count = active.base_multishot.max(1.) as usize;
+        let targets: Vec<_> = scene.beam_acquire(path.muzzle, path.camera, forward, angle, range, &eligible)
+            .into_iter().filter(|hit| !scene.obstructed(path.muzzle, hit.point)).take(count).collect();
+        if !targets.is_empty() && !me.d.aim.chance(manual) {
+            locked = true;
+            let held = &mut me.bespoke.beam_locks;
+            if l.t - me.bespoke.lock_polled_at > 1.5 / l.live_rate.max(1e-6) { held.clear(); }
+            me.bespoke.lock_polled_at = l.t;
+            for (contact, hit) in targets.iter().enumerate() {
+                if held.contains(&(hit.body, bodies[hit.body].state.generation)) {
+                    let children = 1 + (count - 1 - contact) / targets.len();
+                    events.push(PendingLanding {
+                        contact,
+                        beam_merge: Some(l.beam_merge * children as f64 / count as f64),
+                        ..PendingLanding::new(l.t, *hit)
+                    });
+                }
+            }
+            held.clear();
+            held.extend(targets.iter().map(|h| (h.body, bodies[h.body].state.generation)));
+        } else { me.bespoke.beam_locks.clear(); }
+    }
+    if !locked && enter_forked_beam {
         launch_forked_beam(
             &l, active, me, &scene, range, &eligible, conductors, &active_attractors, &origins, misses.as_deref(),
             head_weight, all, accuracy, &mut events, rec, entities,
         );
-    } else {
+    } else if !locked {
         let split_multishot = active.sticky_grenade_chance > 0.0 || active.impact_explosion.is_some_and(|b| b.dissolves_projectile) || l.spread.is_some_and(|s| {
             !s.is_pinpoint()
                 || accuracy.extra_floor.is_some()
@@ -1939,6 +1972,17 @@ pub(super) fn launch<'p>(
                 path.radial_impacts.extend_from_slice(&hits);
                 surface_blasts.extend(hits);
             }
+        }
+        // Reverse blast geometry follows the weapon page cited by the entry.
+        // Use the impact plane until a narrower aperture is measured.
+        if active.bespoke.as_ref().is_some_and(|b| b.reverse_blast) {
+            let direct = path.impacts.first().map(|hit| hit.body);
+            let inside = |hit: &crate::scene::Impact| {
+                Some(hit.body) == direct || reverse_side(path.direction,
+                    scene.body_aabb_center(hit.body).minus(hit.point))
+            };
+            path.radial_impacts.retain(inside);
+            surface_blasts.retain(inside);
         }
         if let Some((rule, part)) = active.bespoke.as_ref().and_then(|b| b.attraction_field).zip(active.lingering) {
             let impact = path.impacts.first().map(|h| (h.point, h.seconds))

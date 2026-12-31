@@ -14,8 +14,13 @@ pub(super) enum Attack {
     Suspend(u8),
     SlideOrb,
     Residual,
+    Discharge,
     Oversphere { source: usize, beams: u32 },
+    Pod { end: f64 },
     Seeker {
+        direction: Option<Vec3>,
+        launched_at: f64,
+        ordinal: usize,
         source: usize,
         head: bool,
     },
@@ -53,6 +58,52 @@ fn position(params: &FightParams, index: usize, at: crate::rules::space::Vec2) -
 
 #[wfsim_gas_macro::metered]
 impl ArcRuntime {
+    // Q95 AccumulateDmgForAltFire PROTO 7 and 9. The mod supplies a
+    // full-bank release action, so ordinary mod search prices the cycle.
+    pub(super) fn bank_damage(&mut self, active: &FightParams, amount: f64) {
+        if let Some((cap, _, _)) = active.bespoke.as_ref().and_then(|b| b.discharge_bank) {
+            self.banked_damage = (self.banked_damage + amount).min(cap);
+        }
+    }
+
+    pub(super) fn discharge(&mut self, active: &FightParams, bodies: &[Body], target: usize, at: f64) -> Option<f64> {
+        let (cap, radius, cast) = active.bespoke.as_ref()?.discharge_bank?;
+        if self.banked_damage < cap || cap <= 0. || bodies[target].state.phase != Phase::Physical { return None; }
+        let amount = std::mem::take(&mut self.banked_damage);
+        let part = ResolvedLingering {
+            damage: DamageVector::new().with(DamageType::Toxin, amount),
+            modified_base: amount,
+            forced_procs: crate::rules::damage::ForcedProcs::from_types([DamageType::Toxin]),
+            excludes_live_base_damage: true,
+            radius_m: radius,
+            tick_rate: 1.,
+            ..Default::default()
+        };
+        // Q95 InfestedPistolAltFireProjectile. Cover stops the projectile,
+        // while the radial script ignores cover after impact.
+        let (center, travel) = if let Some(scene) = &active.scene_3d {
+            let scene = displacement::posed(scene.clone(), bodies, at, &mut None);
+            let scene = scene.with_aimed_body(target);
+            let eligible: Vec<_> = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
+            let mut flight = scene.launch_flight(false, 0., 0., &eligible, None);
+            let model = crate::model::ReboundBlast {
+                reflections: 0, lifetime_seconds: scene.input().maximum_flight_seconds,
+                restitution: 0., start_life_on_impact: false,
+            };
+            let profile = crate::model::BallisticsRuntime {
+                initial_speed_mps: 20., max_speed_mps: 60., gravity_multiplier: 0.1,
+                explode_on_impact: true, ..Default::default()
+            };
+            scene.trace_ballistic_bursts(&mut flight, model, &profile, 20., 0., None, None, true, &eligible, &[]);
+            let Some(det) = flight.detonations.first() else { return Some(cast) };
+            (det.point, det.seconds)
+        } else {
+            (position(active, target, bodies[target].state.at), active.player_at.distance(bodies[target].state.at) / 20.)
+        };
+        self.pending_fields.push(field(self.owner_seat, center, at + travel, part, Attack::Discharge));
+        Some(cast)
+    }
+
     /// RadialDamageSelfProcCondition accepts the thirteen conventional melee procs.
     /// https://wiki.warframe.com/w/Exodia_Force
     pub(super) fn force_procs(
@@ -180,14 +231,14 @@ impl ArcRuntime {
         let Some(&(rule, part)) = params.seeker.as_deref() else {
             return;
         };
-        for _ in 0..params.arcane.seeker_count {
+        for ordinal in 0..params.arcane.seeker_count {
             self.pending_fields.push(field(
                 owner,
                 position(params, source, point),
                 at,
                 part,
                 Attack::Seeker {
-                    source,
+                    direction: None, launched_at: at, ordinal: ordinal as usize, source,
                     head: rule.head,
                 },
             ));
@@ -218,7 +269,123 @@ pub(super) fn seeker_damage(rule: crate::model::SeekerBase, bonus: f64, ms: f64,
     (rule.scaled * (1. + bonus) * count + rule.grip).max(0.)
 }
 
-/// SeekDistance on HeadshotKillClusterProj. Reacquire after each lethal hit.
+// Q95 ResidualTrigger.lua PROTO 8 and 11. One admission owns all cysts.
+#[wfsim_gas_macro::metered]
+pub(super) fn enqueue(mut f: FieldState, entities: &mut Vec<Entity>, rng: &mut Rng) {
+    if f.attack == Attack::Residual {
+        let dt = 1. / f.part.tick_rate;
+        let end = f.next_tick + f.part.duration_seconds;
+        if f.part.damage.get(DamageType::Heat) > 0. {
+            let origin = f.center.unwrap();
+            f.attack = Attack::Pod { end };
+            f.ticks_left = 1;
+            while f.next_tick < end - 1e-9 {
+                let theta = rng.next_f64() * std::f64::consts::TAU;
+                f.center = Some(origin.along(Vec3([theta.cos(), 0., theta.sin()]), 9. * rng.next_f64()));
+                f.next_tick = (f.next_tick + dt).min(end);
+                entities.push(Entity::Cloud(f));
+            }
+            return;
+        }
+        if f.part.damage.get(DamageType::Electricity) > 0. {
+            f.next_tick += dt;
+            f.ticks_left = (f.part.duration_seconds / dt).floor() as u32;
+        }
+    }
+    entities.push(Entity::Cloud(f));
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn candidates<'a>(params: &'a FightParams, bodies: &'a [Body], center: Vec3, at: f64, range: f64)
+    -> impl Iterator<Item = (usize, f64)> + 'a {
+    bodies.iter().enumerate().filter_map(move |(i, body)| {
+        if body.fallen || body.state.phase != Phase::Physical || body.state.last_death_at == Some(at) {
+            return None;
+        }
+        let gap = params.scene_3d.as_ref().map_or_else(
+            || position(params, i, body.state.at).minus(center).length(),
+            |scene| super::displacement::distance(body, scene, i, center, at),
+        );
+        (gap <= range).then_some((i, gap))
+    })
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn shock_target(params: &FightParams, bodies: &[Body], center: Vec3, at: f64, range: f64) -> Option<usize> {
+    let mut hits = candidates(params, bodies, center, at, range);
+    // PROTO 11 leaves bestDist unset on the initial assignment.
+    let first = hits.next()?;
+    Some(hits.min_by(|a,b| a.1.total_cmp(&b.1)).unwrap_or(first).0)
+}
+
+#[wfsim_gas_macro::metered]
+fn head(params: &FightParams, bodies: &[Body], i: usize, at: f64) -> Vec3 {
+    params.scene_3d.as_ref().map_or_else(|| position(params, i, bodies[i].state.at), |scene|
+        scene.body_part_origin_posed(i, 1, displacement::live_offset(&bodies[i], at),
+            displacement::active_pose(&bodies[i], at)))
+}
+
+// Q95 HeadshotKillGuidedProj. Each bolt advances on its own entity clock.
+#[wfsim_gas_macro::metered]
+pub(super) fn advance_bolt(f: &mut FieldState, params: &FightParams, bodies: &[Body], at: f64, rng: &mut Rng) -> bool {
+    let Attack::Seeker { source, ordinal, direction, launched_at, .. } = f.attack else { return true };
+    let dt = params.scene_3d.as_ref().map_or(1. / 60., |s| s.input().frame_seconds);
+    if f.attached_host.is_none() {
+        let origin = head(params, bodies, source, at).along(Vec3([0.,1.,0.]), 1.5);
+        let mut targets = candidates(params, bodies, origin, at, 20.).filter(|&(i,_)| i != source);
+        let count = targets.by_ref().count();
+        if count == 0 { f.ticks_left = 0; return false; }
+        let i = candidates(params, bodies, origin, at, 20.).filter(|&(i,_)| i != source).nth(ordinal % count).unwrap().0;
+        f.attached_host = Some((i, bodies[i].state.generation));
+        f.center = Some(origin);
+        f.expires_at = Some(at + 1.3 + 1.4 * rng.next_f64());
+        f.next_tick = at + dt;
+        return false;
+    }
+    let (target, generation) = f.attached_host.unwrap();
+    let start = f.center.unwrap();
+    let elapsed = at - launched_at;
+    if at > f.expires_at.unwrap() || bodies[target].state.generation != generation || bodies[target].fallen {
+        f.ticks_left = 0;
+        return false;
+    }
+    let aim = head(params, bodies, target, at);
+    let forward = aim.minus(start).normalized().unwrap_or(Vec3([0., -1., 0.]));
+    let mut dir = direction.unwrap_or_else(|| Vec3([forward.0[0], 0., forward.0[2]]).normalized().unwrap_or(forward));
+    let angle = dir.dot(forward).clamp(-1., 1.).acos();
+    let turn = 320_f64.to_radians() * dt * ((elapsed - 0.2) / 0.1).clamp(0., 1.);
+    if angle <= turn { dir = forward; }
+    else if let Some(side) = forward.along(dir, -dir.dot(forward)).normalized() {
+        dir = Vec3(dir.0.map(|x| x * turn.cos())).along(side, turn.sin());
+    }
+    let stop = start.along(dir, 10. * dt);
+    if let Some(scene) = &params.scene_3d {
+        if scene.obstructed(start, stop) {
+            f.ticks_left = 0;
+            return false;
+        }
+        let eligible: Vec<_> = bodies.iter().enumerate().map(|(i,b)|
+            i != source && !b.fallen && b.state.phase == Phase::Physical).collect();
+        if let Some(hit) = scene.contact_impact(start, dir, 10. * dt, 0., &eligible) {
+            f.attached_host = Some((hit.body, bodies[hit.body].state.generation));
+            if let Attack::Seeker { head, .. } = &mut f.attack { *head &= hit.part == 1; }
+            f.center = Some(hit.point);
+            f.expires_at = None;
+            return true;
+        }
+    }
+    let nearest = start.along(dir, aim.minus(start).dot(dir).clamp(0., 10. * dt));
+    f.center = Some(stop);
+    if elapsed >= 0.2 && nearest.minus(aim).length() <= 2. {
+        f.expires_at = None;
+        return true;
+    }
+    if let Attack::Seeker { direction, .. } = &mut f.attack { *direction = Some(dir); }
+    f.next_tick = at + dt;
+    false
+}
+
+/// Nearest live recipient for sphere beams.
 #[wfsim_gas_macro::metered]
 pub(super) fn seek(
     params: &FightParams,

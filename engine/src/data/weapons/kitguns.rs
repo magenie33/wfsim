@@ -26,8 +26,11 @@
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct SeekerRule {
+    pub direct: Option<f64>,
+    #[serde(default)]
+    pub grip_delta: std::collections::BTreeMap<String, f64>,
     pub multiplier: f64,
     pub include_grip: bool,
     pub head: bool,

@@ -11,8 +11,14 @@ id: rattleguts_secondary
 name: Rattleguts
 chamber: rattleguts
 # https://wiki.warframe.com/w/Pax_Seeker
-seeker: { multiplier: 2, include_grip: true, head: true }
 slot: secondary
+# Q95 kitgun_chamber_grip_table, direct AttackData and rounded grip adjustments.
+seeker:
+  direct: 33
+  grip_delta: {ulnaris: 6, ramble: -6, lovetap: 19, haymaker: 38, gibber: -12}
+  multiplier: 2
+  include_grip: true
+  head: true
 
 # see notes: stats_are_chambers_own
 crit_chance: 0.19

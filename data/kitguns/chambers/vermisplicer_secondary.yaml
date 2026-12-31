@@ -10,6 +10,13 @@ id: vermisplicer_secondary
 name: Vermisplicer
 chamber: vermisplicer
 slot: secondary
+# Q95 kitgun_chamber_grip_table, direct AttackData and rounded grip adjustments.
+seeker:
+  direct: 16
+  grip_delta: {ulnaris: 0, ramble: -1, lovetap: 1, haymaker: 2, gibber: -2}
+  multiplier: 2
+  include_grip: true
+  head: true
 
 # see notes: stats_are_chambers_own
 crit_chance: 0.25

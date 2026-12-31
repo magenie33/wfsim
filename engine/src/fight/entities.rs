@@ -506,6 +506,13 @@ fn cloud_tick(
         f.ticks_left = 0;
         return Flow::Go;
     }
+    if !modular::advance_bolt(f, params, bodies, at, &mut turn.d.extra) { return Flow::Go; }
+    if let modular::Attack::Pod { end } = f.attack {
+        if at < end && modular::candidates(params, bodies, f.center.unwrap(), at, f.part.radius_m).next().is_none() {
+            f.next_tick = (at + params.scene_3d.as_ref().map_or(1. / 60., |s| s.input().frame_seconds)).min(end);
+            return Flow::Go;
+        }
+    }
     let (mut part, damage_multiplier, owner) = (f.part, f.damage_multiplier, f.owner);
     let speed = if part.melee_scaling.is_some_and(|s| s.tick_rate_from_attack_speed) {
         cadence_rate(params, active, at, turn.bar, turn.buff_stacks, turn.w) / active.fire_rate.max(1e-9)
@@ -550,8 +557,12 @@ fn cloud_tick(
             };
             f.attached_host = Some((target, bodies[target].state.generation));
         }
-        if let modular::Attack::Seeker { source, head } = f.attack {
-            let Some(target) = modular::seek(params, bodies, source, center, at, 20.) else { return Flow::Go };
+        if f.attack == modular::Attack::Residual && part.damage.get(DamageType::Electricity) > 0. {
+            let Some(i) = modular::shock_target(params, bodies, center, at, part.radius_m) else { return Flow::Go };
+            f.attached_host = Some((i, bodies[i].state.generation));
+        }
+        if let modular::Attack::Seeker { head, .. } = f.attack {
+            let target = f.attached_host.unwrap().0;
             let Some(&(rule, _)) = params.seeker.as_deref() else { return Flow::Go };
             let ms = ms();
             let bonus = params.base_damage_bonus + ctx.base_damage_add_mods
@@ -592,7 +603,12 @@ fn cloud_tick(
                 }
                 super::displacement::attract(foe, scene, b, center, rule.pull_mps, at);
             }
-            let share = if f.attraction.is_some() {
+            if matches!(f.attack, modular::Attack::Pod { .. }) && base_scene.is_some_and(|s| s.obstructed(center, s.body_aabb_center(b))) {
+                continue;
+            }
+            let share = if f.attack == modular::Attack::Discharge {
+                (1. - (gap / part.radius_m).clamp(0., 1.)).sqrt()
+            } else if f.attraction.is_some() {
                 1.
             } else {
                 part.falloff_at(gap)
@@ -660,7 +676,7 @@ fn cloud_tick(
                     modular::Attack::Oversphere { .. } => crate::record::Origin::Orb,
                     _ => crate::record::Origin::Arcane,
                 },
-                head_chance, f.attack == modular::Attack::Force,
+                head_chance, matches!(f.attack, modular::Attack::Force | modular::Attack::Discharge),
             );
             if killed {
                 foe.debuffs.on_death(at, owner, params.acid_shells, spec.params);

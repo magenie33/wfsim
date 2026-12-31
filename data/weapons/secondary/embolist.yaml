@@ -71,7 +71,4 @@ attack:
 source:
   url: https://wiki.warframe.com/w/Embolist
 
-unmodeled:
-- reason: secondary_other_behavior
-
 # see notes: secondary_calibration

@@ -8,9 +8,11 @@ internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Nightwave/NightwaveEmbolistAugme
 description: "Damage is accumulated up to X. Use Alt-fire to launch an explosive vile sac dealing and resetting the accumulated damage."
 exclusive_to: [embolist]
 effects:
-  - kind: unmodelled
+  # Q95 AccumulateDmgForAltFire and projectile behavior 150 RPM.
+  - kind: discharge_bank
+    radius_m: 5
+    fire_rate_rpm: 150
     rank_values: [5000, 10000, 15000, 20000, 25000, 30000]
-    clause: "Damage accumulates into an Alt-Fire explosive sac"
 source:
   url: https://wiki.warframe.com/w/Vile_Discharge
 
