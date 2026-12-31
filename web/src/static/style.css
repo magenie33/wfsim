@@ -196,6 +196,9 @@ body.on-wbench [data-module="builder"],body.on-build-library [data-module="build
 .sb-chip.sb-special .sb-cost{margin-left:4px}
 .sb-chip.rv{border-color:color-mix(in srgb,var(--gold) 50%,var(--line))}
 .sb-empty{color:var(--muted);font-size:12px}
+.preset-info-body,#sim-build-info,.wld-nest,.ra-build,.opt-start,.lc-box,.analysis-build,.recommendation-history-build{container-type:inline-size;container-name:sbcard}
+@container sbcard (max-width:440px){.sb-grid,.sb-grid-5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#dd-menu .sb-grid,#dd-menu .sb-grid-5,.combo-menu .sb-grid,.combo-menu .sb-grid-5{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:560px){.sb-grid,.sb-grid-5{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sb-edit{display:inline-flex;margin-top:12px;text-decoration:none}
 .sb-wielder{margin-top:6px}
@@ -419,12 +422,16 @@ body:is(.on-enemies,.on-rivens,.on-ranalyst,.on-build-library,.on-optimizer) :is
 .fd-card .sb-h{margin:0;letter-spacing:.04em}
 .fd-card [data-riven-card]{display:contents}
 .fd-card .sb-chips{gap:4px}
-.fd-card .sb-grid{gap:4px}
+.fd-card .sb-grid{gap:3px}
 .fd-card .sb-chip{padding:1px 7px 1px 3px;gap:4px;font-size:11.5px}
-.fd-card .sb-chip.sb-mod{padding:4px 6px 5px;min-height:46px;gap:2px}
-.fd-card .sb-slot-empty{padding:4px 6px 5px;min-height:46px}
-.fd-card .sb-chip img.sb-img{width:20px;height:20px}
-.fd-card .sb-name{font-size:11px}
+.fd-card .sb-chip.sb-mod{padding:2px 5px 3px;min-height:38px;gap:1px}
+.fd-card .sb-slot-empty{padding:2px 5px 3px;min-height:38px}
+.fd-card .sb-mod-top{min-height:12px;gap:3px}
+.fd-card .sb-idx{font-size:9px}
+.fd-card .sb-cost{font-size:10px}
+.fd-card .sb-mod-body{gap:4px}
+.fd-card .sb-chip img.sb-img{width:17px;height:17px}
+.fd-card .sb-name{font-size:11px;line-height:1.2;-webkit-line-clamp:1}
 .fd-card .sb-chip.rv{border-color:color-mix(in srgb,var(--gold) 50%,var(--line));color:var(--gold)}
 .fd-card .sb-chip.rv:not(.sb-mod){padding-left:7px}
 .fd-card.cmp .sb-chip.same{opacity:.45}
@@ -506,8 +513,10 @@ body:is(.on-enemies,.on-rivens,.on-ranalyst,.on-build-library,.on-optimizer) :is
 .fd-ans-score b{font-size:22px;font-weight:800}
 .fd-ans-score small{color:var(--muted)}
 .fd-card.big .sb-chip{font-size:12.5px;padding:2px 8px 2px 3px}
-.fd-card.big .sb-chip.sb-mod{padding:5px 7px 6px}
-.fd-card.big .sb-chip img.sb-img{width:24px;height:24px}
+.fd-card.big .sb-chip.sb-mod{padding:5px 7px 6px;min-height:50px;gap:3px}
+.fd-card.big .sb-slot-empty{padding:5px 7px 6px;min-height:50px}
+.fd-card.big .sb-chip img.sb-img{width:22px;height:22px}
+.fd-card.big .sb-name{font-size:11.5px;-webkit-line-clamp:2}
 .fd-why{display:grid;grid-template-columns:minmax(160px,1.4fr) minmax(110px,1fr) minmax(140px,1.2fr) max-content;align-items:center;column-gap:12px}
 .fd-why-head,.fd-why-row{display:contents}
 .fd-why-head span{font-size:10.5px;color:var(--muted);font-weight:600;padding-bottom:4px}
