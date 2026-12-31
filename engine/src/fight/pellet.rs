@@ -3021,11 +3021,11 @@ fn pellet_contact(
             }
             if params.arcane.echo_share > 0.0
                 && bodies[body_index].debuffs.confusion.len() >= params.arcane.echo_needs_radiation_stacks as usize
-                && arc.irradiate_slot.is_none_or(|(shot, owner)| shot != arc.shot_key || owner == body_index)
+                && arc.irradiate_slot.is_none_or(|(shot, owner)| shot != irradiate::frame(params, t).0 || owner == body_index)
             {
                 // Reserve the single Sleep(0) conditional slot on the primary target before
                 // chain hops run, so a 10-Rad primary suppresses chain-hop activations.
-                arc.irradiate_slot = Some((arc.shot_key, body_index));
+                arc.irradiate_slot = Some((irradiate::frame(params, t).0, body_index));
             }
             // …AND EVERYTHING BEHIND THE TARGET that this pellet
             // punched through to, at full damage. Only where there is
@@ -3237,6 +3237,9 @@ fn pellet_contact(
         let indirect_spatial = indirect_beam || redirected || spatial.is_some_and(|s| s.lightning);
         if direct {
             if !indirect_spatial && !mercy {
+                if active.projectile_speed_mps.is_none() && active.continuous {
+                    arc.bank_damage(active, effective);
+                }
                 arc.heal_weapon_hit(active, t, effective, r);
             }
             if combo_counts && !indirect_spatial {
@@ -3781,7 +3784,7 @@ fn pellet_contact(
                 }
                 if want_irradiate {
                     let source = if spatial.is_some() { active } else { params };
-                    irradiate::submit_immediate_direct_echo(&mut bodies[body_index], body_index, source, arc, || SpreadStrike {
+                    irradiate::submit_direct_echo(t, &mut bodies[body_index], body_index, source, arc, || SpreadStrike {
                         raw_per_bucket: (raw / bucket) / body_part_denom, shares, crit_multiplier,
                         crit_tier: tier, attrition, modded_base: spread_mb, status_chance,
                         forced: crate::rules::status::HitProcs::from_slice(forced),
@@ -3954,7 +3957,7 @@ fn pellet_contact(
         };
         if direct && params.arcane.echo_share > 0.0 {
             let source = if spatial.is_some() { active } else { params };
-            irradiate::submit_immediate_direct_echo(&mut bodies[body_index], body_index, source, arc, || SpreadStrike {
+            irradiate::submit_direct_echo(t, &mut bodies[body_index], body_index, source, arc, || SpreadStrike {
                 raw_per_bucket: (raw / bucket) / body_part_denom, shares, crit_multiplier,
                 crit_tier: tier, attrition, modded_base: spread_mb, status_chance,
                 forced: crate::rules::status::HitProcs::from_slice(forced),

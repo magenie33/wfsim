@@ -355,6 +355,7 @@ pub enum ModEffect {
     /// *"Multiplicative radius increase was increasing Glaives with a high base
     /// radius to higher than intended ranges"*.
     BounceBlastRadius(f64),
+    DischargeBank { cap: f64, radius: f64, rpm: f64 },
     /// ADDED SPREAD, in DEGREES, and it is NOT an accuracy bonus.
     ///
     /// Split Flights is the roster's first. Its rank ladder is published as a

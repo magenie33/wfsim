@@ -92,19 +92,25 @@ fn kill_roll_refills_only_missing_normal_reserve() {
     let mut p = perk("onos", "onos_hunters_rearmament");
     p.infinite_reserve = false;
     p.reserve_ammo = 50.;
+    p.scene_3d = Some(std::sync::Arc::new(super::larkspur_and_tau4504::line_scene(&[(0.,5.),(2.,5.)], None)));
+    p.others.push(crate::formation::FoeSpec {
+        id: "other".into(), params: p.foe.clone(), body_parts: BodyPart::humanoid(),
+        at: crate::rules::space::Vec2::new(2., 5.),
+    });
     assert_eq!(p.bespoke.as_ref().unwrap().reserve_on_kill, Some((0.1, 10.)));
     p.bespoke.as_mut().unwrap().reserve_on_kill = Some((1., 10.));
     let (mut fight, mut me) = open(&p, Seat::WIELDER, &mut Rng::new(7), &crate::record::Record::off(), &None);
     me.ammo.reserve = 34.;
     let mag = me.ammo.loaded;
-    for expected in [44., 50.] {
-        me.arc.evolution_kill(&p, &p, 0., &fight.bodies[0].debuffs);
+    let transformed = perk("onos_incarnon", "onos_hunters_rearmament");
+    for (body, active, expected) in [(0, &p, 44.), (1, &transformed, 50.)] {
+        me.arc.evolution_kill(&p, active, 0., &fight.bodies[body].debuffs);
         me.arc.evolution.credit_reserve(&p, &mut me.ammo, &mut me.d.extra, &mut fight.r);
         assert_eq!(me.ammo.reserve, expected);
         assert_eq!(me.ammo.loaded, mag);
     }
     assert!(WeaponBase::from_data("onos_incarnon", true, &["onos_hunters_rearmament"])
-        .bespoke.is_none_or(|b| b.reserve_on_kill.is_none()));
+        .bespoke.is_some_and(|b| b.reserve_on_kill == Some((0.1, 10.))));
 }
 
 fn roar(duration: f64) -> std::sync::Arc<casting::FrameSpec> {

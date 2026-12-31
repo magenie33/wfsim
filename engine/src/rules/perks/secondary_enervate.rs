@@ -247,6 +247,20 @@ mod tests {
     }
 
     #[test]
+    fn staggered_landings_advance_each_gate_from_its_own_timestamp() {
+        let mut bar = BuffBar::new();
+        let mut e = SecondaryEnervate::from_rank(1);
+        let hit = Event::Hit(Hit::default());
+        let big = Event::Hit(Hit { big_crit: true, ..Hit::default() });
+        e.on_event(&hit, 0., &mut bar);
+        e.on_event(&big, 0.02, &mut bar);
+        e.on_event(&big, 0.04, &mut bar);
+        assert_eq!(stacks(&bar), 2);
+        e.on_event(&big, 0.06, &mut bar);
+        assert_eq!(stacks(&bar), 0);
+    }
+
+    #[test]
     fn simultaneous_big_crits_count_once_towards_reset() {
         let mut bar = BuffBar::new();
         let mut e = SecondaryEnervate::default();

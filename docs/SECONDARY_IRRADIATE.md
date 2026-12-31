@@ -32,8 +32,13 @@ can spend a given accumulated count.
 
 `fight::irradiate` uses this state machine for the scene's emitted direct-hit
 submissions: aimed hits, chains, tendrils, ricochets, contact and punch through.
-Each submitted hit supplies a fresh count of one and resumes immediately. A ready echo carries its weapon inputs until the scene can borrow all
-recipients. Echoes originate from the actual struck body, exclude that body,
+Each submission supplies one hit. Q83 P3/P4 and Q85's conditional slot
+permit one victim per owner until the next simulation frame. The first
+qualifying victim holds the slot, including across chain hops and separate
+shots in that frame. Further hits on that victim add to the counter. At the
+next frame boundary the job consumes it once using the original packet and
+discards a result whose victim generation changed. A staggered arrival after
+resumption can activate on another victim. Echoes originate from the actual struck body, exclude that body,
 and can reach the aimed body when another body triggered them. An echo cannot
 trigger itself. The scene invalidates its listener projection on
 body-generation changes.

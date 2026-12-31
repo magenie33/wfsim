@@ -72,6 +72,7 @@ pub(super) struct ArcRuntime {
     pub(super) wielder: Option<super::wielder::Wielder>,
     pub(super) wielder_scaling: Vec<crate::data::arcanes::WielderScaling>,
     pub(super) irradiate: crate::rules::perks::secondary_irradiate::SecondaryIrradiate,
+    pub(super) banked_damage: f64,
     pub(super) irradiate_slot: Option<(u64, usize)>,
     pub(super) heavy_puncture_stacks: usize,
     pub(super) owner_seat: Seat,
@@ -251,6 +252,7 @@ impl ArcRuntime {
                 Vec::new()
             },
             irradiate: crate::rules::perks::secondary_irradiate::SecondaryIrradiate::default(),
+            banked_damage: 0.,
             irradiate_slot: None,
             ready_echoes: Vec::new(),
             owner_seat: Seat::WIELDER,

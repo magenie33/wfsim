@@ -322,6 +322,7 @@ pub fn mod_effect_clause(e: &crate::model::ModEffect) -> Option<TriggerClause> {
         | BounceCount(_)
         | ExplodeOnBounce(_)
         | BounceBlastRadius(_)
+        | DischargeBank { .. }
         | AddedSpread { .. }
         | AimedShotDamage(_)
         | DischargeDamage(_)

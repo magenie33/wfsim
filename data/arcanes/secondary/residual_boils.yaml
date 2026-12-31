@@ -22,7 +22,7 @@ effects:
     radius0: 2.5
     radiusMax: 10
     interval: 3
-    status: 0
+    status: 0.2
 
 source:
   url: https://wiki.warframe.com/w/Residual_Boils

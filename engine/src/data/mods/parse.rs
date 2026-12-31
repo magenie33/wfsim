@@ -313,6 +313,7 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
         "bounce_bonus" => ModEffect::BounceCount(max("rankMax")),
         "explode_on_bounce_chance" => ModEffect::ExplodeOnBounce(max("rankMax")),
         "bounce_blast_radius_bonus_m" => ModEffect::BounceBlastRadius(max("rankMax")),
+        "discharge_bank" => ModEffect::DischargeBank { cap: max("rankMax"), radius: max("radius_m"), rpm: max("fire_rate_rpm") },
         "consecutive_hit_damage" => ModEffect::ConsecutiveHitDamage {
             per_stack: max("rankMax"),
             max_stacks: v.get("max_stacks").and_then(|x| x.as_u64()).unwrap_or(0) as u32,

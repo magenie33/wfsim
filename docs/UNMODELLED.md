@@ -531,8 +531,16 @@ a secondary entry:
   seek from world reflections or mid-hop interception by moving actors.
 - Scyotid uses ordinary magazine reload timing. Separate toggle recovery
   remains unverified.
-- `secondary_other_behavior`: alternative firing modes (unrepresented bursts, Embolist's augment attack, Stug's charge) are
-  not simulated.
+- `secondary_other_behavior`: separate charge timing remains open for Stug.
+- Vile Discharge uses a full-bank policy. Manual partial releases and
+  whether the forced Toxin tick inherits the alternate behavior remain open.
+- Secondary Vermisplicer uses one acquisition tick. Lock hysteresis and
+  free-aim transitions need measurement. Tombfinger uses a reverse hemisphere
+  pending an aperture measurement.
+- Pax Seeker uses roster order, an initial horizontal heading toward its
+  assigned target and a head proximity check. Native initial direction,
+  interception priority and target-loss behavior need measurement.
+  Residual Boils uses polar placement without navigation-mesh projection.
 
 ### Primary weapons — remaining limitations
 
@@ -736,7 +744,7 @@ than from memory — 22 spatial kinds across mods, arcanes and evolutions.
 |---|---|---|
 | `punch_through_bonus` | 17 mods + evolutions + rivens | `panel.punch_through_m` (MECHANICS §13) |
 | `blast_radius_bonus` | 4 mods (Firestorm family) | `radial.radius_m` and `lingering.radius_m` |
-| `aoe_echo` | 1 arcane (Secondary Irradiate) | source-backed count state; immediate direct-hit scene adapter; native producer/window/recipient binding open ([scope](SECONDARY_IRRADIATE.md)) |
+| `aoe_echo` | 1 arcane (Secondary Irradiate) | source-backed count state; frame-delayed direct-hit scene adapter; native notification coalescing remains open ([scope](SECONDARY_IRRADIATE.md)) |
 | `multishot_beyond_range` | 2 evolutions (Lone Enforcer) | `panel.multishot_beyond_range` |
 | `beam_range_bonus` / `beam_range_percent` | 3 mods + 3 evolutions | `ap.range_m`, a WALL — `gap_m <= ap.range_m` |
 | `accuracy_bonus` | 28 | the spread cone |
@@ -1002,9 +1010,9 @@ rules apply.
 
 Structured upgrade folding is implemented for selected Shield and Arcane
 queries. Primary Debilitate maps one simulator status submission to one
-callback notification, and Secondary Encumber's conditional timer advances on
-elapsed simulation event time. Remaining notification cadence and lifecycle
-details remain open.
+callback notification. Secondary Encumber shares one suppression condition
+across direct, chained and tendril packets. Positive elapsed event time updates
+the condition. Independent client controls for linked-hit eligibility and notification cadence remain open.
 
 ## Hokra defensive abilities and Black Rain
 

@@ -19,27 +19,8 @@ effects:
   # since those "can target specific body parts", and only if the killing proc
   # was itself inflicted by a headshot.
   #
-  # THE DAMAGE, per the weapon's own page, for the four chambers it names. The
-  # Tombfinger's case:
-  #
-  #   2 x [ (Barrel Base Damage) x (1 + Base Damage Buffs)
-  #                              x (1 + Multishot Buffs) ] + Grip Damage Bonus
-  #
-  # where "Barrel Base Damage" is the chamber's `base` row — the module's no-grip
-  # preview, which is what that row is FOR — and "Grip Damage Bonus" is the
-  # chosen grip's total minus it. Gaze and Rattleguts put the grip bonus inside
-  # the bracket as well; Catchmoon drops the leading x2.
-  #
-  #   * multishot counts in INTEGER multiples (a +150% bonus is x2, with a 50%
-  #     chance of x3);
-  #   * elemental bonuses apply after everything else;
-  #   * Galvanized Aptitude / Galvanized Shot are MULTIPLICATIVE on the total;
-  #   * the projectiles carry the kitgun's crit stats and take DOUBLE the bonus
-  #     from crit chance and crit damage mods;
-  #   * 50% Slash / 50% Puncture plus any modded elements, one forced Impact
-  #     proc each, and they aim for the head — except on a Catchmoon, which
-  #     cannot headshot with them;
-  #   * unaffected by punch through.
+  # Q95 HeadshotKillGuidedProj uses the chamber direct packet and
+  # ApplyModularModifiers grip adjustment. See docs/KITGUNS.md.
   - kind: pax_seeker
     rank0: 1
     rankMax: 4

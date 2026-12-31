@@ -714,7 +714,7 @@ pub fn run_once_traced(
     });
     let weapon_kill_entities = seats.iter().any(|s| s.params.kill_entities());
     let mut residual_slots = [0.; 2];
-    let has_pending_fields = weapon_kill_entities || seats.iter().any(|s| s.params.melee_fields() || s.params.evolution_field.is_some() || s.params.melee_perks.shard_echo.is_some() || s.params.shockwave.is_some_and(|wave| wave.shatters_glass));
+    let has_pending_fields = weapon_kill_entities || seats.iter().any(|s| s.params.bespoke.as_ref().is_some_and(|b| b.discharge_bank.is_some())) || seats.iter().any(|s| s.params.melee_fields() || s.params.evolution_field.is_some() || s.params.melee_perks.shard_echo.is_some() || s.params.shockwave.is_some_and(|wave| wave.shatters_glass));
     let has_scheduled_entities = seats.iter().any(|s| {
         s.params.embed.is_some_and(|e| e.hover_seconds.is_some()) || s.params.melee_perks.rapiers.is_some() || s.params.heavy_shock_fraction > 0.0 || s.params.blob.is_some()
             || s.params.bespoke.as_ref().is_some_and(|b| b.attraction_field.is_some() || b.harpoon.is_some() || b.mite_launcher.is_some())
@@ -778,8 +778,11 @@ pub fn run_once_traced(
         }
         if has_pending_fields {
             for s in &mut seats {
-                entities.extend(s.arc.pending_fields.drain(..)
-                    .filter(|f| modular::admit(&mut residual_slots, f, &mut s.d.extra)).map(Entity::Cloud));
+                for f in s.arc.pending_fields.drain(..) {
+                    if modular::admit(&mut residual_slots, &f, &mut s.d.extra) {
+                        modular::enqueue(f, &mut entities, &mut s.d.extra);
+                    }
+                }
                 entities.extend(s.arc.shard_hits.drain(..).map(Entity::ShardHit));
             }
         }
@@ -855,6 +858,11 @@ pub fn run_once_traced(
         }
         // Reload animation events can land before the seat can act again.
         for (si, actor) in seats.iter().enumerate() {
+            if let Some(at) = actor.arc.ready_echoes.first().map(|e| e.due) {
+                if at < params.duration_seconds && at <= next_action && entity_due.is_none_or(|(_, due)| at < due) {
+                    entity_due = Some((si, at));
+                }
+            }
             if let Some(at) = actor.bespoke.empty_reload_burst_at {
                 if at < params.duration_seconds && at <= next_action && entity_due.is_none_or(|(_, due)| at < due) {
                     entity_due = Some((si, at));
@@ -1102,6 +1110,10 @@ pub fn run_once_traced(
                 continue;
             }
             let active = me.current_form();
+            if !me.arc.ready_echoes.is_empty() {
+                irradiate::drain_echoes(me.seat, &mut me.windows, &mut bodies, me.params, active,
+                    &me.fixed.spread_geometry, &mut me.gal, &mut me.arc, &mut r, rec, &mut me.d, at);
+            }
             process_entities(&mut entities, at + 1e-9, &mut turn!(me, active, &mut me.d),
                 &mut r, rec, &mut bodies);
             if me.bespoke.empty_reload_burst_at == Some(at) {
@@ -1648,6 +1660,12 @@ pub fn run_once_traced(
             super::support_spear::sample(&mut seats, seat_index, t);
         }
         let me = &mut seats[seat_index];
+        if me.arc.banked_damage > 0. {
+            if let Some(cast) = me.arc.discharge(me.params, &bodies, me.aimed_body, t) {
+                me.next_t = t + cast;
+                continue;
+            }
+        }
         if me.params.respawn_cooldown_seconds > 0.0 {
             let player_at = me.params.player_at;
             let eff_active = me

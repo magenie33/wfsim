@@ -259,3 +259,21 @@ fn disc_clock_ramps_over_the_remaining_clip() {
         assert_eq!(volleys, expected);
     }
 }
+
+#[test]
+fn seeker_native_direct_amount_and_grip_rounding() {
+    // Q95 kitgun_chamber_grip_table, unmodded_seeker_bolt_base_amount.
+    for (name, expected) in [
+        ("sporelacer_secondary", [91.,9.,159.,261.,0.]),
+        ("vermisplicer_secondary", [160.,149.,171.,182.,138.]),
+        ("tombfinger_secondary", [94.,74.,110.,134.,62.]),
+        ("catchmoon_secondary", [290.,208.,358.,460.,160.]),
+        ("rattleguts_secondary", [84.,48.,123.,180.,30.]),
+        ("gaze_secondary", [36.,33.,39.,42.,30.]),
+    ] {
+        for (grip, bolt) in ["ulnaris","ramble","lovetap","haymaker","gibber"].into_iter().zip(expected) {
+            let rule = assembled(name, grip, "arcroid").seeker.unwrap();
+            assert_eq!(modular::seeker_damage(rule, 0., 1., &mut Rng::new(1)), bolt, "{name} {grip}");
+        }
+    }
+}

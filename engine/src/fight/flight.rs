@@ -1157,6 +1157,7 @@ pub(super) fn land_the_shot(
     make_toxin_bursts(me.seat, me.params, active, t, d, g.bodies, g.entities);
 
     if spatial.is_none() && radial_only { return t; }
+    let arrival_hit = landed_this_shot.then_some(Hit { big_crit: any_big, headshot: any_head, target_alive: true });
     if let Some(a) = arrival {
         a.aggregate(&mut landed_this_shot, &mut any_big, &mut any_head);
         me.weakpoint_next_shot_armed=any_head;
@@ -1272,6 +1273,7 @@ pub(super) fn land_the_shot(
     let mut t = t;
     after_the_landing(
         finalizes,
+        arrival_hit,
         l.base_form,
         firing_params,
         &me.apl,

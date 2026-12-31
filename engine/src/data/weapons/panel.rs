@@ -62,12 +62,19 @@ pub fn spec_assembled<'a>(
 
     let mut out = s.clone();
     let chamber = a.chamber_record()?;
-    if let Some(rule) = chamber.seeker {
+    if let Some(rule) = &chamber.seeker {
         let preview = chamber.damage.get("base")?.values().sum::<f64>();
         let total = chamber.damage.get(&a.grip)?.values().sum::<f64>();
+        // Q95 GetTotalDamage and ApplyModularModifiers. Only hitscan includes
+        // the grip inside the scaled amount. Both add the rounded delta flat.
+        let grip = if rule.direct.is_some() {
+            (rule.grip_delta.get(&a.grip)? + 0.5).floor()
+        } else { total - preview };
+        let direct = rule.direct.unwrap_or(preview);
+        let amount = if rule.include_grip { (direct + grip).max(0.) } else { direct };
         out.seeker = Some(crate::model::SeekerBase {
-            scaled: rule.multiplier * if rule.include_grip { total } else { preview },
-            grip: total - preview, head: rule.head,
+            scaled: rule.multiplier * amount * chamber.multishot,
+            grip, head: rule.head,
         });
     }
     // THE FORM DECIDES WHICH EXPLOSION. A Tombfinger primary explodes

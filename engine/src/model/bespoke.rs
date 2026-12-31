@@ -597,6 +597,10 @@ pub struct BespokeSpec {
     /// Radius, enemy threshold, finisher damage bonus and stun probability.
     pub crowd_finisher: Option<(f64, u32, f64, f64)>,
     pub slide_orb: bool,
+    pub multi_lock_deg: Option<f64>,
+    pub reverse_blast: bool,
+    #[serde(skip)]
+    pub discharge_bank: Option<(f64, f64, f64)>,
     pub excludes_tennokai_damage: bool,
     pub heavy_damage_window: Option<HeavyDamageWindow>,
     pub sliding_heavy_input: Option<usize>,
