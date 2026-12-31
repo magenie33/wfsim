@@ -174,7 +174,7 @@ body.on-wbench [data-module="builder"],body.on-build-library [data-module="build
 .sb-rk.partial,.sb-chip .rk.partial{font-size:9.5px;font-weight:700;line-height:1.1;padding:1px 4px;border-radius:4px;color:var(--gold);background:color-mix(in srgb,var(--gold) 15%,transparent);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);font-variant-numeric:tabular-nums;white-space:nowrap}
 .sb-chip.sb-mod{display:grid;grid-template-rows:auto 1fr;align-items:stretch;gap:4px;padding:5px 7px 6px;min-height:54px;min-width:0;position:relative;overflow:hidden}
 .sb-mod-top{grid-row:1;display:flex;align-items:center;gap:4px;min-height:15px;font-variant-numeric:tabular-nums}
-.sb-idx{font-size:10px;font-weight:700;line-height:1;color:var(--muted);opacity:.85;font-variant-numeric:tabular-nums}
+.sb-idx{font-size:10px;font-weight:700;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
 .sb-cost{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:11px;font-weight:700;line-height:1;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .sb-cost b{font-weight:700}
 .sb-cost.matched{color:var(--good-text)}
@@ -187,9 +187,9 @@ body.on-wbench [data-module="builder"],body.on-build-library [data-module="build
 .sb-rbar::after{content:"";display:block;height:100%;width:var(--r,0%);background:var(--gold)}
 .sb-slot-empty{display:grid;grid-template-rows:auto 1fr;align-items:center;padding:5px 7px 6px;min-height:54px;min-width:0;border:1px dashed var(--line);border-radius:8px;background:color-mix(in srgb,var(--panel2) 60%,transparent);color:var(--muted)}
 .sb-slot-empty.has-pol{border-color:color-mix(in srgb,var(--text-2) 38%,var(--line))}
-.sb-empty-pol{display:flex;align-items:center;justify-content:center;opacity:.85}
+.sb-empty-pol{display:flex;align-items:center;justify-content:center}
 .sb-empty-pol .pol{width:16px;height:16px;object-fit:contain}
-.sb-empty-mark{display:flex;align-items:center;justify-content:center;font-size:12px;opacity:.45}
+.sb-empty-mark{display:flex;align-items:center;justify-content:center;font-size:12px;color:color-mix(in srgb,var(--muted) 50%,var(--panel2))}
 .sb-slot-inline{display:inline-flex;grid-template-rows:none;align-items:center;gap:5px;min-height:28px;padding:3px 9px;font-size:12px}
 .sb-slot-inline .pol{width:13px;height:13px;object-fit:contain}
 .sb-chip.sb-special{position:relative;overflow:hidden;padding:4px 8px 4px 5px}
