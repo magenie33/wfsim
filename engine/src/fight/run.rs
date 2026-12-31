@@ -1325,7 +1325,7 @@ pub fn run_once_traced(
                                 let mut pulse_t: Option<f64> = None;
                                 for queued in me.in_flight.iter_mut() {
                                     if let Arrival::Spatial(other) = queued {
-                                        if !other.same_shot(arrival) || other.spatial.instance != inst {
+                                        if other.spatial.child.is_some() || !other.same_shot(arrival) || other.spatial.instance != inst {
                                             continue;
                                         }
                                         if hit_changed && other.spatial.contact > old_contact {
@@ -1474,6 +1474,16 @@ pub fn run_once_traced(
                     let body = &bodies[arrival.spatial.impact.body];
                     arrival.spatial.miss |= body.fallen || body.state.phase != Phase::Physical
                         || body.state.generation != contact.generation;
+                }
+                if !arrival.radial_only && !arrival.spatial.miss && arrival.spatial.contact == 0 {
+                    if let Some((rule, parts)) = active.bespoke.as_ref().and_then(|b| b.cluster_flight).zip(active.cluster) {
+                        if let Some(base) = me.params.scene_3d.clone() {
+                            let scene = super::displacement::posed_reusing(base, &bodies, arrival_t,
+                                &mut me.bespoke.moved_scene, &mut me.aimed_scene_cache);
+                            arrival.release_cluster(&scene, rule, parts, &bodies, &mut me.d.blast_dir,
+                                &mut me.in_flight, rec);
+                        }
+                    }
                 }
                 if !arrival.radial_only && arrival.spatial.returning_bounce.is_some() {
                     let target_bi = arrival.spatial.impact.body;
@@ -2933,7 +2943,7 @@ pub fn run_once_traced(
         } else if let Some(dt) = drag_flight_t {
             dt
         } else {
-            active.flight_seconds(me.params.gap()) / flight_speed_multiplier
+            active.scaled_flight_seconds(me.params.gap(), 1. / 60., flight_speed_multiplier)
                 + sampled_delay + swing_contact_delay(active, landing.swing.as_ref(), live_rate, tennokai, tennokai_heavy)
         };
         let volley = active.bespoke.as_ref().and_then(|b| b.marked_volley);

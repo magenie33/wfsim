@@ -11,7 +11,6 @@ transforms_from: stug
 # see notes: bulk_intake_stats_are
 unmodeled:
   - reason: secondary_blob
-  - "Bouncing Incarnon child projectiles are assumed to leave the fight and hit nobody, including crowds (M127). Their damage and parameters are recorded."
   - "Attachment is resolved per body part; separate nearby patches on one part are not modelled (M127)."
   - "Unmeasured: spawn-time projectile quantities beyond one full blob are capped here; the emitter's handling of the remainder is not traced (M109)."
 
@@ -39,6 +38,17 @@ pseudo_reload:
 # M127 and the wiki's separate Incarnon Form row: neither blob part takes GunCO.
 co_behavior: inert
 
+bespoke:
+  blob_children:
+    cap: 70
+    speed: [7.5, 15]
+    pitch_deg: [15, 75]
+    gravity: 1.25
+    restitution: 0.75
+    lifetime: 4
+    impacts: 3
+    radius: 1.5
+    terminal_multiplier: 2.5
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from

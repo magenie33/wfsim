@@ -53,6 +53,15 @@ attack:
   trigger: auto
   shot_type: projectile
   projectile_speed_mps: 24
+  homing:
+    collision_radius: 0.04
+    initial_speed: 24
+    maximum_speed: 24
+    acceleration: 12
+    turning_seconds: 0.22
+    seek_distance: 18
+    seek_cone_deg: 18
+    minimum_flight_before_seek: 0
   fire_rate: 4.66666666666667
   multishot: 1.0
   ammo_cost: 1
@@ -76,9 +85,6 @@ attack:
     takes_multishot: true
     takes_blast_radius_mods: true
     damage: { gas: 41 }   # total 41
-
-unmodeled:
-- In-flight homing before first impact is not modelled; bounce-seeking after impact is simulated.
 
 source:
   url: https://wiki.warframe.com/w/Cyanex

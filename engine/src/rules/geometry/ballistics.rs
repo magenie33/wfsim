@@ -24,6 +24,9 @@ pub struct BounceSeek {
 /// Per-form kinematic flight, collision, fuse and bounce parameters.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct BallisticsRuntime {
+    pub step_contact: bool,
+    pub avatar_bounces: u16,
+    pub head_seek_delay: f32,
     pub infinite_puncture_depth: bool,
     pub max_life_seconds: f32,
     pub initial_speed_mps: f32,

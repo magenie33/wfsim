@@ -61,12 +61,7 @@ attack:
   # Critical Multiplier, and 2 base Multishot." It read 1.0 until
   # 2026-08-21, which halved every number this form produces.
   multishot: 2.0
-  # …AND IT TAKES NO PUNCH-THROUGH MODS. Same page, the line under it:
-  # "Punch Through is ignored in Incarnon Form and will not cause
-  # projectiles to home in on additional targets." The shape fallback
-  # would have let it hold Primed Shred — this form is neither `radial:`
-  # nor `lingering:` — so it has to be said per entry, which is what the
-  # field is for (the Torid's Incarnon beam is the other one).
+  # GuidedProjectile ClearLock permits another target after penetration.
   punch_through_mods: true
   ammo_cost: 1                  # of the 20-round charge pool
   crit_chance: 0.18

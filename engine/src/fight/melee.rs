@@ -1117,10 +1117,11 @@ pub(super) fn seconds_to_next_shot(
         Some(_) => {
             let mut draw = charge_span_at_rate(active, raw_rate, rate);
             if active.bespoke.as_ref().is_some_and(|b| b.charge_volley) && active.ammo_cost > 0.0 {
-                let cap = active.magazine_size.floor().max(1.0);
-                if cap < active.ammo_cost {
-                    draw *= cap / active.ammo_cost;
-                }
+                // The release can fall between rocket thresholds. Only a short
+                // magazine caps the requested draw (MECHANICS, charged volleys).
+                let release = active.tenno.state.charge_release_ratio.unwrap_or(1.);
+                let requested = (active.magazine_size * release).max(1.);
+                draw *= (ammo.volley_rounds / requested).min(1.);
             }
             match active.charge_cadence {
                 // A bow's draw IS the cycle (wiki's bow formula).

@@ -1504,14 +1504,19 @@ impl FightParams {
     }
 
     pub(crate) fn flight_seconds_with_step(&self, gap_m: f64, frame_seconds: f64) -> f64 {
+        self.scaled_flight_seconds(gap_m, frame_seconds, 1.)
+    }
+
+    pub(super) fn scaled_flight_seconds(&self, gap_m: f64, frame_seconds: f64, multiplier: f64) -> f64 {
         let gap_m = self.range_fuse().map_or(gap_m, |limit| gap_m.min(limit));
         match self.projectile_speed_mps {
             Some(v) if gap_m > 0.0 => {
+                let v = v * multiplier;
                 if v <= 0.0 {
                     return f64::INFINITY;
                 }
-                if let Some(b) = self.ballistics.filter(|b| b.velocity_acceleration > 0.0 && b.initial_speed_mps > 0.0) {
-                    let base = f64::from(b.max_speed_mps.max(b.initial_speed_mps)).max(1e-6);
+                if let Some(b) = self.ballistics.filter(|b| (b.velocity_acceleration > 0.0 || self.range_fuse().is_some()) && b.initial_speed_mps > 0.0) {
+                    let base = f64::from(if self.range_fuse().is_some() { b.initial_speed_mps } else { b.max_speed_mps.max(b.initial_speed_mps) }).max(1e-6);
                     let scale = (v / base) as f32;
                     let init = crate::rules::geometry::ballistics::spawn_speed_mps(b.initial_speed_mps, scale);
                     let max_v = if b.max_speed_mps > 0.0 { b.max_speed_mps * scale.max(0.1) } else { 0.0 };

@@ -8,6 +8,7 @@ mod direct_fork;
 mod fork_contacts;
 mod straight_flights;
 mod lightning;
+mod cluster;
 pub(super) use fork_contacts::ForkContacts;
 pub(super) use straight_flights::StraightFlights;
 
@@ -96,6 +97,7 @@ pub(super) struct HomingPass {
 
 #[derive(Clone)]
 pub(super) struct ReturningBounce {
+    pub seek: Option<crate::rules::geometry::ballistics::BounceSeek>,
     pub launched_at: f64,
     pub remaining_bounces: u32,
     pub speed_mps: f64,
@@ -151,6 +153,9 @@ pub(super) struct InFlightRay {
     pub launched_pose: u8,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ChildPacket { Contact, Blast }
+
 pub(super) struct SpatialLanding {
     pub sweep: Option<SweepContact>,
     pub impact: crate::scene::Impact,
@@ -166,6 +171,7 @@ pub(super) struct SpatialLanding {
     pub splash: bool,
     pub unattached: bool,
     pub impact_pulse: bool,
+    pub child: Option<ChildPacket>,
     pub dissolving_blast: Option<bool>,
     pub planted_contact: bool,
     pub grenade_fuse: Option<(f64, bool)>,
@@ -339,6 +345,7 @@ impl SpatialArrival {
                 contact: self.spatial.contact,
                 splash,
                 unattached: false,
+                child: None,
                 impact_pulse,
                 dissolving_blast: None,
                 planted_contact: false,
@@ -458,8 +465,10 @@ impl SpatialArrival {
             bounce.visited.push(cur_body);
         }
 
-        let can_bounce = bounce.remaining_bounces > 0
-            && (at - bounce.launched_at) < AUTO_RECALL_SECONDS
+        // Non-returning impacts have a reflection budget but no recall timer.
+        let limit = if bounce.seek.is_some() { base_scene.input().maximum_flight_seconds } else { AUTO_RECALL_SECONDS };
+        let can_bounce = !self.spatial.miss && bounce.remaining_bounces > 0
+            && (at - bounce.launched_at) < limit
             && (bounce.chance >= 1.0 || rng.chance(bounce.chance));
 
         let mut next_target: Option<(usize, crate::rules::geometry::Vec3, f64, crate::rules::geometry::Vec3, u8)> = None;
@@ -484,7 +493,13 @@ impl SpatialArrival {
                 let center_dist = delta.length();
                 let dir = delta.normalized().unwrap_or(bounce.last_dir);
                 let cos_theta = dir.dot(bounce.last_dir).clamp(0.25, 1.0);
-                let score = center_dist / cos_theta;
+                let score = if let Some(rule) = bounce.seek {
+                    let Some(score) = crate::rules::geometry::ballistics::bounce_seek_score(
+                        cur_point.0.map(|v| v as f32), bounce.last_dir.0.map(|v| v as f32),
+                        anchor.0.map(|v| v as f32), rule,
+                    ) else { continue };
+                    f64::from(score)
+                } else { center_dist / cos_theta };
                 if score < best_score {
                     best_score = score;
                     next_target = Some((bi, anchor, center_dist, off, pose));
@@ -496,7 +511,7 @@ impl SpatialArrival {
             let speed = bounce.speed_mps.max(1e-9);
             let hop_dt = hop_dist / speed;
             let arrive_t = at + hop_dt;
-            if arrive_t <= bounce.launched_at + AUTO_RECALL_SECONDS {
+            if arrive_t <= bounce.launched_at + limit {
             let dir = anchor.minus(cur_point).normalized().unwrap_or(bounce.last_dir);
             let (proxy, part) = base_scene.nearest_proxy_to_posed(anchor, target_bi, off, pose);
             let impact = crate::scene::Impact {
@@ -536,6 +551,7 @@ impl SpatialArrival {
                     contact: self.spatial.contact + 1,
                     splash: false,
                     unattached: false,
+                    child: None,
                     impact_pulse: false,
                     dissolving_blast: None,
                     planted_contact: false,
@@ -564,6 +580,7 @@ impl SpatialArrival {
             }
         }
 
+        if bounce.seek.is_some() { return None; }
         // Bounces exhausted or AutoRecallTimer reached -> fly back to wielder,
         // then run WS_REFIRE_WAIT (0x13f0e30: ResetRefireWhenActiveProjectiles).
         let player_origin = base_scene.player_origin();
@@ -683,6 +700,7 @@ impl SpatialArrival {
                 contact: self.spatial.contact + 1,
                 splash: false,
                 unattached: false,
+                child: None,
                 impact_pulse: false,
                 dissolving_blast: None,
                 planted_contact: false,
@@ -860,6 +878,7 @@ struct PendingLanding {
     splash: bool,
     unattached: bool,
     impact_pulse: bool,
+    child: Option<ChildPacket>,
     dissolving_blast: Option<bool>,
     planted_contact: bool,
     grenade_fuse: Option<(f64, bool)>,
@@ -897,6 +916,7 @@ impl PendingLanding {
             follows: false,
             splash: false,
             unattached: false,
+            child: None,
             impact_pulse: false,
             dissolving_blast: None,
             planted_contact: false,
@@ -954,6 +974,7 @@ impl PendingLanding {
                 contact: self.contact,
                 splash: self.splash,
                 unattached: self.unattached,
+                child: self.child,
                 impact_pulse: self.impact_pulse,
                 dissolving_blast: self.dissolving_blast,
                 planted_contact: self.planted_contact,
@@ -1301,6 +1322,9 @@ pub(super) fn launch<'p>(
         let additional_groups: &[u32] = if split_multishot { &groups } else { &[] };
         let extra = additional_groups.iter().copied().enumerate()
             .flat_map(|(round, copies)| (1..copies).map(move |copy_idx| (round, 1, copy_idx)));
+        let seek = active.ballistics.and_then(|b| {
+            (b.avatar_bounces > 0).then_some((b.bounce_seek?, u32::from(b.avatar_bounces)))
+        });
         let returning = active.bespoke.as_ref().is_some_and(|b| b.returning_projectile);
         let homing_return = active.bespoke.as_ref().and_then(|b| {
             b.homing_return.zip(b.max_projectile_contacts.filter(|&n| n > 1))
@@ -1456,9 +1480,9 @@ pub(super) fn launch<'p>(
                 (0., 0.)
             } else if let Some(cone) = accuracy.multishot_cone.filter(|_| iteration > 0 && total_emissions > 1) {
                 cone.sample(iteration, total_emissions, accuracy.charge_attenuation.unwrap_or(1.0))
-            } else if let (Some(s), Some(fan)) = (spread, accuracy.fan) {
-                let jitter = if s.is_pinpoint() { 0.5 } else { me.d.aim.next_f64() };
-                fan.sample(iteration, total_emissions.max(1), s.min_deg, jitter)
+            } else if let Some(fan) = accuracy.fan {
+                let jitter = if spread.is_none_or(|s| s.is_pinpoint()) { 0.5 } else { me.d.aim.next_f64() };
+                fan.sample(iteration, total_emissions.max(1), spread.map_or(0., |s| s.min_deg), jitter)
             } else if let Some(mut s) = spread {
                 if let Some(floor) = accuracy.extra_floor.filter(|_| l.n_pellets > 1) {
                     let base = groups.len().max(1);
@@ -1508,6 +1532,7 @@ pub(super) fn launch<'p>(
         let fire_origin = origins.as_ref().and_then(|o| o[round]);
         let regime = scene.active_aim_regime(Some(active.form.id()));
         let rebound = active.rebound_blast.zip(projectile_speed_mps);
+        let mut stepped_surface = None;
         let (mut path, reflected_from) = if let Some((model, speed)) = rebound {
             let mut path = scene.launch_flight_with_regime(head, dev, phi, &eligible, fire_origin, regime);
             let guidance = active.bespoke.as_ref().and_then(|b| b.reticle_guidance);
@@ -1522,8 +1547,8 @@ pub(super) fn launch<'p>(
             };
             (path, reflected)
         } else {
-            let every_body = active.infinite_body_punch_through
-                || active.ballistics.is_some_and(|b| b.free_avatar_pierce);
+            let every_body = seek.is_none() && (active.infinite_body_punch_through
+                || active.ballistics.is_some_and(|b| b.free_avatar_pierce));
             let max_range = active
                 .ballistics
                 .filter(|b| b.max_life_seconds > 0.0 && !active.range_m.is_finite())
@@ -1560,7 +1585,11 @@ pub(super) fn launch<'p>(
                     trace_width, max_range, pierce, every_body,
                 )
             } else { None };
-            let mut path = if let Some(path) = key.and_then(|key| {
+            let mut path = if active_attractors.is_empty() && homing.is_none() && projectile_speed_mps.is_some()
+                && active.ballistics.is_some_and(|b| b.step_contact || b.head_seek_delay > 0.)
+            {
+                scene.launch_flight_with_regime(head, dev, phi, &eligible, fire_origin, regime)
+            } else if let Some(path) = key.and_then(|key| {
                 StraightFlights::get(&me.straight_flights, active, &scene, key)
             }) {
                 path
@@ -1587,13 +1616,18 @@ pub(super) fn launch<'p>(
                 max_range, pierce, every_body, &eligible,
                 active.ballistics, active.ricochet, &active_attractors,
             );
-            if !projectile_attracted && active.ballistics.is_some_and(|b| b.velocity_acceleration > 0.0) {
+            if let Some((b, speed)) = active.ballistics.zip(projectile_speed_mps)
+                .filter(|(b, _)| !projectile_attracted && homing.is_none() && (b.step_contact || b.head_seek_delay > 0.))
+            {
+                stepped_surface = scene.trace_direct_arc(&mut path, phys_origin, b, speed,
+                    trace_width * 0.5, range, pierce, every_body, &eligible, me.aimed_body);
+            } else if !projectile_attracted && active.ballistics.is_some_and(|b| b.velocity_acceleration > 0.0 || active.range_fuse().is_some()) {
                 let step = scene.input().frame_seconds;
                 for imp in &mut path.impacts {
-                    imp.seconds = active.flight_seconds_with_step(imp.travel, step);
+                    imp.seconds = active.scaled_flight_seconds(imp.travel, step, l.flight_speed_multiplier);
                 }
                 for det in &mut path.detonations {
-                    det.seconds = active.flight_seconds_with_step(det.travel, step);
+                    det.seconds = active.scaled_flight_seconds(det.travel, step, l.flight_speed_multiplier);
                 }
             }
             if let Some((body, _)) = l.marked_body {
@@ -1616,6 +1650,11 @@ pub(super) fn launch<'p>(
                         max_range, pierce, &eligible))
             };
             (path, reflected)
+        };
+        let (origin, line) = (path.muzzle, path.direction);
+        let surface = || {
+            if active.ballistics.is_some_and(|b| b.step_contact) { stepped_surface }
+            else { scene.floor_contact(origin, line, projectile_speed_mps, active.range_m) }
         };
         if remote_airburst {
             remote_rays.push((copy_offset, copies, round, path));
@@ -1667,7 +1706,7 @@ pub(super) fn launch<'p>(
         let sticky = active.sticky_grenade_chance > 0.0 && me.d.extra.chance(active.sticky_grenade_chance);
         let sticky_delay = if sticky && active.max_live_projectiles.is_none() { 4.0 } else { 0.0 };
         if sticky && active.max_live_projectiles.is_some() && path.impacts.is_empty() {
-            if let Some((point, travel, seconds)) = scene.floor_contact(path.muzzle, path.direction, projectile_speed_mps, range) {
+            if let Some((point, travel, seconds)) = surface() {
                 let impact = crate::scene::Impact { body: 0, proxy: 0, part: 0, point, exit: point,
                     travel, seconds, material: 0.0, remaining: 0.0, radial: false, radial_distance: 0.0 };
                 events.push(PendingLanding { miss: true, planted_contact: true, instance: copy_offset,
@@ -1737,7 +1776,7 @@ pub(super) fn launch<'p>(
             .ballistics
             .filter(|b| cube.is_none() && active.orb.is_none() && b.explode_on_expiry && !b.explode_on_impact && b.max_life_seconds > 0.0)
             .and_then(|b| projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)));
-        let spatial_radial = active.radial.filter(|_| active.simulor_parts.is_none() && !returning).map(|mut radial| {
+        let spatial_radial = active.radial.filter(|_| active.simulor_parts.is_none() && !returning && seek.is_none()).map(|mut radial| {
             if let Some(td) = active.bespoke.as_ref().and_then(|b| b.turret_disc) {
                 let flight = path.impacts.first().map_or_else(|| path.detonations.first().map_or_else(||
                     scene.floor_contact(path.muzzle, path.direction, projectile_speed_mps, active.range_m)
@@ -1887,14 +1926,12 @@ pub(super) fn launch<'p>(
             }
         } else if let Some(radial) = spatial_radial.filter(|_| rebound.is_none() && active.homing.is_none()) {
             let radial = radial.for_attachment(false);
-            let floor_hit = scene.floor_contact(
-                path.muzzle, path.direction, projectile_speed_mps, active.range_m,
-            );
+            let floor_hit = surface();
             if let Some(fuse_m) = expiry_only_fuse_m.or_else(|| active.range_fuse().filter(|_| floor_hit.is_none())) {
                 if floor_hit.is_none_or(|(_, dist, _)| dist >= fuse_m) {
                     if let Some(line) = path.direction.normalized() {
                         let point = path.muzzle.along(line, fuse_m);
-                        let seconds = projectile_speed_mps.map_or(0., |v| fuse_m / v);
+                        let seconds = active.scaled_flight_seconds(fuse_m, scene.input().frame_seconds, l.flight_speed_multiplier);
                         super::displacement::eval_player_self_stagger(
                             me,
                             active,
@@ -2000,7 +2037,7 @@ pub(super) fn launch<'p>(
         if let Some(pulse) = active.impact_radial.filter(|r| r.takes_multishot || copy_offset == 0) {
             let contact = path.detonations.first().map(|d| (d.point, d.travel, d.seconds)).or_else(|| match path.impacts.first() {
                 Some(hit) => Some((hit.point, hit.travel, hit.seconds)),
-                None => scene.floor_contact(path.muzzle, path.direction, projectile_speed_mps, active.range_m),
+                None => surface(),
             });
             if let Some((point, travel, seconds)) = contact.filter(|(_, travel, _)| *travel >= arming_m) {
                 pulse_on_surface = path.impacts.is_empty();
@@ -2026,7 +2063,7 @@ pub(super) fn launch<'p>(
             let ret_dt = ((floor_d - 6.0).max(0.0) / speed).min(2.0);
             me.bespoke.returning_ready_at = me.bespoke.returning_ready_at.max(l.t + out_dt + ret_dt);
         }
-        if returning || homing_return.is_some() {
+        if returning || seek.is_some() || homing_return.is_some() {
             path.impacts.truncate(1);
         }
         let initial_radial_len = path.radial_impacts.len();
@@ -2047,8 +2084,8 @@ pub(super) fn launch<'p>(
                             speed: speed * (0..bounce).fold(1.,|v,_|v*model.restitution),
                             until: l.t + path.detonations[0].seconds + model.lifetime_seconds })
                     });
-                let returning_bounce = if returning && contact == 0 {
-                    me.bespoke.returning_in_flight += 1;
+                let returning_bounce = if (returning || seek.is_some()) && contact == 0 {
+                    if returning { me.bespoke.returning_in_flight += 1; }
                     let rc = active.ricochet.unwrap_or(crate::model::Ricochet {
                         bounces: 0,
                         chance: 0.0,
@@ -2061,10 +2098,11 @@ pub(super) fn launch<'p>(
                     });
                     Some(ReturningBounce {
                         launched_at: l.t,
-                        remaining_bounces: rc.bounces,
+                        seek: seek.map(|s| s.0),
+                        remaining_bounces: seek.map_or(rc.bounces, |s| s.1),
                         speed_mps: projectile_speed_mps.unwrap_or(60.0).max(1e-9),
-                        range_m: rc.range_m,
-                        chance: rc.chance,
+                        range_m: seek.map_or(rc.range_m, |s| f64::from(s.0.range_m)),
+                        chance: if seek.is_some() { 1. } else { rc.chance },
                         headshot_chance: rc.headshot_chance,
                         arming_m,
                         last_dir: path.direction,
@@ -2086,13 +2124,13 @@ pub(super) fn launch<'p>(
                 };
                 let first_event = events.len();
                 let in_flight_ray = (contact == 0
-                    && !returning
+                    && !returning && seek.is_none()
                     && homing_return.is_none()
                     && projectile_speed_mps.is_some()
                     && !active.continuous
                     && rebound.is_none()
                     && active.homing.is_none()
-                    && active.ballistics.is_none_or(|b| b.gravity_multiplier == 0.0 && b.wave_resize.is_none())
+                    && active.ballistics.is_none_or(|b| b.gravity_multiplier == 0.0 && b.head_seek_delay == 0. && b.wave_resize.is_none())
                     && !active.projectile_reverse_query
                     && active_attractors.is_empty()
                     && l.marked_body.is_none()
@@ -2225,11 +2263,23 @@ pub(super) fn launch<'p>(
                 }
             }
         }
-        if let Some(rad) = spatial_radial {
-            let surface = surface_blasts.first().map(|h| (h.point, h.seconds)).or_else(|| {
-                active.bespoke.as_ref()?.turret_disc?;
-                path.detonations.iter().find(|d| d.body.is_none()).map(|d| (d.point, d.seconds))
-            });
+        if let Some((spec, parts)) = active.bespoke.as_ref().and_then(|b| b.cluster_flight).zip(active.cluster) {
+            // Body contacts spawn after in-flight re-intersection, at the actual hit.
+            if let Some(det) = path.detonations.first().filter(|_| path.impacts.is_empty()) {
+                let (point, seconds, host) = (det.point, det.seconds, None);
+                for local in 0..copies {
+                    cluster::launch(&scene, spec, parts, point, host, path.direction, &eligible,
+                        l.t + seconds, copy_offset + local, &mut me.d.blast_dir, &mut events, rec, l.shot);
+                }
+            }
+        }
+        if spatial_radial.is_some() || stepped_surface.is_some() {
+            let surface = surface_blasts.first().map(|h| (h.point, h.seconds))
+                .or_else(|| stepped_surface.map(|(p, _, t)| (p, t)))
+                .or_else(|| {
+                    active.bespoke.as_ref()?.turret_disc?;
+                    path.detonations.iter().find(|d| d.body.is_none()).map(|d| (d.point, d.seconds))
+                });
             if let Some((point, seconds)) = surface.filter(|_| path.impacts.is_empty()) {
                 if let Some(fp) = active
                     .lingering
@@ -2269,6 +2319,8 @@ pub(super) fn launch<'p>(
                     }
                 }
             }
+        }
+        if let Some(rad) = spatial_radial {
             let delays = (!surface_blasts.is_empty() && rad.delay_max_seconds.is_some()).then(||
                 (0..copies).map(|_| rad.contact_delay(&mut me.d.extra)).collect::<Vec<_>>());
             for &impact in &surface_blasts {

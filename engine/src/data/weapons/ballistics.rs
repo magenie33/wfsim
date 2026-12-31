@@ -60,6 +60,9 @@ const fn default_true() -> bool {
 #[derive(Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
 struct RawProfile {
+    step_contact: bool,
+    avatar_bounces: u16,
+    head_seek_delay: f32,
     infinite_puncture_depth: bool,
     max_life_seconds: f32,
     initial_speed_mps: f32,
@@ -90,6 +93,9 @@ struct RawProfile {
 impl RawProfile {
     fn into_model(self) -> BallisticsRuntime {
         BallisticsRuntime {
+            step_contact: self.step_contact,
+            avatar_bounces: self.avatar_bounces,
+            head_seek_delay: self.head_seek_delay,
             infinite_puncture_depth: self.infinite_puncture_depth,
             max_life_seconds: self.max_life_seconds,
             initial_speed_mps: self.initial_speed_mps,

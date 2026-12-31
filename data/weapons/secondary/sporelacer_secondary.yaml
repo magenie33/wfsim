@@ -46,6 +46,7 @@ reload_seconds: 2.1
 co_behavior: additive_with_base_damage
 
 bespoke:
+  cluster_flight: { speed: 3, lifetime: 2, lifetime_variance: 0.25, vertical: 0.5, arc_deg: 360, shift_deg: 45 }
   ignore_headshot_bonus: true
 
 attack:
@@ -96,9 +97,6 @@ attack:
       takes_blast_radius_mods: true
       falloff_start_m: 0.0
       falloff_reduction: 0.20
-
-unmodeled:
-- The barrel specifies a 13–26 m falloff and a minimum damage of 119. How that floor maps to each grip’s direct damage is unknown.
 
 source:
   url: https://wiki.warframe.com/w/Sporelacer

@@ -81,6 +81,7 @@ pub(super) fn tick_blob(
 #[allow(clippy::too_many_arguments)]
 #[wfsim_gas_macro::metered]
 pub(super) fn detonate_blob(
+    entities: &mut Vec<Entity>,
     w: &mut CardWindows, pile: BlobPile, at: f64, gal: &mut GalStacks,
     arc: &mut ArcRuntime, params: &FightParams, active: &FightParams,
     ctx: &FieldCtx, r: &mut RunResult, rec: &mut crate::record::Record,
@@ -93,6 +94,14 @@ pub(super) fn detonate_blob(
             b.state.generation == pile.contact.generation && !b.fallen);
     settle_blob(w, pile, true, at, gal, arc, params, active, ctx, r, rec, d, bodies, events);
     if charges { incarnon.charges += 1; }
+    let source = if params.cycle.is_some() && !pile.contact.base_form { params } else { active };
+    if !pile.contact.base_form {
+        if let Some(rule) = source.bespoke.as_ref().and_then(|b| b.blob_children) {
+            if let (Some(scene), Some(center)) = (&params.scene_3d, pile.contact.center) {
+                BlobFragment::launch(entities, scene, pile, center, at, rule, bodies, d, rec);
+            }
+        }
+    }
 }
 
 /// Attached ticks never take the head bracket. A head's explosion carries its
@@ -177,6 +186,104 @@ fn settle_blob(
     if hit {
         if let Some(en) = events.enervate.as_mut() {
             en.on_event(&Event::Hit(Hit { big_crit, ..Hit::default() }), at, events.bar);
+        }
+    }
+}
+
+/// One direct contact or surface explosion from a child (GUN-3D-PHYSICS-CLOSURE-01).
+/// Exactly one terminal packet per live projectile accounts for the global cap.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct BlobFragment {
+    pub(super) owner: Seat,
+    pub(super) at: f64,
+    center: crate::rules::geometry::Vec3,
+    contact: Option<(usize, u32, bool)>,
+    terminal: bool,
+}
+
+#[wfsim_gas_macro::metered]
+impl BlobFragment {
+    #[allow(clippy::too_many_arguments)]
+    fn launch(
+        entities: &mut Vec<Entity>, scene: &crate::scene::Scene, pile: BlobPile,
+        center: crate::rules::geometry::Vec3, at: f64, rule: crate::model::BlobChildren,
+        bodies: &[Body], d: &mut crate::rules::rng::Draws, rec: &mut crate::record::Record,
+    ) {
+        use crate::rules::geometry::Vec3;
+        let live = entities.iter().filter(|e| matches!(e, Entity::Fragment(f) if f.terminal)).count();
+        let count = (pile.stacks as usize + 1).min(rule.cap.saturating_sub(live));
+        let owner = pile.owner;
+        let model = crate::model::ReboundBlast {
+            reflections: rule.impacts.saturating_sub(1), lifetime_seconds: rule.lifetime,
+            restitution: rule.restitution.into(), start_life_on_impact: false,
+        };
+        let profile = crate::model::BallisticsRuntime {
+            gravity_multiplier: rule.gravity, restitution_normal: rule.restitution,
+            restitution_tangent: rule.restitution, free_avatar_pierce: true,
+            ..Default::default()
+        };
+        let eligible: Vec<_> = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
+        for i in 0..count {
+            let mut path = scene.launch_flight(false, 0., 0., &eligible, None);
+            let sample = |[a,b]: [f64;2], u: f64| a + (b-a)*u;
+            let pitch = sample(rule.pitch_deg, d.blast_dir.next_f64()).to_radians();
+            let (up, flat) = libm::sincos(pitch);
+            let (x,z) = libm::sincos(std::f64::consts::TAU * d.blast_dir.next_f64());
+            let speed = sample(rule.speed, d.blast_dir.next_f64());
+            path.entity = Some("blob_fragment");
+            path.muzzle = center;
+            path.direction = Vec3([flat*x, up, flat*z]);
+            scene.trace_ballistic_bursts(&mut path, model, &profile, speed, 0., None, None, true, &eligible, &[]);
+            for hit in &path.impacts {
+                if hit.body == pile.contact.body && hit.travel <= 1e-6 { continue; }
+                entities.push(Entity::Fragment(Self {
+                    owner, at: at + hit.seconds, center: hit.point, terminal: false,
+                    contact: Some((hit.body, bodies[hit.body].state.generation, hit.part == 1)),
+                }));
+            }
+            for (j, det) in path.detonations.iter().enumerate() {
+                entities.push(Entity::Fragment(Self {
+                    owner, at: at + det.seconds, center: det.point, contact: None,
+                    terminal: j + 1 == path.detonations.len(),
+                }));
+            }
+            rec.trace_spatial(at, None, i as u32, path);
+        }
+    }
+
+    pub(super) fn settle(self, turn: &mut Turn, r: &mut RunResult, rec: &mut crate::record::Record, bodies: &mut [Body]) {
+        let params = turn.params;
+        let Some((scene, blob)) = params.scene_3d.as_ref().zip(params.blob) else { return };
+        let Some(rule) = params.bespoke.as_ref().and_then(|b| b.blob_children) else { return };
+        let blast = self.contact.is_none();
+        let scale = if self.terminal { rule.terminal_multiplier } else { 1. };
+        let mut part = lingering_of(if blast { &blob.explosion } else { &blob.hit }, None);
+        part.damage = part.damage.scale(scale);
+        part.modified_base *= scale;
+        part.radius_m = rule.radius * scale;
+        let mut ctx = *turn.ctx;
+        ctx.direct_hit = !blast;
+        for (b, body) in bodies.iter_mut().enumerate() {
+            if body.state.phase != Phase::Physical { continue; }
+            let Some(spec) = params.body(b) else { continue };
+            let falloff = if let Some((target, generation, _)) = self.contact {
+                if b != target || body.state.generation != generation { continue; }
+                1.
+            } else {
+                let off = super::displacement::live_offset(body, self.at);
+                let pose = super::displacement::active_pose(body, self.at);
+                part.falloff_at(scene.distance_if_near_posed(self.center, b, off, pose, part.radius_m))
+            };
+            if falloff <= 0. { continue; }
+            process_ticks(turn.w, body, turn.gal, turn.arc, self.at + 1e-9, params, params, r, rec,
+                &mut turn.d.status, spec.params, b);
+            if body.state.phase != Phase::Physical { continue; }
+            let outcome = field_tick_seeded(turn.w, self.owner, &part, falloff, self.at, &ctx,
+                body, b, turn.gal, turn.arc, params, params, r, rec, turn.d, spec.params,
+                crate::record::Origin::Blob, self.contact.map(|(_,_,head)| f64::from(head)), blast, None);
+            if outcome.killed {
+                body.debuffs.on_death(self.at, self.owner, params.acid_shells, spec.params);
+            }
         }
     }
 }

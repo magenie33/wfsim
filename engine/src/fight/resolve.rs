@@ -264,6 +264,7 @@ pub(super) fn resolve_the_shot(
         let shots_now = spool_after_pause(active, spool, t);
         let charge_volley_rounds = if active.bespoke.as_ref().is_some_and(|b| b.charge_volley) {
             let available = ammo.available(params, incarnon).floor().max(1.0);
+            ammo.volley_rounds = available;
             active.ammo_cost.min(available).max(1.0)
         } else {
             1.0

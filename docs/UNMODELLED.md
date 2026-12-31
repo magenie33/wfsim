@@ -519,8 +519,16 @@ a secondary entry:
   chain attenuation, target selection, meter and animation timing remain
   unverified.
 - `secondary_blob`: attached and explosive components are modelled
-  separately; unspecified base status, tick initialization, overflow and child
-  bounce rules retain declared measured or approximated rules.
+  separately. Overflow beyond one full pile and the launch azimuth of
+  reflected children need measurement. Planar fights exclude the children.
+- Spatial cluster launch uses evenly spaced azimuths, a full circle for
+  unspecified arcs and host exclusion for the child flight. The exact
+  script distribution, surface-normal orientation, moving-body contacts
+  and host re-entry require client confirmation.
+- Guided head acquisition uses the intended enemy then the most aligned
+  forward target. Acquisition cone and smooth turn interpolation are
+  unverified. Non-returning seekers resolve avatar hops, with no secondary
+  seek from world reflections or mid-hop interception by moving actors.
 - Scyotid uses ordinary magazine reload timing. Separate toggle recovery
   remains unverified.
 - `secondary_other_behavior`: alternative firing modes (unrepresented bursts, Embolist's augment attack, Stug's charge) are
