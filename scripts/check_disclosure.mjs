@@ -112,27 +112,6 @@ for (const lang of ["en", "zh"]) {
     out.bannerLines = [...document.querySelectorAll('.unmod-l')].map(e => e.textContent.trim());
     // DISTINCT GAPS — a gap both forms admit is one line on the banner.
     out.weaponGaps = new Set(gapsOf(weaponInfo($('weapon').value)).map(trGap)).size;
-    // …AND THE STUG HAS NO LIVE BUG, which is the negative control for the
-    // block below: a banner that appeared on every weapon would tell nobody
-    // anything.
-    out.stugLiveBug = !document.getElementById('stats-livebug').hidden;
-
-    // 1b. A LIVE BUG, WHICH IS THE OPPOSITE ADMISSION. The banner above says the
-    //     number below is a FLOOR; this says the number is RIGHT, was measured,
-    //     and nobody can explain it — so a hotfix could take it away. Filing one
-    //     as the other would give a reader the opposite advice.
-    //
-    //     The Laetum is the case it exists for: its Incarnon form pays Secondary
-    //     Irradiate's echo at 3.6x the hit while the arcane's own card, on the
-    //     same screen, prints DE's 180%. The engine carried that as
-    //     echo_multiplier and said so nowhere a reader could see, which is how
-    //     it was reported.
-    history.pushState({}, '', '/weapons/Laetum/builder'); route(); await sleep(3200);
-    const lb = document.getElementById('stats-livebug');
-    out.bugShown = lb && !lb.hidden;
-    out.bugHead = lb ? (lb.querySelector('.unmod-h') || {}).textContent || '' : '';
-    out.bugLines = lb ? [...lb.querySelectorAll('.unmod-l')].map(e => e.textContent.trim()) : [];
-    out.bugData = (weaponInfo('laetum').live_bugs || []).length;
     // 2. EVOLUTION TILES — the EDGE chip, on a weapon that has one. An
     // evolution has two admissions: a clause nobody has modelled YET, and a
     // clause that can never pay out here. FOUND, not named: the Stug carried
@@ -147,48 +126,6 @@ for (const lang of ["en", "zh"]) {
         .map(e => ({ text: e.textContent.trim(), why: e.getAttribute('title') || '' }));
     // …AND BACK TO THE STUG, which every step below reads as the open weapon.
     history.pushState({}, '', '/weapons/Stug/builder'); route(); await sleep(3200);
-    // …AND THE THIRD, which is not a shortfall of ours at all: a clause the
-    // GAME does not pay out. The mod and arcane cards have carried live bugs
-    // since 2026-08-08 and the evolutions had no arm for one until an owner
-    // measurement found the first (Carnage Reign's "+33% per Status Type" pays
-    // nothing — MEASUREMENTS M49). It is read from META rather than from the
-    // open weapon's tiles, because the assertion is about the WHOLE roster
-    // knowing how to say it, and its chip is asserted on the Dual Toxocyst's
-    // own page below.
-    out.evoBugs = (META.weapons || []).flatMap(w => (w.evolutions || [])
-      .flatMap(t => (t.options || [])
-        .filter(o => (o.live_bugs || []).length)
-        .map(o => ({ id: o.id, bugs: o.live_bugs, effects: o.effects || [] }))));
-    // …AND THE ARM IS EXERCISED WHETHER OR NOT THE ROSTER HAS ONE TODAY.
-    //
-    // It had exactly one for ten days — Carnage Reign's "+33% per Status Type",
-    // read as a clause DE had broken — and on 2026-08-26 that turned out to be
-    // an unlisted ENERGY MAX gate rather than a bug, so the count went to zero.
-    // An "at least one" assertion over the roster would then have FAILED on
-    // correct data, and the two beside it would have passed VACUOUSLY over an
-    // empty list, which is the worse of the two outcomes.
-    //
-    // So the live bug is INJECTED, the way check_board_link injects a second
-    // mode: the claim is that the machinery can SAY it, and that claim does not
-    // depend on which perks happen to be broken this patch. It goes all the way
-    // to the DOM, which is more than reading META back could ever prove.
-    {
-      const w = (META.weapons || []).find(x => x.id === $('weapon').value);
-      const opt = ((w.evolutions || [])[0] || {}).options?.[0];
-      if (opt) {
-        opt.live_bugs = ['condition overload — an injected clause, to prove the chip draws'];
-        renderEvo();
-        await sleep(400);
-        out.evoBugInjected = evoRows('.livebug').map(e => e.textContent.trim());
-        out.evoBugInstalled = document.querySelectorAll('.slot.axis.filled .livebug').length;
-        out.evoBugChoices = out.evoBugInjected.length - out.evoBugInstalled;
-        out.evoBugTitle = (evoRows('.livebug')[0] || {}).title || '';
-        delete opt.live_bugs;
-        renderEvo();
-        await sleep(300);
-        out.evoBugGone = evoRows('.livebug').length;
-      }
-    }
     out.evoInert = ((META.weapons || []).find(w => w.id === $('weapon').value) || {}).id;
 
 
@@ -219,26 +156,6 @@ for (const lang of ["en", "zh"]) {
     out.modFlagged = poolWithRivens()
         .filter(m => m.not_modeled || m.out_of_scope || (m.unmodeled_effects || []).length).length;
     closePopovers();
-
-    // 6b. THE LIVE-BUG MARK, which is the one admission that is NOT a
-    //     shortfall: the number is right, the game is wrong, and a hotfix
-    //     changes it. Asserted on a PRIMARY weapon because the arcane that
-    //     carries it is a primary one — the Stug above seats secondaries and
-    //     would have made this pass on an empty set.
-    const parcs = arcanePool(0) || [];
-    out.bugArcanes = parcs.filter(a => (a.live_bugs || []).length).map(a => a.id);
-    out.bugClean = parcs.filter(a => !(a.live_bugs || []).length).length;
-    try {
-      openArcanePicker(document.querySelector('#arcane-slots .aslot, #arcane-slots *')
-        || document.body, 0);
-      await sleep(400);
-      const bugs = [...document.querySelectorAll('#arcane-menu .livebug')];
-      out.bugChips = bugs.map(e => e.textContent.trim());
-      out.bugWhy = bugs.length ? bugs[0].title : '';
-      // The mark means something only if MOST cards do not carry it.
-      out.bugCards = document.querySelectorAll('#arcane-menu .unmodeled, #arcane-menu .livebug').length;
-      closePopovers();
-    } catch (e) { out.bugErr = String(e).slice(0, 90); }
 
     // 7. THE BOARD — where weapons are COMPARED, and so the one place a
     //    weapon with unmodelled parts must not look like one without them.
@@ -324,12 +241,6 @@ for (const lang of ["en", "zh"]) {
     out.misprintControl = pick('latron_prime_riddled_target')
       ? pick('latron_prime_riddled_target').querySelectorAll('.exchip.misprint').length
       : -1;
-    // …AND IT IS NOT FILED WITH THE BROKEN ONES. A live bug tells a reader not
-    // to pick the perk; this tells them to pick it for a reason the card does
-    // not state, so wearing the same chip would be the opposite advice.
-    out.misprintNotLiveBug = pick('latron_prime_swift_punishment')
-      ? pick('latron_prime_swift_punishment').querySelectorAll('.exchip.livebug').length
-      : -1;
 
     // 7c. A BONUS THAT PAYS NOTHING SAYS WHY — the fourth surface, and the only
     //     one where the mechanic is fully MODELLED and still worth a line.
@@ -355,7 +266,7 @@ for (const lang of ["en", "zh"]) {
     // 8. Negative control: select a family whose data declares no gaps.
     // The carrier can change when evidence adds a real limitation.
     const clean = (META.weapons || []).find(w => !gapsOf(w).length
-      && !w.passive_unmodeled && !(w.live_bugs || []).length
+      && !w.passive_unmodeled
       && (w.evolutions || []).length
       && (w.evolutions || []).every(t => (t.options || []).every(o => !(o.unmodeled || []).length)));
     if (!clean) throw new Error('no gap-free weapon family for the negative control');
@@ -394,26 +305,6 @@ for (const lang of ["en", "zh"]) {
   check(`[${lang}] and the lines are in the display language`,
     r.bannerLines.every((l) => cjk.test(l) === (lang === "zh")),
     JSON.stringify(r.bannerLines[0] || "").slice(0, 90));
-  // A LIVE BUG IS ON THE PAGE, and it is not the "not modelled" banner.
-  check(`[${lang}] a weapon that does something unexplained says so`,
-    r.bugShown === true && r.bugLines.length === r.bugData && r.bugData >= 1,
-    `${r.bugLines.length} lines, ${r.bugData} in the data`);
-  check(`[${lang}] ...naming the number, so it can be argued with`,
-    /3\.6/.test(r.bugLines.join(" ")), JSON.stringify(r.bugLines).slice(0, 140));
-  // THE OPPOSITE ADVICE, said differently. "Not modelled" means the number is a
-  // floor; this means the number is right and may be taken away by a hotfix. A
-  // reader who cannot tell them apart has been told the wrong thing.
-  check(`[${lang}] ...in its own words, not the shortfall banner's`,
-    r.bugHead.length > 10 && r.bugHead !== r.banner,
-    JSON.stringify([r.bugHead, r.banner]).slice(0, 160));
-  check(`[${lang}] ...in the display language`,
-    cjk.test(r.bugHead) === (lang === "zh") && cjk.test(r.bugLines.join("")) === (lang === "zh"),
-    JSON.stringify(r.bugHead).slice(0, 90));
-  // THE NEGATIVE CONTROL, and not a formality: the Stug is the roster's
-  // most-disclaimed weapon and has no live bug, so a block that drew on
-  // everything would fail here rather than reading as thorough.
-  check(`[${lang}] ...and the most-disclaimed weapon on the roster has none`,
-    r.stugLiveBug === false, String(r.stugLiveBug));
 
   // ONE OF EACH IS THE CLAIM NOW, not three of one. The Stug's inert clauses
   // have been going down all night — the count was a proxy for "the chip is
@@ -430,8 +321,6 @@ for (const lang of ["en", "zh"]) {
     (r.misprintWhy[0] || '').length > 40
       && (lang === 'zh' ? /[\u4e00-\u9fff]/.test(r.misprintWhy[0]) : true),
     (r.misprintWhy[0] || '').slice(0, 120));
-  check(`[${lang}] ...and not as a live bug, which is the opposite advice`,
-    r.misprintNotLiveBug === 0, String(r.misprintNotLiveBug));
   check(`[${lang}] ...while its tier-mate, whose card is right, carries none`,
     r.misprintControl === 0, String(r.misprintControl));
   // THE EDGE CHIP RENDERS where the data has one, told apart from the todo.
@@ -442,29 +331,6 @@ for (const lang of ["en", "zh"]) {
     r.evoScope.every((c) => c.why.length > 20 && cjk.test(c.why) === (lang === "zh")),
     JSON.stringify(r.evoScope[0] || null).slice(0, 140));
 
-  // A CLAUSE THE GAME DOES NOT DO, said as that and not as a todo. The reader's
-  // action is what separates them: "not modelled yet" says wait for us, this
-  // says do not pick the perk for that half — nobody is going to implement what
-  // DE has not shipped (MEASUREMENTS M49).
-  check(`[${lang}] an evolution whose clause the GAME does not honour says so`,
-    r.evoBugInstalled === 1 && r.evoBugChoices === 1,
-    `${r.evoBugInstalled} installed chips and ${r.evoBugChoices} choice chips for one injected live bug`);
-  check(`[${lang}] ...and the chip says the number matches the live game`,
-    /unintended|bug|游戏|实际/i.test(r.evoBugTitle || '') || (r.evoBugTitle || '').length > 20,
-    JSON.stringify(r.evoBugTitle || '').slice(0, 160));
-  // THE NEGATIVE CONTROL, and the reason the injection is safe to trust: with
-  // the flag removed the chip goes. A page that drew it unconditionally would
-  // pass the assertion above and mean nothing.
-  check(`[${lang}] ...and it is gone when nothing is flagged`,
-    r.evoBugGone === 0, `${r.evoBugGone} chips left after the flag was removed`);
-  check(`[${lang}] ...and it names the clause rather than condemning the whole perk`,
-    (r.evoBugs || []).every((e) => e.bugs.every((b) => b.includes(" — "))
-      && e.effects.some((x) => !/DOES NOT WORK/.test(x))),
-    JSON.stringify((r.evoBugs || [])[0] || null).slice(0, 200));
-  check(`[${lang}] ...and the dead clause never prints as if it paid`,
-    (r.evoBugs || []).every((e) => e.effects.filter((x) => /33|per Status Type/i.test(x))
-      .every((x) => /DOES NOT WORK/.test(x))),
-    JSON.stringify(((r.evoBugs || [])[0] || {}).effects || null).slice(0, 200));
   // EVERY FLAGGED MOD IN THE POOL, and no more than that. One weapon's pool
   // carries few — today the Torid's has a single `out_of_scope` (Aerial Ace),
   // because no mod is FULLY unmodelled any more and none is partly. So the
@@ -485,24 +351,6 @@ for (const lang of ["en", "zh"]) {
     r.arcPartly.length >= 2, r.arcPartly.join(","));
   check(`[${lang}] …and the flag reaches its card`,
     (r.arcChips || []).length >= 1, r.arcErr || (r.arcChips || []).join(" / "));
-  // THE FOURTH KIND. Every other admission on this page says the number is
-  // lower than the card promises; this one says the number is right and rests
-  // on a bug. A player building around 441x is entitled to know which.
-  check(`[${lang}] an arcane that rides a live bug is flagged in the data`,
-    (r.bugArcanes || []).length >= 1, (r.bugArcanes || []).join(","));
-  check(`[${lang}] …and the mark reaches its card`,
-    (r.bugChips || []).length === (r.bugArcanes || []).length,
-    r.bugErr || `${(r.bugChips || []).length} chips for ${(r.bugArcanes || []).length} arcanes`);
-  check(`[${lang}] …in the display language`,
-    (r.bugChips || []).every((l) => cjk.test(l) === (lang === "zh")),
-    JSON.stringify((r.bugChips || [])[0] || "").slice(0, 90));
-  check(`[${lang}] …carrying WHAT the bug is, not just that there is one`,
-    (r.bugWhy || "").length > 60 && cjk.test(r.bugWhy || "") === (lang === "zh"),
-    (r.bugWhy || "").slice(0, 70));
-  // The control: the mark is rare, so it reads as a statement about ONE arcane.
-  check(`[${lang}] …and the arcanes with nothing to admit carry no mark`,
-    (r.bugClean || 0) > (r.bugChips || []).length * 5,
-    `${r.bugClean} clean arcanes`);
   check(`[${lang}] the target card admits what it does not model`,
     r.enemyGap.length >= 0, r.enemyGap.join(" / "));
   check(`[${lang}] the board marks the weapons it does not fully model`,

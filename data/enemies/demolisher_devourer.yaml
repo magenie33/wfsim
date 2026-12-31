@@ -140,9 +140,6 @@ body_parts:
     is_head: true
     crit_bonus: true
 
-live_bugs:
-  - "In game its pulse does not currently dispel Warframe abilities, though the wiki says it does. This fight keeps your buffs; a fix restoring the pulse would remove them."
-
 unmodeled:
   - "Its nullifying pulse is not applied: in game it dispels every Warframe ability within 6.5 m every 5 s. Here Roar, Eclipse, Nourish and the elemental augments stay up."
   - "The mines on its back are a 0.5x hitbox the sim never aims at; shots land on the body or the head."

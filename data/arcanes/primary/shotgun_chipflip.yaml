@@ -6,9 +6,6 @@ equip_classes: [shotgun]
 internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/ShotgunCrossBuff
 description: "X weak-point pellets grant +X% Critical Chance for Xs. X non-weak-point pellets grant +X% Critical Damage for Xs."
 
-live_bugs:
-  - "Requires at least N qualifying pellets within a single shot AND triggers only every N qualifying pellet passes (two-stage multi-hit threshold, where N = 8 - rank)."
-
 effects:
   - kind: shotgun_chipflip
     ranks: [8, 7, 6, 5, 4, 3]

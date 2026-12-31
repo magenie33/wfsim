@@ -433,7 +433,6 @@ pub fn meta_json() -> Value {
                     .filter_map(|f| wfsim_engine::data::weapons::spec(f.weapon_id))
                     .flat_map(|s| &s.non_combat)
                     .collect::<std::collections::BTreeSet<_>>(),
-                "live_bugs": w.live_bugs.clone(),
                 // THE SAME ADMISSIONS, STRUCTURED. `unmodeled` above is the
                 // finished English and stays for everything that just prints
                 // it; this carries the reason's TEMPLATE and its parameters, so
@@ -788,21 +787,8 @@ pub fn meta_json() -> Value {
                                 // had this split since 2026-08-05; the
                                 // evolutions said "not modelled yet" for both.
                                 "out_of_scope": e.out_of_scope_effects(),
-                                // …and the THIRD, which is not a shortfall at
-                                // all: a clause the GAME does not pay out. It
-                                // reaches the card because the reader's action
-                                // differs — an unmodelled line says wait for
-                                // us, this one says do not pick the perk for
-                                // that half (MEASUREMENTS M49).
-                                "live_bugs": e.live_bugs(),
-                                // …AND THE FOURTH, which is not a shortfall
-                                // either and is the OPPOSITE advice to a live
-                                // bug: the effect works and its own CARD is
-                                // wrong about it. A live bug says do not pick
-                                // this; a misprint says pick it for a reason
-                                // the card does not state (owner:
-                                // anything that differs from what the game
-                                // DISPLAYS is to be noted).
+                                // Clauses where the effect works and its own card
+                                // misstates it.
                                 "misprints": e.misprints(),
                                 "fully_unmodeled": e.fully_unmodeled(),
                                 "desc": e.description.shown().split('\n').collect::<Vec<_>>(),
@@ -950,11 +936,6 @@ pub fn meta_json() -> Value {
             // the engine's own answer and this is it speaking.
             "equip_classes": a.equip_classes,
             "out_of_scope": a.has_out_of_scope(),
-            // …and the FOURTH admission, which is not a shortfall: this is
-            // modelled, it matches the live game, and it is a bug (M37). A
-            // player is reading a number a hotfix can take away, and only the
-            // card can tell them which kind of number it is.
-            "live_bugs": a.live_bugs,
             // WHICH SEATS IT FITS. Almost always the one directory it is filed
             // under, and a LIST because a Kitgun arcane fits both: a Kitgun is
             // one weapon with a roster entry per slot, so a primary Tombfinger
@@ -1229,13 +1210,8 @@ pub fn meta_json() -> Value {
                 // the card says so instead of quietly showing a number the
                 // game never gives.
                 "scales_with_strength": a.scales_with_strength,
-                // THE SAME TWO ADMISSIONS A MOD AND AN ARCANE CARD CARRY, under
-                // the same keys, so the page renders all three with one
-                // function. Xata's Whisper is the first ability with either:
-                // its Void proc is a Bullet Attractor this sim has nothing to
-                // point at, and its Blast interaction is DE's own bug.
+                // Shared disclosure key for unmodelled ability effects.
                 "unmodeled_effects": a.unmodelled,
-                "live_bugs": a.live_bugs,
                 "url": a.url,
             })
         }).collect::<Vec<_>>(),

@@ -47,9 +47,6 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                 // entry with its own stats, so applying anything here would
                 // count them twice.
                 EvoEffect::UnlocksForm(_) => {}
-                // NOTHING TO APPLY, because the game applies nothing. The
-                // clause is kept so the card can say so ().
-                EvoEffect::LiveBug { .. } => {}
                 // …and nothing to apply for an EDGE either, by definition.
                 EvoEffect::OutOfScope { .. } => {}
                 // EACH PERK DECIDES ITS OWN CONTRIBUTION to the CO base,

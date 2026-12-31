@@ -61,7 +61,6 @@ pub fn load_pool(prefix: &str) -> Vec<ArcaneDef> {
                 .map(|s| &*Box::leak(s.into_boxed_str()))
                 .collect(),
             description: af.description.unwrap_or_default(),
-            live_bugs: af.live_bugs,
             perk: af.perk,
             effects,
         });

@@ -68,21 +68,6 @@ pub(super) fn f(v: &Value, k: &str) -> Option<f64> {
 
 pub(super) fn effect(v: &Value) -> Option<EvoEffect> {
     let kind = v.get("kind").and_then(Value::as_str)?;
-    // A LIVE BUG SHORT-CIRCUITS THE KIND. Declared beside the effect it kills
-    // rather than as a flag on the evolution, because a perk's two clauses can
-    // disagree — Carnage Reign's +60 base damage works and its "+33% per
-    // Status Type" does not (MEASUREMENTS M49). Intercepting here means every
-    // effect kind gets it for free and no arm has to remember to check.
-    // A MISPRINT DOES NOT SHORT-CIRCUIT, which is the whole difference between
-    // it and `live_bug` one line below: the effect works and is parsed exactly
-    // as it would be without the note. Collected by the caller, because it
-    // belongs to the perk's card rather than to the effect's arithmetic.
-    if let Some(note) = v.get("live_bug").and_then(Value::as_str) {
-        return Some(EvoEffect::LiveBug {
-            clause: kind.replace('_', " ").into(),
-            note: note.to_string(),
-        });
-    }
     Some(match kind {
         "flat_base_damage" => EvoEffect::FlatBaseDamage(f(v, "value").unwrap_or(0.0)),
         "frenzy_injected_element" => {

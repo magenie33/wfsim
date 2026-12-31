@@ -58,11 +58,6 @@ effects:
   # threshold, and the Prototype (data/tenno/default.yaml) has 0 max energy, so
   # the board never pays this clause.
   #
-  # The difference to a reader is the whole point. `live_bug` says "do not pick
-  # this perk for that half, and a hotfix will change it"; a gate says "it pays
-  # on the right frame", which is a build decision rather than a warning. Saying
-  # the first when the second is true costs a player the perk.
-  #
   # ONLY THIS CARD. The Lato family's Carnage Reign shares the NAME and is a
   # different perk (+40% per status type, no base-damage clause, no gate), so
   # nothing here generalises to it — the same per-entry rule the CO catalog is

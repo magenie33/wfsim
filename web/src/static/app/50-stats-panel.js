@@ -426,25 +426,6 @@ function renderPanel(r) {
         + [...new Set(gaps.map(trGap))].map((g) => `<div class="unmod-l">${escHtml(g)}</div>`).join("")
         + `<div class="unmod-foot"><a href="/scope">${escHtml(tr("Modelling scope & all remaining items →"))}</a></div>`
       : "";
-    // …AND THE OPPOSITE ADMISSION, in its own block. A LIVE BUG says the number
-    // IS right — measured, reproduced — and that nobody can explain it, so a
-    // hotfix could take it away. Filing it under "not modelled" would tell the
-    // reader the number is a floor, which is the one thing it is not.
-    //
-    // The case it exists for: the Laetum's Incarnon form pays Secondary
-    // Irradiate's echo at 3.6x the hit while the arcane's own card, on the same
-    // screen, prints DE's 180%. A number that departs from the card beside it
-    // and says so nowhere reads as a bug, and it was reported as one. VERBATIM, not through `trGap`: these are OUR sentences and
-    // they translate, but they carry no template holes.
-    const bugs = (wInfo.live_bugs || []).slice();
-    if ($("stats-livebug")) {
-      $("stats-livebug").hidden = !bugs.length;
-      $("stats-livebug").innerHTML = bugs.length
-        ? `<div class="unmod-h">⚠ ${escHtml(
-            tr("measured on this weapon and unexplained — the engine reproduces what the game does, and a hotfix could change it"))}</div>`
-          + bugs.map((b) => `<div class="unmod-l">${escHtml(tr(b))}</div>`).join("")
-        : "";
-    }
   }
   // A source the row's LOCK is ignoring still lists, struck through and said
   // out loud: "Fire Rate cannot be modified" means this mod's bonus is not in
@@ -813,7 +794,6 @@ const evoLines = (o) => {
 const evoGapChips = (o, tag) => {
   const todo = o.unmodeled || [];
   const edge = o.out_of_scope || [];
-  const dead = o.live_bugs || [];
   const out = [];
   if (todo.length) {
     out.push(`<${tag} class="exchip unmod" title="${escHtml(
@@ -828,17 +808,7 @@ const evoGapChips = (o, tag) => {
       tr("this cannot pay out in a one-target fight — it is an edge of the model, not a gap in it")
       + ": " + edge.map((x) => tr(x)).join(" · "))}">${escHtml(tr("nothing to earn here"))}</${tag}>`);
   }
-  if (dead.length) {
-    out.push(`<${tag} class="exchip livebug" title="${escHtml(
-      tr("the card states this and the game does not do it — measured, and the simulation matches the game rather than the card")
-      + ": " + dead.map((x) => tr(x)).join(" · "))}">${escHtml(tr("does not work in game"))}</${tag}>`);
-  }
-  // A FIFTH CHIP, and the second that is not a shortfall of ours — the OPPOSITE
-  // advice to the one above it. A live bug says the card is right and the game
-  // is broken, so do not pick the perk; a MISPRINT says the effect works and
-  // the card is wrong ABOUT it, so pick it for a reason the card does not
-  // state. Owner, 2026-08-18: anything that differs from what the game displays
-  // is to be noted, and a note nobody can see on the card is not one.
+  // A misprint marks a working effect whose in-game card text is wrong.
   const wrong = o.misprints || [];
   if (wrong.length) {
     out.push(`<${tag} class="exchip misprint" title="${escHtml(
@@ -874,16 +844,6 @@ const notModeledLines = (o) => {
     out.push(`<span class="unmodeled oos" title="${escHtml(
       tr("this acts on something a weapon-damage simulator has none of — Warframe energy, enemy behaviour, movement — so it would change no number here"),
     )}">◇ ${escHtml(tr("outside the sim"))}</span>`);
-  }
-  // A FOURTH ADMISSION, and the only one that is not a shortfall: this IS
-  // modelled, it matches the live game, and DE did not mean it to work this way. The other three say the number is lower than the
-  // card; this one says the number is right today and a hotfix takes it away,
-  // which is a different thing for a player to know before building around
-  // it.
-  for (const why of o.live_bugs || []) {
-    out.push(`<span class="livebug" title="${escHtml(
-      tr("this matches the live game and is a bug — DE may patch it, and the number here changes when they do") + ": " + tr(why),
-    )}">⚑ ${escHtml(tr("unintended, modelled as it plays"))}</span>`);
   }
   return out;
 };
@@ -1018,10 +978,9 @@ function collectScopeData() {
   for (const w of weapons) {
     const gaps = [...new Set(gapsOf(w).map(trGap))];
     if (w.passive_unmodeled) gaps.unshift(tr("this weapon's passive is not modelled yet"));
-    const bugs = (w.live_bugs || []).map(tr);
     if (!gaps.length) wClean++;
     const nonCombat = (w.non_combat || []).map(tr);
-    if (gaps.length || bugs.length || nonCombat.length) {
+    if (gaps.length || nonCombat.length) {
       rows.push({
         cat: "weapons",
         badge: tr("Weapon"),
@@ -1029,8 +988,8 @@ function collectScopeData() {
         search: `${w.name || ""} ${w.name_en || ""} ${w.id || ""}`.toLowerCase(),
         href: `${weaponPath(w.id)}/builder`,
         external: false,
-        kind: gaps.length ? "todo" : (bugs.length ? "bug" : "scope"),
-        lines: [...gaps, ...bugs.map((b) => `⚠ ${b}`), ...nonCombat],
+        kind: gaps.length ? "todo" : "scope",
+        lines: [...gaps, ...nonCombat],
       });
     }
   }
@@ -1083,15 +1042,13 @@ function collectScopeData() {
         eTotal++;
         const u = (o.unmodeled || []).map(tr);
         const oos = (o.out_of_scope || []).map((x) => tr(typeof x === "string" ? x : (x.text || x.clause || "")));
-        const bugs = (o.live_bugs || []).map(tr);
         const isTodo = u.length > 0 || (o.fully_unmodeled && !oos.length);
         if (!isTodo) eClean++;
-        if (isTodo || oos.length || bugs.length) {
+        if (isTodo || oos.length) {
           const lines = [
             ...u,
             ...(isTodo && !u.length ? [tr("this perk is not modelled yet")] : []),
             ...oos,
-            ...bugs.map((b) => `⚠ ${b}`),
           ].filter(Boolean);
           rows.push({
             cat: "evolutions",
@@ -1100,7 +1057,7 @@ function collectScopeData() {
             search: `${w.name || ""} ${w.name_en || ""} ${o.name || ""} ${o.name_en || ""}`.toLowerCase(),
             href: `${weaponPath(w.id)}/builder`,
             external: false,
-            kind: isTodo ? "todo" : (bugs.length ? "bug" : "scope"),
+            kind: isTodo ? "todo" : "scope",
             lines,
           });
         }
@@ -1124,8 +1081,7 @@ function collectScopeData() {
   }
   for (const ab of m.abilities || []) {
     const u = (ab.unmodeled_effects || []).map(tr);
-    const b = (ab.live_bugs || []).map(tr);
-    if (!u.length && !b.length) continue;
+    if (!u.length) continue;
     rows.push({
       cat: "targets",
       badge: tr("Ability"),
@@ -1133,8 +1089,8 @@ function collectScopeData() {
       search: `${ab.name || ""} ${ab.frame || ""} ${ab.id || ""}`.toLowerCase(),
       href: ab.url || wikiUrl(ab.name || ab.id),
       external: true,
-      kind: u.length ? "todo" : "bug",
-      lines: [...u, ...b.map((x) => `⚠ ${x}`)],
+      kind: "todo",
+      lines: u,
     });
   }
   for (const wf of m.warframes || []) {
@@ -1173,7 +1129,6 @@ function renderScopeList(host, data) {
   const shown = matched.slice(0, limit);
   const kindLabel = {
     todo: tr("Not modelled yet"),
-    bug: tr("Live game bug"),
     scope: tr("Simulation boundary"),
   };
   host.innerHTML = matched.length

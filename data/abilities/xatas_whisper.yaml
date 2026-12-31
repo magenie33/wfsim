@@ -98,8 +98,5 @@ unmodelled:
   - "Its own crit roll — 0% base, 1x, raised only by headshot crit chance (Covenant, a charged Concentrated Arrow) — is not modelled; with neither in the build it never crits of its own."
   - "A sneak attack on the hit is not copied onto it; the sim has no sneak attacks."
 
-live_bugs:
-  - "An extra hit also fires off a Blast detonation, taking the faction bonus a third time and the elemental bonus the detonation itself is denied. The wiki lists it as a bug; it is modelled as it plays now, and a fix would change this number."
-
 source:
   url: https://wiki.warframe.com/w/Xata%27s_Whisper

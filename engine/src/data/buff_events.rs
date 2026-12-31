@@ -737,7 +737,6 @@ pub fn evo_effect_clause(e: &crate::model::EvoEffect) -> Option<TriggerClause> {
         | UnlocksForm(_)
         | Inert(_)
         | OutOfScope { .. }
-        | LiveBug { .. }
         | Qualifier(_) => None,
     }
 }

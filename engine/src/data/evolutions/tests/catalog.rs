@@ -139,15 +139,6 @@ fn fevered_and_carnage_parse_their_wiki_values() {
     // both runs found it paying nothing, and both were made on the neutral
     // Tenno this repo ships, whose max energy is 150. The gate explains
     // those numbers rather than contradicting them.
-    //
-    // It was filed as a `live_bug` until then, which told a reader "do not
-    // pick this perk for that half" about a perk that pays on the right
-    // frame. That is the difference this assertion exists to hold.
-    assert!(
-        ca.live_bugs().is_empty(),
-        "the clause is conditional, not broken: {:?}",
-        ca.live_bugs()
-    );
     let gate = ca
         .effects
         .iter()

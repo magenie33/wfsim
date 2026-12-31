@@ -380,9 +380,8 @@ for (const lang of ["en", "zh"]) {
     `${Math.round(r.xhDamage)} as ${JSON.stringify(r.xhTypes)}`);
   check(`[${lang}] …under a label in the display language`,
     r.xhLabel.length > 4 && cjk.test(r.xhLabel) === (lang === "zh"), r.xhLabel);
-  check(`[${lang}] …and the card admits its gaps and its live bug`,
-    r.xhChips.some((c) => c.startsWith("unmodeled")) &&
-      r.xhChips.some((c) => c.includes("livebug")),
+  check(`[${lang}] …and the card admits its gaps`,
+    r.xhChips.some((c) => c.startsWith("unmodeled")),
     JSON.stringify(r.xhChips.map((c) => c.split("|")[0])));
   check(`[${lang}] …in the display language, sentences included`,
     r.xhChips.every((c) => cjk.test(c.split("|")[1] || "") === (lang === "zh")),

@@ -100,11 +100,6 @@ pub(crate) struct WeaponInfo {
     /// from the weapon file. Shown to the reader — a number that omits
     /// something owes them the sentence, not just the omission.
     pub(crate) unmodeled: Vec<std::borrow::Cow<'static, str>>,
-    /// WHAT THIS ENTRY DOES THAT NOBODY CAN EXPLAIN and the engine reproduces
-    /// anyway. The OPPOSITE of `unmodeled` beside it: that says the number is a
-    /// floor, this says the number is right and the reason is unknown — see
-    /// `data::weapons::WeaponSpec::live_bugs`.
-    pub(crate) live_bugs: Vec<String>,
     // Precise weapon type within that group (Dual Toxocyst = Dual Pistols).
     pub(crate) subtype: String,
     pub(crate) sentinel: bool,
@@ -210,15 +205,6 @@ pub(crate) fn weapons() -> &'static [WeaponInfo] {
                     // The BASE entry's gaps and its Incarnon form's, together:
                     // a reader is looking at one weapon and both halves are
                     // theirs to know about.
-                    // THE FORMS' TOO, on the same terms as `unmodeled` below: a
-                    // reader is looking at one weapon and both halves are
-                    // theirs to know about — and the Laetum's doubling is on
-                    // the INCARNON entry, which is not the one the page names.
-                    live_bugs: wfsim_engine::data::weapons::forms_of(&s.id)
-                        .iter()
-                        .filter_map(|f| wfsim_engine::data::weapons::spec(f.weapon_id))
-                        .flat_map(|x| x.live_bugs.iter().cloned())
-                        .collect(),
                     unmodeled: wfsim_engine::data::weapons::forms_of(&s.id)
                         .iter()
                         .filter_map(|f| wfsim_engine::data::weapons::spec(f.weapon_id))

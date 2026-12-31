@@ -136,9 +136,6 @@ impl EvolutionDef {
                 // No card: nothing to configure about a payout that cannot
                 // happen. The disclosure line is what this perk gets.
                 EvoEffect::OutOfScope { .. } => None,
-                // PAYS NOTHING, which is the whole point — the sim reproduces
-                // the game, and the game pays nothing here.
-                EvoEffect::LiveBug { .. } => None,
                 EvoEffect::StackingDamageOnPlainHit { max_stacks, duration, .. } => Some(EvoBuffCard {
                     id: "on_plain_hit_damage",
                     max_stacks: *max_stacks,

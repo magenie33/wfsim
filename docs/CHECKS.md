@@ -2006,12 +2006,7 @@ into `>` fails five of its nine assertions.
 
 What the app does NOT model is ON THE PAGE, in every
 family that has one: a weapon banner, an evolution chip, a mod line, an arcane
-line, an enemy caveat. It covers the fourth kind of admission, which is not a
-shortfall: a LIVE BUG (`live_bugs:` on an arcane, or beside the effect it
-kills on an evolution) says the number is RIGHT, the game is wrong, and a
-hotfix changes it. The live bug is INJECTED, with the flag's removal as the
-negative control, so the claim is that the machinery can SAY it rather than
-that some perk happens to be broken. It carries a NEGATIVE CONTROL — a weapon
+line, an enemy caveat. It carries a NEGATIVE CONTROL — a weapon
 with nothing to admit shows no banner — runs in BOTH languages, and walks the
 BOARD, where weapons are compared and a weapon with unmodelled parts must not
 look like one without them.

@@ -27,23 +27,11 @@ pub struct EvolutionDef {
     /// WHERE THE CARD AND THE GAME DISAGREE — one line per clause, each saying
     /// what the card prints and what the effect actually does.
     ///
-    /// THE FOURTH KIND OF ADMISSION, and the second that is not a shortfall of
-    /// ours. [`EvoEffect::Inert`] is work someone can do,
-    /// [`EvoEffect::OutOfScope`] is the edge of what this simulator is, and
-    /// [`EvoEffect::LiveBug`] says the model is right and the game is broken.
-    /// This one says the model is right and the CARD is wrong: the effect works,
-    /// it simply does not do what it says.
-    ///
-    /// It is NOT a live bug and must not be reported as one. A live bug tells a
-    /// reader not to pick the perk; this tells them the perk is better or worse
-    /// than its own text, which is the opposite advice. Swift Punishment prints
-    /// "With Sprint Speed 1.2 or Higher" and its own wiki row says *"Despite
-    /// the description, the effect only requires 1.1"* — a player reading the
-    /// card would mod for a threshold the game does not ask for.
-    ///
-    /// Owner: anything that differs from what the game DISPLAYS is
-    /// to be noted. It rides beside the effect rather than short-circuiting it,
-    /// which is the whole difference from `live_bug` in the same position.
+    /// [`EvoEffect::Inert`] is work someone can do and
+    /// [`EvoEffect::OutOfScope`] is the edge of what this simulator is.
+    /// This field marks clauses where the model matches the game and the CARD
+    /// misstates the effect (for example, Swift Punishment prints "With Sprint
+    /// Speed 1.2 or Higher" while requiring 1.1).
     pub(super) misprints: Vec<crate::prose::Prose>,
     pub(super) effects: Vec<EvoEffect>,
 }

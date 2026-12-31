@@ -72,8 +72,6 @@ ui:
   "Each build shows who calculated and verified its latest result. Recalculation keeps your points and lifetime counts.": "配装展示最近一次有效成绩的计算者和验算者。重新计算后，署名会随成绩更新，你已获得的积分和累计次数都会保留。"
   "Pause quick calc": "暂停快速计算"
   "Resume quick calc": "继续快速计算"
-  "Requires at least N qualifying pellets within a single shot AND triggers only every N qualifying pellet passes (two-stage multi-hit threshold, where N = 8 - rank).": "单发内需至少 N 颗达标弹丸命中，且每累计通过 N 次阈值才触发一次（双阶段多弹丸判定，N = 8 - 等级）。"
-  "Card description states a 4s to 24s duration across ranks, but the live game does not scale duration with rank and expires the Critical Chance buff after 4s at all ranks.": "卡面描述写为随等级持续 4 至 24 秒，但当前游戏内持续时间不随等级成长，所有等级均在 4 秒后结束暴击率增益。"
   "The last beam tick and an empty reload grenade apply the bonus to hit damage and status damage.": "光束最后一跳和空仓换弹手雷的命中伤害及异常伤害均享受加成。"
   "Applies to hit damage and status damage when a magazine shot leaves the clip empty. Incarnon charge pools bypass this bonus.": "射击后弹匣清空时，命中伤害和异常伤害均享受加成。使用灵化充能时不触发。"
   "On the next simulation tick after the first grenade detonates in a fire group, fewer than three distinct enemies hit by explosions costs one stack.": "同一组首枚手雷引爆后，在下一次模拟更新时统计爆炸命中的不同敌人。少于三个扣一层，达到三个保留。"
@@ -1621,7 +1619,6 @@ ui:
   "On this page": 页面导航
   "direct hit": 直接命中
   "direct hits": 直接命中
-  "does not work in game": 游戏内无效
   "don't submit": 不要提交
   "download image": 下载图片
   "dropped": 丢弃
@@ -2078,7 +2075,6 @@ ui:
   "the bonus this copy came out of its Lich with — added as the weapon's own BASE damage, so elemental mods and status scale with it": 这把枪从它的 Lich 那里带出来的加成——作为武器自身的基础伤害加上去，所以元素 MOD 和异常都会跟着放大
   "the build and its rivens — no fight and no measurement, so opening it leaves the reader's own scenario untouched":
     只有这套配装和它的裂罅 —— 不带场景，也不带测量结果，所以对方打开它，他自己的场景设置不会被动过。
-  "the card states this and the game does not do it — measured, and the simulation matches the game rather than the card": 卡面写了这一条，而游戏并不执行 —— 实测所得，模拟器跟随的是游戏而不是卡面
   "The cone is 2 m thick (wiki); the sim fires a ray with no width.": "锥形范围有 2 米厚（wiki）；模拟发射的射线没有宽度。"
   "the elite variant: more health, and a pool of Overguard in front of it": 卓越者变体：更高生命，且生命前面还有一层超宏防护
   "the target a squad of this size meets — it is a fatter enemy, not more guns: one weapon still fires, and what is ranked is how much of it yours takes off": 这个人数的小队会遇到的目标——它只是更厚的敌人，不是更多的枪：开火的仍然只有一把武器，排名比的是你这一把能把它削掉多少
@@ -2122,7 +2118,6 @@ ui:
   "this is as good as the top option — the gap between them is smaller than either answer's own width, so the order between them is the dice": 这个和第一名一样好——它们之间的差距比任一答案自身的误差还小，所以谁排前面是掷骰决定的
   "this is the aimed enemy, and what the place tool puts down. Enemies already on the floor keep the unit they were placed with.": "这是被瞄准的敌人，也是放置工具会放下的单位。已经在场上的敌人保持放置时的单位。"
   "this is the aimed enemy, and what the place tool puts down. {n} already on the floor keep the unit they were placed with.": "这是被瞄准的敌人，也是放置工具会放下的单位。场上已有 {n} 个保持着各自放置时的单位。"
-  "this matches the live game and is a bug — DE may patch it, and the number here changes when they do": 这与现在的游戏一致，但它是个 bug——DE 随时可能修，修了这里的数字就会变
   "this option did not re-roll the fight — run for run it scaled the same fight, so this comparison is exact": "这个选项没有让战斗重新掷骰——每一次运行它都是把同一场战斗按同一个倍数放大，所以这次比较是精确的"
   "this option re-rolls the fight, so its answer is only good to ±{x} — raise the run count to narrow it": 这个选项会让这场战斗重新掷骰，所以它的答案只精确到 ±{x} —— 提高运行次数可以收窄它
   "this target dispels it — nothing ticked here is running against it": 这个目标会把它驱散 —— 对它而言这里勾选的都没有生效
@@ -2161,7 +2156,6 @@ ui:
   "unpin: trimmed with the rest": 取消钉住：和其他记录一起按数量清理
   "delete this run": 删除这次运行
   "unequipped": 已卸下
-  "unintended, modelled as it plays": 非本意，按实际表现建模
   uptime: 在场
   "weakpoint hits": 弱点命中
   "what a room-clear is paced by, as opposed to a long fight": 清房间的节奏，而不是一场长时间的战斗的节奏
@@ -2460,7 +2454,6 @@ ui:
   "· {n} rows still being measured": · 还有 {n} 行正在测
   # A live bug: the number IS right and nobody can explain it - the opposite
   # of the "not modelled" banner above it.
-  "measured on this weapon and unexplained — the engine reproduces what the game does, and a hotfix could change it": 在这把武器上实测到、但无人能解释——引擎忠实还原游戏的行为，而一次热修可能会改掉它
   # A riven belongs to a weapon FAMILY, so the same card is in every variant's
   # list.
   "a {family} riven — it fits {others} too": "{family}裂罅 —— 同样可以装在{others}上"
@@ -3629,7 +3622,6 @@ ui:
   "Targets & abilities": 目标与技能
   "Search weapons, mods, arcanes or mechanics…": 搜索武器、MOD、赋能或机制说明…
   "Not modelled yet": 待实现
-  "Live game bug": 游戏实测异常
   "Simulation boundary": 模拟边界
   "this mod's combat effect is not modelled yet": 这张 MOD 的战斗效果尚未建模
   "this arcane's combat effect is not modelled yet": 这个赋能的战斗效果尚未建模

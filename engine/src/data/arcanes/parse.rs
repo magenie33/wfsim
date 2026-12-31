@@ -28,9 +28,6 @@ pub(super) struct ArcaneFile {
     /// Verbatim in-game text, rank-varying numbers as `X` (schema).
     #[serde(default)]
     pub(super) description: Option<crate::prose::Prose>,
-    /// See [`ArcaneDef::live_bugs`].
-    #[serde(default)]
-    pub(super) live_bugs: Vec<String>,
     pub(super) effects: Vec<Value>,
 }
 

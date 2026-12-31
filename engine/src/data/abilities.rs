@@ -216,10 +216,6 @@ pub struct AbilityDef {
     /// renders all three with one function — a gap that lives only in a yaml
     /// comment is a gap nobody can act on.
     pub unmodelled: Vec<&'static str>,
-    /// …and the admission that is not a shortfall: this IS modelled, it matches
-    /// the live game, and DE did not mean it to work this way. Xata's Whisper
-    /// firing off a Blast detonation is the wiki's own Bugs entry.
-    pub live_bugs: Vec<&'static str>,
     pub url: Option<&'static str>,
 }
 
@@ -403,8 +399,6 @@ struct AbilityFile {
     #[serde(default)]
     unmodelled: Vec<String>,
     #[serde(default)]
-    live_bugs: Vec<String>,
-    #[serde(default)]
     source: Option<SourceFile>,
 }
 
@@ -566,7 +560,6 @@ pub fn all() -> &'static [AbilityDef] {
                 recast_delay_seconds: card.and_then(|a| a.recast_delay_seconds),
                 interrupts_fire: f.interrupts_fire.unwrap_or(true),
                 cast_seconds: f.cast_seconds.unwrap_or(CAST_SECONDS_UNMEASURED),
-                live_bugs: f.live_bugs.into_iter().map(leak).collect(),
                 url: f.source.and_then(|s| s.url).map(leak),
             });
         }
@@ -1340,24 +1333,20 @@ mod tests {
     }
 
     /// AN EXTRA HIT ADMITS WHAT IT DOES NOT DO — the Bullet Attractor it
-    /// applies and the Blast interaction that is a bug, both on its own card,
-    /// because a card renders its own text and nothing else speaks for it.
+    /// applies, on its own card, because a card renders its own text and
+    /// nothing else speaks for it.
     #[test]
-    fn the_whisper_states_its_gaps_and_its_bug() {
+    fn the_whisper_states_its_gaps() {
         let d = get("xatas_whisper").expect("xatas_whisper");
         assert!(
             d.unmodelled.iter().any(|u| u.contains("Bullet Attractor")),
             "it says nothing about the Void proc"
         );
-        assert!(
-            d.live_bugs.iter().any(|b| b.contains("Blast")),
-            "it does not admit the Blast interaction is a bug"
-        );
         // NEGATIVE CONTROL: an ability with nothing to admit admits nothing. A
         // check that only asserts presence passes just as well on a data set
         // that shouts "not modelled" at everything.
         let roar = get("roar").expect("roar");
-        assert!(roar.unmodelled.is_empty() && roar.live_bugs.is_empty());
+        assert!(roar.unmodelled.is_empty());
     }
 
     /// A DURATION IS A DURATION. The buff bar is not consulted; these start at

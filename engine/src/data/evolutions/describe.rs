@@ -92,31 +92,9 @@ impl EvolutionDef {
         }
     }
 
-    /// WHAT THE GAME ITSELF DOES NOT DO — the clauses measured to pay nothing,
-    /// each with the note that says how we know.
-    ///
-    /// NOT counted by [`Self::fully_unmodeled`], deliberately: that question is
-    /// about OUR shortfalls, and a reader deciding whether to wait for us is
-    /// asking something different from a reader deciding whether to pick a
-    /// perk DE has broken. Both reach the page; only one is work.
     /// WHERE THIS PERK'S CARD IS WRONG — see [`Self::misprints`] the field.
-    ///
-    /// NOT counted by [`Self::fully_unmodeled`] and not reported beside the
-    /// live bugs: a perk whose card misstates a threshold is fully modelled and
-    /// fully working, and filing it with the broken ones would tell a reader to
-    /// avoid the one thing they should be told to trust.
     pub fn misprints(&self) -> &[crate::prose::Prose] {
         &self.misprints
-    }
-
-    pub fn live_bugs(&self) -> Vec<String> {
-        self.effects
-            .iter()
-            .filter_map(|e| match e {
-                EvoEffect::LiveBug { clause, note } => Some(format!("{} — {note}", clause.shown())),
-                _ => None,
-            })
-            .collect()
     }
 
     /// Does this perk do NOTHING the sim can see? A perk whose every effect is
@@ -520,13 +498,6 @@ impl EvolutionDef {
                 }
                 EvoEffect::OutOfScope { clause, reason } => {
                     format!("{} — {}", clause.shown(), reason.why())
-                }
-                // NAMED AS DEAD ON THE CARD ITSELF. A reader comparing two
-                // tier-2 options must see which half of this one pays nothing
-                // — printing it like a working clause is the one thing this
-                // line must never do.
-                EvoEffect::LiveBug { clause, note } => {
-                    format!("{} — DOES NOT WORK IN GAME: {note}", clause.shown())
                 }
                 // Said as what it is — a cap on the line above, not a line of
                 // its own claiming the perk does less than it does.

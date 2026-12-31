@@ -189,9 +189,8 @@ nothing invented.
   forced 1x weak point (`body_part_again`).
 - ⚠️ **Crit inherited, never rolled** is stated on Xata's own card rather than
   here; see MECHANICS §7 §"Extra Hit".
-- ⚠️ **A Blast detonation triggers only Xata's Whisper** — the EN wiki files it
-  under Bugs; it is that member's `triggered_by_blast_detonation` and a
-  `live_bugs:` line on it (MEASUREMENTS M40).
+- ⚠️ **A Blast detonation triggers only Xata's Whisper** — modelled via
+  `triggered_by_blast_detonation` (MEASUREMENTS M40).
 
 ## Why this is a category and not four special cases
 

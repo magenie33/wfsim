@@ -48,18 +48,6 @@ pub struct ArcaneDef {
     pub seats: Vec<&'static str>,
     /// Verbatim in-game text with rank-varying numbers as `X`.
     pub description: crate::prose::Prose,
-    /// WHAT THIS ARCANE DOES IN THE LIVE GAME THAT DE DID NOT MEAN IT TO.
-    ///
-    /// A FOURTH admission, and the only one that is not a shortfall: the sim
-    /// computes this, it matches the game, and it is a bug — so a hotfix
-    /// changes the answer and the number a player is reading today rests on
-    /// something that can be taken away.
-    ///
-    /// Text rather than a flag, and rendered rather than a comment, for the
-    /// same reason a weapon's `unmodeled:` lines are: this is the sentence the
-    /// PLAYER needs, and a maintainer-only note would leave the page silent.
-    /// The mechanism itself stays in comments and in MEASUREMENTS.
-    pub live_bugs: Vec<String>,
     pub(super) perk: Option<String>,
     pub(super) effects: Vec<ArcEffect>,
 }
