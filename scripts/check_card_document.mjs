@@ -16,6 +16,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inflateSync } from "node:zlib";
 import { CHROME, serveSite } from "./cdp.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -132,9 +133,59 @@ for (const f of cases) for (const lang of ["zh", "en"]) {
   if (same) continue;
   const botPng = await renderDocument(doc.html);
   const pngDims = (b) => b.length >= 24 ? `${b.readUInt32BE(16)}x${b.readUInt32BE(20)} (${b.length}B)` : `${b.length}B`;
+  const decodePng = (buf) => {
+    if (buf.length < 33) return null;
+    const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20), ct = buf[25];
+    const bpp = ct === 6 ? 4 : ct === 2 ? 3 : 0;
+    if (!bpp) return null;
+    const idats = [];
+    for (let o = 8; o < buf.length;) {
+      const len = buf.readUInt32BE(o), type = buf.toString("ascii", o + 4, o + 8);
+      if (type === "IDAT") idats.push(buf.subarray(o + 8, o + 8 + len));
+      o += 12 + len;
+    }
+    const raw = inflateSync(Buffer.concat(idats)), stride = w * bpp, data = Buffer.alloc(h * stride);
+    for (let y = 0; y < h; y++) {
+      const f = raw[y * (stride + 1)], src = y * (stride + 1) + 1, dst = y * stride;
+      for (let x = 0; x < stride; x++) {
+        const a = x >= bpp ? data[dst + x - bpp] : 0, b = y > 0 ? data[dst - stride + x] : 0;
+        const c = x >= bpp && y > 0 ? data[dst - stride + x - bpp] : 0;
+        let p = 0;
+        if (f === 1) p = a;
+        else if (f === 2) p = b;
+        else if (f === 3) p = (a + b) >> 1;
+        else if (f === 4) {
+          const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
+          p = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+        }
+        data[dst + x] = (raw[src + x] + p) & 255;
+      }
+    }
+    return { w, h, bpp, data };
+  };
+  const diffNote = (() => {
+    const a = decodePng(page.png), b = decodePng(botPng);
+    if (!a || !b || a.w !== b.w || a.h !== b.h || a.bpp !== b.bpp) return "";
+    let count = 0, rows = 0, minX = a.w, minY = a.h, maxX = -1, maxY = -1, first = null;
+    for (let y = 0; y < a.h; y++) {
+      let hit = false;
+      for (let x = 0; x < a.w; x++) {
+        const i = (y * a.w + x) * a.bpp;
+        let d = false;
+        for (let k = 0; k < a.bpp; k++) if (a.data[i + k] !== b.data[i + k]) d = true;
+        if (!d) continue;
+        count++; hit = true;
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        if (!first) first = `(${(x / 1.5).toFixed(1)},${(y / 1.5).toFixed(1)}) p=[${[...a.data.subarray(i, i + a.bpp)]}] b=[${[...b.data.subarray(i, i + a.bpp)]}]`;
+      }
+      if (hit) rows++;
+    }
+    return count ? ` diff=${count}px/${rows}r css=[${(minX / 1.5).toFixed(1)},${(minY / 1.5).toFixed(1)}..${(maxX / 1.5).toFixed(1)},${(maxY / 1.5).toFixed(1)}] first=${first}` : " diff=0px(png-encoding-only)";
+  })();
   writeFileSync(join(out, `${tag}.page.png`), page.png);
   writeFileSync(join(out, `${tag}.bot.png`), botPng);
-  fail(`${f} (${lang}): the bot's picture is not the page's [page ${pngDims(page.png)} vs bot ${pngDims(botPng)}] — ${out}/${tag}.{page,bot}.png`);
+  fail(`${f} (${lang}): the bot's picture is not the page's [page ${pngDims(page.png)} vs bot ${pngDims(botPng)}${diffNote}] — ${out}/${tag}.{page,bot}.png`);
 }
 door.close();
 srv && srv.close();

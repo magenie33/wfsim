@@ -53,7 +53,7 @@ const speaker = (engine, lang) => {
 const appraisalAt = (engine) => (code, result) => fetch(`${engine.site}/api/appraise/${encodeURIComponent(code)}${
   result ? `?result=${result}` : ""}`, { signal: AbortSignal.timeout(30_000) }).then((r) => (r.ok ? r.json() : null));
 
-const documentOf = (inside, css, lang, wayIn = false) => `<!doctype html><html lang="${lang}" data-theme="light"><head><meta charset="utf-8"><style>${css}</style></head>
+const documentOf = (inside, css, lang, wayIn = false) => `<!doctype html><html lang="${lang}" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head>
   <body class="on-card"><main id="card-page" class="card-page${wayIn ? " lc-way-in" : ""}">${inside}</main></body></html>`;
 
 /// THE CARD AT `url` (a `/weapons/<Name>/card?…` address): `{ html, verdict }`,
