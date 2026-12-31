@@ -3,6 +3,7 @@
 use super::*;
 use crate::build::loadout::ResolvedLingering;
 use crate::rules::geometry::Vec3;
+use crate::rules::math::Portable;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub(super) enum Attack {
@@ -282,7 +283,8 @@ pub(super) fn enqueue(mut f: FieldState, entities: &mut Vec<Entity>, rng: &mut R
             f.ticks_left = 1;
             while f.next_tick < end - 1e-9 {
                 let theta = rng.next_f64() * std::f64::consts::TAU;
-                f.center = Some(origin.along(Vec3([theta.cos(), 0., theta.sin()]), 9. * rng.next_f64()));
+                let (sin_t, cos_t) = theta.sin_cos_portable();
+                f.center = Some(origin.along(Vec3([cos_t, 0., sin_t]), 9. * rng.next_f64()));
                 f.next_tick = (f.next_tick + dt).min(end);
                 entities.push(Entity::Cloud(f));
             }
@@ -353,11 +355,12 @@ pub(super) fn advance_bolt(f: &mut FieldState, params: &FightParams, bodies: &[B
     let aim = head(params, bodies, target, at);
     let forward = aim.minus(start).normalized().unwrap_or(Vec3([0., -1., 0.]));
     let mut dir = direction.unwrap_or_else(|| Vec3([forward.0[0], 0., forward.0[2]]).normalized().unwrap_or(forward));
-    let angle = dir.dot(forward).clamp(-1., 1.).acos();
+    let angle = dir.dot(forward).clamp(-1., 1.).acos_portable();
     let turn = 320_f64.to_radians() * dt * ((elapsed - 0.2) / 0.1).clamp(0., 1.);
     if angle <= turn { dir = forward; }
     else if let Some(side) = forward.along(dir, -dir.dot(forward)).normalized() {
-        dir = Vec3(dir.0.map(|x| x * turn.cos())).along(side, turn.sin());
+        let (sin_t, cos_t) = turn.sin_cos_portable();
+        dir = Vec3(dir.0.map(|x| x * cos_t)).along(side, sin_t);
     }
     let stop = start.along(dir, 10. * dt);
     if let Some(scene) = &params.scene_3d {

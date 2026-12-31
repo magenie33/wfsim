@@ -6,6 +6,7 @@ use crate::rules::{
     space::{self, Vec2},
 };
 
+#[wfsim_gas_macro::metered]
 pub(super) fn planar(p: Vec2) -> Vec3 {
     Vec3([p.x, 0., p.y])
 }

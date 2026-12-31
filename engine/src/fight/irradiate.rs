@@ -26,6 +26,7 @@ pub(super) struct ReadyEcho {
     scale: f64,
 }
 
+#[wfsim_gas_macro::metered]
 pub(super) fn frame(params: &FightParams, t: f64) -> (u64, f64) {
     let dt = params.scene_3d.as_ref().map_or(1. / 60., |s| s.input().frame_seconds);
     let n = (t / dt + 1e-9).floor() as u64;

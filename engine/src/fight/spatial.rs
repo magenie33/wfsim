@@ -10,6 +10,7 @@ mod straight_flights;
 mod lightning;
 mod cluster;
 
+#[wfsim_gas_macro::metered]
 fn reverse_side(incoming: crate::rules::geometry::Vec3, offset: crate::rules::geometry::Vec3) -> bool {
     incoming.dot(offset) <= 0.
 }
