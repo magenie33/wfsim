@@ -167,7 +167,7 @@ pub(super) fn before_the_shot(
                 if bespoke.dry_throw_ready { 0. } else { 1. }
             } else if eff >= 1.0 - 1e-9 {
                 0.0
-            } else if active.charges_from_magazine || active.bespoke.as_ref().is_some_and(|b| b.magazine_fraction_damage) {
+            } else if active.charges_from_magazine || active.bespoke.as_ref().is_some_and(|b| b.magazine_fraction_damage || b.charge_volley) {
                 1.0
             } else if let Some(ps) = active.bespoke.as_ref().and_then(|b| b.pellet_spool) {
                 let shots_now = spool_after_pause(active, spool, t);

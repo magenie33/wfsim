@@ -179,7 +179,7 @@ impl Scene {
                 }
             }
             let (_, next_velocity) = step_kinematic_flight([0.; 3], vel, dt as f32,
-                profile.accel_mps2, 0.0, profile.min_speed_mps, profile.max_speed_mps,
+                profile.accel_mps2, profile.velocity_acceleration, profile.min_speed_mps, profile.max_speed_mps,
                 true, profile.gravity_multiplier, &mut delay);
             vel = next_velocity;
             if let Some(g) = guidance.filter(|g| time >= g.delay_seconds) {

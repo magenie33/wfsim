@@ -205,6 +205,18 @@ impl FightParams {
     }
 }
 
+/// Number of scheduled ticks within a lingering field's lifetime.
+#[wfsim_gas_macro::metered]
+pub(super) fn lingering_tick_count(part: &crate::build::loadout::ResolvedLingering) -> u32 {
+    if part.first_tick_delay_seconds <= 0.0 {
+        return (part.duration_seconds * part.tick_rate).round() as u32;
+    }
+    if part.first_tick_delay_seconds >= part.duration_seconds - 1e-9 {
+        return 0;
+    }
+    (((part.duration_seconds - part.first_tick_delay_seconds) * part.tick_rate) + 1e-9).floor() as u32 + 1
+}
+
 /// ONE tick of a lingering field, resolved as a full damage INSTANCE — returns
 /// whether it killed the target. MECHANICS §7 "Lingering damage FIELDS".
 ///

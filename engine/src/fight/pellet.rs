@@ -3379,7 +3379,7 @@ fn pellet_contact(
                     expires_at: (turret.is_some() || part.melee_scaling.is_some()).then_some(start_t + part.duration_seconds),
                     owner: seat,
                     next_tick: start_t + part.first_tick_delay_seconds,
-                    ticks_left: if turret.is_some() { bespoke.turret_rounds } else if part.melee_scaling.is_some() { u32::MAX } else { (part.duration_seconds * part.tick_rate).round() as u32 },
+                    ticks_left: if turret.is_some() { bespoke.turret_rounds } else if part.melee_scaling.is_some() { u32::MAX } else { super::fields::lingering_tick_count(&part) },
                     part,
                     damage_multiplier: pm_mult,
                     center: spatial.map(|s| s.impact.point),

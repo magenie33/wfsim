@@ -77,6 +77,9 @@ attack:
     takes_blast_radius_mods: true
     damage: { blast: 250 }   # total 250
 
+bespoke:
+  charge_volley: true
+
 # incarnon_evolutions: definitions live in data/evolutions/angstrum_*.yaml.
 
 source:

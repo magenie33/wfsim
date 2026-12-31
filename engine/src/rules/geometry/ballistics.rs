@@ -30,6 +30,7 @@ pub struct BallisticsRuntime {
     pub max_speed_mps: f32,
     pub min_speed_mps: f32,
     pub accel_mps2: f32,
+    pub velocity_acceleration: f32,
     pub gravity_multiplier: f32,
     pub gravity_delay_seconds: f32,
     pub arming_distance_m: f32,
@@ -107,6 +108,59 @@ pub fn step_kinematic_flight(
         pos[2] + vz * frame_seconds,
     ];
     (next_pos, [vx, vy, vz])
+}
+
+/// Flight duration over `distance_m` under fixed-step kinematic acceleration.
+#[wfsim_gas_macro::metered]
+pub fn accelerating_flight_seconds(
+    distance_m: f64,
+    initial_speed_mps: f32,
+    min_speed_mps: f32,
+    max_speed_mps: f32,
+    accel_mps2: f32,
+    velocity_acceleration: f32,
+    frame_seconds: f64,
+) -> f64 {
+    if distance_m <= 0.0 {
+        return 0.0;
+    }
+    let dt = frame_seconds.max(1e-4) as f32;
+    let mut vel = [initial_speed_mps.max(0.0), 0.0, 0.0];
+    let mut pos = [0.0_f32; 3];
+    let mut gravity_delay = 0.0_f32;
+    let mut elapsed = 0.0_f64;
+    let target = distance_m as f32;
+    for _ in 0..4096 {
+        let prev_x = pos[0];
+        let (next_pos, next_vel) = step_kinematic_flight(
+            pos,
+            vel,
+            dt,
+            accel_mps2,
+            velocity_acceleration,
+            min_speed_mps,
+            max_speed_mps,
+            false,
+            0.0,
+            &mut gravity_delay,
+        );
+        let speed = f64::from(next_vel[0]);
+        if speed <= 0.0 {
+            return f64::INFINITY;
+        }
+        if next_pos[0] >= target {
+            let rem = f64::from(target - prev_x).max(0.0);
+            return elapsed + rem / speed;
+        }
+        pos = next_pos;
+        vel = next_vel;
+        elapsed += f64::from(dt);
+        if max_speed_mps > 0.0 && next_vel[0] >= max_speed_mps - 1e-3 {
+            let rem = (distance_m - f64::from(pos[0])).max(0.0);
+            return elapsed + rem / f64::from(max_speed_mps);
+        }
+    }
+    f64::INFINITY
 }
 
 /// Linear radius and height interpolation along flight time.

@@ -1587,6 +1587,15 @@ pub(super) fn launch<'p>(
                 max_range, pierce, every_body, &eligible,
                 active.ballistics, active.ricochet, &active_attractors,
             );
+            if !projectile_attracted && active.ballistics.is_some_and(|b| b.velocity_acceleration > 0.0) {
+                let step = scene.input().frame_seconds;
+                for imp in &mut path.impacts {
+                    imp.seconds = active.flight_seconds_with_step(imp.travel, step);
+                }
+                for det in &mut path.detonations {
+                    det.seconds = active.flight_seconds_with_step(det.travel, step);
+                }
+            }
             if let Some(body) = l.marked_body {
                 let mut hit = scene.beam_recipient(body, path.muzzle);
                 hit.seconds = projectile_speed_mps.map_or(0., |speed| hit.travel / speed);
@@ -2237,7 +2246,7 @@ pub(super) fn launch<'p>(
                             expires_at: None,
                             owner: me.seat,
                             next_tick: start_t + part.first_tick_delay_seconds,
-                            ticks_left: (part.duration_seconds * part.tick_rate).round() as u32,
+                            ticks_left: super::fields::lingering_tick_count(&part),
                             part,
                             damage_multiplier: 1.0,
                             center: Some(det.point),

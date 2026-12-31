@@ -661,6 +661,8 @@ pub struct BespokeSpec {
     pub sprint_reload_speed_bonus: f64,
     pub spindown_seconds: f64,
     pub burst_empties_magazine: bool,
+    /// Charging consumes up to the loaded magazine and fires one projectile per round.
+    pub charge_volley: bool,
     pub fixed_burst_delay: bool,
     pub shard_damage_cycle: bool,
     pub radial_random_nonrepeating_primary_proc: bool,

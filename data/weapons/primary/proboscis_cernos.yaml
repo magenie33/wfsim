@@ -81,7 +81,8 @@ attack:
 
   lingering:
     damage: { slash: 49, viral: 41 }
-    tick_rate: 1
+    first_tick_delay_seconds: 0.6666666666666666
+    tick_rate: 1.5
     duration_seconds: 1.7
     radius_m: 9
     crit_chance: 0.07

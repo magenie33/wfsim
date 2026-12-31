@@ -255,11 +255,16 @@ fn pistol_script_cards_show_each_rank() {
 fn snare_keeps_its_direct_toxin_vector() {
     let base = WeaponBase::from_data("scyotid_snare", false, &[]);
     let pool = pool_for_weapon("scyotid_snare");
-    let mods: Vec<_> = ["hornet_strike", "heated_charge"].iter()
+    let mods: Vec<_> = ["hornet_strike", "heated_charge", "seeker"].iter()
         .map(|id| pool.iter().find(|m| m.id == *id).unwrap()).collect();
     let panel = resolve(&base, &mods, StackPolicy::Emergent);
     assert_eq!(panel.damage.total(), 40.);
     assert_eq!(panel.damage.get(DamageType::Toxin), 40.);
+    assert_eq!(panel.punch_through_m, 0., "snare projectile disallows punch-through mods");
+
+    let primary = WeaponBase::from_data("scyotid", false, &[]);
+    let primary_panel = resolve(&primary, &[mods[2]], StackPolicy::Emergent);
+    assert!(primary_panel.punch_through_m > 0., "primary throw still accepts punch-through mods");
 }
 
 #[test]

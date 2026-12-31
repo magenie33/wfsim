@@ -3052,8 +3052,12 @@ pub fn resolve_for(
             } else {
                 0.0
             };
-            let c = base.bespoke.as_ref().and_then(|b| b.charge_input.as_ref())
-                .zip(tenno.state.charge_release_ratio).map_or(c, |(rule, fraction)| rule.full_seconds * fraction);
+            let c = if base.bespoke.as_ref().is_some_and(|b| b.charge_volley) {
+                c * (mag_size * charge_ratio).max(1.0)
+            } else {
+                base.bespoke.as_ref().and_then(|b| b.charge_input.as_ref())
+                    .zip(tenno.state.charge_release_ratio).map_or(c, |(rule, fraction)| rule.full_seconds * fraction)
+            };
             crate::rules::sim::charge_time(c, cr + from_rate) + base.post_charge_hold_seconds
             }),
         },
@@ -3068,6 +3072,9 @@ pub fn resolve_for(
         // it just spent, which is also why a bigger magazine is not free.
         ammo_cost: match base.charge_ammo_per_second {
             Some(rate) if rate > 0.0 => charge_rounds,
+            _ if base.bespoke.as_ref().is_some_and(|b| b.charge_volley) => {
+                (mag_size * charge_ratio + 1e-9).floor().clamp(1.0, mag_size)
+            }
             _ => base.ammo_cost,
         },
         headshot_bonus_multiplicative: base.headshot_bonus_multiplicative,

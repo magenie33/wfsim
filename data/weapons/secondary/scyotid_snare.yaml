@@ -35,6 +35,7 @@ attack:
   crit_multiplier: 2.4
   status_chance: 0.32
   punch_through_m: 0.0
+  punch_through_mods: false
   # see notes: no_range_row_attack
   damage: { toxin: 40 }   # total 40
 

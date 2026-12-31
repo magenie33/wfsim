@@ -4692,6 +4692,14 @@ magazine. This reproduces the published 22-round example (2, 2, 2, 3, 3, 4,
 its impact and blast settle. The curve outside the example is an assumption.
 [Phantasma](https://wiki.warframe.com/w/Phantasma)
 
+For Angstrum and Prisma Angstrum, charging scales linearly with magazine size
+at one rocket per base charge interval (`0.5 s` and `0.2 s`). A full hold
+consumes the loaded magazine and fires one rocket per consumed round in a
+single volley; `charge_release_pct` selects a partial volley of at least one
+rocket. Base rockets accelerate exponentially from `0.5 m/s` to `150 m/s`
+(`velocity_acceleration = 15`) scaled by projectile speed modifiers.
+[Angstrum](https://wiki.warframe.com/w/Angstrum)
+
 Syndicate affinity discharges apply restoration and their timed stat bonus to
 the firing seat. Health and shield restoration uses the enhanced modded cap.
 Energy restoration uses rank-zero energy. The temporary capacity and armor
@@ -4864,3 +4872,10 @@ and a 30 s lifetime. Quatz discharges once at 58.582401% of an empty reload.
 Thermagnetic Shells emits one non-chaining Magnetic pulse per weapon kill.
 At rank r the centre takes `(20 + 0.1 × maximum health) × (r + 1)`.
 Damage falls linearly to zero at 10 m.
+
+Vadarya Prime chain lightning rolls hop 1 against the struck body (weighted by
+`initial_victim_weight`) and live neighbors within 10 m; continuation hops 2
+and 3 exclude the body struck by the previous hop while allowing hop 3 to
+return to hop 1's target. Proboscis Cernos tendril pulses land at `2/3 s` and
+`4/3 s` before the `1.7 s` radial blast. Scyotid's snare projectile refuses
+punch-through mods.

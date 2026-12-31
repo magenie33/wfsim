@@ -261,11 +261,19 @@ pub(super) fn resolve_the_shot(
         // The cost of one round, the expression the spend below pays — one
         // spelling, so the last-round gate and the payment cannot drift.
         let shots_now = spool_after_pause(active, spool, t);
+        let charge_volley_rounds = if active.bespoke.as_ref().is_some_and(|b| b.charge_volley) {
+            let available = ammo.available(params, incarnon).floor().max(1.0);
+            active.ammo_cost.min(available).max(1.0)
+        } else {
+            1.0
+        };
         let base_cost = if active.charges_from_magazine {
             let available = ammo.available(params, incarnon);
             (active.ammo_cost * ammo.cap / available.max(1.0)).round().min(available)
         } else if active.bespoke.as_ref().is_some_and(|b| b.magazine_fraction_damage) {
             ammo.available(params, incarnon).max(0.0)
+        } else if active.bespoke.as_ref().is_some_and(|b| b.charge_volley) {
+            charge_volley_rounds
         } else {
             active.bespoke.as_ref().and_then(|b| b.pellet_spool)
                 .map_or(active.ammo_cost, |spool| spool.ammo_cost_at(shots_now))
@@ -620,6 +628,15 @@ pub(super) fn resolve_the_shot(
             .map_or(1.0, |ps| {
                 f64::from(ps.max_pellets) / f64::from(ps.pellets_at(shots_now).max(1))
             });
+        let (roll_base_pellets, ms_eff) = if active.bespoke.as_ref().is_some_and(|b| b.charge_volley) {
+            let rockets = charge_volley_rounds.round().max(1.0) as u32;
+            (
+                roll_base_pellets.saturating_mul(rockets),
+                ms_eff * charge_volley_rounds,
+            )
+        } else {
+            (roll_base_pellets, ms_eff)
+        };
         let rounds = Rounds::roll(roll_base_pellets, ms_eff, &mut d.spine);
         let rolled = rounds.total();
         // DOUBLE TAP, computed ONCE for the whole pull and applied to every

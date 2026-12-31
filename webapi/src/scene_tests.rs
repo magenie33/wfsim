@@ -2870,26 +2870,71 @@ fn tapping_a_charge_fed_magazine_costs_more_rounds_as_it_empties() {
 
 #[test]
 fn lightning_fires_after_three_failures_and_ends_with_the_third_strike() {
-    let mut v = request("vadarya_prime", 1, true);
-    v["duration"] = json!(12.);
-    let mut p = params(&v);
-    let rule = p.bespoke.as_mut().unwrap().lightning_chain.as_mut().unwrap();
-    assert_eq!((rule.chance, rule.max_failures), (0.70, 3));
-    rule.chance = 0.;
-    rule.chain_chance = 1.;
-    p.spread = None;
-    let r = fight::record(&p, 7, 0., 12., 20000, 0);
-    let damage: Vec<_> = r.events().iter().filter_map(|e| match &e.kind {
-        Kind::Damage(d) if d.pellet.is_some() => Some((e.t,d.origin)), _ => None,
-    }).collect();
     use wfsim_engine::record::Origin;
-    let contacts: Vec<_> = damage.iter().filter(|(_, o)| *o == Origin::Own).map(|(t,_)| *t).collect();
-    let strikes: Vec<_> = damage.iter().filter(|(_, o)| *o == Origin::Chain).map(|(t,_)| *t).collect();
-    assert!(contacts.len() >= 4 && strikes.len() >= 3, "{damage:?}");
-    for (at, delay) in strikes.iter().zip([0.5,0.8,1.0]) {
-        assert!((at - contacts[3] - delay).abs() < 1e-6);
+    let run_case = |formation: Value| {
+        let mut v = json!({
+            "weapon": "vadarya_prime", "enemy": "corrupted_heavy_gunner", "level": 9999,
+            "target_at": [0., 5.], "duration": 12., "infinite_ammo": true,
+            "scene_3d": {"preset": "source_standard", "placement": {"kind": "supplied"}}
+        });
+        if !formation.is_null() {
+            v["formation"] = formation;
+        }
+        let mut p = params(&v);
+        let rule = p.bespoke.as_mut().unwrap().lightning_chain.as_mut().unwrap();
+        assert_eq!((rule.chance, rule.max_failures), (0.70, 3));
+        rule.chance = 0.;
+        rule.chain_chance = 1.;
+        p.spread = None;
+        let r = fight::record(&p, 7, 0., 12., 20000, 0);
+        let damage: Vec<_> = r.events().iter().filter_map(|e| match &e.kind {
+            Kind::Damage(d) if d.pellet.is_some() => Some((e.t, d.origin, e.subject.unwrap())),
+            _ => None,
+        }).collect();
+        let contacts: Vec<_> = damage.iter().filter(|(_, o, _)| *o == Origin::Own).map(|(t, _, _)| *t).collect();
+        let strikes: Vec<_> = damage.iter().filter(|(_, o, _)| *o == Origin::Chain).map(|(t, _, s)| (*t, *s)).collect();
+        (contacts, strikes)
+    };
+    // Single target: hop 1 lands on the struck body, hop 2 has no other target.
+    let (contacts, strikes) = run_case(Value::Null);
+    assert!(contacts.len() >= 4 && !strikes.is_empty(), "{contacts:?} {strikes:?}");
+    assert!((strikes[0].0 - contacts[3] - 0.5).abs() < 1e-6);
+    assert_eq!(strikes.len(), contacts.len() / 4);
+    // Neighbor beyond 10 m: still stops after hop 1.
+    let (far_contacts, far_strikes) = run_case(json!([{"at": [12., 5.]}]));
+    assert!(far_contacts.len() >= 4 && far_strikes.len() == far_contacts.len() / 4);
+    // Neighbor within 10 m: chains across distinct bodies and allows hop 3 back to hop 1.
+    let (near_contacts, near_strikes) = run_case(json!([{"at": [5., 5.]}]));
+    assert!(near_contacts.len() >= 4 && near_strikes.len() >= 3, "{near_strikes:?}");
+    for ((at, _), delay) in near_strikes.iter().zip([0.5, 0.8, 1.0]) {
+        assert!((at - near_contacts[3] - delay).abs() < 1e-6);
     }
-    assert!(strikes.len() <= 3 * (contacts.len()/4));
+    assert_ne!(near_strikes[0].1, near_strikes[1].1);
+    assert_ne!(near_strikes[1].1, near_strikes[2].1);
+    assert_eq!(near_strikes[0].1, near_strikes[2].1);
+    assert!(near_strikes.len() <= 3 * (near_contacts.len() / 4));
+}
+
+#[test]
+fn angstrum_volley_accelerates_in_3d_and_spends_the_charged_rounds() {
+    for id in ["angstrum", "prisma_angstrum"] {
+        let mut p = params(&json!({
+            "weapon": id, "enemy": "corrupted_heavy_gunner", "level": 9999,
+            "target_at": [0., 9.], "duration": 1.2,
+            "scene_3d": {"preset": "source_standard", "placement": {"kind": "supplied"}}
+        }));
+        p.spread = None;
+        let r = record(&p);
+        let first_direct = r.events().iter().find_map(|e| match &e.kind {
+            Kind::Damage(d) if d.origin == wfsim_engine::record::Origin::Own && !d.radial => Some(e.t),
+            _ => None,
+        }).unwrap();
+        assert!((0.36..=0.45).contains(&first_direct), "{id}: 9m 3D flight expected ~0.40s, got {first_direct}");
+        // Single 3-round volley launches 3 rockets and empties the 3-round clip.
+        assert_eq!(r.spatial_flights().len(), 3, "{id}: full 3-round volley launches 3 rockets");
+        let after_shot = r.events().iter().find(|e| matches!(e.kind, Kind::Strike { .. })).unwrap();
+        assert_eq!(after_shot.weapon.magazine, 0, "{id}: 3-round volley empties magazine");
+    }
 }
 
 #[test]
@@ -3302,27 +3347,34 @@ fn tendrils_draw_an_outer_body_into_the_delayed_blast_only_without_overguard() {
     p.fire_rate = 0.1;
     let hits = |p: &fight::FightParams| {
         let r = record(p);
+        let mut contact = None;
         let mut ticks = Vec::new();
         let mut explosions = Vec::new();
-        for e in r.events().iter().filter(|e| e.subject == Some(1)) {
+        for e in r.events() {
             if let Kind::Damage(d) = &e.kind {
-                if d.origin == wfsim_engine::record::Origin::Field {
-                    ticks.push(e.t);
-                } else if d.radial {
-                    explosions.push(e.t);
+                if e.subject == Some(0) && d.origin == wfsim_engine::record::Origin::Own && contact.is_none() {
+                    contact = Some(e.t);
+                }
+                if e.subject == Some(1) {
+                    if d.origin == wfsim_engine::record::Origin::Field {
+                        ticks.push(e.t);
+                    } else if d.radial {
+                        explosions.push(e.t);
+                    }
                 }
             }
         }
-        (ticks, explosions)
+        (contact.unwrap(), ticks, explosions)
     };
-    let (ticks, blasts) = hits(&p);
-    assert!(
-        ticks.len() >= 2 && !blasts.is_empty(),
-        "ticks {ticks:?} blasts {blasts:?}"
-    );
-    assert!((blasts[0] - ticks[0] - 1.7).abs() < 1e-6);
+    let (contact, ticks, blasts) = hits(&p);
+    let first_arrow_ticks: Vec<_> = ticks.iter().copied().filter(|&t| t < blasts[0] + 1e-6).collect();
+    assert_eq!(first_arrow_ticks.len(), 2, "ticks {ticks:?} blasts {blasts:?}");
+    assert!(!blasts.is_empty(), "ticks {ticks:?} blasts {blasts:?}");
+    assert!((first_arrow_ticks[0] - contact - 2. / 3.).abs() < 1e-6, "tick 1 at +2/3 s: {first_arrow_ticks:?} vs {contact}");
+    assert!((first_arrow_ticks[1] - contact - 4. / 3.).abs() < 1e-6, "tick 2 at +4/3 s: {first_arrow_ticks:?} vs {contact}");
+    assert!((blasts[0] - contact - 1.7).abs() < 1e-6, "blast at +1.7 s: {blasts:?} vs {contact}");
     p.others[0].params.base_overguard = 1e8;
-    let (protected, blasts) = hits(&p);
+    let (_, protected, blasts) = hits(&p);
     assert!(!protected.is_empty() && blasts.is_empty());
 }
 

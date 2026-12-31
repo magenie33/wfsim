@@ -1500,9 +1500,28 @@ impl FightParams {
     /// flight"). The gap is an argument because a cycle's two forms share the
     /// outer panel's arena and each flies at its own speed.
     pub fn flight_seconds(&self, gap_m: f64) -> f64 {
+        self.flight_seconds_with_step(gap_m, 1.0 / 60.0)
+    }
+
+    pub(crate) fn flight_seconds_with_step(&self, gap_m: f64, frame_seconds: f64) -> f64 {
         let gap_m = self.range_fuse().map_or(gap_m, |limit| gap_m.min(limit));
         match self.projectile_speed_mps {
-            Some(v) if gap_m > 0.0 => if v > 0.0 { gap_m / v } else { f64::INFINITY },
+            Some(v) if gap_m > 0.0 => {
+                if v <= 0.0 {
+                    return f64::INFINITY;
+                }
+                if let Some(b) = self.ballistics.filter(|b| b.velocity_acceleration > 0.0 && b.initial_speed_mps > 0.0) {
+                    let base = f64::from(b.max_speed_mps.max(b.initial_speed_mps)).max(1e-6);
+                    let scale = (v / base) as f32;
+                    let init = crate::rules::geometry::ballistics::spawn_speed_mps(b.initial_speed_mps, scale);
+                    let max_v = if b.max_speed_mps > 0.0 { b.max_speed_mps * scale.max(0.1) } else { 0.0 };
+                    let min_v = if b.min_speed_mps > 0.0 { b.min_speed_mps * scale.max(0.1) } else { 0.0 };
+                    return crate::rules::geometry::ballistics::accelerating_flight_seconds(
+                        gap_m, init, min_v, max_v, b.accel_mps2, b.velocity_acceleration, frame_seconds,
+                    );
+                }
+                gap_m / v
+            }
             _ => 0.0,
         }
     }

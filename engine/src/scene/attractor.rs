@@ -566,6 +566,7 @@ impl Scene {
             }
             // Apply kinematic acceleration and gravity after steering.
             if profile.accel_mps2 != 0.0
+                || profile.velocity_acceleration != 0.0
                 || profile.gravity_multiplier > 0.0
                 || profile.min_speed_mps > 0.0
                 || profile.max_speed_mps > 0.0
@@ -576,7 +577,7 @@ impl Scene {
                     v_f32,
                     dt as f32,
                     profile.accel_mps2,
-                    0.0,
+                    profile.velocity_acceleration,
                     profile.min_speed_mps,
                     profile.max_speed_mps,
                     profile.gravity_multiplier > 0.0,

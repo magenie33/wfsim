@@ -825,8 +825,15 @@ fn arca_scisco_target_analysis_stacks_flat_crit_and_status_chance_on_hits() {
 
 #[test]
 fn angstrum_rockets_and_ballistica_burst_modes_are_wired() {
-    for id in ["angstrum", "prisma_angstrum"] {
+    for (id, per_rocket_charge) in [("angstrum", 0.5), ("prisma_angstrum", 0.2)] {
         let mut p = build_weapon_fight(id, &[], &[], 2.0);
+        assert_eq!(p.ammo_cost, 3.0, "{id}: full charge spends full magazine");
+        assert!((p.charge_seconds.unwrap() - 3.0 * per_rocket_charge).abs() < 1e-6);
+        // Accelerating rocket flight: zero at contact, ~0.40s at 9 m (vs 0.06s at constant 150 m/s).
+        assert_eq!(p.flight_seconds(0.0), 0.0);
+        let t9 = p.flight_seconds(9.0);
+        assert!((0.39..=0.43).contains(&t9), "{id}: 9m accelerating flight expected ~0.40s, got {t9}");
+        // Single-round magazine still fires one rocket (200 direct + 250 radial = 450).
         strip_crit(&mut p);
         p.magazine_size = 1.0;
         p.infinite_reserve = false;
@@ -839,6 +846,27 @@ fn angstrum_rockets_and_ballistica_burst_modes_are_wired() {
         }
         let got = run_once(&p, &mut Rng::new(7)).effective_damage();
         assert!((got - 450.0).abs() < 1.0, "{id}: 200 direct + 250 radial = 450, got {got}");
+
+        // Full 3-round magazine fires a 3-rocket volley in one pull (3 * 450 = 1350).
+        p.magazine_size = 3.0;
+        let full = run_once(&p, &mut Rng::new(7));
+        assert_eq!(full.shots, 1, "{id}: single volley empties 3-round mag");
+        assert!((full.effective_damage() - 1350.0).abs() < 1.0, "{id}: 3 rockets = 1350, got {}", full.effective_damage());
+
+        // Magazine mod scales volley count and full charge time linearly.
+        let mag_p = build_weapon_fight(id, &["slip_magazine"], &[], 2.5);
+        assert_eq!(mag_p.magazine_size, 4.0);
+        assert_eq!(mag_p.ammo_cost, 4.0);
+        assert!((mag_p.charge_seconds.unwrap() - 4.0 * per_rocket_charge).abs() < 1e-6);
+
+        // Partial charge_release_pct selects 1 / 2 / 3 rockets at the measured thresholds.
+        let base = WeaponBase::from_data(id, false, &[]);
+        for (pct, want_rockets) in [(0.0, 1.0), (0.65, 1.0), (0.67, 2.0), (1.0, 3.0)] {
+            let mut tenno = crate::data::tenno::default_tenno().clone();
+            tenno.state.charge_release_ratio = Some(pct);
+            let panel = crate::build::loadout::resolve_for(&base, &[], StackPolicy::Emergent, &tenno);
+            assert_eq!(panel.ammo_cost, want_rockets, "{id} at ratio {pct}");
+        }
     }
 
     for (base_id, burst_id, burst_total) in [

@@ -21,6 +21,7 @@ pub(super) fn schedule(scene: &Scene, rule: crate::model::LightningChain, hit: I
         let mut total = 0.0;
         for (body, &live) in eligible.iter().enumerate() {
             if !live || scene.input().enemies[body].in_rift != scene.input().enemies[hit.body].in_rift { continue; }
+            if hop > 0 && body == current { continue; }
             let delta = scene.body_aabb_center(body).minus(origin);
             let distance = delta.length();
             if distance > rule.range_m { continue; }

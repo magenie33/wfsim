@@ -1115,7 +1115,13 @@ pub(super) fn seconds_to_next_shot(
     }
     match active.charge_seconds {
         Some(_) => {
-            let draw = charge_span_at_rate(active, raw_rate, rate);
+            let mut draw = charge_span_at_rate(active, raw_rate, rate);
+            if active.bespoke.as_ref().is_some_and(|b| b.charge_volley) && active.ammo_cost > 0.0 {
+                let cap = active.magazine_size.floor().max(1.0);
+                if cap < active.ammo_cost {
+                    draw *= cap / active.ammo_cost;
+                }
+            }
             match active.charge_cadence {
                 // A bow's draw IS the cycle (wiki's bow formula).
                 crate::model::ChargeCadence::DrawOnly => draw,
