@@ -73,6 +73,7 @@ pub(super) fn charge_magazine_cycle(
     target_ramps: &mut Vec<TargetRamp>,
     // When the last shot left — what a battery's delay counts from.
     last_shot_t: f64,
+    spool: &Spool,
     bespoke: &mut BespokeState,
     in_flight_count: usize,
     switch_to: Option<SwitchTo>,
@@ -195,6 +196,9 @@ pub(super) fn charge_magazine_cycle(
                 bump_on_trigger(active, buff_stacks, crate::model::BuffTrigger::Equip, *t, rng);
             }
             record_weapon(params, rec, ammo, incarnon);
+            if active.bespoke.as_ref().is_some_and(|b| b.pellet_spool.is_some()) && refilled > 0.0 {
+                return Flow::Continue;
+            }
             return if *t >= params.duration_seconds || !can_fire(ammo.available(params, incarnon), next_cost) {
                 Flow::Break
             } else { Flow::Go };
@@ -375,6 +379,20 @@ pub(super) fn charge_magazine_cycle(
             return Flow::Continue;
         } else if matches!(want, Action::Reload | Action::PerfectReload) {
             let perfect = want == Action::PerfectReload;
+            // U45-PELLET-SPOOL-AMMO-01. The blocked trigger waits one more
+            // refire interval before auto-reload. Keep only its native packet.
+            if let Some(ps) = active.bespoke.as_ref().and_then(|b| b.pellet_spool).filter(|_|
+                !now_state.can_fire && !perfect && bespoke.held_pellets.is_none()
+                && last_shot_t.is_finite() && spool.due > last_shot_t
+                && *t <= spool.due + 1e-9 && active.tenno.state.trigger_release_seconds == 0.0
+                && (params.infinite_reserve || ammo.reserve > 0.0)
+            ) {
+                bespoke.held_pellets = Some(ps.pellets_at(spool.shots));
+                let wait = spool.due - last_shot_t;
+                r.downtime_seconds += wait.min((params.duration_seconds - *t).max(0.0));
+                *t += wait;
+                return Flow::Continue;
+            }
             bespoke.flux_next_roll = 0.;
             let from_empty = !can_fire(ammo.loaded, 1.0);
             let clears = if from_empty {
@@ -480,6 +498,10 @@ pub(super) fn charge_magazine_cycle(
             }
             if *t >= params.duration_seconds {
                 return Flow::Break;
+            }
+            if bespoke.held_pellets.is_some() {
+                // Efficiency can expire or activate while refilling. Recheck at completion.
+                return Flow::Continue;
             }
         }
     Flow::Go

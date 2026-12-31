@@ -269,6 +269,12 @@ pub(super) fn resolve_the_shot(
         } else {
             1.0
         };
+        let pellet_spool = active.bespoke.as_ref().and_then(|b| b.pellet_spool);
+        let packet = pellet_spool.map(|ps| {
+            let pellets = bespoke.held_pellets.take().unwrap_or_else(|| ps.pellets_at(shots_now));
+            let (cost, carry) = ps.ammo_debit(pellets, bespoke.pellet_ammo_carry);
+            (pellets, cost, carry)
+        });
         let base_cost = if active.charges_from_magazine {
             let available = ammo.available(params, incarnon);
             (active.ammo_cost * ammo.cap / available.max(1.0)).round().min(available)
@@ -277,8 +283,7 @@ pub(super) fn resolve_the_shot(
         } else if active.bespoke.as_ref().is_some_and(|b| b.charge_volley) {
             charge_volley_rounds
         } else {
-            active.bespoke.as_ref().and_then(|b| b.pellet_spool)
-                .map_or(active.ammo_cost, |spool| spool.ammo_cost_at(shots_now))
+            packet.map_or(active.ammo_cost, |(_, cost, _)| cost)
         };
         if active.bespoke.as_ref().is_some_and(|b| b.precision_on_headshot > 0) {
             bespoke.ferocity = bespoke.ferocity.saturating_sub(1);
@@ -605,25 +610,17 @@ pub(super) fn resolve_the_shot(
                         * scaled_ms_base
             };
         let ms_eff = if ms_locked { active.multishot } else { ms_eff };
-        let (roll_base_pellets, ms_eff) = match active.bespoke.as_ref().and_then(|b| b.pellet_spool) {
-            Some(ps) if !ms_locked => {
-                let spooled = ps.pellets_at(shots_now);
-                let ratio = ms_eff / active.base_multishot.max(1.0);
-                (spooled.max(1), f64::from(spooled) * ratio)
-            }
-            Some(ps) => {
-                let spooled = ps.pellets_at(shots_now);
-                (spooled.max(1), f64::from(spooled))
+        let (roll_base_pellets, ms_eff) = match packet {
+            Some((pellets, _, _)) => {
+                let ratio = if ms_locked { 1.0 } else { ms_eff / active.base_multishot.max(1.0) };
+                (pellets.max(1), f64::from(pellets) * ratio)
             }
             None => (active.base_multishot.round().max(1.0) as u32, ms_eff),
         };
-        let pellet_spool_sc_scale = active
-            .bespoke
-            .as_ref()
-            .and_then(|b| b.pellet_spool)
-            .map_or(1.0, |ps| {
-                f64::from(ps.max_pellets) / f64::from(ps.pellets_at(shots_now).max(1))
-            });
+        // Status follows the live spool even when a held packet survives reload.
+        let pellet_spool_sc_scale = pellet_spool.map_or(1.0, |ps| {
+            f64::from(ps.max_pellets) / f64::from(ps.pellets_at(shots_now).max(1))
+        });
         let (roll_base_pellets, ms_eff) = if active.bespoke.as_ref().is_some_and(|b| b.charge_volley) {
             let rockets = charge_volley_rounds.round().max(1.0) as u32;
             (
@@ -743,6 +740,9 @@ pub(super) fn resolve_the_shot(
         // cost, not a separate round. A beam paying 0.5 with 20% efficiency
         // spends 0.4, which is what "0.5 ammo per trace" plus an efficiency
         // mod has to mean.
+        if let Some((_, _, carry)) = packet {
+            bespoke.pellet_ammo_carry = carry;
+        }
         let spend = round_cost;
         if active.uses_reserve_arrows() {
             if !params.infinite_reserve { ammo.reserve -= spend; }

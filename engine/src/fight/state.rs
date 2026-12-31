@@ -110,6 +110,10 @@ pub(super) struct SniperComboCount {
 /// Per-seat runtime state for weapon-declared bespoke mechanics.
 #[derive(Clone)]
 pub(super) struct BespokeState {
+    /// Fractional cost belongs to this weapon. Only a fired shot advances it.
+    pub(super) pellet_ammo_carry: f32,
+    /// A held trigger can have one unfired packet across an automatic reload.
+    pub(super) held_pellets: Option<u32>,
     pub(super) heavy_status_spent: bool,
     pub(super) second_shock: bool,
     pub(super) beam_locks: Vec<(usize, u32)>,
@@ -365,6 +369,8 @@ impl BespokeState {
             lodged_rounds: Vec::new(),
             recalled_through: 0,
             recalled_keys: Vec::new(),
+            pellet_ammo_carry: 0.0,
+            held_pellets: None,
             heavy_status_spent: false,
             second_shock: false,
             pending_reload_return: None,

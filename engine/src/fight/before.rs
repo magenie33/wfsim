@@ -170,8 +170,12 @@ pub(super) fn before_the_shot(
             } else if active.charges_from_magazine || active.bespoke.as_ref().is_some_and(|b| b.magazine_fraction_damage || b.charge_volley) {
                 1.0
             } else if let Some(ps) = active.bespoke.as_ref().and_then(|b| b.pellet_spool) {
-                let shots_now = spool_after_pause(active, spool, t);
-                ps.ammo_cost_at(shots_now) * (1.0 - eff)
+                let cost = |n| ps.ammo_debit(n, bespoke.pellet_ammo_carry).0 * (1.0 - eff);
+                // Reprice after reload. A partial refill may only buy the opening shot.
+                if ammo.rounds_this_mag == 0 && bespoke.held_pellets.is_some_and(|n| !can_fire(ammo.loaded, cost(n))) {
+                    bespoke.held_pellets = None;
+                }
+                cost(bespoke.held_pellets.unwrap_or_else(|| ps.pellets_at(spool_after_pause(active, spool, t))))
             } else {
                 active.ammo_cost * (1.0 - eff)
             }
@@ -375,6 +379,6 @@ pub(super) fn before_the_shot(
         charge_magazine_cycle(
             params, apl, tennokai, rec, rng, next_cost, t_at, r, ammo, incarnon, double_tap,
             windows, arc, buff_stacks, rs_armed, opening_closed,
-            field_duration_boost, beam, target_ramps, last_shot_t, bespoke, in_flight_count, switch_to,
+            field_duration_boost, beam, target_ramps, last_shot_t, spool, bespoke, in_flight_count, switch_to,
         )
 }

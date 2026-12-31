@@ -3413,6 +3413,17 @@ enough to keep the spool through a reload. Both are on the weapon's card
 (`unmodeled:`) and in docs/UNMODELLED.md, beside the reload-interruption ruling
 they are the same shape as.
 
+### Pellet spool and reloads
+
+For weapons with `pellet_spool`, the native pellet count determines the
+base ammo debit before efficiency. Preview the whole part of the running
+cost for the magazine check and commit its fractional remainder once per
+shot. Modded multishot leaves the cost unchanged. If a continuous trigger
+cannot pay for its next shot, allow one more refire interval before reload
+and keep that shot's native count for the first affordable shot on refill.
+Cadence and per-pellet status still follow the decaying spool. See
+[the PC45 traces](MEASUREMENTS.md#u45-pellet-spool-ammo-01).
+
 ### THE AMMO ECONOMY — what a body drops, and what a pack is worth
 
 `engine::rules::ammo` is the whole of it, and it is two halves: what falls, and what

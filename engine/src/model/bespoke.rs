@@ -21,10 +21,14 @@ impl PelletSpoolSpec {
         self.initial_pellets.saturating_add(step).min(self.max_pellets.max(1))
     }
 
-    pub fn ammo_cost_at(self, consecutive_shots: f64) -> f64 {
-        let pellets = self.pellets_at(consecutive_shots);
-        let divisor = self.ammo_divisor.max(1);
-        f64::from(pellets.div_ceil(divisor))
+    /// Preview the whole debit and the remainder to commit on firing (MEASUREMENTS,
+    /// U45-PELLET-SPOOL-AMMO-01). Keep both operations in f32. At five pellets
+    /// the eighth shot can land just below two, so rounding up loses a shot.
+    pub fn ammo_debit(self, pellets: u32, carry: f32) -> (f64, f32) {
+        let per_shot = (pellets as f32 / self.ammo_divisor.max(1) as f32).max(1.0);
+        let total = carry + per_shot;
+        let whole = total as u32;
+        (f64::from(whole), total - whole as f32)
     }
 }
 
