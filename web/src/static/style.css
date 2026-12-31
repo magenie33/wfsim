@@ -174,7 +174,7 @@ body.on-wbench [data-module="builder"],body.on-build-library [data-module="build
 .sb-rk.partial,.sb-chip .rk.partial{font-size:9.5px;font-weight:700;line-height:1.1;padding:1px 4px;border-radius:4px;color:var(--gold);background:color-mix(in srgb,var(--gold) 15%,transparent);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);font-variant-numeric:tabular-nums;white-space:nowrap}
 .sb-chip.sb-mod{display:grid;grid-template-rows:auto 1fr;align-items:stretch;gap:4px;padding:5px 7px 6px;min-height:54px;min-width:0;position:relative;overflow:hidden}
 .sb-mod-top{grid-row:1;display:flex;align-items:center;gap:4px;min-height:15px;font-variant-numeric:tabular-nums}
-.sb-idx{font-size:10px;font-weight:700;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+.sb-idx{font-size:11px;font-weight:400;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
 .sb-cost{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:11px;font-weight:700;line-height:1;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .sb-cost b{font-weight:700}
 .sb-cost.matched{color:var(--good-text)}
