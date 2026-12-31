@@ -58,15 +58,13 @@ fn battery_refill_does_not_trigger_reload_completion_buffs() {
 }
 
 #[test]
-fn kohm_pellet_and_ammo_spool_ramps_and_decays_across_pauses() {
+fn kohm_pellet_spool_starts_at_one_and_ramps_to_twelve() {
     let ps = crate::data::weapons::spec("kuva_kohm")
         .and_then(|s| s.bespoke.as_deref())
         .and_then(|b| b.pellet_spool)
         .expect("kuva_kohm pellet spool");
-    let expected_ammo = [1.0, 1.0, 1.0, 2.0, 2.0, 2.0, 3.0, 3.0, 3.0, 4.0, 4.0, 4.0];
-    for (shot, &want_ammo) in expected_ammo.iter().enumerate() {
-        assert_eq!(ps.pellets_at(shot as f64), (shot as u32) + 1);
-        assert_eq!(ps.ammo_cost_at(shot as f64), want_ammo);
+    for shot in 0..12 {
+        assert_eq!(ps.pellets_at(f64::from(shot)), shot + 1);
     }
     let p = build_fight("kuva_kohm", &[], 6.0);
     let r = monte_carlo(&p, 1, 11);
@@ -76,6 +74,138 @@ fn kohm_pellet_and_ammo_spool_ramps_and_decays_across_pauses() {
     unspooled.bespoke.as_mut().unwrap().pellet_spool = None;
     let r_flat = monte_carlo(&unspooled, 1, 11);
     assert!(r.mean_damage < r_flat.mean_damage, "pellet spool starts at 1 pellet: {} vs {}", r.mean_damage, r_flat.mean_damage);
+}
+
+// PC45 held primary fire, 7 m. See the pellet-spool observations in MEASUREMENTS.md.
+// Scope the fixture's smaller capacity to the first magazine and the debit on refill.
+#[test]
+fn kohm_family_pays_the_measured_debits_and_stops_before_an_unaffordable_shot() {
+    use crate::record::Kind;
+    let primary = &[1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4][..];
+    let pistol = &[1, 1, 1, 1, 2, 1, 2, 1, 2, 2, 1, 2, 2, 1, 2, 2, 1, 2, 2, 1][..];
+    for (id, start, debits) in [
+        ("kohm", 11, &primary[..7]), ("kuva_kohm", 11, &primary[..7]),
+        ("kohm", 12, &primary[..7]), ("kuva_kohm", 12, &primary[..7]),
+        ("kohm", 30, primary), ("kuva_kohm", 30, primary),
+        ("kohmak", 30, pistol), ("twin_kohmak", 30, pistol),
+    ] {
+        let mut p = build_fight(id, &[], 10.0);
+        p.magazine_size = f64::from(start);
+        let rec = record(&p, 1, 0.0, 10.0, 10_000, 0);
+        let mut left = start;
+        let mut paid = Vec::new();
+        for e in rec.events() {
+            match e.kind {
+                Kind::Strike { .. } => {
+                    paid.push(left - e.weapon.magazine);
+                    left = e.weapon.magazine;
+                }
+                Kind::ReloadStart { .. } => break,
+                _ => {}
+            }
+        }
+        assert_eq!(paid, debits, "{id} with {start}");
+    }
+}
+
+#[test]
+fn kohm_family_resumes_the_blocked_packet_once_on_a_held_reload() {
+    use crate::record::Kind;
+    for id in ["kohm", "kuva_kohm", "kohmak", "twin_kohmak"] {
+        for start in [4, 5] {
+            let mut p = build_fight(id, &[], 9.0);
+            p.magazine_size = f64::from(start);
+            let rec = record(&p, 1, 0.0, 9.0, 10_000, 0);
+            let mut events = rec.events().iter();
+            let reload = events.find(|e| matches!(e.kind, Kind::ReloadStart { .. })).unwrap();
+            assert_eq!(reload.weapon.magazine, start - 4, "{id} with {start}");
+            let mut resumed = events.filter_map(|e| match e.kind {
+                Kind::Strike { pellets } => Some((pellets, e.weapon.magazine)),
+                _ => None,
+            });
+            assert_eq!(resumed.next(), Some((5, start - 2)), "{id} with {start}");
+            assert_eq!(resumed.next(), Some((2, start - 3)), "{id} with {start}");
+        }
+    }
+}
+
+#[test]
+fn kuva_kohm_waits_for_the_blocked_shot_before_reloading() {
+    use crate::record::Kind;
+    let mut p = build_fight("kuva_kohm", &[], 10.0);
+    p.magazine_size = 30.0;
+    let rec = record(&p, 1, 0.0, 10.0, 10_000, 0);
+    let mut last = 0.0;
+    let mut events = rec.events().iter();
+    for e in events.by_ref() {
+        match e.kind {
+            Kind::Strike { .. } => last = e.t,
+            Kind::ReloadStart { .. } => {
+                // Both captures saw loading about 481 ms after shot 12 (one frame resolution).
+                assert!((e.t - last - 0.481).abs() < 0.017, "delay {}", e.t - last);
+                assert_eq!(e.weapon.magazine, 3);
+                break;
+            }
+            _ => {}
+        }
+    }
+    let resumed = events.find(|e| matches!(e.kind, Kind::Strike { .. })).unwrap();
+    assert!(matches!(resumed.kind, Kind::Strike { pellets: 12 }));
+    assert_eq!(resumed.weapon.magazine, 26);
+}
+
+#[test]
+fn kohm_does_not_overdraw_a_partial_refill_or_queue_a_released_trigger() {
+    use crate::record::Kind;
+    for released in [0.0, 2.1] {
+        let mut p = build_fight("kuva_kohm", &[], 22.0);
+        p.magazine_size = 4.0;
+        p.infinite_reserve = false;
+        p.reserve_ammo = 1.0;
+        p.tenno.state.trigger_release_seconds = released;
+        let rec = record(&p, 1, 0.0, 22.0, 10_000, 0);
+        let shots: Vec<_> = rec.events().iter().filter_map(|e| match e.kind {
+            Kind::Strike { pellets } => Some(pellets),
+            _ => None,
+        }).collect();
+        if released > 0.0 {
+            assert_eq!(shots, [1, 1, 1, 1, 1]);
+        } else {
+            assert_eq!(shots, [1, 2, 3, 4, 1]);
+        }
+    }
+}
+
+#[test]
+fn kohm_rechecks_efficiency_after_the_last_reserve_round_is_loaded() {
+    use crate::model::{BuffDecay, BuffGrant, BuffTrigger, ClearedBy, StackingBuff};
+    use crate::record::Kind;
+    // The discount either activates on refill or lapses during the 4.18–6.18 s reload.
+    for (size, initial, trigger, expected) in [
+        (4.0, 0, BuffTrigger::ReloadComplete, 5),
+        // The infinite-health target cannot refresh the opening stack.
+        (8.0, 1, BuffTrigger::Kill, 1),
+    ] {
+        let mut p = build_fight("kuva_kohm", &[], 8.0);
+        p.magazine_size = size;
+        p.infinite_reserve = false;
+        p.reserve_ammo = 1.0;
+        p.stacking_buffs.push(StackingBuff {
+            id: "test_reload_efficiency", trigger, grant: BuffGrant::AmmoEfficiency,
+            per_stack: 0.75, max_stacks: 1, duration: 4.5, chance: 1.0,
+            decay: BuffDecay::AllAtOnce, initial_stacks: initial, stacks_per_trigger: 1,
+            per_shell: false, per_landed_shot: false, cleared_by: ClearedBy::Nothing,
+            precombat: false,
+        });
+        let rec = record(&p, 1, 0.0, 8.0, 10_000, 0);
+        let mut events = rec.events().iter();
+        events.find(|e| matches!(e.kind, Kind::ReloadEnd)).unwrap();
+        let first = events.find_map(|e| match e.kind {
+            Kind::Strike { pellets } => Some(pellets),
+            _ => None,
+        });
+        assert_eq!(first, Some(expected), "initial stacks {initial}");
+    }
 }
 
 #[test]

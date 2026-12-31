@@ -6,6 +6,59 @@ numbers), then CORRECT the data/docs in place (decision 2026-07-24: no
 per-file verification status - the recorded value is always the current
 belief).
 
+## U45-PELLET-SPOOL-AMMO-01
+
+2026-12-30, isolated Tau PC45 sessions. Primary fire at 7 m, tracking
+the chest. The hold tests specified a Lancer with 900,000 HP. Target level
+and empty mod slots were not independently read back. Count fire events
+and match the magazine change on that frame or the next. Check the input
+edges separately because the firing flag can clear while the trigger is held.
+
+Start with the indicated rounds **remaining**, keeping stock capacity.
+Each digit is the observed debit for one shot before the first reload.
+The 12 short holds used ADS. In the eight 30-round holds each weapon fired
+from the hip first, then in ADS without changing weapons.
+
+| Start | Weapons | Debits | Left | First shot after refill |
+| ---: | --- | --- | ---: | --- |
+| 4 | All four | `1111` | 0 | 2 ammo, 5 direct packets |
+| 5 | All four | `1111` | 1 | 2 ammo, 5 direct packets |
+| 11 | Kohm and Kuva Kohm | `1111222` | 1 | Trigger released before completion |
+| 12 | Kohm and Kuva Kohm | `1111222` | 2 | Trigger released before completion |
+| 30 | Kohm and Kuva Kohm | `111122233344` | 3 | Kuva only, 4 ammo, 12 direct packets |
+| 30 | Kohmak and Twin Kohmak, first hold | `11112121221221221221` | 0 | Capture ended during reload |
+| 30 | Both pistols, following hold | `1112122122122122122` | 0 | Capture ended during reload |
+
+The two 30-round Kuva runs first showed loading 481.1 and 481.2 ms after shot
+12, about two refire intervals at 4.167/s (samples about 16.7 ms apart).
+The magazine went from 3 to 209 to 205. Each of the 12 direct packets on
+the resumed shot showed 0.90 proc chance, up from 0.075 on shot 12. The
+ordinary Kohm captures ended during reload. In both short Kohmak runs the
+first four resumed shots cost `2111` with `5/2/3/4` direct packets. These
+are linked hit counts. The captures had no projectile IDs.
+
+In four separate controls with five rounds remaining, release after shot
+four and press again 2.1–2.3 s later, before reload starts. All four
+restarted with one round and one direct packet. Only Kohmak then fired
+after refill, spending one round with two direct packets.
+
+The 24 captures contain 223 shots spending 351 rounds. Replay the recorded
+holds and reloads with the stage reset on re-press, one blocked packet on
+refill, and a fresh fraction except for the second 30-round hold on the
+same weapon. At those same stages, rounding each shot up disagrees on 58
+debits. The model below matches all 223. This compares individual debits
+with the observed firing schedule fixed.
+
+**Model and limits.** For each native pellet count `p`, add
+`max(1, p / 3)` to the previous fraction in single precision. Spend the
+integer part and carry the fraction only when the shot fires. This fits
+the observed debits, including shot eight on the pistols. Preserving the
+fraction can explain 20 shots then 19, but stance, reserves and run order
+changed together. The observations do not establish internal storage, an
+ADS effect, or the lifetime of the fraction across reloads. The held
+reload model retains one blocked packet while cadence and status follow
+their own spool. Faster reloads and ammo efficiency were not measured.
+
 ## U45-FLOOR-ROUNDING-DOT-BATCH-01
 
 Client 2026.12.18.12.51, original-byte Unicorn controls for #69–71.
