@@ -30,7 +30,7 @@ attack:
     tick_rate: 6.0
     duration_seconds: 10.714285714285714
     first_tick_delay_seconds: 0.4
-    radius_m: 15.0
+    radius_m: 40.0
     stacking: stack
     crit_chance: 0.10
     crit_multiplier: 2.0
@@ -50,6 +50,11 @@ attack:
 alt_fire_toggles: true
 bespoke:
   turret_disc:
+    # SundialTraceProjectile RotationRate, HoverHeight and TraceDistance. Q93.
+    rotation_deg_per_second: [60, 75]
+    hover_height_m: 1.1
+    hover_seconds: 0.35
+    start_rate: 6.0
     end_rate: 8.0
     traces_per_volley: 4
     max_duration_seconds: 30.0

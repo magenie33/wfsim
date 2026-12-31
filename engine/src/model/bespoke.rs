@@ -317,6 +317,10 @@ pub struct ClipChargeSpec {
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TurretDiscSpec {
+    pub rotation_deg_per_second: [f64; 2],
+    pub hover_height_m: f64,
+    pub hover_seconds: f64,
+    pub start_rate: f64,
     pub end_rate: f64,
     pub traces_per_volley: u32,
     pub max_duration_seconds: f64,
@@ -438,6 +442,7 @@ pub struct OverdriveSpec {
 pub enum ReloadReturnSpec {
     /// Recalls lodged blades with fixed critical chance and grants reload speed on threshold hits.
     ReturningBlades {
+        speed_mps: f64,
         forced_crit_chance: f64,
         buff_hits_required: u32,
         reload_speed_bonus: f64,
@@ -473,7 +478,21 @@ pub struct ChargeInput {
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct SnareSpec {
+    pub targets: f64,
+    pub radius_m: f64,
+    pub toxin: f64,
+    pub status: f64,
+    pub pull_seconds: f64,
+    pub speed_mps: f64,
+    pub bind_seconds: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct MarkedVolley {
+    #[serde(default)]
+    pub relock_seconds: f64,
     pub targets: usize,
     pub range_m: f64,
     pub cone_deg: f64,
@@ -641,6 +660,9 @@ pub struct BespokeSpec {
     pub pierce_embed_once: bool,
     /// Keep the direct base vector independent of damage and elemental mods.
     pub fixed_direct_vector: bool,
+    pub snare: Option<SnareSpec>,
+    #[serde(skip)]
+    pub tendril_hold_deg: f64,
     pub airborne_detonation: bool,
     /// `RemoteMineStateBehavior` manual airburst (Corinth Prime alt-fire):
     /// never detonates on direct contact; all multishot rounds from one pull

@@ -907,6 +907,7 @@ pub(crate) fn form_trait_rows(
                     buff_hits_required,
                     reload_speed_bonus,
                     buff_duration_seconds,
+                    ..
                 } => {
                     out.push(
                         TraitBuilder::templated(

@@ -328,7 +328,7 @@ pub(super) fn field_tick_seeded(
     let Body { state: target, debuffs, .. } = body;
     // MELEE CAREEN reaches a spectral dagger, and a melee weapon's only timed
     // parts are its daggers.
-    let residual = matches!(ctx.attack, modular::Attack::Residual | modular::Attack::Shockwave | modular::Attack::Suspend(_));
+    let residual = matches!(ctx.attack, modular::Attack::Snare | modular::Attack::Residual | modular::Attack::Shockwave | modular::Attack::Suspend(_));
     let independent = residual || matches!(ctx.attack, modular::Attack::Oversphere { .. });
     let fixed = independent || ctx.attack == modular::Attack::Force;
     let careen = if fixed { 1. } else { careen_factor(params, debuffs, at) };
@@ -680,12 +680,12 @@ pub(super) fn field_tick_seeded(
     FieldOutcome { killed: false, crit_tier: tier }
 }
 
-/// Each trace has its own damage roll. The four clocks on a disc stay in phase.
+/// Q93: a single volley clock drives all traces of one carrier.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct DiscClock {
     pub(super) start: f64,
     pub(super) duration: f64,
-    pub(super) end_ratio: f64,
+    pub(super) rule: crate::model::TurretDiscSpec,
     pub(super) due: f64,
 }
 
@@ -693,7 +693,7 @@ pub(super) struct DiscClock {
 impl DiscClock {
     pub(super) fn advance(&mut self, at: f64, rate: f64) -> f64 {
         let progress = ((at - self.start + 1.0 / 60.0) / self.duration).clamp(0.0, 1.0);
-        self.due += 1.0 / (rate * (1.0 + (self.end_ratio - 1.0) * progress)).max(1e-9);
+        self.due += 1.0 / (rate * (1.0 + (self.rule.end_rate / self.rule.start_rate - 1.0) * progress)).max(1e-9);
         self.start + ((self.due * 60.0).ceil() - 1.0) / 60.0
     }
 }

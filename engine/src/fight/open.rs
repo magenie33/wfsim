@@ -790,6 +790,7 @@ pub(super) fn open<'a>(
         .sniper_combo
         .or_else(|| params.cycle.as_ref().and_then(|c| c.base_form.sniper_combo));
     let tendril = Tendrils {
+        locks: Vec::new(),
         kill_mark: 0u32,
         reload_mark: 0u32,
         seed: params.tendrils_initial.min(params.tendril_max),

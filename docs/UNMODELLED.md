@@ -515,18 +515,15 @@ a secondary entry:
   final assembly uses published component tables.
 - `secondary_charge_packet`: charge projectile and duration are
   configured; any charge-cap damage multiplier remains unverified.
-- `secondary_return_ammo`: Cantare and Riot-848 retain their return-ammo
-  economy.
 - `secondary_orb_packet`: Grimoire retains measured strike/blast damage;
   chain attenuation, target selection, meter and animation timing remain
   unverified.
 - `secondary_blob`: attached and explosive components are modelled
   separately; unspecified base status, tick initialization, overflow and child
   bounce rules retain declared measured or approximated rules.
-- `secondary_toggle_reload`: Scyotid magazine reload uses ordinary-fire
-  timing; toggle recovery and snare timing remain open.
-- `secondary_other_behavior`: alternative firing modes (deployed
-  turrets, unrepresented bursts, Embolist's augment attack, Stug's charge) are
+- Scyotid uses ordinary magazine reload timing. Separate toggle recovery
+  remains unverified.
+- `secondary_other_behavior`: alternative firing modes (unrepresented bursts, Embolist's augment attack, Stug's charge) are
   not simulated.
 
 ### Primary weapons — remaining limitations
@@ -1027,6 +1024,9 @@ weapon damage calculations without enemy patrol locomotion or health-orb
 consumption rules. Operator Amp arcanes (`Magus Phase`) remain outside the
 weapon arena while Amp firing is not part of Operator builds.
 
-Azima traces use the field footprint. Individual spinning trace directions
-and obstruction are unresolved. Secondary Sporelacer models child contact
+Azima uses a horizontal trace plane and linear interpolation between
+rotation rates. The initial azimuth and exact angular curve are unverified.
+Returning blades sample the return path at recall. Motion during the
+return flight and free-flight reversals before embedding are unresolved.
+Secondary Sporelacer models child contact
 and blast. The separate 35-damage embed-death path lacks a placement rule.

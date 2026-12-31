@@ -1,14 +1,5 @@
 id: tenet_diplos_lock_on
 name: Tenet Diplos
-# LOCK-ON MODE, and the roster's first attack whose whole point is that it hits
-# SEVERAL enemies without being aimed at them: "Aiming activates lock-on mode,
-# targeting up to 8 enemies within 60 meters on the reticle to burst-fire 2
-# shots of seeking projectiles per target."
-#
-# WHAT IS MODELLED IS ONE TARGET'S SHARE. The engine picks no targets — an aim
-# point is a place and a body is struck by geometry — so this entry fires the
-# 2-round burst that ONE locked enemy receives. Against a single standing target
-# that is exactly right; against a crowd it is a whole eighth of the weapon.
 inherits: tenet_diplos
 form: aimed
 transform_group: tenet_diplos
@@ -24,7 +15,8 @@ introduced: "30.5"
 co_behavior: independent
 
 bespoke:
-  marked_volley: { targets: 8, range_m: 60, cone_deg: 60, interval_seconds: 0.06 }
+  # LotusLockOnBurstStateBehavior, bespoke-weapon-systems-battery-lockon-and-luau-scripts.
+  marked_volley: { targets: 8, range_m: 60, cone_deg: 60, interval_seconds: 0.06, relock_seconds: 0.5 }
 attack:
   extra_hit_reads: { impact: 0.43, slash: 0.47, puncture: 0.1 }   # see notes: extra_hit_reads
   # Cone half-angle from the reticle, degrees — wiki
@@ -66,10 +58,6 @@ attack:
     impact: 11.2
     puncture: 8.96
     slash: 7.83999916
-
-unmodeled:
-- The ~0.5 s delay before the mode can lock on again after a burst is not modelled.
-- Lock-on homes on the body, making headshots hard unless aiming upward (page), so a headshot rate set on the scenario is optimistic for this form.
 
 source:
   url: https://wiki.warframe.com/w/Tenet_Diplos

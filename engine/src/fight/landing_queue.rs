@@ -345,7 +345,7 @@ pub(in crate::fight) mod tests {
             next_shot_bonus: 0.0,
             n_pellets: 1,
             beam_merge: 1.0,
-            blob_stacks: 0,
+            blob_stacks: 0, link_cap: 0,
             rounds: Rounds::single(1, 1.0),
             shot_head_landing: 0.0,
             pellets_before: 0,

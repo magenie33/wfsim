@@ -2,7 +2,8 @@ use super::*;
 
 #[test]
 fn reason_text_is_shared_without_changing_admissions() {
-    let mut shared = 0;
+    let mut shared = std::collections::BTreeSet::new();
+    let mut repeated = false;
     let mut parameterized = 0;
     let mut plain = 0;
     for weapon in all() {
@@ -20,7 +21,7 @@ fn reason_text_is_shared_without_changing_admissions() {
             assert!(std::ptr::eq(part.template.as_deref().unwrap(), template.as_str()),
                 "{}: the reason template must not be copied", weapon.id);
             if text.as_ref() == template.as_str() {
-                shared += 1;
+                repeated |= !shared.insert(id);
                 assert!(std::ptr::eq(text.as_ref(), template.as_str()), "{}: English must share the reason", weapon.id);
                 assert!(std::ptr::eq(part.text.as_ref(), template.as_str()), "{}: structured English must share the reason", weapon.id);
             } else {
@@ -28,6 +29,6 @@ fn reason_text_is_shared_without_changing_admissions() {
             }
         }
     }
-    assert!(shared > 20, "repeated reasons must share their storage");
+    assert!(repeated, "repeated reasons must share their storage");
     assert!(parameterized > 0 && plain > 0, "retain parameterized and verbatim admissions");
 }

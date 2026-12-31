@@ -1282,7 +1282,7 @@ pub(super) fn launch<'p>(
     };
     if enter_forked_beam {
         launch_forked_beam(
-            &l, active, me, &scene, range, &eligible, conductors, &active_attractors, &origins, misses.as_deref(),
+            &l, active, me, &scene, bodies, range, &eligible, conductors, &active_attractors, &origins, misses.as_deref(),
             head_weight, all, accuracy, &mut events, rec, entities,
         );
     } else {
@@ -1596,7 +1596,7 @@ pub(super) fn launch<'p>(
                     det.seconds = active.flight_seconds_with_step(det.travel, step);
                 }
             }
-            if let Some(body) = l.marked_body {
+            if let Some((body, _)) = l.marked_body {
                 let mut hit = scene.beam_recipient(body, path.muzzle);
                 hit.seconds = projectile_speed_mps.map_or(0., |speed| hit.travel / speed);
                 path.direction = hit.point.minus(path.muzzle).normalized().unwrap_or(path.direction);
@@ -1729,7 +1729,7 @@ pub(super) fn launch<'p>(
             }
             path.impacts.truncate(1);
         }
-        let mut seeds = beam::seeds(&scene, &mut path, active, range, &eligible, conductors, me.tendril.count, &mut me.beam_radius_cache);
+        let mut seeds = beam::seeds(&scene, &mut path, active, range, &eligible, conductors, &mut me.tendril, bodies, &mut me.beam_radius_cache);
         let mut contact_blasts = Vec::new();
         let mut surface_blasts = Vec::new();
         let arming_m = active.ballistics.map_or(0.0, |b| f64::from(b.arming_distance_m));
@@ -1737,7 +1737,15 @@ pub(super) fn launch<'p>(
             .ballistics
             .filter(|b| cube.is_none() && active.orb.is_none() && b.explode_on_expiry && !b.explode_on_impact && b.max_life_seconds > 0.0)
             .and_then(|b| projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)));
-        let spatial_radial = active.radial.filter(|_| active.simulor_parts.is_none() && !returning);
+        let spatial_radial = active.radial.filter(|_| active.simulor_parts.is_none() && !returning).map(|mut radial| {
+            if let Some(td) = active.bespoke.as_ref().and_then(|b| b.turret_disc) {
+                let flight = path.impacts.first().map_or_else(|| path.detonations.first().map_or_else(||
+                    scene.floor_contact(path.muzzle, path.direction, projectile_speed_mps, active.range_m)
+                        .map_or(0., |(_, _, dt)| dt), |d| d.seconds), |h| h.seconds);
+                radial.delay_seconds = carriers::lifetime(td, l.spend_this_shot, flight);
+            }
+            radial
+        });
         let terminal_wave = spatial_radial.is_some_and(|r| r.blast_kind == crate::model::BlastKind::Terminal)
             && active.ballistics.is_some_and(|b| b.is_wave_projectile && b.free_avatar_pierce);
         if let Some(radial) = spatial_radial.filter(|_| rebound.is_some()) {
@@ -2218,13 +2226,16 @@ pub(super) fn launch<'p>(
             }
         }
         if let Some(rad) = spatial_radial {
-            if !surface_blasts.is_empty() && path.impacts.is_empty() {
+            let surface = surface_blasts.first().map(|h| (h.point, h.seconds)).or_else(|| {
+                active.bespoke.as_ref()?.turret_disc?;
+                path.detonations.iter().find(|d| d.body.is_none()).map(|d| (d.point, d.seconds))
+            });
+            if let Some((point, seconds)) = surface.filter(|_| path.impacts.is_empty()) {
                 if let Some(fp) = active
                     .lingering
                     .filter(|_| active.bespoke.as_ref().is_none_or(|b| b.attraction_field.is_none()))
                 {
-                    let det = surface_blasts[0];
-                    let start_t = l.t + det.seconds + sticky_delay;
+                    let start_t = l.t + seconds + sticky_delay;
                     let field_copies = if fp.stacking == crate::model::FieldStacking::Refresh { 1 } else { copies };
                     if fp.stacking == crate::model::FieldStacking::Refresh {
                         entities.retain(|e| !matches!(e, Entity::Cloud(f) if f.owner == me.seat));
@@ -2233,7 +2244,7 @@ pub(super) fn launch<'p>(
                     let boost = if me.field_duration_boost { active.field_duration_on_empty_reload } else { 1.0 };
                     part.duration_seconds *= boost;
                     for _ in 0..field_copies {
-                        entities.push(Entity::Cloud(FieldState {
+                        let mut field = FieldState {
                             attack: modular::Attack::Ordinary,
                             disc: None,
                             carrier: None,
@@ -2249,8 +2260,12 @@ pub(super) fn launch<'p>(
                             ticks_left: super::fields::lingering_tick_count(&part),
                             part,
                             damage_multiplier: 1.0,
-                            center: Some(det.point),
-                        }));
+                            center: Some(point),
+                        };
+                        if let Some(rule) = active.bespoke.as_ref().and_then(|b| b.turret_disc) {
+                            carriers::deploy(&mut field, rule, &mut me.bespoke, me.params, point, start_t, l.spend_this_shot, seconds);
+                        }
+                        entities.push(Entity::Cloud(field));
                     }
                 }
             }
@@ -2597,6 +2612,7 @@ fn launch_forked_beam<'p>(
     active: &'p FightParams,
     me: &mut Combatant<'p>,
     scene: &std::sync::Arc<crate::scene::Scene>,
+    bodies: &[Body],
     range: f64,
     eligible: &[bool],
     conductors: &[bool],
@@ -2736,7 +2752,7 @@ fn launch_forked_beam<'p>(
     }
     let forked = match direct {
         Some(direct) => beam::ForkedSeeds { direct: direct.into_direct(), indirect: Vec::new() },
-        None => beam::forked_seeds(scene, &mut paths, active, range, eligible, conductors, me.tendril.count, &mut me.beam_radius_cache),
+        None => beam::forked_seeds(scene, &mut paths, active, range, eligible, conductors, &mut me.tendril, bodies, &mut me.beam_radius_cache),
     };
     if let Some(key) = key {
         ForkContacts::store(&mut me.fork_contacts, active, scene, key, &forked.direct);

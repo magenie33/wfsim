@@ -240,7 +240,7 @@ mod tests {
                 active.range_m,
                 &eligible,
                 &eligible,
-                0,
+                &mut Default::default(), &[],
                 &mut RadiusCache::default(),
             );
             let actual = direct.into_direct();
@@ -309,7 +309,7 @@ mod tests {
                         active.range_m,
                         &eligible,
                         &eligible,
-                        0,
+                        &mut Default::default(), &[],
                         &mut RadiusCache::default(),
                     );
                     let actual = direct.into_direct();

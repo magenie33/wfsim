@@ -59,7 +59,9 @@ pub(super) struct Syndicate {
 }
 
 /// THE TENDRILS a kill grows and a reload takes back.
+#[derive(Default)]
 pub(super) struct Tendrils {
+    pub(super) locks: Vec<(usize, u32)>,
     /// THE OCUCOR'S TENDRILS, tracked as two watermarks rather than as a
     /// counter incremented at every kill.
     ///
@@ -162,8 +164,6 @@ pub(super) struct BespokeState {
     pub(super) burst_rounds_fired: u32,
     pub(super) burst_all_hit: bool,
     pub(super) burst_all_headshots: bool,
-    pub(super) turret_rounds: u32,
-    pub(super) turret_duration_seconds: f64,
     pub(super) turret_active_until: f64,
     pub(super) simulor_orbs: Vec<LiveSimulorOrb>,
     pub(super) mutalist_orbs: Vec<LiveMutalistOrb>,
@@ -211,9 +211,11 @@ pub(super) struct BespokeState {
     pub(super) ink_ammo_hits: u32,
     pub(super) free_ammo_until: f64,
     pub(super) overdrive_until: f64,
-    pub(super) lodged_rounds: u32,
-    pub(super) cantare_reload_until: f64,
-    pub(super) pending_reload_return: Option<(f64, u32)>,
+    pub(super) marks: Vec<(usize, u32)>,
+    pub(super) lodged_rounds: Vec<Lodged>,
+    pub(super) recalled_through: u32,
+    pub(super) recalled_keys: Vec<(u32, u32)>,
+    pub(super) pending_reload_return: Option<f64>,
     pub(super) dagger_last_spawn_at: f64,
     pub(super) shard_cycle_idx: u32,
     pub(super) current_shard: u8,
@@ -310,8 +312,6 @@ impl BespokeState {
             burst_rounds_fired: 0,
             burst_all_hit: true,
             burst_all_headshots: true,
-            turret_rounds: 0,
-            turret_duration_seconds: 0.0,
             turret_active_until: f64::NEG_INFINITY,
             simulor_orbs: Vec::new(),
             mutalist_orbs: Vec::new(),
@@ -359,8 +359,10 @@ impl BespokeState {
             ink_ammo_hits: 0,
             free_ammo_until: f64::NEG_INFINITY,
             overdrive_until: f64::NEG_INFINITY,
-            lodged_rounds: 0,
-            cantare_reload_until: f64::NEG_INFINITY,
+            marks: Vec::new(),
+            lodged_rounds: Vec::new(),
+            recalled_through: 0,
+            recalled_keys: Vec::new(),
             heavy_status_spent: false,
             second_shock: false,
             pending_reload_return: None,
@@ -871,6 +873,7 @@ impl Tendrils {
             // The mark tracks the SAME quantity the count reads.
             tendril.kill_mark = r.kills - r.kills_by_tendril;
             tendril.seed = 0;
+            tendril.locks.clear();
         }
         // A TENDRIL'S OWN KILL SPAWNS NOTHING, so the count is fed by
         // every OTHER kill — the beam's, and any status kill including one

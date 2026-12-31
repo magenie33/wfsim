@@ -1887,9 +1887,9 @@ pub fn resolve_for(
     });
     let reload_return = base.bespoke.as_deref().and_then(|b| b.reload_return).map(|rr| match rr {
         crate::model::ReloadReturnSpec::ReturningBlades {
-            forced_crit_chance, buff_hits_required, reload_speed_bonus, buff_duration_seconds,
+            speed_mps, forced_crit_chance, buff_hits_required, reload_speed_bonus, buff_duration_seconds,
         } => crate::build::loadout::ResolvedReloadReturn::ReturningBlades {
-            forced_crit_chance,
+            speed_mps, forced_crit_chance,
             buff_hits_required,
             reload_speed_bonus,
             buff_duration_seconds,
@@ -2170,7 +2170,7 @@ pub fn resolve_for(
             duration_seconds: f.duration_seconds,
             first_tick_delay_seconds: f.first_tick_delay_seconds,
             forced_procs: f.forced_procs,
-            radius_m: f.radius_m * (1.0 + br) + if f.melee_scaling.is_some_and(|s| s.radius_from_melee_range) { melee_range_add + base.evo_melee_range_m } else { 0.0 },
+            radius_m: if base.bespoke.as_ref().is_some_and(|b| b.turret_disc.is_some()) { f.radius_m } else { f.radius_m * (1.0 + br) } + if f.melee_scaling.is_some_and(|s| s.radius_from_melee_range) { melee_range_add + base.evo_melee_range_m } else { 0.0 },
             falloff_start_m: f.falloff_start_m * (1.0 + br),
             falloff_reduction: f.falloff_reduction,
             stacking: f.stacking,

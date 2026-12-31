@@ -57,11 +57,11 @@ impl Seed {
 #[allow(clippy::too_many_arguments)]
 #[wfsim_gas_macro::metered]
 pub(super) fn seeds(
-    scene: &Scene, path: &mut Flight, active: &FightParams, live_range: f64, eligible: &[bool], conductors: &[bool], tendrils: u32,
+    scene: &Scene, path: &mut Flight, active: &FightParams, live_range: f64, eligible: &[bool], conductors: &[bool], tendrils: &mut Tendrils, bodies: &[Body],
     radius_cache: &mut RadiusCache,
 ) -> Seeds {
     let beam = active.beam.filter(|b| b.chain_hops > 0 || b.damage_radius_m > 0. || b.beams_count > 1);
-    if beam.is_none() && tendrils == 0 {
+    if beam.is_none() && tendrils.count == 0 {
         return Seeds::default();
     }
     let mut seeds = Seeds {
@@ -119,10 +119,10 @@ pub(super) fn seeds(
             }
         }
     }
-    if tendrils > 0 && active.tendril_max > 0 {
+    if tendrils.count > 0 && active.tendril_max > 0 {
         let muzzle = path.muzzle;
-        let candidates = scene.beam_acquire(muzzle, path.camera, sight_line, active.tendril_acquire_deg, active.tendril_range_m, eligible);
-        let mut remaining = tendrils;
+        let candidates = retain_locks(scene, muzzle, path.camera, sight_line, active, tendrils, bodies, eligible, &taken);
+        let mut remaining = tendrils.count;
         for impact in candidates {
             if remaining == 0 {
                 break;
@@ -144,7 +144,7 @@ pub(super) fn seeds(
 #[allow(clippy::too_many_arguments)]
 #[wfsim_gas_macro::metered]
 pub(super) fn forked_seeds(
-    scene: &Scene, paths: &mut [Flight], active: &FightParams, live_range: f64, eligible: &[bool], conductors: &[bool], tendrils: u32,
+    scene: &Scene, paths: &mut [Flight], active: &FightParams, live_range: f64, eligible: &[bool], conductors: &[bool], tendrils: &mut Tendrils, bodies: &[Body],
     radius_cache: &mut RadiusCache,
 ) -> ForkedSeeds {
     let mut out = ForkedSeeds::default();
@@ -152,7 +152,7 @@ pub(super) fn forked_seeds(
         return out;
     }
     let beam = active.beam.filter(|b| b.chain_hops > 0 || b.damage_radius_m > 0. || b.beams_count > 1);
-    let has_secondary = beam.is_some() || (tendrils > 0 && active.tendril_max > 0);
+    let has_secondary = beam.is_some() || (tendrils.count > 0 && active.tendril_max > 0);
     let mut taken = vec![false; eligible.len()];
     let mut direct_slot = vec![None::<(usize, usize)>; eligible.len()];
     for (ray, path) in paths.iter().enumerate() {
@@ -244,10 +244,10 @@ pub(super) fn forked_seeds(
             }
         }
     }
-    if tendrils > 0 && active.tendril_max > 0 {
+    if tendrils.count > 0 && active.tendril_max > 0 {
         let muzzle = paths[0].muzzle;
-        let candidates = scene.beam_acquire(muzzle, paths[0].camera, sight_line, active.tendril_acquire_deg, active.tendril_range_m, eligible);
-        let mut remaining = tendrils;
+        let candidates = retain_locks(scene, muzzle, paths[0].camera, sight_line, active, tendrils, bodies, eligible, &taken);
+        let mut remaining = tendrils.count;
         for impact in candidates {
             if remaining == 0 { break; }
             if taken[impact.body] { continue; }
@@ -385,3 +385,40 @@ fn links(
 #[cfg(test)]
 #[path = "../tests/spatial_beam.rs"]
 mod tests;
+
+/// Hold existing links before acquiring new links. A respawn is a new actor.
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(in crate::fight) fn retain_locks(
+    scene: &Scene,
+    muzzle: Vec3,
+    camera: Vec3,
+    line: Vec3,
+    p: &FightParams,
+    tendrils: &mut Tendrils,
+    bodies: &[Body],
+    eligible: &[bool],
+    taken: &[bool],
+) -> Vec<Impact> {
+    let hold = p
+        .bespoke
+        .as_ref()
+        .map_or(0., |b| b.tendril_hold_deg)
+        .max(p.tendril_acquire_deg);
+    let mut hits = scene.beam_acquire(muzzle, camera, line, hold, p.tendril_range_m, eligible);
+    let retained = |i| tendrils.locks.contains(&(i, bodies[i].state.generation));
+    let limit = libm::cos(p.tendril_acquire_deg.to_radians());
+    hits.retain(|h| {
+        !taken[h.body]
+            && (retained(h.body)
+                || scene
+                    .beam_center(h.body)
+                    .minus(camera)
+                    .normalized()
+                    .is_some_and(|v| v.dot(line) >= limit))
+    });
+    hits.sort_by_key(|h| !retained(h.body));
+    hits.truncate(tendrils.count as usize);
+    tendrils.locks = hits.iter().map(|h| (h.body, bodies[h.body].state.generation)).collect();
+    hits
+}

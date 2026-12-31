@@ -125,8 +125,9 @@ fn clouds_and_discs_count_each_carrier_once() {
     for (id, copies, ticks) in [
         ("pox", 1., 5),
         ("coda_pox", 1., 5),
-        ("azima_alt", 1., 300),
-        ("azima_alt", 2., 600),
+        // Q93: 300 rays per disc. The planar contact circle subtends half a turn.
+        ("azima_alt", 1., 150),
+        ("azima_alt", 2., 300),
     ] {
         let mut p = build_weapon_fight(id, &[], &[], 13.);
         strip_crit(&mut p);
@@ -246,7 +247,7 @@ fn disc_clock_ramps_over_the_remaining_clip() {
         let mut clock = DiscClock {
             start: 0.,
             duration: f64::from(rounds) / 7.,
-            end_ratio: 8. / 6.,
+            rule: build_weapon_fight("azima_alt", &[], &[], 1.).bespoke.unwrap().turret_disc.unwrap(),
             due: 0.,
         };
         let mut t = 0.;

@@ -25,6 +25,7 @@ gauge_form:
   transmute_out_seconds: 0.0
 
 bespoke:
+  # LotusLockOnBurstStateBehavior, bespoke-weapon-systems-battery-lockon-and-luau-scripts.
   marked_volley: { targets: 5, range_m: 80, cone_deg: 60, interval_seconds: 0.08 }
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads

@@ -64,6 +64,8 @@ struct ChipflipVictim {
 /// like [`GalStacks`]), plus the Sharpened Bullets on-kill CD buff clock.
 #[derive(Default)]
 pub(super) struct ArcRuntime {
+    pub(super) recall_hits: u32,
+    pub(super) recall_bonus_until: f64,
     pub(super) evolution: super::evolution::EvolutionState,
     pub(super) picked_health_orbs: std::collections::BTreeSet<usize>,
     pub(super) support: super::support_spear::Boon,
@@ -233,6 +235,7 @@ impl ArcRuntime {
                 (0.0, 0.0)
             };
         Self {
+            recall_hits: 0, recall_bonus_until: 0.,
             evolution: Default::default(),
             picked_health_orbs: Default::default(),
             support: Default::default(),

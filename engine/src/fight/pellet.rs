@@ -89,6 +89,8 @@ pub(super) struct Strike<'a> {
     pub(super) flat_crit: f64,
     pub(super) cc_mult: f64,
     pub(super) sc_mult: f64,
+    pub(super) shot_seq: u32,
+    pub(super) link_cap: u32,
     pub(super) sc_arc_shot: f64,
     pub(super) weakpoint_cd: f64,
     pub(super) weakpoint_sc: f64,
@@ -338,6 +340,7 @@ fn pellet_contact(
         flat_crit,
         cc_mult,
         sc_mult,
+        shot_seq, link_cap,
         sc_arc_shot,
         weakpoint_cd,
         weakpoint_sc,
@@ -822,7 +825,9 @@ fn pellet_contact(
         let head = m.hits.first().is_some_and(|h| h.part == 1) && !m.ignore_headshot_bonus;
         parts.iter().find(|p| p.is_head == head).unwrap_or(&parts[0])
     }));
-    let part = if let Some(p) = spatial_part { p } else { match cached_part {
+    let part = if active.bespoke.as_ref().is_some_and(|b| b.marked_volley.is_some()) && spatial.is_none() {
+        parts.iter().find(|p| !p.is_head && !p.is_weak_point).unwrap_or(&parts[0])
+    } else if let Some(p) = spatial_part { p } else { match cached_part {
         Some(p) => p,
         None => {
             let p = match active.unaimed_headshot_chance {
@@ -3323,6 +3328,11 @@ fn pellet_contact(
             roll_instant_reload(active, params, d, head_direct, i < punched.kills, incarnon, ammo);
         }
         if direct && !dissolved {
+            if let Some(rule) = active.bespoke.as_ref().and_then(|b| b.snare) {
+                let point = spatial.map_or_else(|| carriers::planar(body_at[body_index]), |s| s.impact.point);
+                carriers::bind_nearest(rule, link_cap, body_index, hit_generation, point,
+                    seat, params, active, t, bodies, windows, gal, arc, r, rec, d);
+            }
             if let Some(fp) = active
                 .lingering
                 .as_ref()
@@ -3344,12 +3354,7 @@ fn pellet_contact(
                     1.0
                 };
                 let mut part = *fp;
-                if active.bespoke.as_deref().is_some_and(|b| b.turret_disc.is_some()) {
-                    part.duration_seconds = bespoke.turret_duration_seconds * boost;
-                    bespoke.turret_active_until = bespoke.turret_active_until.max(t + part.duration_seconds);
-                } else {
-                    part.duration_seconds *= boost;
-                }
+                part.duration_seconds *= boost;
                 if let Some(s) = part.melee_scaling {
                     if s.duration_per_combo {
                         part.duration_seconds *= shot.combo_multiplier;
@@ -3366,12 +3371,7 @@ fn pellet_contact(
                 let defer = spatial.map_or(0.0, |s| s.defer_lingering_seconds);
                 let start_t = t + defer;
                 let fresh = FieldState { attack: modular::Attack::Ordinary,
-                    disc: turret.map(|td| DiscClock {
-                        start: start_t + part.first_tick_delay_seconds,
-                        duration: f64::from(bespoke.turret_rounds) / ((6.0 + td.end_rate) * 0.5),
-                        end_ratio: td.end_rate / 6.0,
-                        due: 0.0,
-                    }),
+                    disc: None,
                     carrier: active.pins_corpses.then_some((body_index, hit_generation)), corpse_motion,
                     attraction: None, attached_host: grabbed.then_some((body_index, hit_generation)),
                     evolution: false, glass_recipient: None,
@@ -3379,7 +3379,7 @@ fn pellet_contact(
                     expires_at: (turret.is_some() || part.melee_scaling.is_some()).then_some(start_t + part.duration_seconds),
                     owner: seat,
                     next_tick: start_t + part.first_tick_delay_seconds,
-                    ticks_left: if turret.is_some() { bespoke.turret_rounds } else if part.melee_scaling.is_some() { u32::MAX } else { super::fields::lingering_tick_count(&part) },
+                    ticks_left: if part.melee_scaling.is_some() { u32::MAX } else { super::fields::lingering_tick_count(&part) },
                     part,
                     damage_multiplier: pm_mult,
                     center: spatial.map(|s| s.impact.point),
@@ -3388,9 +3388,14 @@ fn pellet_contact(
                     entities.retain(|e| !matches!(e, Entity::Cloud(field) if field.owner == seat));
                 }
                 if fresh.expires_at.is_none_or(|end| fresh.next_tick < end) {
-                    for _ in 0..turret.map_or(1, |td| td.traces_per_volley) {
-                        entities.push(Entity::Cloud(fresh));
+                    let mut fresh = fresh;
+                    if let Some(td) = turret {
+                        let impact = fresh.center.unwrap_or_else(|| carriers::planar(
+                            crate::rules::space::detonation_point(body_at[body_index], params.player_at)));
+                        let flight = spatial.map_or_else(|| active.flight_seconds(params.gap()), |s| s.impact.seconds);
+                        carriers::deploy(&mut fresh, td, bespoke, params, impact, start_t, paid_ammo, flight);
                     }
+                    entities.push(Entity::Cloud(fresh));
                 }
             }
             if let Some(e) = active.embed.filter(|e| {
@@ -3477,8 +3482,26 @@ fn pellet_contact(
                 bespoke.overkill_respawn_pellets += 1;
                 bespoke.overkill_respawn_headshots += u32::from(part.is_weak_point);
             }
-            if let Some(crate::build::loadout::ResolvedReloadReturn::EmbeddedBlast { max_embedded, .. }) = active.reload_return {
-                bespoke.lodged_rounds = (bespoke.lodged_rounds + 1).min(max_embedded);
+            if let Some(rule) = active.reload_return {
+                let blades = matches!(rule, crate::build::loadout::ResolvedReloadReturn::ReturningBlades { .. });
+                let host = if blades && spatial.is_none() { struck.last().copied().unwrap_or(body_index) } else { body_index };
+                let point = spatial.map_or_else(|| carriers::planar(body_at[host]), |s| s.impact.point);
+                let generation = if host == body_index { hit_gen_before_apply } else { bodies[host].state.generation };
+                let round = Lodged {
+                    host, generation, point, shot_seq, instance: spatial.map_or(pellet_idx, |s| s.instance),
+                    offset: displacement::live_offset(&bodies[host], t), last_multiplier: sc_mult,
+                };
+                if shot_seq <= bespoke.recalled_through {
+                    let key = (shot_seq, round.instance);
+                    let full = matches!(rule, crate::build::loadout::ResolvedReloadReturn::EmbeddedBlast { max_embedded, .. }
+                        if bespoke.recalled_keys.len() >= max_embedded as usize);
+                    if !full && !bespoke.recalled_keys.contains(&key) {
+                        bespoke.recalled_keys.push(key);
+                        recall(params, seat, t, round, bodies, entities);
+                    }
+                } else {
+                    round.store(rule, &mut bespoke.lodged_rounds);
+                }
             }
             if let Some(b) = active.bespoke.as_deref() {
                 if let Some(dur) = b.beacon_duration_seconds {

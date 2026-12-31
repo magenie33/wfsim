@@ -386,7 +386,7 @@ pub(super) fn charge_magazine_cycle(
             }
             let cantare_rs = match params.reload_return {
                 Some(crate::build::loadout::ResolvedReloadReturn::ReturningBlades { reload_speed_bonus, .. })
-                    if *t < bespoke.cantare_reload_until => reload_speed_bonus,
+                    if *t < arc.recall_bonus_until => reload_speed_bonus,
                 _ => 0.0,
             };
             let rs = live_reload_speed(params, params, *rs_armed, buff_stacks, *t) + cantare_rs;
@@ -404,10 +404,12 @@ pub(super) fn charge_magazine_cycle(
             }
             rec.push(*t, None, crate::record::Kind::ReloadStart { seconds: spent });
             r.downtime_seconds += spent;
-            *t += spent;
-            if params.reload_return.is_some() && bespoke.lodged_rounds > 0 && *t < params.duration_seconds {
-                bespoke.pending_reload_return = Some((*t, std::mem::take(&mut bespoke.lodged_rounds)));
+            if params.reload_return.is_some() {
+                bespoke.recalled_through = r.shots;
+                bespoke.pending_reload_return = Some(*t);
+                arc.recall_hits = 0;
             }
+            *t += spent;
             windows.perfect_reload_heat = perfect && params.bespoke.as_ref().is_some_and(|b| b.perfect_reload.is_some());
             let is_magazine_reload = params.battery.is_none();
             magazine_refilled(params, ammo, r, buff_stacks, rs_armed, opening_closed, is_magazine_reload, is_magazine_reload.then_some(from_empty));

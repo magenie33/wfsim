@@ -32,6 +32,7 @@ pub(super) enum Entity {
     ColdTrail(ColdTrailTick),
     Mite(MiteTick),
     ArcTrap(super::ground_grenades::ArcTrap),
+    Recall(ReturnHit),
     HealthOrb {
         owner: Seat,
         at: f64,
@@ -167,6 +168,7 @@ impl Entity {
             Entity::ReloadCold(v) => v.owner,
             Entity::ColdTrail(v) => v.owner,
             Entity::Mite(v) => v.owner,
+            Entity::Recall(v) => v.owner,
             Entity::ArcTrap(v) => v.owner,
             Entity::HealthOrb { owner, .. } => *owner,
             Entity::Corpse(v) => v.owner,
@@ -198,6 +200,7 @@ impl Entity {
             Entity::ReloadCold(v) => Some(v.at),
             Entity::ColdTrail(v) => Some(v.at),
             Entity::Mite(v) => Some(v.at),
+            Entity::Recall(v) => Some(v.at),
             Entity::ArcTrap(v) => Some(v.at),
             Entity::HealthOrb { at, .. } => Some(*at),
             Entity::Corpse(v) => Some(v.at),
@@ -394,6 +397,11 @@ pub(super) fn process_entities(
                 );
                 Flow::Go
             }
+            Entity::Recall(hit) => {
+                entities.remove(i);
+                settle_reload_return(hit, turn, r, rec, bodies);
+                Flow::Go
+            }
             Entity::MutationCheck(_) => {
                 let Entity::MutationCheck(check) = entities.remove(i) else { unreachable!() };
                 turn.gal.mutation.settle_check(check.loss);
@@ -532,6 +540,9 @@ fn cloud_tick(
         if f.next_tick >= end - 1e-9 { f.ticks_left = 0; }
     } else {
         f.ticks_left -= 1;
+    }
+    if let Some(clock) = f.disc {
+        return if super::carriers::volley(f, clock, at, turn, bodies, r, rec) { Flow::Stop } else { Flow::Go };
     }
     if part.melee_scaling.is_some_and(|s| s.radius_from_melee_range) {
         part.radius_m += buff_total(active, crate::model::BuffGrant::MeleeRange, turn.buff_stacks, at);

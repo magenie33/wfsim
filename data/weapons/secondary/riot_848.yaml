@@ -5,7 +5,7 @@ weapon_type: secondary
 # BULLETS THAT LODGE AND COME BACK. The primary fire is 12 pure Puncture; the
 # 48-damage Blast in the module is what happens ON RELOAD, when up to 32
 # embedded rounds go off and fly home — so it is NOT an on-impact explosion and
-# there is no `radial:` here. See the admission.
+# there is no `radial:` here.
 class: pistol
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
@@ -70,9 +70,6 @@ attack:
   # NO RANGE ROW on the direct-hit block — the 1.5 m below is the
   # explosion's RADIUS and not a reach. See data/surveys/weapon_range.yaml.
   damage: { puncture: 12 }   # total 12
-
-unmodeled:
-- reason: secondary_return_ammo
 
 source:
   url: https://wiki.warframe.com/w/Riot-848

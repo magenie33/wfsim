@@ -4865,9 +4865,12 @@ Kompressa's contact divides status by four. Each embedded explosion rolls
 weak-point crit inputs while suppressing headshot damage and triggers.
 
 Pox clouds tick at seconds 0 through 4. Azima spends the clip once and
-launches a disc per multishot projectile. Each disc fires four traces per
-volley at 6 to 8 Hz scaled by fire rate, limited by the original clip count
-and a 30 s lifetime. Quatz discharges once at 58.582401% of an empty reload.
+launches a disc per multishot projectile. Each disc fires four perpendicular
+40 m traces per volley at 6 to 8 Hz scaled by fire rate, limited by the
+original clip count and a 30 s lifetime. A surface and a body deploy the
+same disc. Each rotating ray stops at its first live intersection. The
+carrier uses SundialTraceProjectile HoverHeight and RotationRate, with
+linear interpolation over the firing ramp (SECONDARY-154-CLOSURE-01). Quatz discharges once at 58.582401% of an empty reload.
 
 Thermagnetic Shells emits one non-chaining Magnetic pulse per weapon kill.
 At rank r the centre takes `(20 + 0.1 × maximum health) × (r + 1)`.
@@ -4879,3 +4882,28 @@ and 3 exclude the body struck by the previous hop while allowing hop 3 to
 return to hop 1's target. Proboscis Cernos tendril pulses land at `2/3 s` and
 `4/3 s` before the `1.7 s` radial blast. Scyotid's snare projectile refuses
 punch-through mods.
+
+### Secondary target selection and recall
+
+- `TnOraxiaFlechette.OnEmbed` (Q95 weapon closure, pillar 3) selects the
+  nearest enemies within 15 m including the embedded host. One projectile
+  buys a stochastically rounded `8 × multishot` links. Each delivers 320
+  Toxin with 32% status chance and no critical roll. Overguard blocks
+  stagger and binding. The host pauses for 3 s. Other victims travel for
+  0.75 s at up to 30 m/s and pause for the remaining 2.25 s.
+- `LotusLockOnBurstStateBehavior` selects five single marks for Sepulcrum
+  and eight double marks for Tenet Diplos. The interval between launches
+  is BurstDelay divided by the fire rate multiplier floored at one. Each
+  locked round follows a body. A replacement in the same slot loses the
+  lock. [Tenet Diplos](https://wiki.warframe.com/w/Tenet_Diplos) has an
+  approximately 0.5 s minimum re-lock interval after the last burst.
+- [Ocucor](https://wiki.warframe.com/w/Ocucor) acquires within 40 degrees.
+  In a posed scene, a live tendril retains its target through 60 degrees
+  unless it loses range, the main beam takes it, or the magazine resets.
+- `RemoteMineStateBehavior` issues recall at reload start
+  (`reload-triggered-weapons-matrix`). The fire-time last-round multiplier
+  stays with each projectile. [Cantare](https://wiki.warframe.com/w/Cantare)
+  returns along the segment to the shooter at 70 m/s with 300% critical
+  chance. Each intersected body has its own arrival time.
+  [Riot-848](https://wiki.warframe.com/w/Riot-848) detonates up to 32
+  embedded rounds in individual 1.5 m spheres around their landing points.

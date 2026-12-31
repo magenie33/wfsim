@@ -718,11 +718,14 @@ pub fn run_once_traced(
     let has_scheduled_entities = seats.iter().any(|s| {
         s.params.embed.is_some_and(|e| e.hover_seconds.is_some()) || s.params.melee_perks.rapiers.is_some() || s.params.heavy_shock_fraction > 0.0 || s.params.blob.is_some()
             || s.params.bespoke.as_ref().is_some_and(|b| b.attraction_field.is_some() || b.harpoon.is_some() || b.mite_launcher.is_some())
+            || s.params.reload_return.is_some()
+            || s.params.bespoke.as_ref().is_some_and(|b| b.turret_disc.is_some())
             || s.params.pins_corpses
             || s.params.wait_for_lingering
             || s.params.cycle.as_ref().is_some_and(|c| c.base_form.blob.is_some())
             || s.other.as_ref().is_some_and(|o| {
                 o.params.blob.is_some()
+                    || o.params.bespoke.as_ref().is_some_and(|b| b.turret_disc.is_some())
                     || o.params.wait_for_lingering
                     || o.params.cycle.as_ref().is_some_and(|c| c.base_form.blob.is_some())
             })
@@ -819,12 +822,13 @@ pub fn run_once_traced(
                     Entity::ShardHit(h) => Some((h.owner.0, h.at)),
                     Entity::Rapier(h) => Some((h.owner.0, h.at)),
                     Entity::Mite(h) => Some((h.owner.0, h.at)),
+                    Entity::Recall(hit) => Some((hit.owner.0, hit.at)),
                     Entity::HealthOrb { owner, at, .. } => Some((owner.0, *at)),
                     Entity::ArcTrap(h) => Some((h.owner.0, h.at)),
                     Entity::Corpse(h) => Some((h.owner.0, h.at)),
                     Entity::Pile(p) => e.due().map(|at| (p.owner.0, at)),
                     Entity::Cloud(f)
-                        if f.evolution
+                        if f.evolution || f.disc.is_some()
                             || f.attraction.is_some()
                             || f.attached_host.is_some()
                             || f.part.melee_scaling.is_some() =>
@@ -1527,6 +1531,10 @@ pub fn run_once_traced(
                 }
                 Arrival::Spatial(arrival) => (arrival.shot(), Some(&*arrival)),
             };
+            if !spatial_arrival.map_or(shot.radial_only, |a| a.radial_only) && shot.marked_body.is_some_and(|(i, generation)| {
+                let b = &bodies[i];
+                b.fallen || b.state.phase != Phase::Physical || b.state.generation != generation
+            }) { continue; }
             // WHAT IT DEALS POINTS BACK AT THE PULL THAT FIRED IT, not at
             // whichever pull is the latest.
             let corpse_probe = spatial_arrival
@@ -1762,6 +1770,13 @@ pub fn run_once_traced(
             me.in_flight.len(),
             me.other.as_ref().map(|o| super::cycle::SwitchTo { form: o.params.form.id(), seconds: o.seconds, bucket: o.bucket }),
         ) };
+        if let Some(at) = me.bespoke.pending_reload_return.take() {
+            me.bespoke.recalled_keys.clear();
+            for round in me.bespoke.lodged_rounds.drain(..) {
+                me.bespoke.recalled_keys.push((round.shot_seq, round.instance));
+                recall(me.params, me.seat, at, round, &bodies, &mut entities);
+            }
+        }
         if t > before_action || matches!(flow, Flow::Switch) {
             me.melee.consecutive_throws = 0;
         }
@@ -2403,7 +2418,7 @@ pub fn run_once_traced(
             ms_damage,
             n_pellets,
             mut beam_merge,
-            blob_stacks,
+            blob_stacks, link_cap,
             mut rounds,
             pellet_spool_sc_scale,
             spend_this_shot,
@@ -2815,7 +2830,7 @@ pub fn run_once_traced(
             },
             n_pellets,
             beam_merge,
-            blob_stacks,
+            blob_stacks, link_cap,
             rounds,
             shot_head_landing,
             pellets_before,
@@ -2944,8 +2959,12 @@ pub fn run_once_traced(
             } else if let Some(rule) = volley {
                 // Client MaxTargets, LockOnAngle and MaxLockDistance select marks.
                 // The ordinary burst clock supplies the rounds per mark.
-                let eligible: Vec<_> = bodies.iter().map(|b| !b.fallen && b.state.phase == Phase::Physical).collect();
-                let targets: Vec<_> = if let Some(scene) = &me.params.scene_3d {
+                let eligible: Vec<_> = bodies.iter().map(|b| !b.fallen && b.state.phase == Phase::Physical && b.state.health > 0.).collect();
+                let targets: Vec<_> = if !landing.burst_starts {
+                    me.bespoke.marks.iter().filter_map(|&(i, gen_id)|
+                        (eligible[i] && bodies[i].state.generation == gen_id).then_some(i)).collect()
+                } else if let Some(scene) = &me.params.scene_3d {
+                    let scene = displacement::posed(scene.clone(), &bodies, t, &mut None);
                     let path = scene.launch_flight(false, 0., 0., &eligible, None);
                     let line = path.aim_target.minus(path.camera).normalized().unwrap_or(path.direction);
                     scene.beam_acquire(path.muzzle, path.camera, line, rule.cone_deg, rule.range_m, &eligible)
@@ -2955,16 +2974,21 @@ pub fn run_once_traced(
                         .into_iter().map(|i| i as usize).filter(|&i| eligible[i]).collect()
                 };
                 let burst = active.burst.map_or(1, |b| b.count.max(1));
+                let complete = me.ammo.rounds_this_mag.is_multiple_of(burst);
+                if landing.burst_starts { me.bespoke.marks.clear(); }
+                // LotusLockOnBurstStateBehavior: negative fire rate never stretches BurstDelay.
+                let interval = rule.interval_seconds / (live_rate / active.unmodded_fire_rate.max(1e-9)).max(1.);
                 for (index, body) in targets.into_iter().take(rule.targets).enumerate() {
                     if index > 0 && active.ammo_cost > 0. {
                         if me.ammo.loaded + 1e-9 < spend_this_shot { break; }
                         me.ammo.loaded -= spend_this_shot;
                         if active.spends_ammo_pool() { r.ammo_spent += spend_this_shot; }
                     }
-                    volley_delay = index as f64 * rule.interval_seconds;
+                    if landing.burst_starts { me.bespoke.marks.push((body, bodies[body].state.generation)); }
+                    volley_delay = index as f64 * interval;
                     let mut shot = Landing {
-                        t: t + volley_delay, marked_body: Some(body), spread: None,
-                        burst_completed: Some(me.ammo.rounds_this_mag.is_multiple_of(burst)),
+                        t: t + volley_delay, marked_body: Some((body, bodies[body].state.generation)), spread: None,
+                        burst_completed: Some(complete),
                         ..landing.clone()
                     };
                     if spatial {
@@ -3011,6 +3035,11 @@ pub fn run_once_traced(
                     &mut me.bar, &mut me.buff_stacks, &me.ammo, &me.incarnon, &mut me.melee,
                     &mut me.spool, &me.windows, &mut me.arc, me.rs_armed, &mut me.last_shot_t, &mut me.bespoke,
                 );
+            }
+            if let Some(rule) = volley {
+                if me.ammo.rounds_this_mag.is_multiple_of(active.burst.map_or(1, |b| b.count.max(1))) {
+                    t = t.max(shot_start_t + rule.relock_seconds);
+                }
             }
             t += volley_delay;
         } else {

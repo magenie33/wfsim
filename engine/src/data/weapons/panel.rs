@@ -766,7 +766,13 @@ fn panel_for_spec(
         has_reserve: s.ammo_max.is_some_and(|a| a > 0.0),
         ammo_pickup: s.ammo_pickup.unwrap_or(0.0),
         super_crit_on_status: s.super_crit_on_status.as_deref().copied(),
-        bespoke: s.bespoke.clone(),
+        bespoke: {
+            let mut rules = s.bespoke.clone();
+            if let Some(links) = &s.tendrils {
+                rules.get_or_insert_with(Default::default).tendril_hold_deg = links.hold_deg;
+            }
+            rules
+        },
         empty_reload_radial: s.attack.empty_reload_radial.as_deref()
             .or_else(|| s.group_default().and_then(|w| w.attack.empty_reload_radial.as_deref()))
             .map(|r| Box::new(a_radial(r))),

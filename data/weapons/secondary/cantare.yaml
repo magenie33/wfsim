@@ -2,11 +2,6 @@ id: cantare
 name: Cantare
 slot: secondary
 weapon_type: secondary
-# THROWN BLADES THAT COME BACK, and the return is the weapon: reloading pulls
-# the lodged blades home through anything in their path at a critical chance SET
-# to 300%. This engine reloads without firing anything, so what is here is the
-# throw — 90 damage with 1.4 m of innate punch through, which is the deepest in
-# the secondary roster.
 class: pistol
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
@@ -39,6 +34,7 @@ co_behavior: additive_with_base_damage
 bespoke:
   reload_return:
     kind: returning_blades
+    speed_mps: 70
     forced_crit_chance: 3.0
     buff_hits_required: 5
     reload_speed_bonus: 0.20
@@ -67,9 +63,6 @@ attack:
   punch_through_m: 1.4
   # see notes: no_range_row_attack_4
   damage: { puncture: 27, slash: 63 }   # total 90
-
-unmodeled:
-- reason: secondary_return_ammo
 
 source:
   url: https://wiki.warframe.com/w/Cantare

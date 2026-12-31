@@ -29,6 +29,7 @@ pub(super) struct Resolved {
     /// THE STACKS A BLOB WEAPON'S SHOT LAYS — `floor` of the live multishot,
     /// the count the Grimoire's multishot buys (M63), applied as M109 proposes.
     pub(super) blob_stacks: u32,
+    pub(super) link_cap: u32,
     /// How the instances fall into the weapon's own rounds — see [`Rounds`].
     pub(super) rounds: Rounds,
     pub(super) pellet_spool_sc_scale: f64,
@@ -289,14 +290,8 @@ pub(super) fn resolve_the_shot(
         } else {
             bespoke.clip_rounds_consumed = 0.0;
         }
-        if let Some((td, field)) = active.bespoke.as_ref().and_then(|b| b.turret_disc).zip(active.lingering.as_ref()) {
-            let rounds_used = ammo.loaded.max(0.0);
-            bespoke.turret_rounds = rounds_used as u32;
-            // The hover ends three frames before the first volley at 60 Hz.
-            let duration = rounds_used / ((6.0 + td.end_rate) * 0.5);
-            bespoke.turret_duration_seconds = (duration + field.first_tick_delay_seconds - 0.05)
-                .min(td.max_duration_seconds - active.flight_seconds(params.gap())).max(0.0);
-            round_cost = rounds_used;
+        if active.bespoke.as_ref().is_some_and(|b| b.turret_disc.is_some()) {
+            round_cost = ammo.loaded.max(0.);
         }
         bespoke.vendetta_spent_this_shot = false;
         // THE FINAL BURST (Final Fusillade and Forceful Finality), read BEFORE the round is spent: this pull is in the magazine's
@@ -637,7 +632,10 @@ pub(super) fn resolve_the_shot(
         } else {
             (roll_base_pellets, ms_eff)
         };
-        let rounds = Rounds::roll(roll_base_pellets, ms_eff, &mut d.spine);
+        // Q95: one projectile, fractional fire iterations purchase extra links.
+        let links = active.bespoke.as_ref().and_then(|b| b.snare).map(|s| s.targets * ms_eff);
+        let rounds = if links.is_some() { Rounds::roll(1, 1., &mut d.spine) }
+            else { Rounds::roll(roll_base_pellets, ms_eff, &mut d.spine) };
         let rolled = rounds.total();
         // DOUBLE TAP, computed ONCE for the whole pull and applied to every
         // pellet of it. VERBATIM: "the bonus is applied on hit to all pellets as
@@ -753,9 +751,6 @@ pub(super) fn resolve_the_shot(
             ammo.loaded -= spend;
         }
         ammo.rounds_this_mag += 1;
-        if matches!(active.reload_return, Some(crate::build::loadout::ResolvedReloadReturn::ReturningBlades { .. })) {
-            bespoke.lodged_rounds = bespoke.lodged_rounds.saturating_add(n_pellets);
-        }
         // THE TRIGGER PULL ITSELF — the row every pellet, every explosion and
         // every status this shot goes on to cause points back at
         // (`record::Event::cause`). It is also where the weapon's state is
@@ -805,6 +800,7 @@ pub(super) fn resolve_the_shot(
         n_pellets,
         beam_merge,
         blob_stacks: rolled.max(1),
+        link_cap: links.map_or(0, |n| n.floor() as u32 + u32::from(d.extra.chance(n.fract()))),
         rounds,
         pellet_spool_sc_scale,
         spend_this_shot: spend,

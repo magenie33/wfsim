@@ -25,14 +25,10 @@
 reasons:
   secondary_other_behavior:
     text: "Alternative firing modes are recorded for reference; their runtime availability and complete attack sequences are not simulated. Only the declared entry modes are used."
-  secondary_return_ammo:
-    text: "Returning-projectile ammunition keeps its declared resource convention rather than a finite pickup-based ammo pool."
   secondary_orb_packet:
     text: "Orb strikes and the final explosion retain their measured damage. Launch scaling, chain attenuation, target selection, meter and animation timing remain unverified and do not replace the deployed orb sequence."
   secondary_blob:
     text: "Attached damage, fuse and explosion use separate component profiles. Unspecified base status, tick initialization, stack overflow and bounce rules retain the declared measured or approximated conventions."
-  secondary_toggle_reload:
-    text: "The alternate-fire state's short timer belongs to its toggle action; magazine reload uses the primary-fire reload time. Toggle recovery and snare timing remain unmodelled."
   forced_reload:
     text: "A forced reload occurs after every throw; zero-ammo forced-reload edge cases are not simulated, so this entry retains its declared cycle approximation."
   special_spread:

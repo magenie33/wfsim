@@ -255,6 +255,7 @@ pub struct ResolvedGlaivePods {
 #[derive(Debug, Clone, Copy)]
 pub enum ResolvedReloadReturn {
     ReturningBlades {
+        speed_mps: f64,
         forced_crit_chance: f64,
         buff_hits_required: u32,
         reload_speed_bonus: f64,

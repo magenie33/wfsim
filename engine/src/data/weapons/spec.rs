@@ -587,34 +587,17 @@ pub struct UnmodelledPart {
     pub params: BTreeMap<String, String>,
 }
 
-/// THE OCUCOR'S TENDRILS: a kill spawns an energy tendril, up to `max`, and
-/// any magazine event clears them all.
-///
-/// WHAT IS DELIBERATELY ABSENT: damage. A tendril reaches for a DIFFERENT
-/// enemy, and the wiki is explicit about the one that reaches this fight's
-/// target — *"Tendrils homing in on the main beam's target are only cosmetic,
-/// and don't deal any additional damage or status effects."* So in a
-/// single-target arena a tendril's own damage is zero, and modelling it would
-/// inflate the weapon by up to four beams that the source says are not there.
-///
-/// The COUNT still matters, which is why this type exists at all: Sentient
-/// Surge scales crit chance and status chance with how many tendrils are up,
-/// and those land on the MAIN beam, which is real damage against this target.
-/// The passive therefore reaches the fight through the mod and not through
-/// itself.
+/// Kills add links to targets distinct from the main beam. Magazine events clear them.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 pub struct TendrilSpec {
-    /// The cap. Four on the Ocucor.
     pub max: u32,
-    /// How far a tendril reaches, metres. Twenty on the Ocucor, and Ruinous
-    /// Extension extends it — a mod this engine has never had anything for.
     #[serde(default = "tendril_range_default")]
     pub range_m: f64,
-    /// How far off the reticle a tendril will ACQUIRE a body, degrees. Forty on
-    /// the Ocucor; it then holds to sixty, which nothing here needs because
-    /// nobody moves.
     #[serde(default = "tendril_cone_default")]
     pub acquire_deg: f64,
+    /// Outer cone for retaining an existing link, in degrees.
+    #[serde(default)]
+    pub hold_deg: f64,
 }
 
 pub(super) fn tendril_range_default() -> f64 {

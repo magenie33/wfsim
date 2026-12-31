@@ -16,7 +16,7 @@ use super::*;
 /// read when it lands, which is when the game reads it.
 #[derive(Clone)]
 pub(super) struct Landing {
-    pub(super) marked_body: Option<usize>,
+    pub(super) marked_body: Option<(usize, u32)>,
     /// Shared by all impacts from this pull, even without a combat record.
     pub(super) shot_seq: u32,
     pub(super) magazine: u32,
@@ -82,6 +82,7 @@ pub(super) struct Landing {
     pub(super) n_pellets: u32,
     pub(super) beam_merge: f64,
     pub(super) blob_stacks: u32,
+    pub(super) link_cap: u32,
     /// Which of the `n_pellets` instances ride the round before them.
     pub(super) rounds: super::resolve::Rounds,
     pub(super) shot_head_landing: f64,
@@ -292,16 +293,12 @@ pub(super) fn land_the_shot(
     let per_target_ramp = active.continuous && ramp_spec.is_none_or(|r| r.per_target);
     let tick = 1.0 / l.live_rate.max(1e-9);
     let mut beam_ramp = l.beam_ramp;
-    let radial_delay = if active.bespoke.as_deref().is_some_and(|b| b.turret_disc.is_some())
-        && !radial_only
-        && spatial.is_none()
-    {
-        me.bespoke.turret_duration_seconds
+    let radial_delay = if radial_only || spatial.is_some() {
+        0.
+    } else if let Some(rule) = active.bespoke.as_ref().and_then(|b| b.turret_disc) {
+        carriers::lifetime(rule, l.spend_this_shot, active.flight_seconds(me.params.gap()) / l.flight_speed_multiplier)
     } else {
-        match active.radial {
-            Some(r) if !radial_only && spatial.is_none() => r.contact_delay(&mut d.extra),
-            _ => 0.0,
-        }
+        active.radial.map_or(0., |rad| rad.contact_delay(&mut d.extra))
     };
     let mut direct_proc_draw = crate::rules::status::SceneProcDraw::new(&l.qvec);
     let mut pellet_aims = Vec::new();
@@ -516,7 +513,7 @@ pub(super) fn land_the_shot(
             .filter(|m| !m.is_projectile)
             .and_then(|m| m.hits.first().map(|h| h.body));
         let recipient = spatial
-            .map_or_else(|| l.marked_body.or(m3d_first_body).unwrap_or(0), |s| s.impact.body);
+            .map_or_else(|| l.marked_body.map(|m| m.0).or(m3d_first_body).unwrap_or(0), |s| s.impact.body);
         if per_target_ramp
             && !g.bodies[recipient].fallen
             && spatial.is_none_or(|s| !s.miss)
@@ -627,6 +624,8 @@ pub(super) fn land_the_shot(
             flat_crit: l.flat_crit,
             cc_mult: l.cc_mult,
             sc_mult: l.sc_mult,
+            shot_seq: l.shot_seq,
+            link_cap: l.link_cap,
             sc_arc_shot: l.sc_arc_shot,
             weakpoint_cd: l.weakpoint_cd,
             weakpoint_sc: l.weakpoint_sc,

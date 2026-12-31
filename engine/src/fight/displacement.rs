@@ -1084,3 +1084,18 @@ pub(super) fn eval_player_self_stagger(
     };
     eval_player_self_stagger_with_tiers(me, active, player_pos, det_point, radius_m, tiers, det_at);
 }
+
+// Q95 WebEmbedTarget: host remains in place. Pull and pause share one end time.
+#[wfsim_gas_macro::metered]
+pub(super) fn bind(body: &mut Body, delta: Vec3, rule: crate::model::SnareSpec, at: f64) {
+    if body.state.overguard > 0. { return; }
+    let offset = live_offset(body, at);
+    let travel = delta.length().min(rule.pull_seconds * rule.speed_mps);
+    body.debuffs.displacement = Some(Motion {
+        from: offset, to: offset.along(delta.normalized().unwrap_or(Vec3([0.; 3])), travel),
+        start: at, end: at + rule.pull_seconds, arc_height: 0., curve: MotionCurve::Linear,
+    });
+    body.debuffs.apply_stagger(at, false, 0);
+    body.debuffs.last_interrupt = Some(at);
+    body.debuffs.stunned_until = body.debuffs.stunned_until.max(at + rule.bind_seconds);
+}

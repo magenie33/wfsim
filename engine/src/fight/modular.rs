@@ -14,6 +14,7 @@ pub(super) enum Attack {
     Suspend(u8),
     SlideOrb,
     Residual,
+    Snare,
     Oversphere { source: usize, beams: u32 },
     Seeker {
         source: usize,

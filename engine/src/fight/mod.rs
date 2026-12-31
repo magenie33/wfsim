@@ -68,6 +68,7 @@ mod scale;
 mod spread;
 mod beam;
 mod fields;
+mod carriers;
 mod orbs;
 mod blobs;
 mod interactive_orbs;

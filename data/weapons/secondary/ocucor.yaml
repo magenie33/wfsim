@@ -75,17 +75,10 @@ co_behavior: additive_with_base_damage
 #  - their base damage equals the primary beam's, and they roll their own crits
 #    and status;
 #  - their range is 20 m and Ruinous Extension extends it.
+# Wiki Ocucor, passive lock retention.
 tendrils:
+  hold_deg: 60
   max: 4
-  # THE GEOMETRY, promoted from the prose above into fields the engine reads. It was transcribed on the day the weapon landed and had
-  # nowhere to go while the arena held one body: with one target every tendril
-  # homes on it, and the wiki says those are cosmetic.
-  #
-  #   "their range is 20 m and Ruinous Extension extends it"
-  #   "they lock enemies within 40 degrees of the reticle and hold until 60"
-  #
-  # The HOLD angle is not a field because nobody moves here — a body inside the
-  # acquire cone stays inside it, so the two numbers cannot differ.
   range_m: 20.0
   acquire_deg: 40.0
   # WHAT CLEARS THEM. Both are magazine events, which is why this weapon wants

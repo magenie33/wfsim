@@ -379,15 +379,9 @@ pub(super) fn before_the_shot(
                 if was_base && !incarnon.in_base_form { return Flow::Continue; }
             }
         }
-        let flow = charge_magazine_cycle(
+        charge_magazine_cycle(
             params, apl, tennokai, rec, rng, next_cost, t_at, r, ammo, incarnon, double_tap,
             windows, arc, buff_stacks, rs_armed, opening_closed,
             field_duration_boost, beam, target_ramps, last_shot_t, bespoke, in_flight_count, switch_to,
-        );
-        if let Some((ret_at, ret_rounds)) = bespoke.pending_reload_return.take() {
-            super::reload::settle_reload_return(
-                Seat::WIELDER, params, ret_at, ret_rounds, windows, gal, arc, bespoke, r, rec, d, bodies,
-            );
-        }
-        flow
+        )
 }
