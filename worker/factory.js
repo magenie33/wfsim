@@ -66,8 +66,9 @@ export function workOf(leased) {
 }
 /// …AND ONE QUESTION OF A PACK (`nextPack`); only a board row is packed today.
 export function packTaskOf(q) {
-  const p = q.demands[0] && q.demands[0].producer;
-  const task = p === 'build_workflow' ? workflowWork(q)
+  const d = q.demands[0], p = d && d.producer;
+  const task = p === 'build_workflow'
+    ? (q.verb === 'simulate' && d.payload?.node_kind !== 'optimize' ? workflowWork(q) : null)
     : p === 'board_order' || BOARD_PRODUCERS[p] ? boardPackTask(q) : null;
   if (task && q.zone != null) {
     task.zone = Number(q.zone);

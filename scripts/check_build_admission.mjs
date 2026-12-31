@@ -406,6 +406,8 @@ try {
   assert.equal(completion?.state,'succeeded');
   console.log('ok: a first legal arrival with an empty applicable scope preserves its captured completion across deferred registration');
   const submitted=await fixture(), familyRoot=await fixture();
+  submitted.at='2020-01-01T00:00:00.000Z';
+  submitted.deadlines={intake:'2020-01-01T06:00:00.000Z',correction:'2020-01-01T00:15:00.000Z',system:'2020-01-01T00:00:00.000Z'};
   submitted.flow.builds=[{id:familyRoot.id,record:familyRoot.record}];
   submitted.family_root={id:familyRoot.id,record:familyRoot.record};
   submitted.family_flow=familyRoot.flow;
@@ -416,5 +418,13 @@ try {
   assert.equal(Object.hasOwn(familyIntent.input,'record'),false);
   assert.deepEqual(familyIntent.record,familyRoot.record);
   assert.deepEqual(familyIntent.input.from,submitted.from);
-  console.log('ok: a distinct family root and its immutable source resolve through the canonical build');
+  const admitNow=new Date(Date.now()+60_000).toISOString();
+  await db.run("UPDATE state_task_pipeline_controls SET paused=false WHERE name='family'");
+  const admittedFamily=await db.get('SELECT build_family_admit(?::text,16) res',admitNow);
+  assert.equal(admittedFamily?.res?.processed,1,`delayed family intake must admit cleanly: ${JSON.stringify(admittedFamily)}`);
+  const familyFlow=await db.get("SELECT due_at FROM state_build_workflows WHERE build_id=? AND scope_key LIKE 'family:%'",familyRoot.id);
+  const minExpected=new Date(Date.now()+6*86_400_000).toISOString();
+  assert(familyFlow && familyFlow.due_at>=minExpected,
+    `delayed family workflow must not inherit an expired historical deadline: ${familyFlow?.due_at} < ${minExpected}`);
+  console.log('ok: a distinct family root and its immutable source resolve through the canonical build and floor delayed family deadlines');
 }finally{await db.close();}

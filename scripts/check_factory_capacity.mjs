@@ -518,19 +518,29 @@ await O.exec(`CREATE TABLE overdue_fixture(id text,task bigint,zone bigint,posit
     encode(sha256(convert_to(E'old-protected\\nold-protected-cancelled','utf8')),'hex'));
   INSERT INTO record_compute_order_cancellations(question,task_id,cut_id,at)
     SELECT id,task,'overdue','2026-11-23' FROM overdue_fixture WHERE id LIKE '%-cancelled';`);
-let overduePlan;
+let overduePlan, stalledCutPlan;
 const overdueDb = { ...O, prepare(sql) {
-  if (sql.startsWith("WITH cut AS MATERIALIZED")) overduePlan = sql;
+  if (sql.startsWith("WITH cut AS MATERIALIZED") && sql.includes("overdue AS MATERIALIZED")) overduePlan = sql;
+  if (sql.startsWith("WITH cut AS MATERIALIZED") && sql.includes("sample AS MATERIALIZED")) stalledCutPlan = sql;
   return O.prepare(sql);
 } };
+await O.run("INSERT INTO entity_compute_devices (id, seen, last_at) VALUES ('cut-witness', 'today', ?)", at);
 const overdueFinding = async () => (await f.audit({LIBRARY:overdueDb}, now)).find(x => x.kind === "overdue");
+const stalledCutFinding = async () => (await f.audit({LIBRARY:overdueDb}, now)).find(x => x.kind === "stalled:fixture");
 const fallback = await overdueFinding();
+const stalledFallback = await stalledCutFinding();
 assert.equal(fallback?.questions, 4);
+assert.equal(stalledFallback?.questions, 4);
 assert.equal(overduePlan, undefined);
+assert.equal(stalledCutPlan, undefined);
 await O.exec(`CREATE INDEX compute_scheduling_stock_epoch_due ON state_compute_scheduling(waits DESC,due_at,id)
   WHERE state='open' AND task_id>100 AND waits IN(0,1);`);
 const indexed = await overdueFinding();
+const stalledIndexed = await stalledCutFinding();
 assert.ok(overduePlan?.includes("e.task_id>100"));
+assert.ok(stalledCutPlan?.includes("e.task_id>100"), "cut-aware stalled must use the stock-epoch index");
+assert.equal(stalledIndexed?.questions, stalledFallback.questions);
+assert.equal(stalledIndexed?.oldest_due, stalledFallback.oldest_due);
 assert.deepEqual(indexed?.producers.toSorted((a,b) => a.producer.localeCompare(b.producer)),
   fallback.producers.toSorted((a,b) => a.producer.localeCompare(b.producer)));
 assert.equal(indexed?.questions, fallback.questions);

@@ -12,7 +12,7 @@ import { noteFactoryCall } from "../worker/factory_calls.js";
 import { syncRoute, forgetWitnesses, HELD_MAX } from "../worker/sync.js";
 import { dialsOf, setDial, forgetDials, DIALS, SYNC_CLIENT_DIALS } from "../worker/dials.js";
 import { boardTasksRoute } from "../worker/board_tasks.js";
-import { facts } from "../worker/factory.js";
+import { facts, packTaskOf } from "../worker/factory.js";
 import { testDb } from "./pg/test_db.mjs";
 import { clientSource } from "./ci_client_inputs.mjs";
 import { runInNewContext } from "node:vm";
@@ -1061,6 +1061,49 @@ for (const proc of [0, 1]) {
   check("an oversized spare waits for the live buffer to drain on path " + proc,
     !spare.pack && spare.spare_deferred && spare.held[0].held, JSON.stringify(grantIds(spare)));
   await pricedDb.run("UPDATE state_compute_work SET lease_until=NULL,leased_to=NULL,lease=NULL");
+}
+
+console.log("\nworkflow optimize_report goes as work, never inside a board pack");
+{
+  const wfOpt = {
+    question: "wf-opt-1", lease: "l-opt", verb: "optimize_report",
+    request: { weapon: "mk1_furis", mode: "cycle" },
+    demands: [{ producer: "build_workflow", ref: "wf-1|0", payload: { workflow: "wf-1", node: "0", node_kind: "optimize" } }],
+  };
+  check("packTaskOf refuses build_workflow optimize_report rows", packTaskOf(wfOpt) === null, JSON.stringify(packTaskOf(wfOpt)));
+  const W = await testDb("library"), wEnv = { LIBRARY: W, ACCOUNTS, FACTORY_TOKEN: "ft",
+    ASSETS: { fetch: async () => new Response(JSON.stringify({ engine: "e1", release: "r1" })) } };
+  const dev = "9".repeat(24), nowIso = new Date().toISOString();
+  await W.run("INSERT INTO entity_compute_devices (id, seen) VALUES (?, '2026-10-08')", dev);
+  await W.run(`INSERT INTO entity_compute_specs (id, verb, request) VALUES ('wf-opt-q', 'optimize_report', '{"weapon":"mk1_furis","mode":"cycle"}')`);
+  await W.run(`INSERT INTO entity_compute_tasks (id, computation, generation, created_at, reason) VALUES (1, 'wf-opt-q', 1, ?, 'request')`, nowIso);
+  await W.run(`INSERT INTO state_compute_scheduling (id, verb, task_id, state, due_at, waits, opened_at, producer, zone, required_capability)
+    VALUES ('wf-opt-q', 'optimize_report', 1, 'open', ?, 0, ?, 'build_workflow', 21, 'calculation-reports-v1')`, nowIso, nowIso);
+  await W.run(`INSERT INTO relation_task_consumers (producer, ref, question, state, asked_at, due_at, payload, zone)
+    VALUES ('build_workflow', 'wf-1|0', 'wf-opt-q', 'live', ?, ?, '{"workflow":"wf-1","node":"0","node_kind":"optimize"}', 21)`, nowIso, nowIso);
+  await W.run(`INSERT INTO entity_weapon_builds (id, at, record) VALUES ('b-wf-1', '2026-10-08', '{"weapon":"mk1_furis"}')`);
+  await W.run(`INSERT INTO entity_build_workflow_scopes (id, definition) VALUES ('sc-1', '{}')`);
+  await W.run(`INSERT INTO entity_build_workflows (id, build_id, scope_key, kind, scope_id, source, created_at)
+    VALUES ('wf-1', 'b-wf-1', 'sk-1', 'intake', 'sc-1', '{}', ?)`, nowIso);
+  await W.run(`INSERT INTO state_build_workflows (id, build_id, scope_key, state, zone, due_at)
+    VALUES ('wf-1', 'b-wf-1', 'sk-1', 'active', 21, ?)`, nowIso);
+  await W.run(`INSERT INTO entity_build_workflow_expansions (id, workflow, plan, created_at) VALUES ('exp-1', 'wf-1', '{}', ?)`, nowIso);
+  await W.run(`INSERT INTO state_build_workflow_nodes (workflow, id, expansion, definition, state, retry_at, queue_position, computation, task_id)
+    VALUES ('wf-1', '0', 'exp-1', '{"kind":"optimize"}', 'queued', ?, 1, 'wf-opt-q', 1)`, nowIso);
+  for (const proc of [0, 1]) {
+    await setDial(wEnv, "sync_proc", proc, "fixture");
+    await W.run("UPDATE entity_compute_devices SET next_at = NULL WHERE id = ?", dev);
+    await W.run("UPDATE state_compute_scheduling SET lease = NULL, lease_until = NULL, leased_to = NULL WHERE id = 'wf-opt-q'");
+    const r = await (await syncRoute(new Request("https://x/api/board/sync", {
+      method: "POST", headers: { "cf-connecting-ip": "198.51.100.99" },
+      body: JSON.stringify({ verifier: dev, engine: "e1", protocol: PROTOCOL, consent: YES, lanes: 4, want_ms: 600_000,
+        capabilities: ["calculation-reports-v1", "fixed-board-input-v1"] }),
+    }), wEnv, "/api/board/sync")).json();
+    check("sync hands build_workflow optimize_report as work (not pack) on path " + proc,
+      r.pack === null && r.work?.kind === "user_calculation" && r.work?.calculation === "optimization" && r.work?.question === "wf-opt-q",
+      JSON.stringify({ pack: r.pack, work: r.work }));
+  }
+  await W.close();
 }
 
 console.log(failures ? `\n${failures} failed` : "\nprotocol 8 hands out by protocol 7's rules and holds a client to its time");

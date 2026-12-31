@@ -26,6 +26,11 @@ pub fn transfers(record: &Value, ruler: &str, mode: &str) -> Vec<Value> {
                 .or_else(|| modes.iter().find(|m| m.sustainable))?;
             let mut target = source.clone();
             target.weapon = w.id.clone();
+            target.valence = match weapons::valence_of(&w.id) {
+                Some(v) if v.elements.iter().any(|e| e == &source.valence) => source.valence.clone(),
+                Some(v) => v.elements.first().cloned().unwrap_or_default(),
+                None => String::new(),
+            };
             let target_spec = weapons::spec(&w.id)?;
             target.assembly = source.assembly.as_ref().and_then(|a| weapons::assembly::repaired(target_spec,
                 a.grip(), if a.component_key() == "loader" { a.component() } else { "" },
@@ -45,10 +50,19 @@ pub fn transfers(record: &Value, ruler: &str, mode: &str) -> Vec<Value> {
             slots.push(json!(source.exilus.as_ref().filter(|id| pool.iter().any(|m| m.id == mods::split_rank(id).0 && m.exilus))));
             let fixed: Vec<Value> = slots.iter().enumerate().filter(|(_, id)| id.as_str() == Some(crate::simulate::RIVEN_ITEM))
                 .map(|(idx, _)| json!({ "kind": "mods", "idx": idx })).collect();
-            let evos: Vec<&String> = source.evolutions.iter().filter(|id|
-                wfsim_engine::data::evolutions::for_weapon(&w.id).iter().any(|e| e.id == **id)).collect();
+            let source_evos = wfsim_engine::data::evolutions::for_weapon(&source.weapon);
+            let target_evos = wfsim_engine::data::evolutions::for_weapon(&w.id);
+            let evos: Vec<&str> = source.evolutions.iter().filter_map(|id| {
+                target_evos.iter().find(|e| e.id == *id)
+                    .or_else(|| {
+                        let src = source_evos.iter().find(|e| e.id == *id)?;
+                        target_evos.iter().find(|e| e.tier == src.tier && e.name == src.name)
+                            .or_else(|| target_evos.iter().find(|e| e.tier == src.tier && e.position_in_tier == src.position_in_tier))
+                    })
+                    .map(|e| e.id.as_str())
+            }).collect();
             let start = json!({ "slots": slots, "arcane": source.arcanes, "evolutions": evos,
-                "mode": played.id, "valence_element": source.valence, "fixed": fixed });
+                "mode": played.id, "valence_element": target.valence, "fixed": fixed });
             let shape = source.riven.as_ref().map(|s| json!({ "riven_pos": s.bonuses, "riven_neg": s.malus, "riven_rolls": if source.riven_rolls.is_empty() {wfsim_engine::build::rivens::default_rolls(s)} else {source.riven_rolls.clone()} }));
             if let Some(s) = &source.riven {
                 let class = wfsim_engine::build::rivens::class_for_weapon(&w.id)?;
@@ -67,7 +81,7 @@ pub fn transfers(record: &Value, ruler: &str, mode: &str) -> Vec<Value> {
             obj.insert("stance".into(), json!(stance.unwrap_or("")));
             if let Some(wielder) = &source.wielder { obj.insert("wielder".into(), json!(wielder)); }
             let mut context = json!({ "benchmark": bench.id, "weapon": w.id, "mode": played.id,
-                "valence": source.valence, "wielder": source.wielder, "stance": stance,
+                "valence": target.valence, "wielder": source.wielder, "stance": stance,
                 "rivens": shape.map(|s| json!({ crate::simulate::RIVEN_ITEM: s })).unwrap_or_else(|| json!({})) });
             if let Some(assembly) = &target.assembly {
                 context.as_object_mut()?.extend(assembly.parts().as_object()?.clone());
@@ -150,5 +164,48 @@ mod tests {
         assert!(chosen.contains(&json!("speed_trigger")), "{best}");
         assert!(!chosen.contains(&json!("gilded_truth")), "{best}");
         assert_eq!(best["replay"]["weapon"], "burston");
+    }
+
+    #[test]
+    fn sibling_transfers_adapt_valence_and_incarnon_evolutions() {
+        let kuva = json!({
+            "weapon": "kuva_nukor",
+            "mods": ["hornet_strike", "barrel_diffusion", "lethal_torrent", "primed_target_cracker",
+                     "primed_pistol_gambit", "convulsion", "pathogen_rounds", "heated_charge"],
+            "arcanes": ["secondary_merciless"],
+            "valence": "heat",
+        });
+        let nukor_jobs = transfers(&kuva, "standard_single_target", "base");
+        let nukor = nukor_jobs.iter().find(|j| j["weapon"] == "nukor").expect("nukor sibling");
+        assert_eq!(nukor["request"]["starts"][0]["valence_element"], "");
+        assert_eq!(nukor["context"]["valence"], "");
+        assert!(crate::parse_optimize(&nukor["request"]).is_ok(), "{}", nukor["request"]);
+
+        let glaxion = json!({
+            "weapon": "glaxion",
+            "mods": ["serration", "split_chamber", "point_strike", "vital_sense",
+                     "hellfire", "infected_clip", "stormbringer", "speed_trigger"],
+            "arcanes": ["primary_merciless"],
+        });
+        let tenet_jobs = transfers(&glaxion, "standard_single_target", "base");
+        let tenet = tenet_jobs.iter().find(|j| j["weapon"] == "tenet_glaxion").expect("tenet_glaxion sibling");
+        let tv = tenet["request"]["starts"][0]["valence_element"].as_str().unwrap_or("");
+        assert!(!tv.is_empty(), "tenet sibling needs a legal progenitor element");
+        assert_eq!(tenet["context"]["valence"], tv);
+        assert!(crate::parse_optimize(&tenet["request"]).is_ok(), "{}", tenet["request"]);
+
+        let furis = json!({
+            "weapon": "furis",
+            "mods": ["hornet_strike", "barrel_diffusion", "lethal_torrent", "primed_target_cracker",
+                     "primed_pistol_gambit", "convulsion", "pathogen_rounds", "heated_charge"],
+            "arcanes": ["secondary_merciless"],
+            "evolutions": ["furis_evo1_incarnon_form", "furis_stormburst"],
+        });
+        let mk1_jobs = transfers(&furis, "standard_single_target", "cycle");
+        let mk1 = mk1_jobs.iter().find(|j| j["weapon"] == "mk1_furis").expect("mk1_furis sibling");
+        let evos = mk1["request"]["starts"][0]["evolutions"].as_array().unwrap();
+        assert!(evos.contains(&json!("mk1_furis_evo1_incarnon_form")), "{evos:?}");
+        assert!(evos.contains(&json!("mk1_furis_stormburst")), "{evos:?}");
+        assert!(crate::parse_optimize(&mk1["request"]).is_ok(), "{}", mk1["request"]);
     }
 }

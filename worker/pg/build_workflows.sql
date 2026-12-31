@@ -356,7 +356,11 @@ BEGIN
       INSERT INTO entity_build_workflows(id,build_id,scope_key,kind,scope_id,source,created_at)
         VALUES(flow_id,input->>'id',captured_key,reason,md5((plan->'scope')::text),origin,at);
       INSERT INTO state_build_workflows(id,build_id,scope_key,state,zone,due_at,initiator) VALUES(flow_id,input->>'id',captured_key,'active',priority,
-        coalesce(input#>>ARRAY['deadlines',reason],at),coalesce(input->>'initiator',CASE WHEN reason='system' THEN 'system' END));
+        CASE WHEN input->>'family_creation'='true'
+          THEN greatest(coalesce(input#>>ARRAY['deadlines',reason],at),
+            to_char((greatest(at::timestamptz,clock_timestamp())+interval '7 days') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
+          ELSE coalesce(input#>>ARRAY['deadlines',reason],at) END,
+        coalesce(input->>'initiator',CASE WHEN reason='system' THEN 'system' END));
       PERFORM build_workflow_capture(flow_id,NULL,plan,at,input->'admission_positions');
     ELSE
       UPDATE state_build_workflows SET zone=least(zone,priority),due_at=least(due_at,coalesce(input#>>ARRAY['deadlines',reason],at)) WHERE id=flow_id;

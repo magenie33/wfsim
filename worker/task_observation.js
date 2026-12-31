@@ -11,13 +11,17 @@ export function watchdogFailure(step, error) {
   return { kind: `watchdog_failed:${step}`, code };
 }
 
-async function overdueRanges(db) {
+async function stockEpochCutoff(db) {
   const row = await db.prepare(`SELECT c.task_cutoff::text AS cutoff FROM compute_order_cut() c
     WHERE EXISTS (SELECT 1 FROM pg_index i WHERE i.indexrelid=to_regclass('compute_scheduling_stock_epoch_due')
       AND i.indrelid='state_compute_scheduling'::regclass AND i.indisvalid AND i.indisready
       AND substring(pg_get_expr(i.indpred,i.indrelid) FROM 'task_id > ['' ]*([0-9]+)')::bigint<=c.task_cutoff)`).first();
-  const cutoff = row?.cutoff;
-  if (!/^[1-9][0-9]*$/.test(cutoff ?? "")) return `overdue AS MATERIALIZED (
+  return /^[1-9][0-9]*$/.test(row?.cutoff ?? "") ? row.cutoff : null;
+}
+
+async function overdueRanges(db) {
+  const cutoff = await stockEpochCutoff(db);
+  if (!cutoff) return `overdue AS MATERIALIZED (
     SELECT q.id,q.due_at FROM state_compute_effective_work q WHERE q.state='open' AND q.waits IN (0,1) AND q.due_at<?1::text
       AND EXISTS (SELECT 1 FROM relation_task_consumers d WHERE d.question=q.id AND d.state='live')
     ORDER BY q.waits DESC,q.due_at,q.id LIMIT ?2::bigint)`;
@@ -87,16 +91,57 @@ export function createObservation() {
         silent AS MATERIALIZED (SELECT p.producer FROM producers p WHERE p.producer IS NOT NULL
           AND NOT EXISTS (SELECT 1 FROM answered a WHERE a.producer = p.producer))
         SELECT producer FROM silent`).bind(recent).all();
-      // Each producer is a bound constant, so rare kinds use demands_live rather than a whole-table estimate.
+      if (!producers.length) return;
+      // Under an active order cut, bound silent-producer reads through the stock-epoch
+      // due index, retained prefix and protected tail instead of walking pre-cut demands.
+      const cutoff = await stockEpochCutoff(db);
       for (const p of producers) {
-        const row = await db.prepare(`WITH sample AS MATERIALIZED (
+        const sql = cutoff ? `WITH cut AS MATERIALIZED(SELECT id,keep_zone,keep_position,keep_id FROM compute_order_cut()),
+          prefix AS MATERIALIZED (
+            SELECT s.id,s.task_id,s.waits,s.due_at FROM state_compute_scheduling s
+            WHERE s.state='open' AND s.task_id<=${cutoff}
+              AND (coalesce(s.zone,factory_default_zone(s.producer)),coalesce(s.zone_position,s.task_id),s.id)
+                <=(SELECT keep_zone,keep_position,keep_id FROM cut)
+            ORDER BY coalesce(s.zone,factory_default_zone(s.producer)),coalesce(s.zone_position,s.task_id),s.id
+          ),
+          eligible AS NOT MATERIALIZED (
+            SELECT s.id,s.task_id,s.waits,s.due_at,s.zone,s.zone_position,s.producer
+            FROM state_compute_scheduling s
+            WHERE s.state='open' AND s.waits IN(0,1) AND s.due_at<?1::text
+              AND factory_takeable(s.lease_until,s.leased_at,?1::text,?3::bigint)
+              AND NOT EXISTS (SELECT 1 FROM record_compute_order_cancellations c
+                WHERE (c.question,c.task_id,c.cut_id)=(s.id,s.task_id,(SELECT id FROM cut)))
+              AND EXISTS (SELECT 1 FROM relation_task_consumers d
+                WHERE d.question=s.id AND d.state='live' AND d.producer=?2::text AND d.due_at<?1::text)
+          ),
+          sample AS MATERIALIZED (
+            SELECT q.id AS question,q.due_at FROM (
+              (SELECT e.id,e.waits,e.due_at FROM eligible e WHERE e.task_id>${cutoff}
+                ORDER BY e.waits DESC,e.due_at,e.id LIMIT ?4::bigint)
+              UNION ALL
+              (SELECT s.id,s.waits,s.due_at FROM prefix s CROSS JOIN LATERAL (
+                 SELECT 1 FROM eligible e WHERE (e.id,e.task_id)=(s.id,s.task_id) OFFSET 0
+               ) e ORDER BY s.waits DESC,s.due_at,s.id LIMIT ?4::bigint)
+              UNION ALL
+              (SELECT s.id,s.waits,s.due_at FROM compute_order_cut_protections() p CROSS JOIN LATERAL (
+                SELECT e.id,e.waits,e.due_at FROM eligible e WHERE e.id=p.question AND e.task_id<=${cutoff}
+                  AND (coalesce(e.zone,factory_default_zone(e.producer)),coalesce(e.zone_position,e.task_id),e.id)
+                        >(SELECT keep_zone,keep_position,keep_id FROM cut)
+                OFFSET 0
+              ) s WHERE p.cut_id=(SELECT id FROM cut)
+                ORDER BY s.waits DESC,s.due_at,s.id LIMIT ?4::bigint)
+            ) q ORDER BY q.waits DESC,q.due_at,q.id LIMIT ?4::bigint
+          )
+          SELECT count(DISTINCT d.question) AS questions,min(d.due_at) AS oldest_due,
+            count(*)>=?4::bigint AS at_least FROM sample d`
+          : `WITH sample AS MATERIALIZED (
           SELECT d.question,d.due_at FROM relation_task_consumers d CROSS JOIN LATERAL (
-            SELECT 1 FROM state_compute_work q WHERE q.id=d.question AND q.state='open'
+            SELECT 1 FROM state_compute_work q WHERE q.id=d.question AND q.state='open' AND q.waits IN(0,1) AND q.due_at<?1::text
               AND factory_takeable(q.lease_until,q.leased_at,?1::text,?3::bigint) LIMIT 1) q
           WHERE d.state='live' AND d.due_at<?1::text AND d.producer=?2::text LIMIT ?4::bigint)
           SELECT count(DISTINCT d.question) AS questions,min(d.due_at) AS oldest_due,
-            count(*)>=?4::bigint AS at_least FROM sample d`)
-          .bind(at, p.producer, ceiling, OVERDUE_MAX + 1).first();
+            count(*)>=?4::bigint AS at_least FROM sample d`;
+        const row = await db.prepare(sql).bind(at, p.producer, ceiling, OVERDUE_MAX + 1).first();
         if (row.questions) out.push({ kind: `stalled:${p.producer}`, producer: p.producer, ...row, witnesses_active: active });
       }
     });
