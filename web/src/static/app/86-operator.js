@@ -445,22 +445,64 @@ function wfTabOf(frameId) {
   if (/\/builder\/?$/.test(location.pathname) || EMBED || new URLSearchParams(location.search).has("build")) return "builder";
   return "library";
 }
+function warframeCardDescriptor(st, frameId, { arcanes = true } = {}) {
+  const f = wfFrame(frameId) || {};
+  const rules = formaRules();
+  const slotOf = (i) => st.slots[i] || { mod: null, pol: null, rank: null };
+  const makeMod = (s, isAura = false) => {
+    const pol = headlessPolCap(s && s.pol) || null;
+    const m = s && wfMod(s.mod);
+    if (!m) return null;
+    const rank = s.rank == null ? m.max_rank : s.rank;
+    const base = wfDrainAt(m, rank);
+    return {
+      label: m.name, img: IMG(m.image), rank, maxRank: m.max_rank || 0,
+      pol, modPol: headlessPolCap(m.polarity), baseDrain: base,
+      ...(isAura ? { grant: headlessGrantDrain(base, m.polarity, pol) }
+        : { drain: headlessSlotDrain(base, m.polarity, pol) }),
+      fit: headlessSlotFit(m.polarity, pol),
+    };
+  };
+  const special = (i, isAura = false) => {
+    const s = slotOf(i), built = makeMod(s, isAura);
+    if (built) return [built];
+    return s.pol ? [{ empty: true, pol: headlessPolCap(s.pol) }] : [];
+  };
+  const auraSlot = slotOf(WF_AURA), auraMod = wfMod(auraSlot.mod);
+  const auraGrant = auraMod ? headlessGrantDrain(wfDrainAt(auraMod, auraSlot.rank), auraMod.polarity, auraSlot.pol) : 0;
+  let used = 0;
+  for (let i = 0; i <= WF_EXILUS; i++) {
+    const s = slotOf(i), m = wfMod(s.mod);
+    if (m) used += headlessSlotDrain(wfDrainAt(m, s.rank), m.polarity, s.pol);
+  }
+  const innatePols = [...(f.polarities || []), f.exilus_polarity, f.aura_polarity].filter(Boolean);
+  return {
+    investment: {
+      used,
+      cap: WF_BASE_CAPACITY / (rules.catalyst ? 1 : 2) + auraGrant,
+      forma: headlessPoolForma(st.slots, innatePols),
+    },
+    aura: special(WF_AURA, true),
+    slots: Array.from({ length: 8 }, (_, i) => {
+      const s = slotOf(i), built = makeMod(s);
+      return built ? { ...built, slot: i + 1 } : { slot: i + 1, empty: true, pol: headlessPolCap(s.pol) || null };
+    }),
+    exilus: special(WF_EXILUS),
+    ...(arcanes ? { arcanes: (st.arcanes || []).map((a) => {
+      const arc = wfArcane(a.id);
+      return arc ? { label: arc.name, img: IMG(arc.image), rank: a.rank ?? arc.max_rank, maxRank: arc.max_rank || 0 } : null;
+    }).filter(Boolean) } : {}),
+  };
+}
 function warframeLibraryCard(state, frame = state?.frame || wf.frame) {
   const st = wfNormalize(state, frame);
-  const mod = s => {
-    const m = s && wfMod(s.mod);
-    return m ? {label:m.name, img:IMG(m.image), rank:s.rank ?? m.max_rank} : null;
-  };
   const chips = (title, values) => `<div class="sb-h">${escHtml(title)}</div><div class="sb-chips">${values.length ? values.map(label => `<span class="sb-chip"><span>${escHtml(label)}</span></span>`).join('') : `<span class="sb-empty">${escHtml(tr('none selected'))}</span>`}</div>`;
   const shards = st.shards.filter(Boolean).map(s => {
     const d = SHARDS().find(x => x.id === s.shard), o = d?.options.find(x => x.id === s.effect);
     return d && o ? wfShardLine(d,o,s.tauforged) : '';
   }).filter(Boolean);
   const activeOpts = wfActiveOptions(st);
-  return buildCardHtml({aura:[mod(st.slots[WF_AURA])].filter(Boolean), mods:st.slots.slice(0,8).map(mod).filter(Boolean),
-    exilus:[mod(st.slots[WF_EXILUS])].filter(Boolean), arcanes:st.arcanes.map(a=>{
-      const arc=wfArcane(a.id);return arc ? {label:arc.name,img:IMG(arc.image),rank:a.rank ?? arc.max_rank} : null;
-    }).filter(Boolean)}) + chips(tr('Archon Shards'),shards)
+  return buildCardHtml(warframeCardDescriptor(st, frame)) + chips(tr('Archon Shards'),shards)
     + chips(tr('Helminth'),st.helminth.ability ? [(wfAbility(st.helminth.ability)?.name || st.helminth.ability)] : [])
     + activeOpts.map((o) => chips(tr(o.label), [o.id === "emissive_element" ? DT(o.value) : tr(o.value)])).join('')
     + chips(tr('Operator'),[opBuildOf(st.operator)?.name || tr('Default')]);

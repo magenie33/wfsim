@@ -89,10 +89,6 @@ async function renderSimWielder(host) {
     list.map((label) => `<span class="sb-chip"><span>${escHtml(label)}</span></span>`).join("")
     || `<span class="sb-empty">${escHtml(empty)}</span>`}</div>`;
   const name = (m) => (m || {}).name;
-  const modChip = (s) => {
-    const m = wfMod(s.mod);
-    return m ? { img: IMG(m.image), label: m.name, rank: s.rank ?? m.max_rank } : null;
-  };
   const shards = st.shards.filter(Boolean).map((p) => {
     const d = SHARDS().find((x) => x.id === p.shard);
     const o = d && d.options.find((x) => x.id === p.effect);
@@ -100,11 +96,7 @@ async function renderSimWielder(host) {
   }).filter(Boolean);
   host.innerHTML = `<div class="sb-h">${escHtml(tr("Wielder"))}</div><div class="wld-nest">`
     + title(f.name, b ? b.name : "", `${warframePath(f)}?build=${encodeURIComponent(wielderIdOf(held))}`)
-    + buildCardHtml({
-      aura: [modChip(st.slots[WF_AURA])].filter(Boolean),
-      mods: st.slots.slice(0, 8).map(modChip).filter(Boolean),
-      exilus: [modChip(st.slots[WF_EXILUS])].filter(Boolean),
-    })
+    + buildCardHtml(warframeCardDescriptor(st, f.id, { arcanes: false }))
     + chips(tr("Archon shards"), shards, tr("empty socket"))
     + `<div class="wld-op">`
     + title(tr("Operator"), opBuild ? opBuild.name : "", opBuild ? `/operator?build=${encodeURIComponent(opBuild.id)}` : "/operator")
@@ -126,8 +118,11 @@ const evoChipsOf = (ids, weaponId) => headlessEvoChips(weaponInfo(weaponId || $(
 /// builder opens this weapon in, the simulator's build the builder's.
 function cardOfState(st, w, fixed) {
   const pinned = (k) => (fixed && (fixed.has(k) || fixed.has(k.replace("mods:", "slots:"))) ? "fixed" : "");
-  const riven = (id) => ({ name: (rivenSpecFor(id, w.id) || {}).name || "", section: rivenCardHtml(w, id) });
-  return headlessCardOfState(pageSay(), { ...st, mode: st.mode || (fixed ? defaultMode(w.id, null) : mode) }, w, riven, pinned);
+  const riven = (id) => {
+    const found = rivenSpecFor(id, w.id);
+    return { name: (found && found.name) || "", spec: (found && found.spec) || null, section: rivenCardHtml(w, id) };
+  };
+  return headlessCardOfState(pageSay(), { ...st, mode: st.mode || (fixed ? defaultMode(w.id, null) : mode) }, w, riven, pinned, formaRules());
 }
 
 /// WHERE A RIVEN IN A BUILD IS DEFINED: the reader's own card, or a board row's,

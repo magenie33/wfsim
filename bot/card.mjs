@@ -31,11 +31,13 @@ export function siteStyle(dir = ASSET) {
 /// A PICTURE AS DATA, or its address as it was: one the copy lacks fails to load
 /// the way it fails on the page, and the page hides it.
 function inlined(src, img) {
-  const m = /^\/img\/([^/?#]+)$/.exec(src);
+  const m = /^\/(img|pol)\/([^/?#]+)$/.exec(src);
   if (!m) return src;
+  const [, dir, raw] = m;
+  const name = decodeURIComponent(raw);
+  const path = dir === "img" ? join(img, name) : join(dirname(img), "pol", name);
   try {
-    const name = decodeURIComponent(m[1]);
-    return `data:${TYPE[extname(name).toLowerCase()] || "application/octet-stream"};base64,${readFileSync(join(img, name)).toString("base64")}`;
+    return `data:${TYPE[extname(name).toLowerCase()] || "application/octet-stream"};base64,${readFileSync(path).toString("base64")}`;
   } catch (_) {
     return src;
   }

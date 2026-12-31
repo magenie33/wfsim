@@ -568,6 +568,7 @@ function headlessBoardRowAxes(say, w, row, defs) {
   return {
     mode: row.mode || "base",
     wielder: null,
+    unpolarized: true,
     slots: out.map((s) => {
       const id = s.mod;
       if (id !== BOARD_RIVEN_SLOT || !row.riven) {
@@ -608,29 +609,88 @@ function headlessEvoChips(w, ids) {
 function headlessWeaponModSections(meta, w, slots, chip) {
   const card = headlessModOf(meta);
   const pool = (w.mods || []).map(card).filter(Boolean);
-  const at = (i) => [chip(slots[i], i)].filter(Boolean);
+  const slotOf = (i) => (slots && slots[i]) || { mod: null, pol: null, rank: null };
+  const special = (i) => {
+    const s = slotOf(i), built = chip(s, i);
+    if (built) return [built];
+    return s.pol ? [{ empty: true, pol: headlessPolCap(s.pol) }] : [];
+  };
   return {
-    stance: pool.some((m) => m.stance) ? at(HEADLESS_STANCE) : null,
-    mods: slots.slice(0, 8).map(chip).filter(Boolean),
-    exilus: w.has_exilus_slot !== false && pool.some((m) => m.exilus) ? at(HEADLESS_EXILUS) : null,
+    stance: pool.some((m) => m.stance) ? special(HEADLESS_STANCE) : null,
+    slots: Array.from({ length: 8 }, (_, i) => {
+      const s = slotOf(i), built = chip(s, i);
+      return built ? { ...built, slot: i + 1 } : { slot: i + 1, empty: true, pol: headlessPolCap(s.pol) || null };
+    }),
+    exilus: w.has_exilus_slot !== false && pool.some((m) => m.exilus) ? special(HEADLESS_EXILUS) : null,
   };
 }
 
 /// A BUILD AS CHIPS — the one brief every surface that shows a build draws. It
 /// takes a DESCRIPTOR, never live state; a section given as null is not drawn,
-/// an empty one says so. Aura or stance, main mods and exilus have their own
-/// rows in Builder order. Valence keeps its element and percentage together.
+/// an empty one says so. Aura or stance, ordered main slots and exilus have
+/// their own rows in Builder order. Valence keeps its element and percentage
+/// together. Only non-maxed mods and arcanes show rank badges.
 function headlessBuildCardHtml(say, d) {
   const esc = headlessEsc;
-  const chip = (c) => `<span class="sb-chip${c.cls ? " " + c.cls : ""}"${c.title ? ` title="${esc(c.title)}"` : ""}${c.entity ? ` data-entity="${esc(c.entity)}"` : ""}>` +
-    `${c.img ? headlessImgTag(c.img, "sb-img") : ""}<span>${esc(c.label)}</span>${c.rank != null ? `<span class="rk">R${c.rank}</span>` : ""}</span>`;
+  const partial = (c) => c && c.maxRank > 0 && c.rank != null && c.rank < c.maxRank;
+  const rbar = (c) => partial(c) ? `<i class="sb-rbar" style="--r:${Math.round((c.rank / c.maxRank) * 100)}%"></i>` : "";
+  const costHtml = (c) => {
+    const pol = c.pol ? headlessPolGlyph(c.pol) : "";
+    const num = c.grant != null ? `+${c.grant}` : c.drain != null ? String(c.drain) : "";
+    return pol || num ? `<span class="sb-cost${c.fit ? " " + c.fit : ""}">${pol}${num ? `<b>${num}</b>` : ""}</span>` : "";
+  };
+  const slotTip = (c) => c.title || headlessModTooltip(c);
+  const gridSlot = (c) => {
+    if (c.empty) {
+      const tip = `#${c.slot} · ${say.t("empty slot")}${c.pol ? ` · ${headlessPolCap(c.pol)}` : ""}`;
+      return `<span class="sb-slot-empty${c.pol ? " has-pol" : ""}${c.cls ? " " + c.cls : ""}" title="${esc(tip)}">`
+        + `<span class="sb-idx">${c.slot}</span>`
+        + (c.pol ? `<span class="sb-empty-pol">${headlessPolGlyph(c.pol)}</span>` : `<span class="sb-empty-mark">—</span>`)
+        + `</span>`;
+    }
+    const isPart = partial(c);
+    const rk = isPart ? `<span class="sb-rk partial">R${c.rank}/${c.maxRank}</span>` : "";
+    return `<span class="sb-chip sb-mod${isPart ? " partial" : ""}${c.cls ? " " + c.cls : ""}" title="${esc(slotTip(c))}"${c.entity ? ` data-entity="${esc(c.entity)}"` : ""}>`
+      + `<span class="sb-mod-body">${c.img ? headlessImgTag(c.img, "sb-img") : ""}<span class="sb-name">${esc(c.label)}</span></span>`
+      + `<span class="sb-mod-top"><span class="sb-idx">${c.slot}</span>${rk}${costHtml(c)}</span>`
+      + rbar(c) + `</span>`;
+  };
+  const chip = (c) => {
+    if (c.empty) {
+      const tip = `${say.t("empty slot")}${c.pol ? ` · ${headlessPolCap(c.pol)}` : ""}`;
+      return `<span class="sb-slot-empty sb-slot-inline${c.pol ? " has-pol" : ""}" title="${esc(tip)}">`
+        + `${c.pol ? headlessPolGlyph(c.pol) : ""}<span>${esc(say.t("empty slot"))}</span></span>`;
+    }
+    const isPart = partial(c);
+    const hasMeta = c.pol || c.drain != null || c.grant != null;
+    const tip = c.title || (hasMeta || c.maxRank > 0 ? headlessModTooltip(c) : "");
+    const rk = isPart ? `<span class="rk partial">R${c.rank}/${c.maxRank}</span>`
+      : c.maxRank == null && c.rank != null ? `<span class="rk">R${c.rank}</span>` : "";
+    return `<span class="sb-chip${hasMeta ? " sb-special" : ""}${isPart ? " partial" : ""}${c.cls ? " " + c.cls : ""}"${tip ? ` title="${esc(tip)}"` : ""}${c.entity ? ` data-entity="${esc(c.entity)}"` : ""}>`
+      + `${c.img ? headlessImgTag(c.img, "sb-img") : ""}<span>${esc(c.label)}</span>${rk}${hasMeta ? costHtml(c) : ""}${rbar(c)}</span>`;
+  };
   const section = (head, chips, empty) => chips == null ? ""
     : `<div class="sb-h">${head}</div><div class="sb-chips">${chips.map(chip).join("") || `<span class="sb-empty">${empty}</span>`}</div>`;
+  const modsSection = () => {
+    if (Array.isArray(d.slots)) {
+      const filled = d.slots.filter((x) => x && !x.empty).length;
+      const any = filled > 0 || d.slots.some((x) => x && x.pol);
+      const cols = d.slots.length === 10 ? " sb-grid-5" : "";
+      return `<div class="sb-h">${say.t("Mods")} · ${filled}</div>`
+        + (any ? `<div class="sb-chips sb-grid${cols}">${d.slots.map(gridSlot).join("")}</div>`
+          : `<div class="sb-chips"><span class="sb-empty">${say.t("no mods equipped")}</span></div>`);
+    }
+    return d.mods != null ? section(`${say.t("Mods")} · ${d.mods.length}`, d.mods, say.t("no mods equipped")) : "";
+  };
+  const inv = d.investment ? `<div class="sb-inv"><span class="sb-cap"><span class="sb-inv-k">${esc(say.t("capacity"))}</span>`
+    + `<b class="sb-cap-v${d.investment.used > d.investment.cap ? " over" : ""}">${d.investment.used} / ${d.investment.cap}</b></span>`
+    + (d.investment.forma ? `<span class="sb-forma">${esc(headlessFormaText(d.investment.forma))}</span>` : "") + `</div>` : "";
   return [
+    inv,
     d.mode != null ? section(say.t("Mode"), [{ label: d.mode, cls: d.modeCls }]) : "",
     section(say.t("Aura"), d.aura, say.t("no aura")),
     section(say.t("Stance"), d.stance, say.t("empty slot")),
-    section(`${say.t("Mods")} · ${d.mods.length}`, d.mods, say.t("no mods equipped")),
+    modsSection(),
     section(say.t("Exilus"), d.exilus, say.t("empty slot")),
     d.riven || "",
     d.parts ? section(say.t("Parts"), d.parts) : "",
@@ -665,31 +725,67 @@ const headlessRivenSection = (say, w, r, got) => !r ? ""
     headlessRivenCardBody(say, got)}</div>`;
 
 /// A BUILD STATE AS THE SIMULATOR'S CARD, drawn with ITS weapon's mods. `riven`
-/// answers a riven id with `{ name, section }` — its name and its drawn section,
-/// which only the caller can know; `pinned(key)` marks a position a start pins.
-function headlessCardOfState(say, st, w, riven, pinned = () => "") {
+/// answers a riven id with `{ name, section, spec }` — its name, drawn section
+/// and optional spec, which only the caller can know; `pinned(key)` marks a
+/// position a start pins.
+function headlessCardOfState(say, st, w, riven, pinned = () => "", rules = {}) {
   const card = headlessModOf(say.meta);
   const has = new Set(w.mods || []);
   const arcs = st.arcane || [];
   const ranks = st.arcaneRank || [];
-  const rivenId = ((st.slots || []).find((s) => s && String(s.mod || "").startsWith("riven:")) || {}).mod;
+  const slots = Array.from({ length: 10 }, (_, i) => {
+    const s = (st.slots || [])[i];
+    return s ? { mod: s.mod || null, pol: s.pol || null, rank: s.rank ?? null } : { mod: null, pol: null, rank: null };
+  });
+  if (w.fixed_stance && !slots[HEADLESS_STANCE].mod) {
+    slots[HEADLESS_STANCE] = { mod: w.fixed_stance, pol: w.stance_polarity || null, rank: null };
+  }
+  const rivenId = (slots.find((s) => s && String(s.mod || "").startsWith("riven:")) || {}).mod;
   return headlessBuildCardHtml(say, {
+    investment: st.unpolarized ? null : headlessWeaponInvestment(say, w, slots, riven, rules),
     mode: headlessModeLabel(say, w, st.mode),
     modeCls: pinned("mode:0"),
     valenceCls: pinned("valence:0"),
     emissiveCls: pinned("emissive_element:0"),
-    ...headlessWeaponModSections(say.meta, w, st.slots || [], (s, i) => {
-      if (s && String(s.mod || "").startsWith("riven:")) return { label: riven(s.mod).name || say.t("Riven"), cls: pinned("mods:" + i) };
+    ...headlessWeaponModSections(say.meta, w, slots, (s, i) => {
+      const pol = headlessPolCap(s.pol) || null;
+      if (s && String(s.mod || "").startsWith("riven:")) {
+        const rv = riven(s.mod) || {};
+        const spec = rv.spec || {};
+        const rank = spec.rank ?? s.rank ?? 8;
+        const base = 2 + 2 * rank;
+        const modPol = headlessPolCap(spec.polarity || "madurai");
+        return {
+          img: headlessImg("OmegaMod.png"),
+          label: rv.name || say.t("Riven"),
+          rank, maxRank: 8, pol, modPol, baseDrain: base,
+          drain: headlessSlotDrain(base, modPol, pol),
+          fit: headlessSlotFit(modPol, pol),
+          cls: ["rv", pinned("mods:" + i)].filter(Boolean).join(" "),
+        };
+      }
       const m = s && s.mod && has.has(s.mod) && card(s.mod);
-      return m ? { img: headlessImg(m.image), label: m.name, rank: s.rank == null ? m.max_rank : s.rank,
-        cls: pinned("mods:" + i), entity: "mod:" + m.id } : null;
+      if (!m) return null;
+      const rank = s.rank == null ? m.max_rank : s.rank;
+      const isStance = i === HEADLESS_STANCE;
+      const base = isStance ? 5 : headlessModDrain(m, rank);
+      return {
+        img: headlessImg(m.image), label: m.name, rank, maxRank: m.max_rank || 0,
+        pol, modPol: headlessPolCap(m.polarity), baseDrain: base,
+        ...(isStance ? { grant: headlessGrantDrain(base, m.polarity, pol) }
+          : { drain: headlessSlotDrain(base, m.polarity, pol) }),
+        fit: headlessSlotFit(m.polarity, pol),
+        cls: pinned("mods:" + i), entity: "mod:" + m.id,
+      };
     }),
     riven: rivenId ? riven(rivenId).section : "",
     arcanes: (w.arcane_slots || 0) >= 1
       ? arcs.map((id, i) => {
         const a = id !== "none" && (say.meta.arcanes || []).find((x) => x.id === id);
-        return a ? { img: headlessImg(a.image), label: a.name, rank: ranks[i] ?? ((a.ranks || []).length - 1),
-          cls: pinned("arcane:" + i) } : null;
+        if (!a) return null;
+        const maxRank = Math.max(0, (a.ranks || []).length - 1);
+        return { img: headlessImg(a.image), label: a.name, rank: ranks[i] ?? maxRank, maxRank,
+          cls: pinned("arcane:" + i) };
       }).filter(Boolean)
       : null,
     parts: st.assembly ? headlessPartChips(w, st.assembly.grip, st.assembly.link || st.assembly.loader).map((p, i) => ({ ...p, cls: pinned("assembly:" + i) })) : null,
@@ -928,7 +1024,7 @@ function headlessLongCard(say, w, ask, got) {
   const rivenOf = (id) => {
     const rv = defs[id];
     const r = rv ? { name: "", spec: headlessBoardRivenState(rv) } : verdict && verdict.riven ? { name: "", spec: verdict.riven } : null;
-    return { name: r ? r.name : "", section: r ? headlessRivenSection(say, w, r, got.riven(w, r.spec)) : "" };
+    return { name: r ? r.name : "", spec: r ? r.spec : null, section: r ? headlessRivenSection(say, w, r, got.riven(w, r.spec)) : "" };
   };
   const ofRow = (row) => headlessCardOfState(say, headlessBoardRowAxes(say, w, row, defs), w, rivenOf)
     + `<p class="lc-note">${headlessWitnessesHtml(say, got.witnesses?.get(row), origin)}</p>`;
@@ -1056,60 +1152,6 @@ function headlessItemAliases(kind, item, locales) {
   return out;
 }
 
-async function headlessResolveRivenText(meta, w, text, host) {
-  if (w.no_riven) return headlessNo("no_riven", { because: "this weapon cannot equip a riven" });
-  const pool = (meta.riven_stats || {})[w.riven_class] || [];
-  const read = readRivenLines(text, pool, host.names());
-  if (read.error) return headlessNo(`riven_${read.error}`, { word: read.word });
-  const bonuses = read.lines.filter((x) => !x.malus);
-  const maluses = read.lines.filter((x) => x.malus);
-  if (bonuses.length < 2 || bonuses.length > 3 || maluses.length > 1) {
-    return headlessNo("riven_shape", { because: "a riven needs 2 or 3 bonuses and at most 1 malus" });
-  }
-  const rank = (meta.riven_rules || {}).max_rank ?? 8;
-  const base = await host.api("/api/riven", { weapon: w.id, rank, polarity: "madurai",
-    bonuses: bonuses.map((b) => ({ id: b.id, roll: 1 })), malus: maluses[0] ? { id: maluses[0].id, roll: 1 } : null });
-  if (!base || base.ok === false) return headlessNo("riven_failed", { because: (base && base.error) || "no answer" });
-  if ((base.illegal || []).length) return headlessNo("riven_illegal", { illegal: base.illegal });
-  const slots = bonuses.map((b, i) => ({ ...b, slot: String(i) })).concat(maluses.map((m) => ({ ...m, slot: "malus" })));
-  const values = [];
-  for (const sl of slots) {
-    const st = (base.stats || []).find((x) => x.slot === sl.slot);
-    if (!st) return headlessNo("riven_unread", { word: sl.word });
-    const value = st.unit === "x" ? sl.value : Math.sign(Number(st.shown)) * sl.value;
-    const slack = 0.5 * 10 ** -(st.decimals ?? 1) + 1e-9;
-    const [min, max] = [Number(st.min), Number(st.max)].sort((a, b) => a - b);
-    if (value < min - slack || value > max + slack) {
-      return headlessNo("riven_out_of_range", { stat: sl.id, value: sl.value, min: Number(st.min), max: Number(st.max) });
-    }
-    values.push({ id: sl.id, value, malus: sl.slot === "malus" });
-  }
-  const malusVal = values.find((s) => s.malus);
-  const resolved = await host.api("/api/riven", { weapon: w.id, rank, polarity: "madurai",
-    bonuses: values.filter((s) => !s.malus).map(({ id, value }) => ({ id, value })),
-    malus: malusVal ? { id: malusVal.id, value: malusVal.value } : null });
-  if (!resolved || resolved.ok === false) return headlessNo("riven_failed", { because: (resolved && resolved.error) || "no answer" });
-  const rolled = slots.map((sl) => ({ id: sl.id, roll: (resolved.stats || []).find((s) => s.slot === sl.slot)?.roll,
-    malus: sl.slot === "malus" }));
-  if (rolled.some((s) => !Number.isFinite(s.roll))) return headlessNo("riven_failed", { because: "could not resolve riven rolls" });
-  const spec = headlessWithDrafts(meta, {
-    bonuses: rolled.filter((x) => !x.malus).map(({ id, roll }) => ({ id, roll })),
-    malus: rolled.filter((x) => x.malus).map(({ id, roll }) => ({ id, roll }))[0] || null,
-    rank, polarity: "madurai",
-  });
-  const say = headlessSpeaker({}, {}, "en");
-  const name = headlessBoardRivenName(say, { bonuses: spec.bonuses.map((x) => x.id), malus: spec.malus ? spec.malus.id : null });
-  return {
-    ok: true, name, spec,
-    summary: {
-      name: resolved.name || name, shape: spec.shape, rank,
-      lines: slots.map((sl) => (resolved.stats || []).find((s) => s.slot === sl.slot)?.text).filter(Boolean),
-      bonuses: spec.bonuses.map((b) => ({ id: b.id, roll: Math.round(b.roll * 1000) / 1000 })),
-      malus: spec.malus ? { id: spec.malus.id, roll: Math.round(spec.malus.roll * 1000) / 1000 } : null,
-    },
-  };
-}
-
 function headlessShareCode(meta, w, axes, rivenEntry) {
   if (typeof useHeadlessShareHost === "function") {
     const say = headlessSpeaker({}, {}, "en");
@@ -1163,102 +1205,4 @@ function headlessShareCode(meta, w, axes, rivenEntry) {
     .map(([v, t]) => v + t);
   if (forms.length) return forms.sort((a, b) => a.length - b.length)[0];
   return SHARE_V_PLAIN + b64urlEnc(new TextEncoder().encode(JSON.stringify(payload)));
-}
-
-function headlessFindMods({ weapon, query = "", slot, limit = 12 }, host) {
-  const w = headlessWeapon(host, weapon);
-  if (w.ok === false) return w;
-  const meta = host.meta();
-  const card = headlessModOf(meta);
-  const onScreen = host.screen_weapon() === w.id;
-  const pool = onScreen && host.screen_mods ? host.screen_mods() : (w.mods || []).map(card).filter(Boolean);
-  const i = slot == null ? null : headlessSeatIndex(slot);
-  const locales = host.names();
-  const q = String(query || "").normalize("NFKC");
-  const hits = pool.filter((m) => (i == null || headlessModFits(m, i))
-    && (!q || headlessHit(headlessItemAliases("mods", m, locales).map((s) => String(s).normalize("NFKC")), q)));
-  return {
-    weapon: w.id,
-    found: hits.length,
-    rows: hits.slice(0, limit).map((m) => ({
-      id: m.id, name: m.name, polarity: m.polarity, max_rank: m.max_rank,
-      drain: onScreen && host.screen_mod_drain ? host.screen_mod_drain(m) : m.drain,
-      ...(m.exilus ? { exilus: true } : {}), ...(m.stance ? { stance: true } : {}),
-      effects: (m.effects || []).slice(0, 4),
-    })),
-    ...(hits.length > limit ? { more: hits.length - limit } : {}),
-  };
-}
-
-function headlessFindArcanes({ weapon, query = "", seat = 0, limit = 12 }, host) {
-  const w = headlessWeapon(host, weapon);
-  if (w.ok === false) return w;
-  const meta = host.meta();
-  const poolName = (w.arcane_pools || [])[seat];
-  const allowed = w.arcanes;
-  const pool = !poolName ? [] : (meta.arcanes || []).filter((a) =>
-    a.id !== "none" && headlessArcaneSeats(a).includes(poolName)
-    && (allowed ? allowed.includes(a.id) : !(a.equip_classes || []).length || a.equip_classes.includes(w.class)));
-  const locales = host.names();
-  const q = String(query || "").normalize("NFKC");
-  const hits = pool.filter((a) => !q || headlessHit(
-    headlessItemAliases("arcanes", a, locales).concat(headlessArcaneEffects(a, a.max_rank))
-      .map((s) => String(s).normalize("NFKC")), q));
-  return {
-    weapon: w.id, seat,
-    found: hits.length,
-    rows: hits.slice(0, limit).map((a) => ({
-      id: a.id, name: a.name, max_rank: a.max_rank,
-      effects: headlessArcaneEffects(a, a.max_rank).slice(0, 4),
-    })),
-    ...(hits.length > limit ? { more: hits.length - limit } : {}),
-  };
-}
-
-async function headlessBuildLink({ build, exilus, riven }, host) {
-  const b = build || host.screen_build();
-  if (!b) return headlessNo("missing_argument", { argument: "build", wants: "object" });
-  const w = headlessWeapon(host, b.weapon);
-  if (w.ok === false) return w;
-  const meta = host.meta();
-  let rivenEntry = null;
-  const cleanMods = (b.mods || []).filter((x) => x && x !== BOARD_RIVEN_SLOT);
-  const hadPlaceholder = (b.mods || []).includes(BOARD_RIVEN_SLOT);
-  if (riven) {
-    const res = await headlessResolveRivenText(meta, w, riven, host);
-    if (res.ok === false) return res;
-    rivenEntry = res;
-  }
-  let axes;
-  try {
-    axes = headlessStateAxes(meta, { ...b, mods: cleanMods }, w.id, exilus);
-  } catch (e) {
-    return headlessNo("invalid_build", { because: String((e && e.message) || e) });
-  }
-  if (rivenEntry) {
-    const empty = axes.slots.slice(0, 8).findIndex((s) => !s.mod);
-    if (empty < 0) {
-      return headlessNo("slots_full", {
-        because: hadPlaceholder ? "too many mods alongside the riven placeholder"
-          : "all 8 main mod slots are occupied; remove one mod to seat the riven",
-      });
-    }
-    axes.slots[empty] = { mod: "riven:link", pol: null, rank: rivenEntry.spec.rank };
-  }
-  const wire = {
-    ...headlessSeat(meta, { weapon: w.id, ...axes }),
-    ...(rivenEntry ? { rivens: [{ id: "link", name: rivenEntry.name, spec: rivenEntry.spec }] } : {}),
-  };
-  const panel = await host.api("/api/panel", wire);
-  if (!panel || panel.ok === false) {
-    return headlessNo("invalid_build", { because: panel ? panel.error : "no answer" });
-  }
-  const code = headlessShareCode(meta, w, axes, rivenEntry);
-  const url = `${host.origin}${headlessWeaponPath(meta.weapons || [], w.id)}?b=${code}`;
-  return {
-    weapon: w.id,
-    url,
-    ...(rivenEntry ? { riven: rivenEntry.summary } : {}),
-    note: "Open this link in WFSim to simulate the fight, optimize locally in the browser, or save the build to a WFSim account.",
-  };
 }

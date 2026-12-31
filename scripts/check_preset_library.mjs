@@ -135,4 +135,53 @@ await app.load('/warframes/Volt/builder',2000);
 const frameReload=await evaluate(`({active:wfActive,owned:wfBarCfg().load().map(p=>({name:p.name,mod:p.state.slots[0].mod})),locked:document.getElementById('wf-mod-block').classList.contains('locked-hard')})`);
 check("a reload retains the chosen Default and the customized 01",frameReload.active==='default' && frameReload.locked
   && frameReload.owned.length===1 && frameReload.owned[0].name==='01' && frameReload.owned[0].mod==='intensify',JSON.stringify(frameReload));
+await app.load('/weapons/Torid/builder',8000);
+const completeCard = await evaluate(`(async () => {
+  await loadWarframeCatalog();
+  const w = weaponInfo('torid'), st = blankBuildState();
+  const serration = modById('serration'), split = modById('split_chamber'), exMod = weaponAxes().exilus[0];
+  st.slots[0] = { mod: serration.id, pol: 'Madurai', rank: serration.max_rank };
+  st.slots[1] = { mod: null, pol: 'Vazarin', rank: null };
+  st.slots[2] = { mod: split.id, pol: 'Vazarin', rank: 3 };
+  st.slots[3] = { mod: null, pol: null, rank: null };
+  st.slots[EXILUS] = { mod: exMod.id, pol: 'Naramon', rank: exMod.max_rank };
+  st.arcane = ['primary_merciless'];
+  st.arcaneRank = [3];
+  const box = document.createElement('div');
+  box.innerHTML = cardOfState(st, w);
+  const inv = box.querySelector('.sb-inv');
+  const grid = box.querySelector('.sb-grid');
+  const cells = grid ? [...grid.children] : [];
+  const indices = cells.map((c) => c.querySelector('.sb-idx')?.textContent);
+  const slot1 = cells[0], slot2 = cells[1], slot3 = cells[2], slot4 = cells[3];
+  const arcChips = [...box.querySelectorAll('.sb-h')].find((h) => h.textContent === tr('Arcane'))?.nextElementSibling?.querySelectorAll('.sb-chip') || [];
+  const boardBox = document.createElement('div');
+  boardBox.innerHTML = headlessCardOfState(pageSay(), headlessBoardRowAxes(pageSay(), w, { mode: 'cycle', mods: [serration.id, split.id + '@3'], arcanes: ['primary_merciless'] }, {}), w, () => ({ name: '', section: '' }));
+  const wfSt = wfBlank('volt');
+  wfSt.slots[0] = { mod: 'intensify', pol: 'Madurai', rank: 3 };
+  wfSt.slots[2] = { mod: null, pol: 'Vazarin', rank: null };
+  const wfBox = document.createElement('div');
+  wfBox.innerHTML = warframeLibraryCard(wfSt, 'volt');
+  return {
+    invText: inv?.textContent || '',
+    hasForma: /\\d+ Forma/.test(inv?.textContent || ''),
+    cellCount: cells.length,
+    indices: JSON.stringify(indices),
+    slot1Matched: slot1?.classList.contains('sb-chip') && !slot1.classList.contains('partial') && !slot1.querySelector('.sb-rk') && !!slot1.querySelector('.sb-cost.matched img.pol'),
+    slot2EmptyPol: slot2?.classList.contains('sb-slot-empty') && slot2.classList.contains('has-pol') && !!slot2.querySelector('.sb-empty-pol img.pol'),
+    slot3Partial: slot3?.classList.contains('partial') && slot3.querySelector('.sb-rk.partial')?.textContent === 'R3/5' && !!slot3.querySelector('.sb-rbar') && !!slot3.querySelector('.sb-cost.mismatched img.pol'),
+    slot4EmptyBare: slot4?.classList.contains('sb-slot-empty') && !slot4.classList.contains('has-pol') && slot4.querySelector('.sb-empty-mark')?.textContent === '—',
+    arcPartial: arcChips.length === 1 && arcChips[0].classList.contains('partial') && arcChips[0].querySelector('.rk.partial')?.textContent === 'R3/5',
+    boardNoFakeForma: !boardBox.querySelector('.sb-inv') && boardBox.querySelectorAll('.sb-grid > *').length === 8 && boardBox.querySelector('.sb-rk.partial')?.textContent === 'R3/5',
+    wfComplete: !!wfBox.querySelector('.sb-inv') && wfBox.querySelectorAll('.sb-grid > *').length === 8 && wfBox.querySelector('.sb-rk.partial')?.textContent === 'R3/5',
+  };
+})()`);
+check("info card shows capacity and Forma summary for polarized builds", completeCard.hasForma && completeCard.invText.includes('/'), completeCard.invText);
+check("info card draws all 8 main slots in 1..8 order including empty slots and polarities",
+  completeCard.cellCount === 8 && completeCard.indices === '["1","2","3","4","5","6","7","8"]' && completeCard.slot2EmptyPol && completeCard.slot4EmptyBare,
+  JSON.stringify(completeCard));
+check("info card shows per-slot polarity and matched/mismatched drain and only highlights non-max ranks",
+  completeCard.slot1Matched && completeCard.slot3Partial && completeCard.arcPartial, JSON.stringify(completeCard));
+check("unpolarized board rows keep the 8-slot grid without forging Forma counts", completeCard.boardNoFakeForma, JSON.stringify(completeCard));
+check("Warframe info cards show capacity, Forma, 8-slot grid and non-max ranks", completeCard.wfComplete, JSON.stringify(completeCard));
 await app.finish("preset naming and info stay consistent across collections");

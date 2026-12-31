@@ -248,23 +248,28 @@ function renderBuildFinder() {
     const record = ready ? measuredRecordHtml(r) : headlessMeasuredRecord(pageSay(), r, true);
     const mark = (t) => [lead ? (toks.get(lead).includes(t) ? "same" : "diff") : "", finder.req.has(t) ? "hit" : ""]
       .filter(Boolean).join(" ");
-    const modChip = (id) => {
+    const modChip = (id, isStance) => {
       if (id === BOARD_RIVEN_SLOT) {
         const rv = r.riven || {};
         const same = lead ? rivenKey((lead.board || {}).riven) === rivenKey(rv) : null;
-        return { label: tr("Riven"), title: rivenStats(rv),
+        return { img: IMG("OmegaMod.png"), label: tr("Riven"), title: rivenStats(rv),
+          rank: 8, maxRank: 8, drain: 18,
           cls: ["rv", same === true ? "same" : same === false ? "diff" : ""].filter(Boolean).join(" ") };
       }
       const [c, rank] = splitRank(id);
       const m = modById(c);
-      return { img: m ? IMG(m.image) : null, label: (m ? m.name : prettify(c)) + (rank != null ? ` R${rank}` : ""),
+      const rVal = m ? (rank == null ? m.max_rank : rank) : rank;
+      const base = isStance ? 5 : (m ? headlessModDrain(m, rVal) : null);
+      return { img: m ? IMG(m.image) : null, label: m ? m.name : prettify(c),
+        rank: rVal, maxRank: m ? (m.max_rank || 0) : 0,
+        ...(isStance ? { grant: base } : base != null ? { drain: base } : {}),
         cls: mark("mod:" + id), entity: m ? "mod:" + m.id : null };
     };
     const marked = (chips) => chips.map((c) => ({ ...c, cls: mark(c.key) }));
     return `<div class="fd-card${lead ? " cmp" : ""}${big ? " big" : ""}">` + buildCardHtml({
       mode: p.modeName || modeLabel(w, p.mode),
-      ...headlessWeaponModSections(META, w, headlessBoardRowAxes(pageSay(), w, r, {}).slots, (s) => s?.mod
-        ? modChip(s.mod.startsWith("riven:") ? BOARD_RIVEN_SLOT : rankedId(s.mod, s.rank)) : null),
+      ...headlessWeaponModSections(META, w, headlessBoardRowAxes(pageSay(), w, r, {}).slots, (s, i) => s?.mod
+        ? modChip(s.mod.startsWith("riven:") ? BOARD_RIVEN_SLOT : rankedId(s.mod, s.rank), i === HEADLESS_STANCE) : null),
       riven: r.riven ? rivenSpecCardHtml(w, { name: "", spec: boardRivenState(r.riven) }, ready || Boolean(big)) : "",
       parts: r.grip ? marked(partChipsOf(w.id, r.grip, r.link || r.loader)) : null,
       arcanes: (w.arcane_slots || 0) >= 1

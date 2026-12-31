@@ -157,12 +157,46 @@ body.on-wbench [data-module="builder"],body.on-build-library [data-module="build
    is, so it gets an edge. It needs no hiding rule of
 .sim-h-sub{margin-left:8px;color:var(--text-2);font-size:11px;font-weight:400}
 /* The simulator's read-only build summary */
+.sb-inv{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:6px 10px;margin-bottom:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:12px;font-variant-numeric:tabular-nums}
+.sb-cap{display:inline-flex;align-items:baseline;gap:6px}
+.sb-inv-k{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sb-cap-v{font-weight:700;color:var(--text)}
+.sb-cap-v.over{color:var(--critical)}
+.sb-forma{color:var(--text-2);font-weight:600}
 .sb-h{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:8px 0 4px}
 .sb-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sb-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sb-grid-5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .sb-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:3px 9px 3px 5px;font-size:12px;background:var(--panel3)}
-.sb-chip img{width:24px;height:24px;object-fit:contain}
+.sb-chip img.sb-img{width:24px;height:24px;object-fit:contain;flex:none}
 .sb-chip .rk{color:var(--muted);font-size:11px}
+.sb-chip.partial{border-color:color-mix(in srgb,var(--gold) 65%,var(--line));background:color-mix(in srgb,var(--gold) 7%,var(--panel3))}
+.sb-rk.partial,.sb-chip .rk.partial{font-size:9.5px;font-weight:700;line-height:1.1;padding:1px 4px;border-radius:4px;color:var(--gold);background:color-mix(in srgb,var(--gold) 15%,transparent);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sb-chip.sb-mod{display:grid;grid-template-rows:auto 1fr;align-items:stretch;gap:4px;padding:5px 7px 6px;min-height:54px;min-width:0;position:relative;overflow:hidden}
+.sb-mod-top{grid-row:1;display:flex;align-items:center;gap:4px;min-height:15px;font-variant-numeric:tabular-nums}
+.sb-idx{font-size:10px;font-weight:700;line-height:1;color:var(--muted);opacity:.85;font-variant-numeric:tabular-nums}
+.sb-cost{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:11px;font-weight:700;line-height:1;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sb-cost b{font-weight:700}
+.sb-cost.matched{color:var(--good-text)}
+.sb-cost.mismatched{color:var(--critical)}
+.sb-cost .pol{width:11px;height:11px;object-fit:contain;flex:none}
+.sb-cost .pol-txt{width:12px;height:12px;font-size:9px}
+.sb-mod-body{grid-row:2;display:flex;align-items:center;gap:6px;min-width:0}
+.sb-name{font-size:11.5px;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sb-rbar{position:absolute;left:0;right:0;bottom:0;height:2px;background:color-mix(in srgb,var(--gold) 18%,transparent);pointer-events:none}
+.sb-rbar::after{content:"";display:block;height:100%;width:var(--r,0%);background:var(--gold)}
+.sb-slot-empty{display:grid;grid-template-rows:auto 1fr;align-items:center;padding:5px 7px 6px;min-height:54px;min-width:0;border:1px dashed var(--line);border-radius:8px;background:color-mix(in srgb,var(--panel2) 60%,transparent);color:var(--muted)}
+.sb-slot-empty.has-pol{border-color:color-mix(in srgb,var(--text-2) 38%,var(--line))}
+.sb-empty-pol{display:flex;align-items:center;justify-content:center;opacity:.85}
+.sb-empty-pol .pol{width:16px;height:16px;object-fit:contain}
+.sb-empty-mark{display:flex;align-items:center;justify-content:center;font-size:12px;opacity:.45}
+.sb-slot-inline{display:inline-flex;grid-template-rows:none;align-items:center;gap:5px;min-height:28px;padding:3px 9px;font-size:12px}
+.sb-slot-inline .pol{width:13px;height:13px;object-fit:contain}
+.sb-chip.sb-special{position:relative;overflow:hidden;padding:4px 8px 4px 5px}
+.sb-chip.sb-special .sb-cost{margin-left:4px}
+.sb-chip.rv{border-color:color-mix(in srgb,var(--gold) 50%,var(--line))}
 .sb-empty{color:var(--muted);font-size:12px}
+@media(max-width:560px){.sb-grid,.sb-grid-5{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sb-edit{display:inline-flex;margin-top:12px;text-decoration:none}
 .sb-wielder{margin-top:6px}
 /* THE LIST THE FIGHT RUNS, scanned top down — numbered because the order IS
@@ -381,12 +415,18 @@ body:is(.on-enemies,.on-rivens,.on-ranalyst,.on-build-library,.on-optimizer) :is
 /* A ROW'S BUILD is the simulator's build card (`.sb-*`), laid out as a table
    of its own: each section's heading on the left, its chips on the right. */
 .fd-card{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 10px;align-items:center}
+.fd-card .sb-inv{grid-column:1/-1;margin-bottom:2px;padding:4px 8px}
 .fd-card .sb-h{margin:0;letter-spacing:.04em}
 .fd-card [data-riven-card]{display:contents}
 .fd-card .sb-chips{gap:4px}
+.fd-card .sb-grid{gap:4px}
 .fd-card .sb-chip{padding:1px 7px 1px 3px;gap:4px;font-size:11.5px}
-.fd-card .sb-chip img{width:20px;height:20px}
-.fd-card .sb-chip.rv{padding-left:7px;border-color:color-mix(in srgb,var(--gold) 50%,var(--line));color:var(--gold)}
+.fd-card .sb-chip.sb-mod{padding:4px 6px 5px;min-height:46px;gap:2px}
+.fd-card .sb-slot-empty{padding:4px 6px 5px;min-height:46px}
+.fd-card .sb-chip img.sb-img{width:20px;height:20px}
+.fd-card .sb-name{font-size:11px}
+.fd-card .sb-chip.rv{border-color:color-mix(in srgb,var(--gold) 50%,var(--line));color:var(--gold)}
+.fd-card .sb-chip.rv:not(.sb-mod){padding-left:7px}
 .fd-card.cmp .sb-chip.same{opacity:.45}
 .fd-card.cmp .sb-chip.diff{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--panel3))}
 .fd-card .sb-chip.hit{box-shadow:inset 0 0 0 1.5px var(--req)}
@@ -466,7 +506,8 @@ body:is(.on-enemies,.on-rivens,.on-ranalyst,.on-build-library,.on-optimizer) :is
 .fd-ans-score b{font-size:22px;font-weight:800}
 .fd-ans-score small{color:var(--muted)}
 .fd-card.big .sb-chip{font-size:12.5px;padding:2px 8px 2px 3px}
-.fd-card.big .sb-chip img{width:24px;height:24px}
+.fd-card.big .sb-chip.sb-mod{padding:5px 7px 6px}
+.fd-card.big .sb-chip img.sb-img{width:24px;height:24px}
 .fd-why{display:grid;grid-template-columns:minmax(160px,1.4fr) minmax(110px,1fr) minmax(140px,1.2fr) max-content;align-items:center;column-gap:12px}
 .fd-why-head,.fd-why-row{display:contents}
 .fd-why-head span{font-size:10.5px;color:var(--muted);font-weight:600;padding-bottom:4px}
@@ -4660,7 +4701,7 @@ body.on-build-library #quick-calc,body.on-build-library #share-by,body.on-build-
 /* The saved collections share one browser and the existing info cards. */
 .pchip .pinfo{font-size:14px;color:var(--muted);margin-left:4px}
 .pchip .pinfo:hover{color:var(--accent)}
-.preset-info-popover{width:580px;max-width:calc(100vw - 20px);max-height:min(75dvh,800px);overflow:auto;padding:12px}
+.preset-info-popover{width:640px;max-width:calc(100vw - 20px);max-height:min(75dvh,800px);overflow:auto;padding:12px;z-index:62}
 .preset-info-head{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
 .preset-info-head>span{color:var(--muted);font-size:12px;flex:1}
 .preset-info-body{padding:6px 0;overflow-wrap:anywhere}

@@ -256,10 +256,14 @@ all scopes, or to owned and opened read-only entries. Rows show a compact
 configuration summary and hide their actions under `⋯`; full info is expanded
 on demand. Build rows have a visible share button that shares their saved state
 without selecting it, including across weapons. Scrolling loads more rows. Renaming and deleting
-work by identity. Info reads saved state without applying it: builds reuse the
-build card; scenarios reuse the fight card; searches show starts, exclusions
-and run terms. Warframe, companion and Operator presets show their own
-loadouts. Linked-preset dropdowns expose the same info without selecting a row.
+work by identity. Info reads saved state without applying it: builds reuse the shared build card
+(capacity and Forma total when polarized, stance or aura, a numbered 4×2 main
+mod grid that preserves empty slots and their polarities, per-slot polarity and
+effective drain, exilus, riven stats, arcanes, evolutions, valence and
+emissive, highlighting only non-maxed mod and arcane ranks); scenarios reuse
+the fight card; searches show starts, exclusions and run terms. Warframe,
+companion and Operator presets show their own loadouts. Linked-preset dropdowns
+expose the same info without selecting a row.
 The management window reuses the arena dialog frame, the shared search bar,
 site dropdowns and buttons; context actions use the same menu surface and
 rows as the mod pickers. Preset-specific styles own layout and density.
@@ -908,11 +912,13 @@ lifted by its shadow; the name, kind and mode sit bottom left in the reader's
 language. The MODE IS ITS NAME: a mode is an action list, and the link carries
 it whole.
 
-**THE MODS ARE THE ARSENAL'S**: stance above, the eight in two rows of four,
-exilus below, each with its art, name, rank and the drain the slot's colour
-makes it (green matched, red mismatched); an empty slot still draws its
-polarity, since the Forma is part of whether the build is legal. Capacity and
-Forma head the block, and a riven's own rolls stand beside the grid.
+**THE MODS ARE THE ARSENAL'S**: stance above, the eight in two rows of four
+with slot indices 1–8, exilus below, each with its art, name, non-max rank
+badge and the drain the slot's colour makes it (green matched, red mismatched);
+an empty slot still draws its index and polarity, since order and Forma are
+part of whether the build is legal. Capacity and Forma head the block, and a
+riven's own rolls stand beside the grid. Only non-maxed arcanes show a rank
+label.
 
 **WHAT ELSE IT SAYS IS WHAT THE PANEL SENDS**: the sharer's result only when
 "include my result" is on, and the signer only when the link is signed, as

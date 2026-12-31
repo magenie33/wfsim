@@ -158,11 +158,33 @@ function cardMods(c) {
     roundRect(g, x + 1, y + 1, CW - 2, CH - 2, 8); g.stroke();
     g.setLineDash([]);
     const pol = s.pol && c.img.get(POL(polCap(s.pol)));
+    const isMain = i < 8;
+    const drawIdx = (x0, y0) => {
+      if (!isMain) return;
+      g.fillStyle = t.muted; g.font = `600 12px ${t.display}`; g.textAlign = "left";
+      g.fillText(String(i + 1), x0, y0);
+    };
     if (!m) {
+      drawIdx(x + 9, y + 20);
       if (pol) drawPol(g, pol, x + CW / 2 - 10, y + CH / 2 - 10, 20);
       return;
     }
     const r = s.rank == null ? m.max_rank : s.rank;
+    const partial = (m.max_rank || 0) > 0 && r < m.max_rank;
+    if (partial) {
+      g.lineWidth = 2; g.strokeStyle = t.gold;
+      roundRect(g, x + 1, y + 1, CW - 2, CH - 2, 8); g.stroke();
+    }
+    drawIdx(x + 9, y + 21);
+    if (partial) {
+      const badge = `R${r}/${m.max_rank}`;
+      g.font = `700 11px ${t.display}`;
+      const bx = x + (isMain ? 24 : 9), bw = g.measureText(badge).width + 8;
+      g.fillStyle = t.glow; roundRect(g, bx, y + 9, bw, 16, 4); g.fill();
+      g.strokeStyle = t.gold; g.lineWidth = 1; roundRect(g, bx + .5, y + 9.5, bw - 1, 15, 4); g.stroke();
+      g.fillStyle = t.gold; g.textAlign = "left";
+      g.fillText(badge, bx + 4, y + 21);
+    }
     // THE DRAIN AND THE SLOT'S COLOUR, top right, as the arsenal shows them:
     // green where they match, red where the slot's colour costs extra. The
     // stance GRANTS, so it shows a plus.
@@ -183,7 +205,7 @@ function cardMods(c) {
     const pips = Math.min(m.max_rank || 0, 10);
     const pw = pips * 7 - 2;
     for (let k = 0; k < pips; k++) {
-      g.fillStyle = k < r ? col : t.line;
+      g.fillStyle = k < r ? (partial ? t.gold : col) : t.line;
       g.beginPath(); g.arc(x + (CW - pw) / 2 + k * 7 + 2.5, y + CH - 12, 2.5, 0, Math.PI * 2); g.fill();
     }
   };
@@ -277,13 +299,17 @@ function cardItems(c, title, items, half) {
       items.forEach((it, k) => {
         const iy = y0 + k * 84;
         g.fillStyle = t.panel; roundRect(g, x, iy, w, 76, 10); g.fill();
-        g.strokeStyle = t.line; g.lineWidth = 1; roundRect(g, x + .5, iy + .5, w - 1, 75, 10); g.stroke();
+        g.strokeStyle = it.noteHighlight ? t.gold : t.line; g.lineWidth = it.noteHighlight ? 1.5 : 1; roundRect(g, x + .5, iy + .5, w - 1, 75, 10); g.stroke();
         const art = c.img.get(it.img);
         const tx = art ? x + 80 : x + 16;
         if (art) drawFit(g, art, x + 10, iy + 8, 60, 60);
         g.fillStyle = t.text; g.font = `600 17px ${t.body}`;
-        g.fillText(fitText(g, it.name, w - (tx - x) - 14), tx, iy + 33);
-        if (it.note) { g.fillStyle = t.muted; g.font = `13px ${t.body}`; g.fillText(fitText(g, it.note, w - (tx - x) - 14), tx, iy + 55); }
+        g.fillText(fitText(g, it.name, w - (tx - x) - 14), tx, iy + (it.note ? 33 : 44));
+        if (it.note) {
+          g.fillStyle = it.noteHighlight ? t.gold : t.muted;
+          g.font = `${it.noteHighlight ? "700" : "400"} 13px ${t.body}`;
+          g.fillText(fitText(g, it.note, w - (tx - x) - 14), tx, iy + 55);
+        }
       });
     },
   };
@@ -293,7 +319,8 @@ const cardArcanes = (c) => cardItems(c, tr("Arcane"), (arcanes || []).map((id, i
   const a = id && id !== "none" ? arcaneById(id) : null;
   if (!a) return null;
   const r = arcaneRanks[i] == null ? a.max_rank : arcaneRanks[i];
-  return { name: a.name, img: IMG(a.image), note: a.max_rank ? `R${r}${r < a.max_rank ? "/" + a.max_rank : ""}` : "" };
+  const partial = a.max_rank > 0 && r < a.max_rank;
+  return { name: a.name, img: IMG(a.image), note: partial ? `R${r}/${a.max_rank}` : "", noteHighlight: partial };
 }).filter(Boolean), true);
 
 const cardValence = (c) => {

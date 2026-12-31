@@ -561,11 +561,37 @@ function weaponPresetInfo(p, weapon = p.scope || p.state.weapon || presetWeapon(
     + recommendationControl(p, "preset_info");
 }
 function companionPresetInfo(state) {
-  const parts = Object.values(state.assembly || {}).map(id => compPart(id)?.name || id);
-  if (parts.length) parts.push(tr(state.gilded === false ? "Ungilded" : "Gilded"));
-  return (parts.length ? presetInfoSection("Assembly", parts) : "") + buildCardHtml({mods:(state.slots || []).filter(s => s?.mod).map(s => {
-    const m = compMod(s.mod); return {label:m?.name || s.mod, img:m ? IMG(m.image) : null, rank:s.rank ?? m?.max_rank};
-  })});
+  const hostId = state?.companion || comp?.companion || "sentinel";
+  const st = typeof compNormalize === "function" ? compNormalize(state, hostId) : state || {};
+  const parts = Object.values(st.assembly || {}).map(id => compPart(id)?.name || id);
+  if (parts.length) parts.push(tr(st.gilded === false ? "Ungilded" : "Gilded"));
+  const count = (st.slots || []).length || compSlotCount();
+  let used = 0;
+  const slots = Array.from({ length: count }, (_, i) => {
+    const s = (st.slots || [])[i] || { mod: null, pol: null, rank: null };
+    const pol = headlessPolCap(s.pol) || null;
+    const m = s.mod && compMod(s.mod);
+    if (!m) return { slot: i + 1, empty: true, pol };
+    const rank = s.rank == null ? m.max_rank : s.rank;
+    const base = compDrainAt(m, rank);
+    const drain = headlessSlotDrain(base, m.polarity, pol);
+    used += drain;
+    return {
+      slot: i + 1, label: m.name, img: IMG(m.image), rank, maxRank: m.max_rank || 0,
+      pol, modPol: headlessPolCap(m.polarity), baseDrain: base, drain,
+      fit: headlessSlotFit(m.polarity, pol),
+    };
+  });
+  const innatePols = typeof compInnate === "function"
+    ? compInnate(hostId, st.assembly, st.gilded !== false, st.gild_polarity) : [];
+  return (parts.length ? presetInfoSection("Assembly", parts) : "") + buildCardHtml({
+    investment: {
+      used,
+      cap: WF_BASE_CAPACITY / (formaRules().catalyst ? 1 : 2),
+      forma: headlessPoolForma(st.slots || [], innatePols),
+    },
+    slots,
+  });
 }
 
 function presetRecentUses(domain) {

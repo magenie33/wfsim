@@ -133,8 +133,9 @@ def bot_files() -> list:
     index = (ROOT / "site/index.html").read_text(encoding="utf-8")
     css = re.search(r'href="/asset/(style\.[0-9a-f]+\.css)"', index).group(1)
     images = [p.relative_to(ROOT).as_posix() for p in (ROOT / "site/img").rglob("*") if p.is_file()]
+    pols = [p.relative_to(ROOT).as_posix() for p in (ROOT / "site/pol").rglob("*") if p.is_file()] if (ROOT / "site/pol").exists() else []
     files = sorted(set([*roots, *reached, "mcp/engine.js", f"site/asset/{css}",
-                        *(f"site/pkg/{name}" for name in names), *images]))
+                        *(f"site/pkg/{name}" for name in names), *images, *pols]))
     for name in files:
         if not name.startswith(("bot/", "mcp/", "worker/", "site/")) or (ROOT / name).resolve(strict=True) != ROOT / name:
             raise ValueError("bot import is outside its deploy inventory: " + name)
