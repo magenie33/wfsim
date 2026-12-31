@@ -12,6 +12,7 @@ description: "Enemies killed explode, dealing X Damage shortly after death."
 requires_weapon: beam
 
 effects:
+  - kind: single_element_death_pulse
   - kind: acid_shells_flat_damage
     element: blast
     rank0: 100.0

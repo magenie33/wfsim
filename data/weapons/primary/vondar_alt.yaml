@@ -15,9 +15,17 @@ gauge_form:
   transmute_in_seconds: 0.0
   transmute_out_seconds: 0.0
 
-# BryskoShotgunAltMiniSeekingPlayerProjectile.OnProjectileContact
+# BryskoShotgun.lua::OnProjectileContact + GuidedProjectile:
+# max 3 hits per missile; after each hit, speed drops to ForwardVel (25 m/s),
+# deflects through ReacquireTargetTimeout (0.2 s), and loops back onto TORSO
+# within SeekDistance (100 m) and MaxLife (5.0 s).
 bespoke:
   max_projectile_contacts: 3
+  homing_return:
+    turn_speed_mps: 25.0
+    turn_duration_seconds: 0.6
+    seek_range_m: 100.0
+    max_life_seconds: 5.0
 
 attack:
   spread:

@@ -87,6 +87,14 @@ pub(super) struct ReboundLeg {
 }
 
 #[derive(Clone)]
+pub(super) struct HomingPass {
+    pub launched_at: f64,
+    pub spawn_origin: crate::rules::geometry::Vec3,
+    pub remaining_hits: u32,
+    pub spec: crate::model::HomingReturnSpec,
+}
+
+#[derive(Clone)]
 pub(super) struct ReturningBounce {
     pub launched_at: f64,
     pub remaining_bounces: u32,
@@ -166,6 +174,7 @@ pub(super) struct SpatialLanding {
     pub ray: u32,
     pub rebound_leg: Option<ReboundLeg>,
     pub returning_bounce: Option<ReturningBounce>,
+    pub homing_pass: Option<HomingPass>,
     pub forced_radial_proc: Option<crate::rules::damage::DamageType>,
     pub remote_detonation: bool,
     pub defer_lingering_seconds: f64,
@@ -339,6 +348,7 @@ impl SpatialArrival {
                 ray: self.spatial.ray,
                 rebound_leg: None,
                 returning_bounce: None,
+                homing_pass: None,
                 forced_radial_proc: None,
                 remote_detonation: false,
                 defer_lingering_seconds: 0.0,
@@ -535,6 +545,7 @@ impl SpatialArrival {
                     ray: self.spatial.ray,
                     rebound_leg: None,
                     returning_bounce: Some(bounce),
+                    homing_pass: None,
                     forced_radial_proc: None,
                     remote_detonation: false,
                     defer_lingering_seconds: 0.0,
@@ -566,6 +577,135 @@ impl SpatialArrival {
         } else {
             None
         }
+    }
+
+    /// Advance a guided returning missile (`BryskoShotgun.lua::OnProjectileContact`)
+    /// to its next torso pass on the same live target, or nearest living target
+    /// within `seek_range_m` if the locked target died, capped by `max_life_seconds`.
+    #[wfsim_gas_macro::metered]
+    pub(super) fn advance_homing_pass(
+        &mut self,
+        at: f64,
+        base_scene: &crate::scene::Scene,
+        bodies: &[Body],
+        queue: &mut super::landing_queue::LandingQueue,
+    ) {
+        let Some(mut pass) = self.spatial.homing_pass.take() else {
+            return;
+        };
+        if !self.spatial.miss {
+            if pass.remaining_hits == 0 {
+                return;
+            }
+            pass.remaining_hits -= 1;
+        }
+        let cur_body = self.spatial.impact.body;
+        let cur_point = self.spatial.impact.point;
+        let next_target = if !self.spatial.miss
+            && bodies.get(cur_body).is_some_and(|b| b.state.phase == Phase::Physical)
+        {
+            let off = super::displacement::live_offset(&bodies[cur_body], at);
+            let pose = super::displacement::active_pose(&bodies[cur_body], at);
+            let anchor = base_scene.body_aabb_center_posed(cur_body, off, pose);
+            Some((cur_body, anchor, 0.0, off, pose))
+        } else {
+            let has_cover = !base_scene.input().cover.is_empty();
+            let mut best_dist = f64::INFINITY;
+            let mut best = None;
+            for (bi, body) in bodies.iter().enumerate() {
+                if body.state.phase != Phase::Physical {
+                    continue;
+                }
+                let off = super::displacement::live_offset(body, at);
+                let pose = super::displacement::active_pose(body, at);
+                let surf = base_scene.distance_if_near_radial_body_posed(
+                    cur_point,
+                    bi,
+                    off,
+                    pose,
+                    pass.spec.seek_range_m,
+                );
+                if surf > pass.spec.seek_range_m {
+                    continue;
+                }
+                let anchor = base_scene.body_aabb_center_posed(bi, off, pose);
+                if has_cover && base_scene.obstructed(cur_point, anchor) {
+                    continue;
+                }
+                let center_dist = anchor.minus(cur_point).length();
+                if center_dist < best_dist {
+                    best_dist = center_dist;
+                    best = Some((bi, anchor, center_dist, off, pose));
+                }
+            }
+            best
+        };
+        let Some((target_bi, anchor, move_dist, off, pose)) = next_target else {
+            return;
+        };
+        let speed = pass.spec.turn_speed_mps.max(1e-9);
+        let dt = if self.spatial.miss {
+            (move_dist / speed).max(0.05)
+        } else {
+            pass.spec.turn_duration_seconds + move_dist / speed
+        };
+        let arrive_t = at + dt;
+        if arrive_t > pass.launched_at + pass.spec.max_life_seconds {
+            return;
+        }
+        let travel = anchor.minus(pass.spawn_origin).length();
+        let impact = crate::scene::Impact {
+            body: target_bi,
+            proxy: base_scene.torso_proxy(target_bi),
+            part: 0,
+            point: anchor,
+            exit: anchor,
+            seconds: arrive_t - pass.launched_at,
+            travel,
+            material: 0.0,
+            remaining: 0.0,
+            radial: false,
+            radial_distance: 0.0,
+        };
+        queue.push_spatial(SpatialArrival {
+            t: arrive_t,
+            spatial: SpatialLanding {
+                sweep: None,
+                impact,
+                in_flight_ray: None,
+                launched_offset: off,
+                launched_pose: pose,
+                miss: false,
+                first: false,
+                last: false,
+                instance: self.spatial.instance,
+                follows: true,
+                contact: self.spatial.contact + 1,
+                splash: false,
+                unattached: false,
+                impact_pulse: false,
+                dissolving_blast: None,
+                planted_contact: false,
+                grenade_fuse: None,
+                mercy: false,
+                bubble: None,
+                ray: self.spatial.ray,
+                rebound_leg: None,
+                returning_bounce: None,
+                homing_pass: Some(pass),
+                forced_radial_proc: None,
+                remote_detonation: false,
+                defer_lingering_seconds: 0.0,
+                refresh_orb_gen: None,
+                lightning: false,
+                beam: None,
+                redirected: false,
+            },
+            radial_only: false,
+            round_multishot: self.round_multishot,
+            beam_merge: None,
+            shot: Rc::clone(&self.shot),
+        });
     }
 
     pub(super) fn reflect_from_corpse(
@@ -728,6 +868,7 @@ struct PendingLanding {
     ray: u32,
     rebound_leg: Option<ReboundLeg>,
     returning_bounce: Option<ReturningBounce>,
+    homing_pass: Option<HomingPass>,
     forced_radial_proc: Option<crate::rules::damage::DamageType>,
     remote_detonation: bool,
     defer_lingering_seconds: f64,
@@ -765,6 +906,7 @@ impl PendingLanding {
             ray: 0,
             rebound_leg: None,
             returning_bounce: None,
+            homing_pass: None,
             forced_radial_proc: None,
             remote_detonation: false,
             defer_lingering_seconds: 0.0,
@@ -821,6 +963,7 @@ impl PendingLanding {
                 ray: self.ray,
                 rebound_leg: self.rebound_leg,
                 returning_bounce: self.returning_bounce,
+                homing_pass: self.homing_pass,
                 forced_radial_proc: self.forced_radial_proc,
                 remote_detonation: self.remote_detonation,
                 defer_lingering_seconds: self.defer_lingering_seconds,
@@ -1159,6 +1302,9 @@ pub(super) fn launch<'p>(
         let extra = additional_groups.iter().copied().enumerate()
             .flat_map(|(round, copies)| (1..copies).map(move |copy_idx| (round, 1, copy_idx)));
         let returning = active.bespoke.as_ref().is_some_and(|b| b.returning_projectile);
+        let homing_return = active.bespoke.as_ref().and_then(|b| {
+            b.homing_return.zip(b.max_projectile_contacts.filter(|&n| n > 1))
+        });
         let remote_airburst = active.bespoke.as_ref().is_some_and(|b| b.remote_airburst);
         let refresh_orb_gen = (active.lingering.is_some_and(|f| f.stacking == crate::model::FieldStacking::Refresh)
             && active.radial.is_some_and(|r| r.delay_seconds > 0.0))
@@ -1863,7 +2009,7 @@ pub(super) fn launch<'p>(
             let ret_dt = ((floor_d - 6.0).max(0.0) / speed).min(2.0);
             me.bespoke.returning_ready_at = me.bespoke.returning_ready_at.max(l.t + out_dt + ret_dt);
         }
-        if returning {
+        if returning || homing_return.is_some() {
             path.impacts.truncate(1);
         }
         let initial_radial_len = path.radial_impacts.len();
@@ -1911,9 +2057,20 @@ pub(super) fn launch<'p>(
                 } else {
                     None
                 };
+                let homing_pass = if contact == 0 {
+                    homing_return.map(|(spec, max_hits)| HomingPass {
+                        launched_at: l.t,
+                        spawn_origin: path.physical_origin(regime),
+                        remaining_hits: max_hits.saturating_sub(1),
+                        spec,
+                    })
+                } else {
+                    None
+                };
                 let first_event = events.len();
                 let in_flight_ray = (contact == 0
                     && !returning
+                    && homing_return.is_none()
                     && projectile_speed_mps.is_some()
                     && !active.continuous
                     && rebound.is_none()
@@ -1940,6 +2097,7 @@ pub(super) fn launch<'p>(
                     in_flight_ray,
                     rebound_leg,
                     returning_bounce,
+                    homing_pass,
                     defer_lingering_seconds: if contact == 0 { sticky_delay } else { 0.0 },
                     beam: seeds.direct.get_mut(contact).and_then(Option::take),
                     redirected: contact >= reflected_from,

@@ -259,9 +259,16 @@ pub(super) fn settle_pellet(
     live: &mut Live,
     direct_proc_draw: &mut status::SceneProcDraw<'_>,
 ) {
-    // BryskoShotgun.lua OnProjectileContact caps successive hits on the
-    // locked body. Resolve turns at contact time, preserving launch falloff.
-    let limit = shot.active.bespoke.as_deref().and_then(|b| b.max_projectile_contacts).unwrap_or(1);
+    // BryskoShotgun.lua OnProjectileContact caps successive hits per missile.
+    // 3D fights schedule turnaround passes via LandingQueue; planar fights
+    // resolve remaining contacts at impact time.
+    let limit = if shot.spatial.is_some()
+        && shot.active.bespoke.as_deref().is_some_and(|b| b.homing_return.is_some())
+    {
+        1
+    } else {
+        shot.active.bespoke.as_deref().and_then(|b| b.max_projectile_contacts).unwrap_or(1)
+    };
     for pass in 0..limit {
         let generation = live.bodies[shot.body_index].state.generation;
         let hits = live.r.pellets;

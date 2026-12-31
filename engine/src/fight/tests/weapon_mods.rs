@@ -163,7 +163,7 @@ fn entropy_spike_adds_fixed_blast_on_impact() {
 }
 
 #[test]
-fn combustion_beam_has_linear_falloff_and_chains_on_direct_kills() {
+fn combustion_beam_has_linear_falloff_and_does_not_chain_on_direct_kills() {
     let base = WeaponBase::from_data("amprex", false, &[]);
     for rank in 0..=5 {
         let m = ranked("amprex", "combustion_beam", rank, 5);
@@ -171,17 +171,20 @@ fn combustion_beam_has_linear_falloff_and_chains_on_direct_kills() {
             .acid_shells
             .unwrap();
         assert_eq!(
-            (a.flat_element, a.radius_m, a.health_fraction),
-            (DamageType::Blast, 18., 0.)
+            (a.flat_element, a.radius_m, a.health_fraction, a.single_pulse),
+            (DamageType::Blast, 18., 0., true)
         );
         close(a.flat_damage, 100. * f64::from(rank + 1));
         let mut p = event_order::base(false, 2000., 0., 1000.);
         p.acid_shells = Some(a);
+        // Body 1 dies to the direct hit and blasts body 2 (at 9 m, 50% falloff)
+        // for 0.5 * flat_damage; body 2 dies but ExplodeOnKill.lua (IsA AvatarType)
+        // prevents its corpse blast from chaining onto body 3 at 12 m.
         event_order::add(&mut p, 9., 4., a.flat_damage * 0.45, 0.);
         event_order::add(&mut p, -12., 4., a.flat_damage * 0.45, 0.);
         event_order::add(&mut p, -19., 4., 1., 0.);
         event_order::add(&mut p, 20., 4., 1., 0.);
-        assert_eq!(run_once(&p, &mut Rng::new(7)).kills, 3);
+        assert_eq!(run_once(&p, &mut Rng::new(7)).kills, 2);
     }
 }
 

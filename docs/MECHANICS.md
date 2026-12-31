@@ -1531,12 +1531,17 @@ Projectile speeds will affect a weapon's entire Damage Falloff range
 accordingly, making them more or less effective at longer ranges."*
 
 **Returning missiles.** [Vondar](https://wiki.warframe.com/w/Vondar) fires six
-missiles on alternate fire. The player projectile declares three contacts in
-`BryskoShotgun.lua` (`_maxProjectileHits`). Each contact rolls critical chance
-and status separately. A miss or the target's death ends that missile's
-sequence. The simulation resolves returns at the first impact time and
-distance. The client exposes a target reacquisition timeout and variable turn
-speed, leaving the return path and elapsed flight time unknown.
+missiles on alternate fire (`IgnoreFireIterations=1`; multishot scales damage
+linearly). Each missile caps total contacts at three (`BryskoShotgun.lua`
+`_maxProjectileHits`), rolling critical chance and status independently per
+contact. In 3D fights, contact deflects the missile from its launch speed
+(`125 m/s`) to its `25 m/s` return speed (`ForwardVel`) and schedules up to two
+turnaround passes (`0.6 s` base turnaround for `ReacquireTargetTimeout = 0.2 s`
+plus U-turn, capped by `MaxLife = 5.0 s`) onto the struck target's torso
+(`AvatarTargetPart = TORSO`), or onto the nearest living target within `100 m`
+if the locked target dies. Falloff on every pass uses Euclidean distance from
+the launch origin (`mSpawnPos`). Planar fights resolve remaining contacts on
+the locked body at impact time.
 
 **Kill overspheres.** Both [Corecracker](https://wiki.warframe.com/w/Corecracker)
 modes and their damaging statuses can create an orb. Its ability card supplies

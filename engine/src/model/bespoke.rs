@@ -715,10 +715,20 @@ pub struct BespokeSpec {
     pub combo_once_per_cast: bool,
     pub kill_oversphere: bool,
     pub max_projectile_contacts: Option<u32>,
+    pub homing_return: Option<HomingReturnSpec>,
     pub exalted_additive_damage_multiplier: Option<f64>,
     pub dice_roll: Option<DiceRollSpec>,
     pub signature: Option<SignatureSpec>,
     pub stacking_buffs: Vec<WeaponStackingBuffSpec>,
+}
+
+/// Guided projectile turnaround after contact (`BryskoShotgun.lua::OnProjectileContact`).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct HomingReturnSpec {
+    pub turn_speed_mps: f64,
+    pub turn_duration_seconds: f64,
+    pub seek_range_m: f64,
+    pub max_life_seconds: f64,
 }
 
 /// Which player animation must still be active when the projectile lands.

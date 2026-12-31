@@ -1647,6 +1647,20 @@ impl Scene {
 
     /// Zero-allocation single-body posed nearest ray-enabled hit proxy `(cache_index, part)`.
     #[wfsim_gas_macro::metered]
+    /// Torso (non-head) proxy cache index for `index`, matching `AvatarTargetPart = TORSO`.
+    pub fn torso_proxy(&self, index: usize) -> usize {
+        let Some(body) = self.bodies.get(index) else {
+            return 0;
+        };
+        let body_proxy_id = self.floor_aim.map_or(self.input.body_proxy, |a| a.body_proxy);
+        body.proxies
+            .iter()
+            .find(|p| p.proxy.cache_index == body_proxy_id && p.proxy.part == 0)
+            .or_else(|| body.proxies.iter().find(|p| p.proxy.ray_enabled && p.proxy.part == 0))
+            .or_else(|| body.proxies.iter().find(|p| p.proxy.part == 0))
+            .map_or(0, |p| p.proxy.cache_index)
+    }
+
     pub fn nearest_proxy_to_posed(
         &self,
         origin: Vec3,

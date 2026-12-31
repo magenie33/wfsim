@@ -6806,3 +6806,115 @@ fn alternox_prime_alt_cancels_stale_delayed_blasts_on_refire() {
         "replaced Alternox Prime alt-fire orbs must not stack stale 10s blasts, got {radial_hits}"
     );
 }
+
+#[test]
+fn vondar_alt_returning_missiles_cap_three_hits_and_home_torso_in_3d() {
+    // 1. Single target at 10 m with 100% weakpoint aim, one alt-fire volley (6 missiles):
+    //    pass 1 lands at ~0.08 s on head (6 hits), passes 2 & 3 return after 0.6 s / 1.2 s onto torso (12 hits).
+    let make_single = |duration: f64| {
+        let mut p = params(&json!({
+            "weapon": "vondar",
+            "mode": "cycle",
+            "mods": [],
+            "enemy": "thrax_centurion",
+            "level": 9999,
+            "steel_path": true,
+            "duration": duration,
+            "runs": 1,
+            "seed": 7,
+            "player_at": [0.0, 0.0],
+            "target_at": [0.0, 10.0],
+            "headshot_pct": 100.0,
+            "weakpoint_aim_pct": 100.0,
+            "aiming": true,
+            "scene_3d": { "preset": "source_standard", "placement": { "kind": "supplied" } }
+        }));
+        p.cycle = None;
+        p.fire_rate = 0.01;
+        p.duration_seconds = duration;
+        p
+    };
+    let p_early = make_single(0.4);
+    let r_early = fight::run_once(&p_early, &mut wfsim_engine::rules::rng::Rng::new(7));
+    assert_eq!(r_early.shots, 1);
+    assert_eq!(r_early.pellets, 6, "only pass 1 should have landed at t=0.4s");
+    assert_eq!(r_early.weakpoint_hits, 6, "pass 1 should hit aimed head");
+
+    let p_mid = make_single(1.0);
+    let r_mid = fight::run_once(&p_mid, &mut wfsim_engine::rules::rng::Rng::new(7));
+    assert_eq!(r_mid.pellets, 12, "passes 1 and 2 should have landed by t=1.0s");
+    assert_eq!(r_mid.weakpoint_hits, 6, "pass 2 must home to TORSO");
+
+    let p_full = make_single(2.0);
+    let r_full = fight::run_once(&p_full, &mut wfsim_engine::rules::rng::Rng::new(7));
+    assert_eq!(r_full.shots, 1);
+    assert_eq!(r_full.pellets, 18, "all 6 missiles x 3 passes should land by t=2.0s");
+    assert_eq!(
+        r_full.weakpoint_hits, 6,
+        "passes 2 and 3 must home to TORSO, keeping weakpoint_hits at 6"
+    );
+
+    // 2. Three lined-up enemies at 10 m, 13 m, 16 m: one volley must cap at 18 total contacts,
+    //    never piercing all 3 enemies x 3 passes (= 54).
+    let mut p_line = params(&json!({
+        "weapon": "vondar",
+        "mode": "cycle",
+        "mods": [],
+        "enemy": "thrax_centurion",
+        "level": 9999,
+        "steel_path": true,
+        "duration": 2.0,
+        "runs": 1,
+        "seed": 7,
+        "player_at": [0.0, 0.0],
+        "target_at": [0.0, 10.0],
+        "formation": [{"at": [0.0, 13.0]}, {"at": [0.0, 16.0]}],
+        "headshot_pct": 0.0,
+        "weakpoint_aim_pct": 0.0,
+        "aiming": false,
+        "scene_3d": { "preset": "source_standard", "placement": { "kind": "supplied" } }
+    }));
+    p_line.cycle = None;
+    p_line.fire_rate = 0.01;
+    let r_line = fight::run_once(&p_line, &mut wfsim_engine::rules::rng::Rng::new(7));
+    assert_eq!(
+        r_line.pellets, 18,
+        "lined-up targets must cap at 6 missiles x 3 hits = 18, got {}",
+        r_line.pellets
+    );
+
+    // 3. When target 0 dies on pass 1 (with 5 s respawn cooldown), returning missiles re-seek
+    //    the live neighbor at [3, 10] for remaining passes instead of wasting them.
+    let mut p_reseek = params(&json!({
+        "weapon": "vondar",
+        "mode": "cycle",
+        "mods": [],
+        "enemy": "corrupted_heavy_gunner",
+        "level": 1,
+        "steel_path": false,
+        "respawn_cooldown_seconds": 5.0,
+        "duration": 2.5,
+        "runs": 1,
+        "seed": 7,
+        "player_at": [0.0, 0.0],
+        "target_at": [0.0, 10.0],
+        "formation": [{"at": [3.0, 10.0]}],
+        "headshot_pct": 0.0,
+        "weakpoint_aim_pct": 0.0,
+        "aiming": false,
+        "scene_3d": { "preset": "source_standard", "placement": { "kind": "supplied" } }
+    }));
+    p_reseek.cycle = None;
+    p_reseek.fire_rate = 0.01;
+    p_reseek.foe.base_health = 10.0;
+    p_reseek.foe.base_armor = 0.0;
+    p_reseek.others[0].params.base_health = 1_000_000.0;
+    p_reseek.others[0].params.base_armor = 0.0;
+    let r_reseek = fight::run_once(&p_reseek, &mut wfsim_engine::rules::rng::Rng::new(7));
+    assert_eq!(r_reseek.kills, 1, "target 0 should die on pass 1");
+    assert_eq!(
+        r_reseek.pellets, 18,
+        "returning missiles must re-seek live neighbor after target 0 dies, got {}",
+        r_reseek.pellets
+    );
+}

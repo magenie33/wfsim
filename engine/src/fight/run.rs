@@ -1493,6 +1493,31 @@ pub fn run_once_traced(
                         );
                     }
                 }
+                if !arrival.radial_only && arrival.spatial.homing_pass.is_some() {
+                    let target_bi = arrival.spatial.impact.body;
+                    if bodies[target_bi].state.phase != Phase::Physical {
+                        arrival.spatial.miss = true;
+                    } else if let Some(base_scene) = me.params.scene_3d.as_deref() {
+                        let off = super::displacement::live_offset(&bodies[target_bi], arrival_t);
+                        let pose = super::displacement::active_pose(&bodies[target_bi], arrival_t);
+                        if arrival.spatial.contact > 0
+                            || off != arrival.spatial.launched_offset
+                            || pose != arrival.spatial.launched_pose
+                        {
+                            arrival.spatial.impact.point =
+                                base_scene.body_aabb_center_posed(target_bi, off, pose);
+                            arrival.spatial.impact.exit = arrival.spatial.impact.point;
+                        }
+                        if let Some(pass) = &arrival.spatial.homing_pass {
+                            arrival.spatial.impact.travel =
+                                arrival.spatial.impact.point.minus(pass.spawn_origin).length();
+                        }
+                        if arrival.spatial.contact > 0 {
+                            arrival.spatial.impact.part = 0;
+                            arrival.spatial.impact.proxy = base_scene.torso_proxy(target_bi);
+                        }
+                    }
+                }
             }
             let (shot, spatial_arrival) = match &mut l {
                 Arrival::Shot(shot) => {
@@ -1548,6 +1573,16 @@ pub fn run_once_traced(
                                 me.next_t = me.next_t.max(wake_t);
                             }
                         }
+                    }
+                }
+                if !arrival.radial_only && arrival.spatial.homing_pass.is_some() {
+                    if let Some(base_scene) = me.params.scene_3d.as_deref() {
+                        arrival.advance_homing_pass(
+                            arrival_t,
+                            base_scene,
+                            &bodies,
+                            &mut me.in_flight,
+                        );
                     }
                 }
             }

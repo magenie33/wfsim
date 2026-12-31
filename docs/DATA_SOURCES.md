@@ -759,8 +759,9 @@ arrives: an assault-rifle mod would be offered to a launcher, and a shotgun
 would draw nothing.
 
 **Hunter Munitions** uses the critical-hit status roll in MECHANICS §"Slash on
-critical". **Combustion Beam** uses the corpse explosion shared with Acid
-Shells, with a flat Blast payload and no health contribution.
+critical". **Combustion Beam** uses the `ExplodeOnKill.lua` corpse explosion
+with a flat Blast payload (`100..600` across ranks 0..5), fixed `18 m` linear
+falloff, no health contribution, and no direct-kill self-chaining.
 
 ### A compat tag is not the whole restriction
 
