@@ -389,6 +389,7 @@ impl ArcaneFx {
                     out.wielder_scaling.extend_from_slice(&a.wielder_scaling);
                     out.enervate_rank = out.enervate_rank.or(a.enervate_rank);
                     out.headshot_multiplier_bonus += a.headshot_multiplier_bonus;
+                    out.rechargeable_magazine |= a.rechargeable_magazine;
                     out.reload_bonus += a.reload_bonus;
                     out.recoil_bonus += a.recoil_bonus;
                     out.accuracy_bonus += a.accuracy_bonus;

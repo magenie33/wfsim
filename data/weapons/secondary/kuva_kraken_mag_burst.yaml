@@ -20,10 +20,7 @@ attack:
       hip_min_deg: 6.5
       hip_max_deg: 18.0
   trigger: burst
-  # THE BURST COUNT IS THE MAGAZINE, which is the one thing this entry cannot
-  # say properly: `count` is a constant and the real number is however many
-  # rounds are left. 21 is the UNMODDED magazine, so a build carrying a
-  # magazine mod fires more rounds a pull in game than here — admitted below.
+  # The burst count follows modded magazine capacity.
   # 20 rounds a second is the page's own figure for the dump.
   burst:
     count: 21

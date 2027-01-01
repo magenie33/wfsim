@@ -533,7 +533,8 @@ fn cloud_tick(
     let speed = if part.melee_scaling.is_some_and(|s| s.tick_rate_from_attack_speed) {
         cadence_rate(params, active, at, turn.bar, turn.buff_stacks, turn.w) / active.fire_rate.max(1e-9)
     } else { 1.0 };
-    let mut ms = || params.multishot / params.base_multishot.max(1.)
+    let fixed_ms = params.multishot / params.base_multishot.max(1.);
+    let mut ms = || fixed_ms
         + params.multishot_stack.as_ref().map_or(0., |s| s.per_stack * turn.gal.multishot.current(at, s.duration) as f64)
         + turn.arc.total(&params.arcane.buffs, ArcGrant::Multishot, at);
     if let modular::Attack::Oversphere { source, beams } = f.attack {
@@ -583,7 +584,7 @@ fn cloud_tick(
         if let modular::Attack::Seeker { head, .. } = f.attack {
             let target = f.attached_host.unwrap().0;
             let Some(&(rule, _)) = params.seeker.as_deref() else { return Flow::Go };
-            let ms = ms();
+            let ms = if active.locks("multishot") { fixed_ms } else { ms() };
             let bonus = params.base_damage_bonus + ctx.base_damage_add_mods
                 + turn.arc.total(&params.arcane.buffs, ArcGrant::BaseDamage, at);
             part.modified_base = modular::seeker_damage(rule, bonus, ms, &mut turn.d.extra);

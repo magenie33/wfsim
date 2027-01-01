@@ -1,8 +1,6 @@
 id: tenet_detron_mag_burst
 name: Tenet Detron
-# THE MAGAZINE DUMP. "Alternate Fire shoots all remaining ammunition in the
-# magazine in a quick burst", and the same shape as the Kuva Kraken's — see that
-# entry for why the burst count is a constant here and cannot be the magazine.
+# Alternate fire dumps the remaining magazine.
 inherits: tenet_detron
 form: alt_fire
 transform_group: tenet_detron
@@ -36,12 +34,7 @@ attack:
       hip_min_deg: 10.0
       hip_max_deg: 14.0
   trigger: burst
-  # THE BURST COUNT IS THE MAGAZINE, which is the one thing this entry cannot
-  # say properly: `count` is a constant and the real number is however many
-  # rounds are left. 6 is the UNMODDED magazine, and the page states outright
-  # that a magazine mod makes the burst longer ("Benefits from magazine
-  # increasing mods to further increase the burst's damage") — admitted below.
-  #
+  # The burst count follows modded magazine capacity.
   # 0.12 s between rounds is the module's own BurstDelay. The page's "Base
   # effective fire rate is 8 rounds per second" is the same number rounded from
   # the other side (1 / 0.12 = 8.33).

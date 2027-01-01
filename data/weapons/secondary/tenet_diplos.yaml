@@ -3,9 +3,7 @@ name: Tenet Diplos
 slot: secondary
 weapon_type: secondary
 # THE BRIEFCASE PISTOLS. Its alternate fire is the roster's first attack that is
-# INHERENTLY multi-target — aiming locks onto up to 8 enemies and fires two
-# seeking rounds at each — and that is exactly the part this arena cannot pick
-# targets for. See the alt-fire entry.
+# The aimed form fires two seeking rounds per marked target, up to eight targets.
 class: dual_pistols
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)

@@ -29,8 +29,6 @@ reasons:
     text: "Orb strikes and the final explosion retain their measured damage. Launch scaling, chain attenuation, target selection, meter and animation timing remain unverified and do not replace the deployed orb sequence."
   secondary_blob:
     text: "Attached damage, fuse and explosion use separate component profiles. Unspecified base status, tick initialization, stack overflow and bounce rules retain the declared measured or approximated conventions."
-  forced_reload:
-    text: "A forced reload occurs after every throw; zero-ammo forced-reload edge cases are not simulated, so this entry retains its declared cycle approximation."
   special_spread:
     text: "Configured 3D projectile forms apply their declared fan or charge endpoints. Custom beam patterns and unselected firing variants use the declared approximation."
   projectile_callbacks:

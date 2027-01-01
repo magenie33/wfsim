@@ -368,12 +368,40 @@ pub(super) fn advance_bolt(f: &mut FieldState, params: &FightParams, bodies: &[B
             f.ticks_left = 0;
             return false;
         }
-        let eligible: Vec<_> = bodies.iter().enumerate().map(|(i,b)|
-            i != source && !b.fallen && b.state.phase == Phase::Physical).collect();
-        if let Some(hit) = scene.contact_impact(start, dir, 10. * dt, 0., &eligible) {
-            f.attached_host = Some((hit.body, bodies[hit.body].state.generation));
-            if let Attack::Seeker { head, .. } = &mut f.attack { *head &= hit.part == 1; }
-            f.center = Some(hit.point);
+        let mut closest = 10. * dt;
+        let mut contact = None;
+        for (i, body) in bodies.iter().enumerate() {
+            if i == source || body.fallen || body.state.phase != Phase::Physical { continue; }
+            let offset = displacement::live_offset(body, at);
+            let pose = displacement::active_pose(body, at);
+            if scene.distance_if_near_posed(start, i, offset, pose, closest) > closest { continue; }
+
+            // Sweep the full segment through the same live proxies used for guidance.
+            let actor = &scene.input().enemies[i];
+            let mut visit = |slot: usize, local| {
+                let proxy = &actor.proxies[slot];
+                if !proxy.ray_enabled { return; }
+                let Some(inv) = actor.world.compose(local).inverse() else { return };
+                let origin = inv.point(start.minus(offset));
+                if let Some((enter, _)) = proxy.shape.interval(origin, inv.direction(dir)) {
+                    if enter < closest {
+                        closest = enter;
+                        contact = Some((i, proxy.part));
+                    }
+                }
+            };
+            if !crate::data::unified_3d::for_each_reaction_pose_proxy(
+                scene.pose_idx(i), pose, &actor.proxies, &mut visit,
+            ) {
+                for (slot, proxy) in actor.proxies.iter().enumerate() {
+                    visit(slot, proxy.world);
+                }
+            }
+        }
+        if let Some((i, part)) = contact {
+            f.attached_host = Some((i, bodies[i].state.generation));
+            if let Attack::Seeker { head, .. } = &mut f.attack { *head &= part == 1; }
+            f.center = Some(start.along(dir, closest));
             f.expires_at = None;
             return true;
         }
