@@ -793,7 +793,8 @@ function headlessGrantDrain(base, modPol, slotPol) {
 function headlessSlotFit(modPol, slotPol) {
   const sp = headlessPolCap(slotPol), mp = headlessPolCap(modPol);
   if (!sp) return "";
-  return sp === mp || (sp === "Omni" && mp !== "Umbra") ? "matched" : "mismatched";
+  if (sp === "Omni") return mp === "Umbra" ? "" : "matched";
+  return sp === mp ? "matched" : "mismatched";
 }
 function headlessFormaText(f) {
   if (!f) return "";
@@ -863,8 +864,11 @@ function headlessModTooltip(c) {
   if (c.slot != null) parts.push(`#${c.slot}`);
   if (c.label) parts.push(c.label);
   if (c.maxRank > 0 && c.rank != null) parts.push(`R${c.rank}/${c.maxRank}`);
-  if (c.grant != null) parts.push(`+${c.grant}`);
-  else if (c.drain != null) parts.push(c.baseDrain != null && c.baseDrain !== c.drain ? `${c.baseDrain} → ${c.drain}` : String(c.drain));
+  if (c.grant != null) {
+    parts.push(c.baseDrain != null && c.baseDrain !== c.grant ? `${c.baseDrain} → +${c.grant}` : `+${c.grant}`);
+  } else if (c.drain != null) {
+    parts.push(c.baseDrain != null && c.baseDrain !== c.drain ? `${c.baseDrain} → ${c.drain}` : String(c.drain));
+  }
   if (c.pol) parts.push(headlessPolCap(c.pol));
   return parts.join(" · ");
 }

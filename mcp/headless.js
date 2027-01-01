@@ -1142,34 +1142,39 @@ function headlessWeaponModSections(meta, w, slots, chip) {
 /// together. Only non-maxed mods and arcanes show rank badges.
 function headlessBuildCardHtml(say, d) {
   const esc = headlessEsc;
+  const polarized = d.investment != null;
   const partial = (c) => c && c.maxRank > 0 && c.rank != null && c.rank < c.maxRank;
   const rbar = (c) => partial(c) ? `<i class="sb-rbar" style="--r:${Math.round((c.rank / c.maxRank) * 100)}%"></i>` : "";
   const costHtml = (c) => {
-    const pol = c.pol ? headlessPolGlyph(c.pol) : "";
-    const num = c.grant != null ? `+${c.grant}` : c.drain != null ? String(c.drain) : "";
-    return pol || num ? `<span class="sb-cost${c.fit ? " " + c.fit : ""}">${pol}${num ? `<b>${num}</b>` : ""}</span>` : "";
+    const pol = c.pol ? `<span class="sb-spol">${headlessPolGlyph(c.pol)}</span>`
+      : (polarized && (c.drain != null || c.grant != null) ? `<span class="sb-spol unpol" aria-hidden="true"></span>` : "");
+    const isGrant = c.grant != null;
+    const eff = isGrant ? `+${c.grant}` : c.drain != null ? String(c.drain) : "";
+    const changed = c.baseDrain != null && (isGrant ? c.grant !== c.baseDrain : c.drain != null && c.drain !== c.baseDrain);
+    const num = eff ? (changed ? `<span class="sb-base">${c.baseDrain}→</span><b class="sb-eff">${eff}</b>` : `<b class="sb-eff">${eff}</b>`) : "";
+    return pol || num ? `<span class="sb-cost${c.fit ? " " + c.fit : ""}">${pol}${num}</span>` : "";
   };
   const slotTip = (c) => c.title || headlessModTooltip(c);
   const gridSlot = (c) => {
     if (c.empty) {
       const tip = `#${c.slot} · ${say.t("empty slot")}${c.pol ? ` · ${headlessPolCap(c.pol)}` : ""}`;
       return `<span class="sb-slot-empty${c.pol ? " has-pol" : ""}${c.cls ? " " + c.cls : ""}" title="${esc(tip)}">`
-        + `<span class="sb-idx">${c.slot}</span>`
-        + (c.pol ? `<span class="sb-empty-pol">${headlessPolGlyph(c.pol)}</span>` : `<span class="sb-empty-mark">—</span>`)
+        + `<i class="sb-idx">${c.slot}</i>`
+        + (c.pol ? `<span class="sb-empty-pol">${headlessPolGlyph(c.pol)}</span><span class="sb-empty-txt">${esc(say.t("empty slot"))}</span>` : `<span class="sb-empty-mark">—</span>`)
         + `</span>`;
     }
     const isPart = partial(c);
     const rk = isPart ? `<span class="sb-rk partial">R${c.rank}/${c.maxRank}</span>` : "";
     return `<span class="sb-chip sb-mod${isPart ? " partial" : ""}${c.cls ? " " + c.cls : ""}" title="${esc(slotTip(c))}"${c.entity ? ` data-entity="${esc(c.entity)}"` : ""}>`
-      + `<span class="sb-mod-body">${c.img ? headlessImgTag(c.img, "sb-img") : ""}<span class="sb-name">${esc(c.label)}</span></span>`
-      + `<span class="sb-mod-top"><span class="sb-idx">${c.slot}</span>${rk}${costHtml(c)}</span>`
+      + `<i class="sb-idx">${c.slot}</i>`
+      + `${c.img ? headlessImgTag(c.img, "sb-img") : ""}<span class="sb-name">${esc(c.label)}</span>${rk}${costHtml(c)}`
       + rbar(c) + `</span>`;
   };
   const chip = (c) => {
     if (c.empty) {
       const tip = `${say.t("empty slot")}${c.pol ? ` · ${headlessPolCap(c.pol)}` : ""}`;
       return `<span class="sb-slot-empty sb-slot-inline${c.pol ? " has-pol" : ""}" title="${esc(tip)}">`
-        + `${c.pol ? headlessPolGlyph(c.pol) : ""}<span>${esc(say.t("empty slot"))}</span></span>`;
+        + `${c.pol ? `<span class="sb-empty-pol">${headlessPolGlyph(c.pol)}</span>` : ""}<span class="sb-empty-txt">${esc(say.t("empty slot"))}</span></span>`;
     }
     const isPart = partial(c);
     const hasMeta = c.pol || c.drain != null || c.grant != null;
@@ -1177,7 +1182,7 @@ function headlessBuildCardHtml(say, d) {
     const rk = isPart ? `<span class="rk partial">R${c.rank}/${c.maxRank}</span>`
       : c.maxRank == null && c.rank != null ? `<span class="rk">R${c.rank}</span>` : "";
     return `<span class="sb-chip${hasMeta ? " sb-special" : ""}${isPart ? " partial" : ""}${c.cls ? " " + c.cls : ""}"${tip ? ` title="${esc(tip)}"` : ""}${c.entity ? ` data-entity="${esc(c.entity)}"` : ""}>`
-      + `${c.img ? headlessImgTag(c.img, "sb-img") : ""}<span>${esc(c.label)}</span>${rk}${hasMeta ? costHtml(c) : ""}${rbar(c)}</span>`;
+      + `${c.img ? headlessImgTag(c.img, "sb-img") : ""}<span class="sb-name">${esc(c.label)}</span>${rk}${hasMeta ? costHtml(c) : ""}${rbar(c)}</span>`;
   };
   const section = (head, chips, empty) => chips == null ? ""
     : `<div class="sb-h">${head}</div><div class="sb-chips">${chips.map(chip).join("") || `<span class="sb-empty">${empty}</span>`}</div>`;
@@ -1185,9 +1190,8 @@ function headlessBuildCardHtml(say, d) {
     if (Array.isArray(d.slots)) {
       const filled = d.slots.filter((x) => x && !x.empty).length;
       const any = filled > 0 || d.slots.some((x) => x && x.pol);
-      const cols = d.slots.length === 10 ? " sb-grid-5" : "";
       return `<div class="sb-h">${say.t("Mods")} · ${filled}</div>`
-        + (any ? `<div class="sb-chips sb-grid${cols}">${d.slots.map(gridSlot).join("")}</div>`
+        + (any ? `<div class="sb-chips sb-grid">${d.slots.map(gridSlot).join("")}</div>`
           : `<div class="sb-chips"><span class="sb-empty">${say.t("no mods equipped")}</span></div>`);
     }
     return d.mods != null ? section(`${say.t("Mods")} · ${d.mods.length}`, d.mods, say.t("no mods equipped")) : "";
@@ -2512,7 +2516,8 @@ function headlessGrantDrain(base, modPol, slotPol) {
 function headlessSlotFit(modPol, slotPol) {
   const sp = headlessPolCap(slotPol), mp = headlessPolCap(modPol);
   if (!sp) return "";
-  return sp === mp || (sp === "Omni" && mp !== "Umbra") ? "matched" : "mismatched";
+  if (sp === "Omni") return mp === "Umbra" ? "" : "matched";
+  return sp === mp ? "matched" : "mismatched";
 }
 function headlessFormaText(f) {
   if (!f) return "";
@@ -2582,8 +2587,11 @@ function headlessModTooltip(c) {
   if (c.slot != null) parts.push(`#${c.slot}`);
   if (c.label) parts.push(c.label);
   if (c.maxRank > 0 && c.rank != null) parts.push(`R${c.rank}/${c.maxRank}`);
-  if (c.grant != null) parts.push(`+${c.grant}`);
-  else if (c.drain != null) parts.push(c.baseDrain != null && c.baseDrain !== c.drain ? `${c.baseDrain} → ${c.drain}` : String(c.drain));
+  if (c.grant != null) {
+    parts.push(c.baseDrain != null && c.baseDrain !== c.grant ? `${c.baseDrain} → +${c.grant}` : `+${c.grant}`);
+  } else if (c.drain != null) {
+    parts.push(c.baseDrain != null && c.baseDrain !== c.drain ? `${c.baseDrain} → ${c.drain}` : String(c.drain));
+  }
   if (c.pol) parts.push(headlessPolCap(c.pol));
   return parts.join(" · ");
 }

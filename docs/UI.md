@@ -257,9 +257,11 @@ configuration summary and hide their actions under `⋯`; full info is expanded
 on demand. Build rows have a visible share button that shares their saved state
 without selecting it, including across weapons. Scrolling loads more rows. Renaming and deleting
 work by identity. Info reads saved state without applying it: builds reuse the shared build card
-(capacity and Forma total when polarized, stance or aura, a numbered 4×2 main
-mod grid that preserves empty slots and their polarities, per-slot polarity and
-effective drain, exilus, riven stats, arcanes, evolutions, valence and
+(capacity and Forma total when polarized, stance or aura, an ordered single-row
+wrapping strip of all main slots with zero-footprint corner slot indices that
+preserves empty slots and their polarities, per-slot polarity or unpolarized
+socket marker with base-to-effective drain colored green/neutral/red, exilus,
+riven stats, arcanes, evolutions, valence and
 emissive, highlighting only non-maxed mod and arcane ranks); scenarios reuse
 the fight card; searches show starts, exclusions and run terms. Warframe,
 companion and Operator presets show their own loadouts. Linked-preset dropdowns
