@@ -29,7 +29,13 @@ function harness(state, hooks, before) {
     $: () => ({ value: state.weapon }), scenarioList: () => [], presetId: (p) => p.id, activeScenario: "test",
     theFight: (over) => ({ ...state.fight, ...over }), slotModId: (id) => id, rivenPayload: () => state.rivenDefs,
     arcanes: [], arcaneRanks: [], valence: {}, assembly: null, everyRank: () => state.ranks,
-    pickerPrefs: { dir: "desc" }, metricOf: (metric) => ({ per_minute: metric === "kpm" }),
+    pickerPrefs: { dir: "desc" },
+    metricOf: (metric) => (metric === "kpm"
+      ? { id: "kpm", field: "score", per_minute: true, lower_is_better: false, label: "KPM" }
+      : { id: metric || "dps", field: "dps", per_minute: false, lower_is_better: false, label: "DPS" }),
+    metricLabel: (m) => m.label || m.id,
+    metricSeries: (m) => m.field.replace(/_mean$/, "") + "_runs",
+    metricRate: (m, r) => (m.lower_is_better ? r.ttk_rate : undefined),
     WASM: false, poolSize: () => 1, yieldToForeground: async () => {}, freeLane: () => ({}),
     api: (path, req) => { assert.equal(path, "/api/candidates"); calls.list++; return hooks.list(req); },
     simulateFleet: (req, progress) => { calls.base++; calls.runs += req.runs; return hooks.base(req, progress); },
@@ -178,7 +184,13 @@ async function scheduling() {
     META: null, scheduleUserTasks() {}, $: () => ({ value: busyState.weapon }), scenarioList: () => [], presetId: (p) => p.id, activeScenario: "test",
     theFight: (over) => ({ ...busyState.fight, ...over }), slotModId: (id) => id, rivenPayload: () => [],
     arcanes: [], arcaneRanks: [], valence: {}, assembly: null, everyRank: () => busyState.ranks,
-    pickerPrefs: { dir: "desc" }, metricOf: () => ({ per_minute: false }),
+    pickerPrefs: { dir: "desc" },
+    metricOf: (metric) => (metric === "kpm"
+      ? { id: "kpm", field: "score", per_minute: true, lower_is_better: false, label: "KPM" }
+      : { id: metric || "dps", field: "dps", per_minute: false, lower_is_better: false, label: "DPS" }),
+    metricLabel: (m) => m.label || m.id,
+    metricSeries: (m) => m.field.replace(/_mean$/, "") + "_runs",
+    metricRate: (m, r) => (m.lower_is_better ? r.ttk_rate : undefined),
     WASM: true, poolSize: () => 2, foregroundHeld: 0, yieldToForeground: async () => {},
     freeLane: () => idleLane, lanes: async () => [busyLane, idleLane],
     api: () => list([row("a", ["a"]), row("b", ["b"]), row("c", ["c"])]),
