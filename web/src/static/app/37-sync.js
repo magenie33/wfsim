@@ -101,14 +101,17 @@ function setCloudSync(list, id, on) {
   syncSoon(0);
   return true;
 }
-/// Write one entry's choice, and nothing else: `true` for explicit sync,
-/// `false` for local-only, keeping `undefined` reserved for unset new entries.
+/// Write one entry's choice, and nothing else: `false` for local-only, `true`
+/// for explicit opt-in while auto-upload is off, or absent when following the
+/// default auto-upload policy.
 function syncSwitch(list, id, on) {
   let ps;
   try { ps = JSON.parse(localStorage.getItem(list)); } catch (_) { return false; }
   const p = Array.isArray(ps) && ps.find((x) => x && x.id === id);
   if (!p) return false;
-  p.cloud_sync = !!on;
+  if (!on) p.cloud_sync = false;
+  else if (syncAuto()) delete p.cloud_sync;
+  else p.cloud_sync = true;
   try { localStorage.setItem(list, JSON.stringify(ps)); } catch (_) { return false; }
   return true;
 }
@@ -316,8 +319,8 @@ async function syncRound(who) {
           if (!c || c.list !== presetListKey(r.domain) || brought.has(r.id)) continue;
           if (isCloudSynced(c.p) && st.known[r.id]) continue;
           if (!syncRoom("customs", counts)) { short.add(c.p.name || r.id); continue; }
-          if (c.p.cloud_sync !== true) syncSwitch(c.list, r.id, true);
-          c.p.cloud_sync = true;
+          if (c.p.cloud_sync === false || (!syncAuto() && c.p.cloud_sync !== true)) syncSwitch(c.list, r.id, true);
+          if (syncAuto()) delete c.p.cloud_sync; else c.p.cloud_sync = true;
           brought.add(r.id);
           counts.customs++;
         }

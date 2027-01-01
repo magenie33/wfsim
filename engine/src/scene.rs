@@ -220,6 +220,7 @@ pub struct Melee3dOutcome {
 }
 
 /// Resolve named colliders before falling back to the head or torso slot.
+#[wfsim_gas_macro::metered]
 pub(crate) fn sweep_part<'a>(foe: &crate::target::Foe, parts: &'a [crate::target::BodyPart],
     hit: &crate::rules::geometry::MeleeSweepHit, ignore_head: bool) -> &'a crate::target::BodyPart {
     foe.body_part_for_proxy(hit.proxy, parts)

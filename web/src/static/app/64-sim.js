@@ -719,11 +719,16 @@ function renderScenarioFields(ids, opts = {}) {
         // knob does not dirty the build preset: this is the scenario's edit
         // and nobody else's.
         markScenarioDirty();
+        if (k === "squad_size") {
+          boxes.forEach((b) => {
+            const lv = b.querySelector('[data-k="level"]');
+            if (lv) lv.value = String(sim.level);
+          });
+        }
         // THE READ-OUTS ARE PART OF THE FIELD. The canvas inspector and the
         // target card print what this level and this Eximus switch produce,
         // and neither is rebuilt by an edit — so ask again and repaint them.
         refreshFightReadouts();
-        if (k === "squad_size") renderSim();
         // Whichever tab drew the field, both are looking at this one state.
         if (opts.after) opts.after();
       });

@@ -514,7 +514,7 @@ impl Shard {
         let moments = |values: &[f64]| {
             let count = values.len().max(1) as f64;
             let mean = values.iter().sum::<f64>() / count;
-            let variance = values.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / count;
+            let variance = values.iter().map(|x| { let d = x - mean; d * d }).sum::<f64>() / count;
             (mean, variance.sqrt())
         };
         let (ttk_mean, ttk_std) = moments(times);

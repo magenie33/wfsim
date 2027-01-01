@@ -108,6 +108,7 @@ impl PoolHistory {
 }
 
 // ScaledLotusDamageController::PoolScale 0xe28ea0 and 0xe29086.
+#[wfsim_gas_macro::metered]
 pub(super) fn filtered(curves: &[crate::data::enemies::FilteredTierCurve],
     kind: super::target_state::HitKind, part: i32, amount: f64) -> f64 {
     let Some(curve) = curves.iter().find(|c| c.use_as_default ||
@@ -133,6 +134,7 @@ pub(super) struct DamperWindow {
     damage: f32,
 }
 
+#[wfsim_gas_macro::metered]
 impl DamperWindow {
     // GolemHeads and GolemFull SubtractPools, 0x189b8f0 and 0x73ff50.
     pub(super) fn apply(&mut self, spec: crate::data::enemies::ExcessDamperSpec, now: f64, amount: f64) -> f64 {

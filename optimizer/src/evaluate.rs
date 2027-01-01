@@ -50,7 +50,8 @@ impl Scenario {
         let rate = f64::from(successes) / f64::from(stats.runs.max(1));
         if self.metric.lower_is_better && rate < 1.0 {
             spread = if successes == 0 {
-                duration * stats.std_kill_progress / (1.0 + progress).powi(2)
+                let d = 1.0 + progress;
+                duration * stats.std_kill_progress / (d * d)
             } else {
                 duration * (rate * (1.0 - rate)).sqrt()
             };

@@ -106,8 +106,10 @@ assert.match((await equal(piece({ ...a, mods: ["not_a_mod"] }))).error, /not_a_m
 await equal(merge(a, [first]));
 console.log("Cold gain worker parity: four complete reports, indexed shards/progress, fresh lane and refusals");
 
-const metricKeys = ["ok", "runs", "score", "score_se", "dps", "dps_se", "kills", "kills_min",
-  "kills_max", "work", "score_runs", "dps_runs"];
+const metricKeys = ["ok", "runs", "score", "score_se", "dps", "dps_se",
+  "first_shot", "first_shot_se", "ttk_mean", "ttk_mean_se", "ttk_rate",
+  "kills", "kills_min", "kills_max", "work",
+  "score_runs", "dps_runs", "first_shot_runs", "ttk_runs"];
 const compact = body => ({ ...body, metrics_only: true });
 const simulate = body => ({ kind: "api", path: "/api/simulate", body });
 async function checkMetrics(message, run = next) {

@@ -823,6 +823,7 @@ impl Default for BodyPart {
     }
 }
 
+#[wfsim_gas_macro::metered]
 impl BodyPart {
     pub(crate) fn location_multiplier(&self, melee: bool) -> f64 {
         if melee { self.melee_multiplier.unwrap_or(self.multiplier) } else { self.multiplier }
