@@ -992,7 +992,7 @@ function badgePickRowHtml(b, pick) {
   const inProfile = pick.profile.includes(b.id), inRow = pick.row === b.id;
   const slot = pick.profile.indexOf(b.id);
   const name = escHtml(tr(badgeInfo(b.id).name));
-  return `<tr><td class="badge-pick-main" aria-label="${name}">${badgeGlyphHtml(b.id)}</td>
+  return `<tr><td class="badge-pick-main" aria-label="${escHtml(badgeText(b))}">${badgePillHtml(b, { interactive: false })}</td>
     <td><label class="badge-pick-cell"><input type="checkbox" data-badge-pick="profile" data-badge-id="${escHtml(b.id)}" aria-label="${name} · ${escHtml(aT("Profile page"))}"${inProfile ? " checked" : ""}>${slot >= 0 ? `<span class="badge-slot">${slot + 1}</span>` : ""}</label></td>
     <td><label class="badge-pick-cell"><input type="radio" name="badge-row" data-badge-pick="row" value="${escHtml(b.id)}" aria-label="${name} · ${escHtml(aT("Ranking row"))}"${inRow ? " checked" : ""}></label></td></tr>`;
 }
