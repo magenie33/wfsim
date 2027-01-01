@@ -730,6 +730,7 @@ pub(super) fn land_the_shot(
             );
             landed_this_shot = true;
         } else {
+            let contact_generation = g.bodies[recipient].state.generation;
             let mut round_aim = RoundAim::default();
             let mut live = Live {
                 r: g.r,
@@ -815,7 +816,9 @@ pub(super) fn land_the_shot(
             if let Some((cap, rad)) = active
                 .max_live_projectiles
                 .zip(active.radial)
-                .filter(|_| !radial_only)
+                .filter(|_| !radial_only && spatial.is_none_or(|s| {
+                    s.planted_contact || (!s.miss && !active.bespoke.as_ref().is_some_and(|b| b.sticky_mine))
+                }))
             {
                 let det_at = crate::rules::space::detonation_point(
                     firing_params.aim_point(),
@@ -868,8 +871,14 @@ pub(super) fn land_the_shot(
                 }
                 let centre = planted.map_or(super::interactive_orbs::OrbCentre::Planar(det_at),
                     |s| super::interactive_orbs::OrbCentre::Spatial(s.impact.point));
-                let mine = super::interactive_orbs::PlantedMine::new(rad, centre, active.compression_multiplier != 1.0,
+                let mut mine = super::interactive_orbs::PlantedMine::new(rad, centre, active.compression_multiplier != 1.0,
                     t, planted.and_then(|s| s.grenade_fuse), active.bespoke.as_ref().and_then(|b| b.grenade_payload));
+                if let (Some(hit), Some(scene)) = (planted.filter(|s| !s.miss), &firing_params.scene_3d) {
+                    let body = &g.bodies[recipient];
+                    if body.state.generation == contact_generation && body.state.phase == Phase::Physical {
+                        mine.attach(scene, &hit.impact, body, t);
+                    }
+                }
                 plant_mines(if planted.is_some() { 1 } else { n_pellets }, cap, mine, &mut me.bespoke);
             }
             if active

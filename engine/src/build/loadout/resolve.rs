@@ -425,7 +425,7 @@ pub fn resolve_for(
     let mut bespoke = base.bespoke.clone();
     let mut ricochet = base.ricochet;
     let mut ammo_only_on_hit = base.consume_ammo_only_on_hit;
-    let mut sticky_grenade_chance = 0.0;
+    let mut sticky_grenade_chance = if bespoke.as_ref().is_some_and(|b| b.sticky_mine) { 1.0 } else { 0.0 };
     let mut impact_explosion_spec: Option<(f64, f64, f64, f64, bool)> = None;
     // CARRIED, NOT SPENT — the mods that scale off the PLAYER. Folded in
     // `resolve_for`, which has the Tenno, the same way `base.gated` is.

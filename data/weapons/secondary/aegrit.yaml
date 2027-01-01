@@ -73,8 +73,8 @@ attack:
     takes_blast_radius_mods: true
     damage: { blast: 797 }   # total 797
 
-unmodeled:
-- Mines stick to surfaces, enemies and allies, and multishot throws them in a very wide horizontal spread (wiki), so on this weapon multishot covers ground rather than adding damage to one target.
+bespoke:
+  sticky_mine: true
 
 source:
   url: https://wiki.warframe.com/w/Aegrit

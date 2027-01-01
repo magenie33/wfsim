@@ -716,7 +716,7 @@ pub fn run_once_traced(
     let mut residual_slots = [0.; 2];
     let has_pending_fields = weapon_kill_entities || seats.iter().any(|s| s.params.bespoke.as_ref().is_some_and(|b| b.discharge_bank.is_some())) || seats.iter().any(|s| s.params.melee_fields() || s.params.evolution_field.is_some() || s.params.melee_perks.shard_echo.is_some() || s.params.shockwave.is_some_and(|wave| wave.shatters_glass));
     let has_scheduled_entities = seats.iter().any(|s| {
-        s.params.embed.is_some_and(|e| e.hover_seconds.is_some()) || s.params.melee_perks.rapiers.is_some() || s.params.heavy_shock_fraction > 0.0 || s.params.blob.is_some()
+        s.params.reload_grenade.is_some() || s.params.embed.is_some_and(|e| e.hover_seconds.is_some() || e.spores.is_some()) || s.params.melee_perks.rapiers.is_some() || s.params.heavy_shock_fraction > 0.0 || s.params.blob.is_some()
             || s.params.bespoke.as_ref().is_some_and(|b| b.attraction_field.is_some() || b.harpoon.is_some() || b.mite_launcher.is_some())
             || s.params.reload_return.is_some()
             || s.params.bespoke.as_ref().is_some_and(|b| b.turret_disc.is_some())
@@ -787,19 +787,11 @@ pub fn run_once_traced(
             }
         }
         for actor in &mut seats {
-            if !actor.bespoke.stagger_events.is_empty() {
-                actor.bespoke.stagger_events.sort_by(|a, b| a.0.total_cmp(&b.0));
-                let before = actor.next_t;
-                actor.bespoke.stagger_events.retain(|&(at, recovery)| {
-                    if at > actor.next_t {
-                        return true;
-                    }
-                    actor.next_t = actor.next_t.max(at + recovery);
-                    false
-                });
-                r.downtime_seconds +=
-                    actor.next_t.min(params.duration_seconds) - before.min(params.duration_seconds);
-            }
+            if actor.bespoke.stagger_events.is_empty() { continue; }
+            let before = actor.next_t;
+            displacement::settle_self_stagger(actor);
+            r.downtime_seconds +=
+                actor.next_t.min(params.duration_seconds) - before.min(params.duration_seconds);
         }
         let due = next_seat(&seats, params.duration_seconds);
         // A SHOT ARRIVING NO LATER THAN THE NEXT TURN LANDS FIRST, at its own
@@ -820,7 +812,8 @@ pub fn run_once_traced(
         if (seats.len() > 1 || has_hounds || has_scheduled_entities || has_pending_fields || has_arc_traps || has_orbs) && !entities.is_empty() {
             for e in &entities {
                 let cand = match e {
-                    Entity::Embed(orb) if orb.part.hover_seconds.is_some() => e.due().map(|at| (e.owner().0, at)),
+                    Entity::Volley(_) | Entity::ReloadGrenade(_) | Entity::EmbedSpores(_) => e.due().map(|at| (e.owner().0, at)),
+                    Entity::Embed(orb) if orb.part.hover_seconds.is_some() || orb.part.spores.is_some() => e.due().map(|at| (e.owner().0, at)),
                     Entity::HeavyShock(s) => Some((s.owner.0, s.at)),
                     Entity::ShardHit(h) => Some((h.owner.0, h.at)),
                     Entity::Rapier(h) => Some((h.owner.0, h.at)),
@@ -1329,6 +1322,14 @@ pub fn run_once_traced(
                                         .floor_contact(ray.muzzle, ray.direction, None, ray.range_m)
                                         .map(|(pt, tr, _)| (pt, None, tr))
                                 };
+                                if arrival.spatial.planted_contact && arrival.spatial.miss {
+                                    if let Some((point, _, travel)) = new_det {
+                                        arrival.spatial.impact.point = point;
+                                        arrival.spatial.impact.travel = travel;
+                                    } else {
+                                        arrival.spatial.planted_contact = false;
+                                    }
+                                }
                                 let inst = arrival.spatial.instance;
                                 let hit_changed = new_det.and_then(|(_, b, _)| b) != Some(old_body);
                                 let mut seen_rad: Vec<usize> = Vec::new();
@@ -1382,7 +1383,7 @@ pub fn run_once_traced(
                                 }
                                 let mut extra_radials = Vec::new();
                                 if let Some((det_pt, hit_body, det_tr)) = new_det {
-                                    if let Some(rad) = active.radial.filter(|r| r.on_direct_hit || hit_body.is_none()) {
+                                    if let Some(rad) = active.radial.filter(|r| active.max_live_projectiles.is_none() && (r.on_direct_hit || hit_body.is_none())) {
                                         let at_t = rad_t.unwrap_or(arrival_t + rad.delay_seconds);
                                         for (ob, dist) in live_scene.radial_distances(det_pt, rad.radius_m, &eligible) {
                                             if rad.falloff_at(dist) > 0.0 && !seen_rad.contains(&ob) {
@@ -2992,7 +2993,11 @@ pub fn run_once_traced(
                     me.bespoke.marks.iter().filter_map(|&(i, gen_id)|
                         (eligible[i] && bodies[i].state.generation == gen_id).then_some(i)).collect()
                 } else if let Some(scene) = &me.params.scene_3d {
-                    let scene = displacement::posed(scene.clone(), &bodies, t, &mut None);
+                    let (scene, rebuilt) = displacement::posed_aimed(
+                        scene.clone(), &bodies, t, Some(me.aimed_body),
+                        &mut me.bespoke.moved_scene, &mut me.aimed_scene_cache,
+                    );
+                    if rebuilt { me.ray_screen = None; }
                     let path = scene.launch_flight(false, 0., 0., &eligible, None);
                     let line = path.aim_target.minus(path.camera).normalized().unwrap_or(path.direction);
                     scene.beam_acquire(path.muzzle, path.camera, line, rule.cone_deg, rule.range_m, &eligible)

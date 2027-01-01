@@ -544,6 +544,8 @@ pub struct Harpoon {
 pub struct AttractionField {
     pub radius_m: f64,
     pub pull_mps: f64,
+    /// A pull-only field ending with the delayed blast.
+    pub pulse_seconds: Option<f64>,
     pub replace_previous: bool,
 }
 
@@ -597,6 +599,7 @@ pub struct BespokeSpec {
     /// Radius, enemy threshold, finisher damage bonus and stun probability.
     pub crowd_finisher: Option<(f64, u32, f64, f64)>,
     pub slide_orb: bool,
+    pub sticky_mine: bool,
     pub multi_lock_deg: Option<f64>,
     pub reverse_blast: bool,
     #[serde(skip)]

@@ -96,6 +96,7 @@ pub(super) struct EmbedState {
 pub(super) struct EmbedSporeState {
     pub(super) owner: Seat,
     pub(super) part: crate::build::loadout::ResolvedEmbedSpores,
+    pub(super) origin: interactive_orbs::OrbCentre,
     pub(super) body: usize,
     pub(super) at: f64,
     pub(super) carried: f64,
@@ -221,6 +222,8 @@ impl Entity {
 pub(super) struct Turn<'a> {
     /// See `process_ticks` — an entity reads its maker's live windows.
     pub(super) w: &'a mut CardWindows,
+    pub(super) aimed_body: usize,
+    pub(super) bespoke: &'a mut BespokeState,
     pub(super) buff_stacks: &'a mut [LiveStacks],
     pub(super) weakpoint_pile: &'a mut LiveStacks,
     pub(super) rec_buff_index: &'a [Option<usize>],
@@ -248,6 +251,8 @@ macro_rules! turn {
     ($me:expr, $active:expr, $d:expr) => {
         Turn {
             w: &mut $me.windows,
+            aimed_body: $me.aimed_body,
+            bespoke: &mut $me.bespoke,
             buff_stacks: &mut $me.buff_stacks,
             weakpoint_pile: &mut $me.weakpoint_pile,
             rec_buff_index: &$me.fixed.rec_buff_index,
@@ -388,7 +393,7 @@ pub(super) fn process_entities(
                     _ => turn.active,
                 };
                 launch_reload_grenades(
-                    v.owner, v.at, v.from_empty, turn.params, active, rec, turn.d, bodies,
+                    v.owner, v.at, v.from_empty, turn.aimed_body, turn.params, active, rec, turn.d, bodies,
                     entities,
                 );
                 Flow::Go
@@ -399,6 +404,13 @@ pub(super) fn process_entities(
                     Some(cy) if turn.active.reload_grenade.is_none() => &cy.base_form,
                     _ => turn.active,
                 };
+                if let (Some(scene), Some(point), Some(g), Some(impulse)) = (
+                    turn.params.scene_3d.as_ref(), impact.center_3d, &active.reload_grenade, active.radial_impulse,
+                ) {
+                    let throw = if impact.from_empty { g.from_empty } else { g.partial };
+                    displacement::eval_player_self_stagger_parts(turn.arc, turn.bespoke, turn.d, active,
+                        scene.player_origin(), point, throw.blast.radius_m, &impulse.self_tiers, impact.at);
+                }
                 impact_reload_grenade(
                     impact, turn.w, turn.ctx, turn.gal, turn.arc, turn.params, active, r, rec,
                     turn.d, bodies, entities,
@@ -621,6 +633,7 @@ fn cloud_tick(
                     continue;
                 }
                 super::displacement::attract(foe, scene, b, center, rule.pull_mps, at);
+                if rule.pulse_seconds.is_some() { continue; }
             }
             if matches!(f.attack, modular::Attack::Pod { .. }) && base_scene.is_some_and(|s| s.obstructed(center, s.body_aabb_center(b))) {
                 continue;
@@ -969,6 +982,40 @@ fn dagger_strike(
     *turn.kill_mark += r.kills - kills_before;
 }
 
+#[wfsim_gas_macro::metered]
+fn embed_center(params: &FightParams, bodies: &[Body], b: usize, at: f64) -> interactive_orbs::OrbCentre {
+    use interactive_orbs::OrbCentre;
+    let body = &bodies[b];
+    match &params.scene_3d {
+        Some(scene) => OrbCentre::Spatial(scene.body_aabb_center_posed(b,
+            displacement::live_offset(body, at), displacement::active_pose(body, at))),
+        None => OrbCentre::Planar(params.body(b).expect("embed host").at),
+    }
+}
+
+#[wfsim_gas_macro::metered]
+fn embed_reach(params: &FightParams, body: &Body, b: usize, at: f64, center: interactive_orbs::OrbCentre,
+    radius: f64, ctx: &mut FieldCtx) -> Option<f64> {
+    use interactive_orbs::OrbCentre;
+    match center {
+        OrbCentre::Spatial(point) => {
+            if body.fallen || body.state.phase != Phase::Physical { return None; }
+            let scene = params.scene_3d.as_ref()?;
+            let off = displacement::live_offset(body, at);
+            let pose = displacement::active_pose(body, at);
+            let gap = scene.distance_if_near_radial_body_posed(point, b, off, pose, radius);
+            if gap > radius { return None; }
+            (ctx.radial_head, ctx.radial_weakpoint, ctx.radial_non_head) =
+                radial_part_flags_posed(scene, params, point, b, off, pose);
+            Some(gap)
+        }
+        OrbCentre::Planar(point) => {
+            let dist = params.body(b)?.at.distance(point);
+            crate::rules::space::caught_by_blast(dist, radius).then(|| crate::rules::space::blast_reach(dist))
+        }
+    }
+}
+
 /// AN EMBEDDED ORB'S NEXT EVENT: a hit, or — in a head — the explosion.
 ///
 /// Every part is Area of Effect damage: no body part, no crit-headshot rule, and
@@ -1003,6 +1050,7 @@ fn embed_event(
     // THE FIRST HIT is the one that lands with the round: none spent yet.
     let first = is_hit && e.hits_left == if e.explodes_at.is_some() { 1 } else { 1 + e.part.body_more_hits };
     let orb = *e;
+    let centre = embed_center(params, bodies, orb.body, at);
     let (part, hits, multiplier) = if is_hit {
         e.hits_left -= 1;
         e.next_hit += orb.part.body_every_seconds;
@@ -1025,6 +1073,7 @@ fn embed_event(
             entities.push(Entity::EmbedSpores(EmbedSporeState {
                 owner: orb.owner,
                 part: sp,
+                origin: centre,
                 body: orb.body,
                 at: at + sp.flight_seconds,
                 carried: orb.carried,
@@ -1033,8 +1082,6 @@ fn embed_event(
         let head_mult = if orb.part.head_explosion_uses_head_bracket { orb.head_bracket } else { 1.0 };
         (lingering_of(&orb.part.explosion, None), orb.part.head_explosion_hits, orb.carried * head_mult)
     };
-    let body_at = params.body_positions();
-    let Some(&centre) = body_at.get(orb.body) else { return Flow::Go };
     let single_stuck = is_hit && (orb.part.hover_seconds.is_some() || part.radius_m <= 0.0);
     let mut ctx = *turn.ctx;
     ctx.flat_crit = turn.bar.total_contributions().flat_crit_chance
@@ -1044,15 +1091,12 @@ fn embed_event(
     // forced Cold (M117: 5195 beside 1484 off one headshot).
     for _ in 0..hits {
         let (mut landed_any, mut big_crit) = (false, false);
-        for (b, &pos) in body_at.iter().enumerate() {
+        for (b, here) in bodies.iter_mut().enumerate() {
             if single_stuck && b != orb.body { continue; }
-            let dist = pos.distance(centre);
-            if !single_stuck && !crate::rules::space::caught_by_blast(dist, part.radius_m) {
-                continue;
-            }
-            let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };
+            let Some(spec) = params.body(b) else { continue };
             let falloff = if single_stuck { 1.0 } else {
-                part.falloff_at(crate::rules::space::blast_reach(dist))
+                let Some(gap) = embed_reach(params, here, b, at, centre, part.radius_m, &mut ctx) else { continue };
+                part.falloff_at(gap)
             };
             let outcome = field_tick_seeded(
                 turn.w, orb.owner, &part, multiplier * falloff, at, &ctx, here, b, turn.gal,
@@ -1064,9 +1108,9 @@ fn embed_event(
             // THE BODY THAT STANDS BACK UP IS A NEW INDIVIDUAL.
             if outcome.killed {
                 if b == 0 {
-                    bodies[0].debuffs.on_death(at, orb.owner, params.acid_shells, &params.foe);
+                    here.debuffs.on_death(at, orb.owner, params.acid_shells, &params.foe);
                 } else {
-                    bodies[b].debuffs.on_death(at, orb.owner, None, spec.params);
+                    here.debuffs.on_death(at, orb.owner, None, spec.params);
                 }
             }
         }
@@ -1093,38 +1137,30 @@ fn embed_spores_event(
         turn.w, &mut bodies[0], turn.gal, turn.arc, at + 1e-9, params, active, r, rec,
         &mut turn.d.status, &params.foe, 0,
     );
-    let body_at = params.body_positions();
-    let Some(&origin) = body_at.get(spores.body) else { return };
     let part = lingering_of(&spores.part.blast, None);
-    let candidates: Vec<usize> = body_at
-        .iter()
-        .enumerate()
-        .filter(|&(b, &pos)| {
-            bodies.get(b).is_some_and(|here| !here.fallen && here.state.phase == Phase::Physical)
-                && pos.distance(origin) <= 20.0
-        })
-        .map(|(b, _)| b)
-        .collect();
     for idx in 0..spores.part.count as usize {
+        // Homing range from the burst position. Earlier spores may have killed a mark.
+        let candidates: Vec<_> = bodies.iter().enumerate()
+            .filter(|(_, here)| !here.fallen && here.state.phase == Phase::Physical && here.state.health > 0.)
+            .filter_map(|(b, _)| spores.origin.within_distance(embed_center(params, bodies, b, at), 20.).then_some(b))
+            .collect();
         let target_body = if candidates.is_empty() {
+            if params.scene_3d.is_some() { break; }
             spores.body
         } else {
             candidates[idx % candidates.len()]
         };
-        let Some(&epicentre) = body_at.get(target_body) else { continue };
+        let epicentre = embed_center(params, bodies, target_body, at);
         let mut ctx = *turn.ctx;
         ctx.compounds_crit = spores.part.compounds_crit;
         ctx.flat_crit = turn.bar.total_contributions().flat_crit_chance
             + crate::data::abilities::flat_crit_at(&params.abilities_now(), at)
             + buff_total(active, crate::model::BuffGrant::FlatCritChance, turn.buff_stacks, at);
         let (mut landed_any, mut big_crit) = (false, false);
-        for (b, &pos) in body_at.iter().enumerate() {
-            let dist = pos.distance(epicentre);
-            if !crate::rules::space::caught_by_blast(dist, part.radius_m) {
-                continue;
-            }
-            let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };
-            let falloff = part.falloff_at(crate::rules::space::blast_reach(dist));
+        for (b, here) in bodies.iter_mut().enumerate() {
+            let Some(gap) = embed_reach(params, here, b, at, epicentre, part.radius_m, &mut ctx) else { continue };
+            let Some(spec) = params.body(b) else { continue };
+            let falloff = part.falloff_at(gap);
             let outcome = field_tick_seeded(
                 turn.w, spores.owner, &part, spores.carried * falloff, at, &ctx, here, b, turn.gal,
                 turn.arc, params, active, r, rec, turn.d, spec.params, crate::record::Origin::Embed,
@@ -1134,9 +1170,9 @@ fn embed_spores_event(
             big_crit |= outcome.crit_tier >= 2;
             if outcome.killed {
                 if b == 0 {
-                    bodies[0].debuffs.on_death(at, spores.owner, params.acid_shells, &params.foe);
+                    here.debuffs.on_death(at, spores.owner, params.acid_shells, &params.foe);
                 } else {
-                    bodies[b].debuffs.on_death(at, spores.owner, None, spec.params);
+                    here.debuffs.on_death(at, spores.owner, None, spec.params);
                 }
             }
         }

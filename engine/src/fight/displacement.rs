@@ -987,6 +987,25 @@ pub(super) fn apply_radial_explosion_impulse(
     }
 }
 
+/// A stagger before the next round releases the trigger. Advance only the
+/// burst cursor, leaving the cancelled rounds in the magazine.
+#[wfsim_gas_macro::metered]
+pub(super) fn settle_self_stagger(actor: &mut Combatant) {
+    actor.bespoke.stagger_events.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut interrupted = false;
+    actor.bespoke.stagger_events.retain(|&(at, recovery)| {
+        if at > actor.next_t { return true; }
+        interrupted = true;
+        actor.next_t = actor.next_t.max(at + recovery);
+        false
+    });
+    if interrupted {
+        if let Some(burst) = actor.current_form().burst.filter(|b| b.count > 1) {
+            actor.ammo.rounds_this_mag = actor.ammo.rounds_this_mag.next_multiple_of(burst.count);
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 #[wfsim_gas_macro::metered]
 pub(super) fn eval_player_self_stagger_parts(

@@ -9,6 +9,7 @@ mod evolution_events;
 mod sentient_controller;
 mod secondary_154_data_closure;
 mod secondary_radials;
+mod secondary_polish_3d;
 mod secondary_154_combat_closure;
 mod u45_issues_61_to_68;
 mod battery_recharge;

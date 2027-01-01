@@ -84,7 +84,7 @@ pub(super) struct ReloadGrenadeImpact {
     pub(super) owner: Seat,
     pub(super) at: f64,
     pub(super) from_empty: bool,
-    pub(super) contact_body: Option<usize>,
+    pub(super) contact_body: Option<(usize, u32)>,
     pub(super) center_3d: Option<crate::rules::geometry::Vec3>,
     pub(super) center_2d: crate::rules::space::Vec2,
 }
@@ -105,6 +105,7 @@ pub(super) fn launch_reload_grenades(
     owner: Seat,
     at: f64,
     from_empty: bool,
+    aimed_body: usize,
     params: &FightParams,
     active: &FightParams,
     rec: &mut crate::record::Record,
@@ -122,6 +123,7 @@ pub(super) fn launch_reload_grenades(
         let eligible: Vec<_> = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
         let head: f64 = params.body_parts.iter().filter(|part| part.is_head).map(|part| part.aim_weight).sum();
         let total: f64 = params.body_parts.iter().map(|part| part.aim_weight).sum();
+        let (scene, _) = displacement::posed_aimed(scene.clone(), bodies, at, Some(aimed_body), &mut None, &mut None);
         (scene, eligible, head / total.max(1e-20))
     });
     let head = posed.as_ref().is_some_and(|(_, _, fraction)| d.aim.chance(*fraction));
@@ -137,7 +139,7 @@ pub(super) fn launch_reload_grenades(
             let (mut flight, center, flight_seconds) = scene.reload_throw(
                 head, spread, g.speed_mps, g.gravity_multiplier, eligible,
             );
-            let contact_body = flight.impacts.first().map(|impact| impact.body);
+            let contact_body = flight.impacts.first().map(|impact| (impact.body, bodies[impact.body].state.generation));
             flight.entity = Some("reload_grenade");
             flight.blast_center = Some(center);
             rec.trace_spatial(at, None, i, flight);
@@ -152,7 +154,8 @@ pub(super) fn launch_reload_grenades(
         } else {
             let flight_seconds = if g.speed_mps > 0.0 { reach / g.speed_mps } else { 0.0 };
             let contact_body = (0..body_at.len())
-                .find(|&b| body_at[b].distance(land) <= crate::rules::space::BODY_RADIUS_M + 1e-9);
+                .find(|&b| body_at[b].distance(land) <= crate::rules::space::BODY_RADIUS_M + 1e-9)
+                .map(|b| (b, bodies[b].state.generation));
             entities.push(Entity::ReloadGrenade(ReloadGrenadeImpact {
                 owner,
                 at: at + flight_seconds,
@@ -215,10 +218,10 @@ pub(super) fn impact_reload_grenade(
         }
     };
 
-    let killed_on_contact = impact.contact_body.filter(|&b| {
-        bodies.get(b).is_some_and(|body| body.state.phase == Phase::Physical)
+    let killed_on_contact = impact.contact_body.filter(|&(b, generation)| {
+        bodies.get(b).is_some_and(|body| body.state.phase == Phase::Physical && body.state.generation == generation)
             && settle(w, impact.owner, &contact, 1., impact.at, ctx, b, gal, arc, params, active, r, rec, d, bodies)
-    });
+    }).map(|(b, _)| b);
     if let Some(b) = killed_on_contact {
         if let Some(spec) = params.body(b) {
             bodies[b].debuffs.on_death(impact.at, impact.owner, params.acid_shells, spec.params);
@@ -270,6 +273,11 @@ pub(super) fn impact_reload_grenade(
             if let Some(spec) = params.body(b) {
                 bodies[b].debuffs.on_death(impact.at, impact.owner, params.acid_shells, spec.params);
             }
+        } else if let (Some(scene), Some(point), Some(impulse)) =
+            (&params.scene_3d, impact.center_3d, active.radial_impulse)
+        {
+            displacement::apply_radial_explosion_impulse(&mut bodies[b], scene, b, point,
+                dist, blast.radius_m, impulse, params.status_duration_multiplier, impact.at);
         }
     }
     schedule_check(gal, entities);

@@ -40,7 +40,7 @@ reload_seconds: 1
 #   Notes cell on both: "Does not apply"
 #
 # `inert` is that pair. The entry carries the EMBEDDED detonation as its
-# own damage (see the admission below), and the catalog says neither
+# own damage, and the catalog says neither
 # detonation takes the term — so the class is the same whichever one is
 # modelled. It read Adding at 100% until 2026-08-20.
 co_behavior: inert
@@ -76,10 +76,8 @@ attack:
     takes_blast_radius_mods: true
     damage: { electricity: 300 }   # total 300
 
-unmodeled:
-- Mines stick to surfaces, enemies and allies, and multishot throws them in a very wide horizontal spread (wiki), so on this weapon multishot covers ground rather than adding damage to one target.
-
 bespoke:
+  sticky_mine: true
   innate_syndicate: purity
 
 source:
