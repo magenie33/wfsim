@@ -225,7 +225,7 @@ pub(super) fn weakpoint_contact(
 ) {
     if !weakpoint {
         for (i, b) in params.stacking_buffs.iter().enumerate() {
-            if b.trigger == crate::model::BuffTrigger::ConsecutiveHeadshot {
+            if b.per_stack != 0.0 && b.trigger == crate::model::BuffTrigger::ConsecutiveHeadshot {
                 stacks[i] = LiveStacks::seed(0, b.max_stacks, b.duration);
             }
         }
@@ -2332,7 +2332,7 @@ fn pellet_contact(
                     }
                 }
                 for _ in 0..plain_hits {
-                    bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PlainHit, t, d.extra);
+                    bump_buffs!(active, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PlainHit, t, d.extra);
                 }
             }
             replay_armed = arms_replay(params, replay, tier, qtotal, false, d);
@@ -2701,7 +2701,7 @@ fn pellet_contact(
         }
         if grabbed {
             bump_buffs!(
-                params,
+                active,
                 buff_stacks,
                 rec_buff_index,
                 rec,
@@ -2802,7 +2802,7 @@ fn pellet_contact(
                 }
             }
             for _ in 0..plain_hits {
-                bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PlainHit, t, d.extra);
+                bump_buffs!(active, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PlainHit, t, d.extra);
             }
         }
         // …AND ONE EXPLOSION PER BOUNCE, centred on the body the
@@ -3558,7 +3558,7 @@ fn pellet_contact(
                 }
             }
             if struck.len() > 1 {
-                bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PunchThrough, t, d.extra);
+                bump_buffs!(active, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PunchThrough, t, d.extra);
             }
             if !params.infinite_reserve && (active.punch_through_m + pierce_live_m > 0.0 || active.infinite_body_punch_through) {
                 if let Some((chance, fraction)) = active.bespoke.as_ref().and_then(|b| b.reserve_on_pierce) {
@@ -3575,7 +3575,7 @@ fn pellet_contact(
                 }
             }
             if spatial.map_or(struck.len() >= 3, |s| s.contact == 2) {
-                bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PierceThreeTargets, t, d.extra);
+                bump_buffs!(active, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PierceThreeTargets, t, d.extra);
             }
             let effective_head = part.is_head && !no_headshot_bonus;
             let effective_wp = part.is_weak_point && !no_headshot_bonus;
@@ -3591,7 +3591,7 @@ fn pellet_contact(
             if effective_wp {
                 for _ in 0..punched.kills {
                     weakpoint_kill(params, arc, windows, t);
-                    bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::HeadshotKill, t, d.extra);
+                    bump_buffs!(active, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::HeadshotKill, t, d.extra);
                     if let Some(od) = active.bespoke.as_deref().and_then(|b| b.overdrive_on_weakpoint_kill) {
                         if od.can_reproc || t >= bespoke.overdrive_until {
                             bespoke.overdrive_until = t + od.duration_seconds;
@@ -3600,11 +3600,11 @@ fn pellet_contact(
                 }
             }
             for _ in 0..=punched.hits {
-                weakpoint_contact(params, arc, windows, buff_stacks, weakpoint_pile,
+                weakpoint_contact(active, arc, windows, buff_stacks, weakpoint_pile,
                     rec_buff_index, rec, t, d, effective_wp, effective_head, params.foe.eximus);
             }
         } else if direct && redirected && !no_headshot_bonus && part.is_weak_point {
-            weakpoint_contact(params, arc, windows, buff_stacks, weakpoint_pile,
+            weakpoint_contact(active, arc, windows, buff_stacks, weakpoint_pile,
                 rec_buff_index, rec, t, d, true, head_direct, params.foe.eximus);
         }
 
@@ -3704,7 +3704,7 @@ fn pellet_contact(
             bodies[body_index].debuffs.spore_contact(sp, t, killed);
         }
         for _ in 0..punched.shocked {
-            bump_buffs!(params, buff_stacks, rec_buff_index, rec,
+            bump_buffs!(active, buff_stacks, rec_buff_index, rec,
                 crate::model::BuffTrigger::HitEnemyWithStatus(DamageType::Electricity), t, d.extra);
         }
         let force = !replay && params.arcane.force > 0.;
@@ -3715,10 +3715,10 @@ fn pellet_contact(
         }
         if killed {
             if params.tenno.state.airborne || params.tenno.state.aim_gliding {
-                bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::AirborneKill, t, d.extra);
+                bump_buffs!(active, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::AirborneKill, t, d.extra);
             }
             if bodies[body_index].debuffs.cold_status_count(t) >= 3 {
-                bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::ColdKill, t, d.extra);
+                bump_buffs!(active, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::ColdKill, t, d.extra);
             }
             bodies[body_index].fallen = true;
             gal.bump_on_kill(params, t);
@@ -3736,7 +3736,7 @@ fn pellet_contact(
             }
             if direct && !no_headshot_bonus && part.is_weak_point {
                 weakpoint_kill(params, arc, windows, t);
-                bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::HeadshotKill, t, d.extra);
+                bump_buffs!(active, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::HeadshotKill, t, d.extra);
                 if let Some(od) = active.bespoke.as_deref().and_then(|b| b.overdrive_on_weakpoint_kill) {
                     if od.can_reproc || t >= bespoke.overdrive_until {
                         bespoke.overdrive_until = t + od.duration_seconds;
@@ -4012,16 +4012,16 @@ fn pellet_contact(
     // simply does not read what the instance did. Per instance for the
     // same measured reason (M11): a direct hit and its explosion are
     // two.
-    bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::Hit, t, d.extra);
+    bump_buffs!(active, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::Hit, t, d.extra);
     if direct && !indirect_spatial {
-        bump_buffs!(params, buff_stacks, rec_buff_index, rec,
+        bump_buffs!(active, buff_stacks, rec_buff_index, rec,
             crate::model::BuffTrigger::DirectHit, t, d.extra);
     }
     if tier > 0 {
-        bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::Crit, t, d.extra);
+        bump_buffs!(active, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::Crit, t, d.extra);
     }
     if tier == 0 && applied_count == 0 {
-        bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PlainHit, t, d.extra);
+        bump_buffs!(active, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PlainHit, t, d.extra);
     }
     if direct && active.applies_microwave {
         let body = &mut bodies[body_index];
@@ -4070,15 +4070,15 @@ fn pellet_contact(
     // are a different sentence that no card in the roster has written
     // yet.
     if direct && active.form == crate::model::FormKind::Neutral && swing.as_ref().is_some_and(|h| h.next_swing_index.is_some()) {
-        bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::FinalNeutralHit, t, d.extra);
+        bump_buffs!(active, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::FinalNeutralHit, t, d.extra);
     }
     if !params.foe.status_immunities.contains(&DamageType::Puncture) {
         for _ in procs.iter().filter(|p| **p == DamageType::Puncture) {
-            bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PunctureStatus, t, d.extra);
+            bump_buffs!(active, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PunctureStatus, t, d.extra);
         }
     }
     for _ in 0..applied_count {
-        bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::StatusApplied, t, d.extra);
+        bump_buffs!(active, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::StatusApplied, t, d.extra);
     }
     // INDEPENDENT PROCS land on the HIT, not on the roll — that is what
     // "independent from damage" means, and it is why this is here
@@ -4218,7 +4218,7 @@ fn pellet_contact(
             DEPTH_PROC,
         );
         // NotifyChallengeManager sees the status applied by this hit.
-        bump_status_buffs!(params, buff_stacks, &bodies[body_index].debuffs, t, d.extra);
+        bump_status_buffs!(active, buff_stacks, &bodies[body_index].debuffs, t, d.extra);
         if direct && !replay && !fixed_stage && bodies[body_index].state.generation == hit_generation {
             let mut scourge_buf = crate::rules::status::ORDINARY_DAMAGE_TYPES;
             let scourge_len = ArcRuntime::sample_scourge_procs(

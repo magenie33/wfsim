@@ -742,6 +742,9 @@ pub(super) fn process_due_ticks(
         // hit fires off a status — and the Blast detonation is the documented
         // exception (wiki `Extra_Hit`, Bugs: "Only Xata's Whisper will be
         // triggered by blast Detonations, no other extra hit will").
+        // Keep the applying form alongside the owner when consolidation picks a seed.
+        let mut tick_group = None;
+        let mut tick_form = None;
         let mut tick_landing = ProcLanding::default();
         let mut native_layers = None;
         let (value, ignores_armor, is_dot_tick, hit_type, src, xh) = match &ev {
@@ -755,6 +758,7 @@ pub(super) fn process_due_ticks(
                 // recorder's "current shot" stays the loop's business.
                 seeded_by = debuffs.dots[*i].cause;
                 dot_owner = debuffs.dots[*i].owner;
+                tick_group = debuffs.dots[*i].native_group;
                 let group_id = debuffs.dots[*i].native_group;
                 let c_slot = debuffs::consolidated_slot(dtype);
                 let family_shared_clock = c_slot.is_some_and(|c| {
@@ -922,6 +926,7 @@ pub(super) fn process_due_ticks(
                             last_bracket = Some(last.bracket);
                             seeded_by = last.cause;
                             dot_owner = last.owner;
+                            tick_group = last.native_group;
                         }
                     } else {
                         for (off, d) in debuffs.dots[start..end_excl].iter_mut().enumerate() {
@@ -982,6 +987,7 @@ pub(super) fn process_due_ticks(
                             last_bracket = Some(d.bracket);
                             seeded_by = d.cause;
                             dot_owner = d.owner;
+                            tick_group = d.native_group;
                         }
                     }
                     let own_element = last_bracket.map_or(0.0, |bracket| bracket + source.element - 1.0);
@@ -1045,6 +1051,7 @@ pub(super) fn process_due_ticks(
                             }
                             seeded_by = last.cause;
                             dot_owner = last.owner;
+                            tick_group = last.native_group;
                             break;
                         }
                     }
@@ -1258,6 +1265,7 @@ pub(super) fn process_due_ticks(
                 // unattributed rather than credited to whichever proc came
                 // first, which would read as a fact and be an arbitrary pick.
                 seeded_by = u32::MAX;
+                tick_form = debuffs.heat_form.map(|form| form as u8);
                 dot_owner = debuffs.heat_owner.unwrap_or(Seat::WIELDER);
                 let proliferated = debuffs.heat_proliferated;
                 let h = debuffs.heat.as_mut().expect("heat event needs entity");
@@ -1265,6 +1273,7 @@ pub(super) fn process_due_ticks(
                 {
                     let (source, origin) = first;
                     dot_owner = source.owner;
+                    tick_form = Some(source.group.byteAt18);
                     let (live_element, faction) = source.live(params, p, now, w);
                     let mut base = 0.;
                     for entry in &mut h.recent {
@@ -1316,6 +1325,7 @@ pub(super) fn process_due_ticks(
                 }
                 let b = debuffs.blast.remove(*i);
                 dot_owner = b.owner;
+                tick_form = Some(b.form as u8);
                 r.blast_gauge_hits += u32::from(b.charges_gauge);
                 dot_parts = rec.is_on().then(|| vec![b.seed_part(rec)]);
                 (
@@ -1445,7 +1455,22 @@ pub(super) fn process_due_ticks(
                     arc.wielder_at(&params.tenno, now).restore_shields(amount);
                 }
             }
-            arc.body_kill(dot_owner, params, active, now, body_index, target.at, debuffs);
+            let source = if let Some(cy) = &params.cycle {
+                let form = match src {
+                    DamageType::Slash | DamageType::Toxin => tick_group
+                        .and_then(|id| debuffs.delayed_groups.get(usize::from(id.get()) - 1))
+                        .map(|g| g.2.byteAt18),
+                    DamageType::Electricity | DamageType::Gas => debuffs.group_key(tick_group)
+                        .or(debuffs.default_radial_source).map(|key| key.byteAt18),
+                    _ => tick_form,
+                };
+                match form {
+                    Some(f) if f == cy.base_form.form as u8 => cy.base_form.as_ref(),
+                    Some(f) if f == params.form as u8 => params,
+                    _ => active,
+                }
+            } else { active };
+            arc.body_kill(dot_owner, params, source, now, body_index, target.at, debuffs);
             if !matches!(ev, Ev::Dot(i) if debuffs.dots[i].depth == super::dot::DEPTH_NON_WEAPON) {
                 let head = tick_landing.head && matches!(src, DamageType::Gas | DamageType::Electricity);
                 arc.weapon_kill(dot_owner, active, now, body_index, target.at, head);

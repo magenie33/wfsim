@@ -2031,6 +2031,7 @@ pub(super) fn settle_procs(
                     let had_live = debuffs.heat.as_ref().is_some_and(|h| h.expiry > at);
                     if !had_live {
                         debuffs.heat_owner = Some(owner);
+                        debuffs.heat_form = Some(active.form);
                         debuffs.heat_proliferated = 0.0;
                     }
                     debuffs.note_status_corpse_origin(DamageType::Heat, had_live);
@@ -2176,6 +2177,7 @@ pub(super) fn settle_procs(
                 let fm2 = *blast_faction.get_or_insert_with(|| faction_at(params.faction_at_time_for(at, foe), depth));
                 let blast_proc_base = mb_live * sdm * crit_multiplier * part_factor * ecl() * params.faction_at_time_for(at, foe);
                 debuffs.blast.push(BlastStack {
+                    form: active.form,
                     owner,
                     proc_base: blast_proc_base,
                     charges_gauge,

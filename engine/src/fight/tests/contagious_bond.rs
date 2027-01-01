@@ -253,6 +253,7 @@ fn blast_ten_stack_detonation_cold_freeze_overguard_cap_and_non_standard_exclusi
     // Enemy A carries 12 Blast (@ 41.6), 12 Cold, 10 Viral, PLUS excluded Tau (5) and Void (1).
     for _ in 0..12 {
         bodies[0].debuffs.blast.push(BlastStack {
+            form: crate::model::FormKind::Base,
             owner: Seat::WIELDER, proc_base: 41.6, charges_gauge: false,
             fuse: 1.5, value: 0.3 * 41.6, xh_bracket: 0.0, seed: u32::MAX,
         });
@@ -269,6 +270,7 @@ fn blast_ten_stack_detonation_cold_freeze_overguard_cap_and_non_standard_exclusi
     // Neighbor B starts with 4 unmodded Blast (@ 32.0) and 4 Cold.
     for _ in 0..4 {
         bodies[1].debuffs.blast.push(BlastStack {
+            form: crate::model::FormKind::Base,
             owner: Seat::WIELDER, proc_base: 32.0, charges_gauge: false,
             fuse: 1.5, value: 0.3 * 32.0, xh_bracket: 0.0, seed: u32::MAX,
         });

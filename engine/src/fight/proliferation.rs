@@ -257,6 +257,7 @@ impl DebuffState {
                     let proc_base = contrib / DOT_COEFFICIENT * source_faction;
                     if self.heat.is_none() {
                         self.heat_owner = Some(owner);
+                        self.heat_form = Some(active.form);
                         self.heat_proliferated = 0.0;
                     }
                     self.apply_heat(
@@ -282,6 +283,7 @@ impl DebuffState {
                     let proc_base = mb_live * sdm * crit_multiplier * part_factor * ecl * source_faction;
                     let fm2 = faction_at(source_faction, DEPTH_PROC);
                     self.blast.push(BlastStack {
+                        form: active.form,
                         owner,
                         proc_base,
                         charges_gauge: false,
@@ -539,6 +541,7 @@ pub(super) fn deliver_proliferation(
                                 ));
                                 dbf.heat = None;
                                 dbf.heat_owner = None;
+                                dbf.heat_form = None;
                                 dbf.heat_proliferated = 0.0;
                             }
                             dbf.heat_gen = dbf.heat_gen.wrapping_add(1);
@@ -552,6 +555,7 @@ pub(super) fn deliver_proliferation(
                                 }
                                 None => {
                                     dbf.heat_owner = Some(owner);
+                                    dbf.heat_form = Some(active.form);
                                     dbf.heat_proliferated = f64::from(count) * contrib_each;
                                     dbf.heat = Some(HeatEntity {
                                         proc_base: f64::from(count) * base_each,
@@ -589,6 +593,7 @@ pub(super) fn deliver_proliferation(
                                 u32::MAX
                             };
                             dbf.blast.push(BlastStack {
+                                form: active.form,
                                 owner,
                                 proc_base: base_each,
                                 charges_gauge: false,

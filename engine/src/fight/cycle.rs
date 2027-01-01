@@ -163,7 +163,7 @@ pub(super) fn charge_magazine_cycle(
             && active.holstered_reload_fraction > 0.0 && active.ammo_efficiency_applies
             && !active.uses_reserve_arrows() && active.battery.is_none() {
             let (loaded, cap) = if incarnon.in_base_form && params.cycle.is_some() {
-                (&mut incarnon.base_magazine, active.magazine_size)
+                (&mut incarnon.base_magazine, ammo.base_cap(active))
             } else { (&mut ammo.loaded, ammo.cap) };
             let want = reload_draw(cap, *loaded);
             let available = if params.infinite_reserve { want } else { want.min(ammo.reserve) };
@@ -172,8 +172,8 @@ pub(super) fn charge_magazine_cycle(
             let per_second = (cap * active.holstered_reload_fraction).max(1e-9);
             let seconds = (available / per_second).ceil();
             let elapsed = seconds.min((params.duration_seconds - *t).max(0.0));
-            for (buff, stack) in params.stacking_buffs.iter().zip(buff_stacks.iter_mut()) {
-                if buff.trigger == crate::model::BuffTrigger::Equip {
+            for (buff, stack) in active.stacking_buffs.iter().zip(buff_stacks.iter_mut()) {
+                if buff.per_stack != 0.0 && buff.trigger == crate::model::BuffTrigger::Equip {
                     stack.stacks = 0;
                     stack.each.clear();
                     stack.expiry = *t;
@@ -192,7 +192,7 @@ pub(super) fn charge_magazine_cycle(
             r.downtime_seconds += elapsed;
             *t += elapsed;
             if *t < params.duration_seconds {
-                bump_on_trigger(params, buff_stacks, crate::model::BuffTrigger::Equip, *t, rng);
+                bump_on_trigger(active, buff_stacks, crate::model::BuffTrigger::Equip, *t, rng);
             }
             record_weapon(params, rec, ammo, incarnon);
             return if *t >= params.duration_seconds || !can_fire(ammo.available(params, incarnon), next_cost) {
@@ -203,6 +203,7 @@ pub(super) fn charge_magazine_cycle(
             return if can_fire(ammo.available(params, incarnon), next_cost) { Flow::Go } else { Flow::Break };
         }
         if let Some(cy) = params.cycle.as_ref().filter(|c| c.ends == Ends::ChargeMagazine || (c.ends == Ends::SingleShot && incarnon.in_base_form)) {
+            let base_cap = ammo.base_cap(&cy.base_form);
             if want == Action::TransformOut {
                 let suspend_at = *t;
                 if params.beam_ramp.is_some_and(|s| s.reset_on_release) {
@@ -223,7 +224,7 @@ pub(super) fn charge_magazine_cycle(
                 *t += spent;
                 // …but it is NOT a reload, and one perk can tell the difference:
                 // see `ClearedBy::Reload`.
-                magazine_refilled(params, ammo, r, buff_stacks, rs_armed, opening_closed, false, None);
+                magazine_refilled(&cy.base_form, ammo, r, buff_stacks, rs_armed, opening_closed, false, None);
                 incarnon.in_base_form = true;
                 incarnon.frozen_beam.swap(beam, target_ramps, suspend_at, *t);
                 double_tap.swap(*t);
@@ -231,21 +232,21 @@ pub(super) fn charge_magazine_cycle(
                 // The outgoing behavior owns ReloadDuringModeSwitch.
                 if cy.base_form.by_round_reload.is_some() || params.bespoke.as_deref().is_some_and(|b| b.reload_on_exit) {
                     let loaded = draw_from(&mut ammo.reserve, params.infinite_reserve,
-                        reload_draw(cy.base_form.magazine_size, incarnon.base_magazine));
+                        reload_draw(base_cap, incarnon.base_magazine));
                     incarnon.base_magazine += loaded;
                     if cy.base_form.battery.is_none() && loaded > 0.0 {
-                        arc.note_plated_round(&params.arcane, loaded, cy.base_form.magazine_size, *t);
+                        arc.note_plated_round(&params.arcane, loaded, base_cap, *t);
                     }
                     let shells = loaded.round().max(0.0) as u32;
                     if shells > 0 && cy.base_form.by_round_reload.is_some() {
-                        bump_shells(params, buff_stacks, shells, *t, rng);
-                        bump_on_trigger(params, buff_stacks, crate::model::BuffTrigger::ReloadComplete, *t, rng);
+                        bump_shells(&cy.base_form, buff_stacks, shells, *t, rng);
+                        bump_on_trigger(&cy.base_form, buff_stacks, crate::model::BuffTrigger::ReloadComplete, *t, rng);
                     }
                     ammo.owed_shells = 0;
                 } else if ammo.owed_shells > 0 {
-                    bump_shells(params, buff_stacks, ammo.owed_shells, *t, rng);
+                    bump_shells(&cy.base_form, buff_stacks, ammo.owed_shells, *t, rng);
                     ammo.owed_shells = 0;
-                    bump_on_trigger(params, buff_stacks, crate::model::BuffTrigger::ReloadComplete, *t, rng);
+                    bump_on_trigger(&cy.base_form, buff_stacks, crate::model::BuffTrigger::ReloadComplete, *t, rng);
                 }
                 record_weapon(params, rec, ammo, incarnon);
                 rec.push(*t, None, crate::record::Kind::TransformEnd { transmuted: false });
@@ -269,17 +270,17 @@ pub(super) fn charge_magazine_cycle(
                 } else {
                     crate::model::ClearedBy::PartialReload
                 };
-                for (i, b) in params.stacking_buffs.iter().enumerate() {
-                    if b.cleared_by == clears {
+                for (i, b) in cy.base_form.stacking_buffs.iter().enumerate() {
+                    if b.per_stack != 0.0 && b.cleared_by == clears {
                         buff_stacks[i] = LiveStacks::seed(0, b.max_stacks, b.duration);
                     }
                 }
-                let rs = live_reload_speed(params, &cy.base_form, *rs_armed, buff_stacks, *t);
-                let spent = live_reload_time_for_capacity(&cy.base_form, params, arc, rs, *t, from_empty, cy.base_form.magazine_size);
+                let rs = live_reload_speed(&cy.base_form, &cy.base_form, *rs_armed, buff_stacks, *t);
+                let spent = live_reload_time_for_capacity(&cy.base_form, params, arc, rs, *t, from_empty, base_cap);
                 if cy.base_form.bespoke.as_ref().is_some_and(|b| b.aimed_guard.is_some()) {
                     bespoke.shield_closed_until = bespoke.shield_closed_until.max(*t + spent);
                 }
-                schedule_reload_effects(&cy.base_form, ammo, incarnon.base_magazine, cy.base_form.magazine_size, *t, spent, from_empty);
+                schedule_reload_effects(&cy.base_form, ammo, incarnon.base_magazine, base_cap, *t, spent, from_empty);
                 windows.perfect_reload_heat = false;
                 if let Some(rad) = cy.base_form.empty_reload_radial.filter(|_| from_empty) {
                     bespoke.empty_reload_burst_at = Some(*t + spent * rad.delay_seconds / cy.base_form.reload_seconds.max(1e-9));
@@ -290,7 +291,7 @@ pub(super) fn charge_magazine_cycle(
                 rec.push(*t, None, crate::record::Kind::ReloadStart { seconds: spent });
                 r.downtime_seconds += spent;
                 *t += spent;
-                magazine_refilled(params, ammo, r, buff_stacks, rs_armed, opening_closed, true, Some(from_empty));
+                magazine_refilled(&cy.base_form, ammo, r, buff_stacks, rs_armed, opening_closed, true, Some(from_empty));
                 if cy.base_form.bespoke.as_ref().is_some_and(|b| b.reload_chamber.is_some()) {
                     bespoke.speed_chamber = !bespoke.speed_chamber;
                 }
@@ -303,8 +304,12 @@ pub(super) fn charge_magazine_cycle(
                 }
                 // Same whole-rounds rule as the plain reload below (M14), and
                 // the same shared reserve: a short draw is a short magazine.
+                if from_empty {
+                    super::run::grow_base_magazine(&cy.base_form, ammo);
+                }
+                let base_cap = ammo.base_cap(&cy.base_form);
                 let loaded = draw_from(&mut ammo.reserve, params.infinite_reserve,
-                    reload_draw(cy.base_form.magazine_size, incarnon.base_magazine));
+                    reload_draw(base_cap, incarnon.base_magazine));
                 incarnon.base_magazine += loaded;
                 if cy.base_form.battery.is_none() {
                     let (pr_loaded, pr_at) = match cy.base_form.by_round_reload {
@@ -317,7 +322,7 @@ pub(super) fn charge_magazine_cycle(
                         }
                         None => (loaded, *t),
                     };
-                    arc.note_plated_round(&params.arcane, pr_loaded, cy.base_form.magazine_size, pr_at);
+                    arc.note_plated_round(&params.arcane, pr_loaded, base_cap, pr_at);
                 }
                 record_weapon(params, rec, ammo, incarnon);
                 rec.push(*t, None, crate::record::Kind::ReloadEnd);
@@ -332,10 +337,10 @@ pub(super) fn charge_magazine_cycle(
                 // used and it needs no second number to stay true: a dry
                 // reserve loads fewer shells and pays fewer stacks, with
                 // nothing written down to say so.
-                bump_shells(params, buff_stacks, loaded.round().max(0.0) as u32, *t, rng);
-                bump_on_trigger(params, buff_stacks, crate::model::BuffTrigger::ReloadComplete, *t, rng);
+                bump_shells(&cy.base_form, buff_stacks, loaded.round().max(0.0) as u32, *t, rng);
+                bump_on_trigger(&cy.base_form, buff_stacks, crate::model::BuffTrigger::ReloadComplete, *t, rng);
                 if from_empty {
-                    bump_reload_from_empty(params, buff_stacks, ammo, *t, rng);
+                    bump_on_trigger(&cy.base_form, buff_stacks, crate::model::BuffTrigger::ReloadFromEmpty, *t, rng);
                     // Renewed Horror: "On Reload from Empty".
                     *field_duration_boost = true;
                 }
@@ -377,7 +382,7 @@ pub(super) fn charge_magazine_cycle(
                 crate::model::ClearedBy::PartialReload
             };
             for (i, b) in params.stacking_buffs.iter().enumerate() {
-                if b.cleared_by == clears {
+                if b.per_stack != 0.0 && b.cleared_by == clears {
                     buff_stacks[i] = LiveStacks::seed(0, b.max_stacks, b.duration);
                 }
             }
@@ -590,16 +595,17 @@ pub(super) fn charge_the_gauge(
                 // `ReloadComplete` are different events.
                 let transformed_from_empty = !can_fire(incarnon.base_magazine, 1.0);
                 let spent = rescale_reload(cy.transmute_seconds, cy.reload_bucket,
-                    live_reload_speed(params, &cy.base_form, *rs_armed, buff_stacks, *t));
+                    live_reload_speed(&cy.base_form, &cy.base_form, *rs_armed, buff_stacks, *t));
                 rec.push(*t, None, crate::record::Kind::TransformStart {
                     seconds: spent,
                     into_transmuted: true,
                 });
                 r.downtime_seconds += spent;
                 *t += spent;
-                magazine_refilled(params, ammo, r, buff_stacks, rs_armed, opening_closed, true, Some(transformed_from_empty));
+                magazine_refilled(&cy.base_form, ammo, r, buff_stacks, rs_armed, opening_closed, true, Some(transformed_from_empty));
                 if transformed_from_empty {
-                    bump_on_trigger(params, buff_stacks, crate::model::BuffTrigger::ReloadFromEmpty, *t, &mut d.spine);
+                    super::run::grow_base_magazine(&cy.base_form, ammo);
+                    bump_on_trigger(&cy.base_form, buff_stacks, crate::model::BuffTrigger::ReloadFromEmpty, *t, &mut d.spine);
                 }
                 r.transforms += 1;
                 incarnon.in_base_form = false;
@@ -614,21 +620,22 @@ pub(super) fn charge_the_gauge(
                 // bulk-load all missing rounds on Enter. Primary Plated Round polls the base
                 // clip delta live (no clear on transform; full mag or 0 reserve leaves the
                 // active buff and timer untouched).
+                let base_cap = ammo.base_cap(&cy.base_form);
                 let want = if cy.base_form.by_round_reload.is_some() {
-                    reload_draw(cy.base_form.magazine_size, incarnon.base_magazine).min(1.0)
+                    reload_draw(base_cap, incarnon.base_magazine).min(1.0)
                 } else {
-                    reload_draw(cy.base_form.magazine_size, incarnon.base_magazine)
+                    reload_draw(base_cap, incarnon.base_magazine)
                 };
                 let loaded = draw_from(&mut ammo.reserve, params.infinite_reserve, want);
                 incarnon.base_magazine += loaded;
                 if cy.base_form.battery.is_none() && loaded > 0.0 {
-                    arc.note_plated_round(&params.arcane, loaded, cy.base_form.magazine_size, *t);
+                    arc.note_plated_round(&params.arcane, loaded, base_cap, *t);
                 }
                 record_weapon(params, rec, ammo, incarnon);
                 rec.push(*t, None, crate::record::Kind::TransformEnd { transmuted: true });
                 let shells = loaded.round().max(0.0) as u32;
                 if shells > 0 {
-                    bump_shells(params, buff_stacks, 1, *t, rng);
+                    bump_shells(&cy.base_form, buff_stacks, 1, *t, rng);
                     ammo.owed_shells = if cy.base_form.by_round_reload.is_some() { 0 } else { shells - 1 };
                 }
                                                        // Frenzy persists across the transform.

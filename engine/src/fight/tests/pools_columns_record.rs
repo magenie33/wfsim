@@ -309,6 +309,7 @@ fn a_blast_aoe_carries_the_weak_point_and_a_toxin_dot_does_not() {
         let mut d = DebuffState::default();
         for _ in 0..TEN_STACK_CAP {
             d.blast.push(BlastStack {
+                form: crate::model::FormKind::Base,
                 owner: Seat::WIELDER,
                 proc_base: 1000.0 * part_factor,
                 charges_gauge: false,

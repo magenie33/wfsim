@@ -487,6 +487,8 @@ impl ResolvedRadial {
 /// The resolved panel: everything the dummy sim needs from layers [1]+[2].
 #[derive(Debug, Clone)]
 pub struct ResolvedPanel {
+    /// The stance used by this form's mod gates, spread and recoil.
+    pub effective_aiming: bool,
     pub(crate) additional_projectile: Option<Box<ResolvedPanel>>,
     /// Authoritative pending queries; numeric crit fields are display or supplied-fixture projections.
     pub critical_inputs: Option<crate::rules::critical::CriticalInputs>,

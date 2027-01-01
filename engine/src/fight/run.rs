@@ -181,6 +181,7 @@ pub(super) fn step_recoil_spring(
 #[wfsim_gas_macro::metered]
 pub(super) fn bump_shells(params: &FightParams, stacks: &mut [LiveStacks], n: u32, t: f64, rng: &mut Rng) {
     for (i, b) in params.stacking_buffs.iter().enumerate() {
+        if b.per_stack == 0.0 { continue; }
         if b.per_shell
             && b.trigger == crate::model::BuffTrigger::ReloadComplete
             && (b.chance >= 1.0 || rng.chance(b.chance))
@@ -235,6 +236,7 @@ pub(super) fn magazine_refilled(
         r.first_magazine_damage = r.effective_damage();
     }
     for (i, b) in params.stacking_buffs.iter().enumerate() {
+        if b.per_stack == 0.0 { continue; }
         let cleared = match b.cleared_by {
             crate::model::ClearedBy::MagazineRefilled => true,
             crate::model::ClearedBy::Reload => also_a_reload,
@@ -277,7 +279,7 @@ pub(super) fn record_weapon(
                 .cycle
                 .as_ref()
                 .filter(|_| incarnon.in_base_form)
-                .map_or(ammo.cap, |cy| cy.base_form.magazine_size)
+                .map_or(ammo.cap, |cy| ammo.base_cap(&cy.base_form))
                 as u32,
             // THE FORM THAT IS NOT FIRING, so the free reload a
             // transmute performs on the base magazine is visible rather
@@ -306,7 +308,7 @@ pub(super) fn record_weapon(
                     };
                     ((share * ammo.cap).round().max(0.0) as u32, ammo.cap as u32)
                 } else {
-                    (incarnon.base_magazine.max(0.0) as u32, cy.base_form.magazine_size as u32)
+                    (incarnon.base_magazine.max(0.0) as u32, ammo.base_cap(&cy.base_form) as u32)
                 }
             }),
             // THE GAUGE, and it starts EMPTY — which is the model's own
@@ -438,6 +440,7 @@ pub(super) fn bump_on_trigger(
     rng: &mut Rng,
 ) {
     for (i, b) in params.stacking_buffs.iter().enumerate() {
+        if b.per_stack == 0.0 { continue; }
         if !b.per_shell && !b.per_landed_shot && b.trigger == want && (b.chance >= 1.0 || rng.chance(b.chance)) {
             for _ in 0..b.stacks_per_trigger.max(1) {
                 stacks[i].bump(t, b.duration, b.max_stacks);
@@ -458,22 +461,17 @@ pub(super) fn bump_reload_from_empty(
     rng: &mut Rng,
 ) {
     bump_on_trigger(params, stacks, crate::model::BuffTrigger::ReloadFromEmpty, t, rng);
-    // RESONANT RESTORE rides the same event, because it is the same
-    // event: "On Reload From Empty: Increase Base Magazine Capacity by
-    // +15. Stacks up to 3x". It is not a `StackingGrant` because what
-    // it grants is not a term in a bracket — it is the capacity every
-    // other line of this loop reads, so it moves `mag_cap` itself.
-    //
-    // MONOTONIC AND CAPPED: no card in this family carries a clock, and
-    // the stack count is the only thing that stops it. The magazine
-    // GROWS but does not fill — a reload draws from the reserve as it
-    // always did, and the extra room is what the next draw can use.
-    if let Some((per, max)) = params.magazine_growth_on_empty_reload {
-        if ammo.growth_stacks < max {
-            ammo.growth_stacks += 1;
-            ammo.cap += per * ammo.summon_multiplier;
-        }
+    ammo.cap += grow_base_magazine(params, ammo) * ammo.summon_multiplier;
+}
+
+/// The cycle reads growth through Ammo::base_cap and keeps ammo.cap for charges.
+#[wfsim_gas_macro::metered]
+pub(super) fn grow_base_magazine(base: &FightParams, ammo: &mut Ammo) -> f64 {
+    if let Some((per, _)) = base.magazine_growth_on_empty_reload.filter(|&(_, max)| ammo.growth_stacks < max) {
+        ammo.growth_stacks += 1;
+        return per;
     }
+    0.
 }
 
 /// Credit the completed turn and use the same reading to open the next one.
@@ -1040,15 +1038,15 @@ pub fn run_once_traced(
                     actor.melee.tennokai_input_landed = false;
                     actor.melee.animosity_input_landed = false;
                     actor.next_t = actor.next_t.max(end);
-                    for (buff, stack) in actor.params.stacking_buffs.iter().zip(&mut actor.buff_stacks) {
-                        if buff.trigger == crate::model::BuffTrigger::Equip {
+                    for (buff, stack) in actor.current_form().stacking_buffs.iter().zip(&mut actor.buff_stacks) {
+                        if buff.per_stack != 0.0 && buff.trigger == crate::model::BuffTrigger::Equip {
                             stack.stacks = 0;
                             stack.each.clear();
                             stack.expiry = at;
                         }
                     }
                 } else {
-                    bump_on_trigger(actor.params, &mut actor.buff_stacks, crate::model::BuffTrigger::Equip, at, &mut actor.d.spine);
+                    bump_on_trigger(actor.current_form(), &mut actor.buff_stacks, crate::model::BuffTrigger::Equip, at, &mut actor.d.spine);
                 }
                 continue;
             }
@@ -1668,12 +1666,7 @@ pub fn run_once_traced(
         }
         if me.params.respawn_cooldown_seconds > 0.0 {
             let player_at = me.params.player_at;
-            let eff_active = me
-                .params
-                .cycle
-                .as_ref()
-                .filter(|_| me.incarnon.in_base_form)
-                .map_or(me.params, |c| &c.base_form);
+            let eff_active = me.current_form();
             let pending_kills = r.kills.saturating_sub(me.kill_buff_mark);
             let live_range_add = if eff_active.unmodded_range_m.is_finite() {
                 let mut pct = buff_total(
@@ -3116,7 +3109,7 @@ pub fn run_once_traced(
         // paid when the turn ends: the piles it feeds have no clock to run.
         if let Some(n) = me.spool.frame.as_mut().map(crate::data::casting::FrameRuntime::take_casts) {
             for _ in 0..n {
-                bump_on_trigger(me.params, &mut me.buff_stacks, crate::model::BuffTrigger::AbilityCast, t, &mut me.d.spine);
+                bump_on_trigger(active, &mut me.buff_stacks, crate::model::BuffTrigger::AbilityCast, t, &mut me.d.spine);
             }
         }
         if let Some(ev) = me.spool.frame.as_mut().map(crate::data::casting::FrameRuntime::take_operator_events) {

@@ -63,6 +63,7 @@ fn cycle_with(per_shell_perk: bool, base_mag: f64) -> FightParams {
             cleared_by: crate::model::ClearedBy::EmptyMagazine,
             precombat: false,
         }];
+        p.cycle.as_mut().unwrap().base_form.stacking_buffs = p.stacking_buffs.clone();
     }
     p
 }
