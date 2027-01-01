@@ -86,7 +86,7 @@ attack:
   # THE EXPLOSION — 100 Radiation multiplied by the same magazine, so 1000 here
   # too. Its Forced Procs cell reads RAGDOLL, which is not a damage type and so
   # is not in `forced_procs`: that field carries proc TYPES the damage model
-  # knows, and a ragdoll deals none. It is admitted below instead. Per the
+  # knows, and a ragdoll deals none. Per the
   # page's Notes it also carries a status chance the arsenal gets wrong: "Despite the status chance value listed on the
   # arsenal, the alt-fire AoE has 50% status chance, not 20%." Fifty is what is
   # transcribed; the module agrees.
@@ -104,6 +104,9 @@ attack:
     delay_seconds: 0.8
 
 bespoke:
+  # CrpBEPlinxVortex radius and pulse interval. Estimated pull speed covers
+  # one radius during CrpBEPlinxAltFireProj's embed delay.
+  attraction_field: { radius_m: 6, pull_mps: 7.5, pulse_seconds: 0.1, replace_previous: false }
   clip_charge:
     base_magazine: 10.0
     empty_delay_seconds: 2.0

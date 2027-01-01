@@ -1810,7 +1810,7 @@ pub(super) fn launch<'p>(
             .ballistics
             .filter(|b| cube.is_none() && active.orb.is_none() && b.explode_on_expiry && !b.explode_on_impact && b.max_life_seconds > 0.0)
             .and_then(|b| projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)));
-        let spatial_radial = active.radial.filter(|_| active.simulor_parts.is_none() && !returning && seek.is_none()).map(|mut radial| {
+        let spatial_radial = active.radial.filter(|_| active.max_live_projectiles.is_none() && active.simulor_parts.is_none() && !returning && seek.is_none()).map(|mut radial| {
             if let Some(td) = active.bespoke.as_ref().and_then(|b| b.turret_disc) {
                 let flight = path.impacts.first().map_or_else(|| path.detonations.first().map_or_else(||
                     scene.floor_contact(path.muzzle, path.direction, projectile_speed_mps, active.range_m)
@@ -2030,7 +2030,16 @@ pub(super) fn launch<'p>(
             path.radial_impacts.retain(inside);
             surface_blasts.retain(inside);
         }
-        if let Some((rule, part)) = active.bespoke.as_ref().and_then(|b| b.attraction_field).zip(active.lingering) {
+        if let Some((rule, part)) = active.bespoke.as_ref().and_then(|b| b.attraction_field).and_then(|rule| {
+            let part = if let Some(interval) = rule.pulse_seconds {
+                let blast = active.radial.filter(|r| r.delay_seconds > 0. && interval > 0.)?;
+                let mut clock = lingering_of(&blast, None);
+                clock.duration_seconds = blast.delay_seconds;
+                clock.tick_rate = 1. / interval;
+                clock
+            } else { active.lingering? };
+            Some((rule, part))
+        }) {
             let impact = path.impacts.first().map(|h| (h.point, h.seconds))
                 .or_else(|| path.detonations.first().map(|d| (d.point, d.seconds)))
                 .or_else(|| scene.floor_contact(path.muzzle, path.direction, projectile_speed_mps, range).map(|(p, _, t)| (p, t)));

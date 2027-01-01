@@ -63,6 +63,8 @@ pub(super) struct LiveMutalistOrb {
 
 #[derive(Debug, Clone, Copy)]
 pub(super) struct PlantedMine {
+    /// Body slot, spawn generation, anatomical part and contact offset.
+    attachment: Option<(usize, u32, u8, Vec3)>,
     expires: f64,
     next_pull: f64,
     payload: Option<crate::model::GrenadePayload>,
@@ -243,6 +245,11 @@ pub(super) fn settle_area_radial(
                 if b == 0 { params.acid_shells } else { None },
                 spec.params,
             );
+        } else if active.max_live_projectiles.is_some() && here.state.phase == Phase::Physical {
+            if let (OrbCentre::Spatial(point), Some(scene), Some(impulse)) = (centre, base_scene, active.radial_impulse) {
+                displacement::apply_radial_explosion_impulse(here, scene, b, point, reach,
+                    area.radius_m, impulse, params.status_duration_multiplier, at);
+            }
         }
     }
     if hit {
@@ -969,6 +976,23 @@ pub(super) fn apply_mutalist_passthrough(
 
 #[wfsim_gas_macro::metered]
 impl PlantedMine {
+    pub(super) fn attach(&mut self, scene: &crate::scene::Scene, hit: &crate::scene::Impact, body: &Body, at: f64) {
+        let origin = scene.body_part_origin_posed(hit.body, hit.part,
+            displacement::live_offset(body, at), displacement::active_pose(body, at));
+        self.attachment = Some((hit.body, body.state.generation, hit.part, hit.point.minus(origin)));
+    }
+
+    pub(super) fn center(&self, params: &FightParams, bodies: &[Body], at: f64) -> OrbCentre {
+        let (Some((b, generation, part, delta)), Some(scene)) = (self.attachment, &params.scene_3d) else {
+            return self.at;
+        };
+        let body = &bodies[b];
+        if body.state.generation != generation || body.state.phase != Phase::Physical { return self.at; }
+        let origin = scene.body_part_origin_posed(b, part,
+            displacement::live_offset(body, at), displacement::active_pose(body, at));
+        OrbCentre::Spatial(origin.along(delta, 1.))
+    }
+
     pub(super) fn new(
         mut part: crate::build::loadout::ResolvedRadial,
         at: OrbCentre,
@@ -987,6 +1011,7 @@ impl PlantedMine {
             at,
             compression,
             payload,
+            attachment: None,
             next_pull: if tether { when } else { f64::INFINITY },
             expires: fuse.map_or(f64::INFINITY, |(delay, _)| when + delay),
         }
@@ -1104,7 +1129,14 @@ pub(super) fn detonate_manual_alt_fire(
     let mut fired = false;
     if !bespoke.live_mines.is_empty() {
         let mines: Vec<PlantedMine> = bespoke.live_mines.drain(..).collect();
-        for mine in mines {
+        for mut mine in mines {
+            mine.at = mine.center(params, bodies, at);
+            if let (OrbCentre::Spatial(point), Some(scene), Some(impulse)) =
+                (mine.at, &params.scene_3d, active.radial_impulse)
+            {
+                displacement::eval_player_self_stagger_parts(arc, bespoke, d, active,
+                    scene.player_origin(), point, mine.part.radius_m, &impulse.self_tiers, at);
+            }
             ground_grenades::start_patch(mine.payload, mine.at, at, &mut bespoke.heat_patches, bodies.len());
             settle_area_radial(
                 seat,

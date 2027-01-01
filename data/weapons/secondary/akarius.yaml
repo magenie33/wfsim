@@ -19,7 +19,6 @@ max_rank: 30
 # the module, which carries none of it (WEAPON_INTAKE §"READ THE PAGE").
 unmodeled:
 - 'The +50% reload speed while sprinting is not modelled: the player stands still here (Gauss and Gauss Prime double it to +100%).'
-- 'Self-stagger is not modelled: an explosion at the wielder''s feet can interrupt the 2-round burst so only one rocket fires (wiki).'
 
 accuracy: 26.7
 disposition: 1.2
