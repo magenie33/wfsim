@@ -1466,13 +1466,109 @@ pub fn run_once_traced(
                     let b = &bodies[h.body];
                     let off = super::displacement::live_offset(b, arrival_t);
                     let pose = super::displacement::active_pose(b, arrival_t);
+                    let blast_spec = if arrival.spatial.impact_pulse {
+                        active.impact_radial
+                    } else {
+                        active.radial
+                    };
                     if off != arrival.spatial.launched_offset || pose != arrival.spatial.launched_pose {
                         if let Some(base_scene) = me.params.scene_3d.as_deref() {
                             let (dist, proxy, part) = base_scene
                                 .distance_and_nearest_proxy_posed(h.point, h.body, off, pose);
-                            h.radial_distance = dist;
-                            h.proxy = proxy;
-                            h.part = part;
+                            if blast_spec.is_some_and(|rad| dist >= rad.radius_m || rad.falloff_at(dist) <= 0.0) {
+                                arrival.spatial.miss = true;
+                            } else {
+                                h.radial_distance = dist;
+                                h.proxy = proxy;
+                                h.part = part;
+                            }
+                        }
+                    }
+                    if !arrival.spatial.requeried
+                        && !arrival.spatial.impact_pulse
+                        && arrival.spatial.child.is_none()
+                        && arrival.spatial.dissolving_blast.is_none()
+                        && !arrival.spatial.lightning
+                        && !arrival.spatial.remote_detonation
+                        && bodies.iter().any(|b| b.debuffs.displacement.is_some())
+                    {
+                        if let (Some(rad), Some(base_scene)) = (
+                            blast_spec.filter(|r| {
+                                r.delay_seconds > 0.0
+                                    || r.delay_max_seconds.is_some_and(|d| d > 0.0)
+                                    || active.sticky_grenade_chance > 0.0
+                            }),
+                            me.params.scene_3d.as_deref(),
+                        ) {
+                            arrival.spatial.requeried = true;
+                            let det_pt = arrival.spatial.impact.point;
+                            let det_tr = arrival.spatial.impact.travel;
+                            let det_sec = arrival.spatial.impact.seconds;
+                            let inst = arrival.spatial.instance;
+                            let cont = arrival.spatial.contact;
+                            let mut seen = vec![false; bodies.len()];
+                            seen[arrival.spatial.impact.body] = true;
+                            for queued in me.in_flight.iter_mut() {
+                                if let Arrival::Spatial(other) = queued {
+                                    if other.radial_only
+                                        && !other.spatial.impact_pulse
+                                        && other.spatial.child.is_none()
+                                        && other.same_shot(arrival)
+                                        && other.spatial.instance == inst
+                                        && other.spatial.contact == cont
+                                    {
+                                        other.spatial.requeried = true;
+                                        seen[other.spatial.impact.body] = true;
+                                    }
+                                }
+                            }
+                            let mut extra_radials = Vec::new();
+                            for (ob, body) in bodies.iter().enumerate() {
+                                if seen[ob]
+                                    || body.fallen
+                                    || body.state.phase != crate::fight::target_state::Phase::Physical
+                                {
+                                    continue;
+                                }
+                                let o_off = super::displacement::live_offset(body, arrival_t);
+                                let o_pose = super::displacement::active_pose(body, arrival_t);
+                                let (dist, proxy, part) =
+                                    base_scene.distance_and_nearest_proxy_posed(det_pt, ob, o_off, o_pose);
+                                if dist < rad.radius_m && rad.falloff_at(dist) > 0.0 {
+                                    let impact = crate::scene::Impact {
+                                        body: ob,
+                                        proxy,
+                                        part,
+                                        point: det_pt,
+                                        exit: det_pt,
+                                        seconds: det_sec,
+                                        travel: det_tr,
+                                        material: 0.0,
+                                        remaining: 0.0,
+                                        radial: true,
+                                        radial_distance: dist,
+                                    };
+                                    extra_radials.push(arrival.spawn_radial(
+                                        arrival_t,
+                                        impact,
+                                        true,
+                                        false,
+                                        o_off,
+                                        o_pose,
+                                    ));
+                                }
+                            }
+                            if !extra_radials.is_empty() {
+                                if arrival.spatial.last {
+                                    arrival.spatial.last = false;
+                                    if let Some(last) = extra_radials.last_mut() {
+                                        last.spatial.last = true;
+                                    }
+                                }
+                                for ev in extra_radials {
+                                    me.in_flight.push_spatial(ev);
+                                }
+                            }
                         }
                     }
                 }

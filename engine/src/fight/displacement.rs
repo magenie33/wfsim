@@ -701,6 +701,7 @@ pub(super) fn apply_pull_trigger(
                 || foe.state.overguard > 0.
                 || foe.debuffs.frozen_until.is_some_and(|e| e > at)
                 || !scene.can_apply_knockdown(j)
+                || scene.resists_push_pull(j)
             {
                 continue;
             }
@@ -718,7 +719,7 @@ pub(super) fn apply_pull_trigger(
                 continue;
             }
             let accel = 100.0_f64;
-            let max_v = if scene.resists_push_pull(j) { 5.0_f64 } else { 10.0_f64 };
+            let max_v = 10.0_f64;
             let t_ramp = (max_v / accel).min(duration_seconds);
             let max_reach = 0.5 * accel * t_ramp * t_ramp + max_v * (duration_seconds - t_ramp).max(0.);
             let dir = gap.normalized().unwrap_or(Vec3([0.; 3]));
@@ -811,6 +812,7 @@ pub(super) fn apply_stormpath_pull(
     if body.state.overguard > 0.
         || body.debuffs.frozen_until.is_some_and(|e| e > at)
         || !scene.can_apply_knockdown(index)
+        || scene.resists_push_pull(index)
     {
         return;
     }
@@ -823,7 +825,7 @@ pub(super) fn apply_stormpath_pull(
     if avail <= 1e-6 {
         return;
     }
-    let accel = (12.0 / (1.0 + 0.05 * d).max(1.0)) * if scene.resists_push_pull(index) { 0.5 } else { 1.0 };
+    let accel = 12.0 / (1.0 + 0.05 * d).max(1.0);
     let total_m = (0.5 * accel * 0.6 * 0.6).min(avail);
     let dir = gap.normalized().unwrap_or(Vec3([0.; 3]));
     let wall = scene.projectile_surface(live, dir).0;
@@ -917,76 +919,6 @@ pub(super) fn flinch_from(
 /// Explosions exceeding the ragdoll impulse threshold (`60`) push or knock down unshielded-by-Overguard
 /// targets away from the blast epicenter, scaled by radial falloff (`1 - d / R`) and resist-push-pull.
 #[allow(clippy::too_many_arguments)]
-#[wfsim_gas_macro::metered]
-pub(super) fn apply_radial_explosion_impulse(
-    body: &mut Body,
-    scene: &crate::scene::Scene,
-    index: usize,
-    center: Vec3,
-    radial_distance: f64,
-    radius_m: f64,
-    impulse: &crate::data::unified_3d::RadialImpulse3d,
-    status_duration_multiplier: f64,
-    at: f64,
-) -> bool {
-    if body.state.overguard > 0.
-        || body.debuffs.frozen_until.is_some_and(|e| e > at)
-        || body.debuffs.petrified_until > at
-        || !scene.can_apply_knockdown(index)
-    {
-        return false;
-    }
-    let closeness = if radius_m > 1e-6 {
-        (1.0 - radial_distance / radius_m).clamp(0.15, 1.0)
-    } else {
-        1.0
-    };
-    let h_eff = f64::from(impulse.horiz_impulse) * closeness;
-    let v_eff = f64::from(impulse.vert_impulse) * closeness;
-    let ragdoll_impulse = h_eff >= 60.0 || v_eff >= 60.0;
-    let resist_scale = if scene.resists_push_pull(index) { 0.5 } else { 1.0 };
-    let from = live_offset(body, at);
-    let dir_q = blast_dir_quadrant(scene, index, center, from);
-
-    if impulse.enemy_reaction >= 3 || (ragdoll_impulse && h_eff >= 140.0) {
-        let push_m = ((h_eff / 220.0).clamp(0.45, 2.6)) * resist_scale;
-        let arc_h = ((v_eff / 500.0).clamp(0.0, 0.9)) * resist_scale;
-        let travel_seconds = (0.35 + push_m * 0.20).clamp(0.35, 0.95);
-        let root = scene.root(index);
-        let live = root.along(from, 1.);
-        let away = Vec3([live.0[0] - center.0[0], 0., live.0[2] - center.0[2]])
-            .normalized()
-            .unwrap_or(Vec3([0., 0., 1.]));
-        let wall = scene.projectile_surface(live, away).0;
-        let actual = push_m.min(wall);
-        if actual > 1e-6 {
-            body.debuffs.displacement = Some(Motion {
-                from,
-                to: from.along(away, actual),
-                start: at,
-                end: at + travel_seconds,
-                arc_height: arc_h,
-                curve: MotionCurve::TetherSpring,
-            });
-        }
-        let flight = if arc_h > 0.08 || actual > 0.45 { travel_seconds } else { 0.0 };
-        body.debuffs.apply_ragdoll(at, flight, scene.pose_idx(index), status_duration_multiplier);
-        true
-    } else if impulse.enemy_reaction == 2 || ragdoll_impulse {
-        if body.debuffs.apply_stagger(at, true, dir_q) {
-            flinch_from(body, scene, index, center, 0.40 * resist_scale, 0.35, at);
-        }
-        false
-    } else if impulse.enemy_reaction == 1 {
-        if body.debuffs.apply_stagger(at, false, dir_q) {
-            flinch_from(body, scene, index, center, 0.20 * resist_scale, 0.25, at);
-        }
-        false
-    } else {
-        false
-    }
-}
-
 /// A stagger before the next round releases the trigger. Advance only the
 /// burst cursor, leaving the cancelled rounds in the magazine.
 #[wfsim_gas_macro::metered]

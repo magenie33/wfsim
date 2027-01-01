@@ -85,7 +85,8 @@ fn reload_follows_flank_and_rejects_replaced_contact_but_keeps_blast() {
             &mut f.bodies,
         );
         assert_eq!(me.bespoke.stagger_events.len(), 1);
-        assert!(f.bodies[1].debuffs.displacement.is_some());
+        // Direct grenade contact triggers Impact stagger; radial blast alone does not stagger survivors.
+        assert_eq!(f.bodies[1].debuffs.displacement.is_some(), !replaced);
         assert_eq!(
             packets(&rec, Origin::ReloadGrenade),
             if replaced { 1 } else { 2 }
@@ -156,8 +157,9 @@ fn mine_contacts_follow_only_the_original_generation_and_world_misses_stay_put()
         );
         assert_eq!(me.bespoke.stagger_events.len(), 1, "{id}");
         assert!(f.r.effective_damage() > 0.);
-        assert!(
-            displacement::live_offset(&f.bodies[0], 1.2) != Vec3([1., 0., 0.]),
+        assert_eq!(
+            displacement::live_offset(&f.bodies[0], 1.2),
+            Vec3([1., 0., 0.]),
             "{id}"
         );
     }
@@ -336,4 +338,73 @@ fn pull_on_contact_reduces_delayed_blast_falloff_without_extra_ticks() {
         pulled.sources.radial,
         fixed.sources.radial
     );
+}
+
+#[test]
+fn q97_survivor_radial_impulse_never_staggers_and_resist_push_pull_skips() {
+    // Non-lethal ordinary radial impulse without Impact/forced CC never staggers or displaces a survivor.
+    let mut p = placed("laetum_incarnon", &[(0., 10.)]);
+    assert!(p.radial_impulse.is_some());
+    p.status_chance = 0.0;
+    p.base_status_chance = 0.0;
+    p.foe = Foe::training_dummy();
+    p.duration_seconds = 0.8;
+    let r = run_once(&p, &mut Rng::new(11));
+    assert!(r.sources.radial > 0.0);
+
+    // Pull-trigger and Stormpath pull skip any target flagged `resist_push_pull`.
+    let mut resist_input = line_scene(&[(0., 5.), (0., 6.)], None).input().clone();
+    resist_input.enemies[0].enemy_id = Some("thrax_centurion".into());
+    resist_input.enemies[1].enemy_id = Some("crewman".into());
+    let resist_scene = std::sync::Arc::new(crate::scene::Scene::new(resist_input, 2).unwrap());
+    let mut p2 = placed("tenet_plinx_charged", &[(0., 5.), (0., 6.)]);
+    p2.scene_3d = Some(std::sync::Arc::clone(&resist_scene));
+    let (mut f2, _) = open(&p2, Seat::WIELDER, &mut Rng::new(5), &Record::off(), &None);
+    displacement::apply_pull_trigger(&mut f2.bodies, Some(&resist_scene), Vec3([0., 1., 1.]), 10., 0.5, None, 0.1);
+    assert!(f2.bodies[0].debuffs.displacement.is_none());
+    assert!(f2.bodies[1].debuffs.displacement.is_some());
+    displacement::apply_stormpath_pull(&mut f2.bodies[0], &resist_scene, 0, Vec3([0., 1., 1.]), 0.1);
+    assert!(f2.bodies[0].debuffs.displacement.is_none());
+}
+
+#[test]
+fn dead_gas_cloud_aggregates_per_stack_brackets_and_head_origin_part() {
+    let mut d = crate::fight::debuffs::DebuffState::default();
+    let first = crate::fight::dot::Dot {
+        vip_slot: 0,
+        expiry: 6.0,
+        owner: Seat::WIELDER,
+        native_part: None,
+        native_group: std::num::NonZeroU16::new(1),
+        next_tick: 1.2,
+        ticks_left: 5,
+        cause: u32::MAX,
+        retained: crate::model::StoredStatusSeed::supplied(100.0),
+        proc_base: 100.0,
+        landing: crate::fight::dot::ProcLanding { factor: 3.0, head: true, weak_point: true },
+        bracket: 2.0,
+        depth: 1,
+        unit: 10.0,
+        dtype: DamageType::Gas,
+        ignores_armor: false,
+        seed: u32::MAX,
+    };
+    let second = crate::fight::dot::Dot {
+        retained: crate::model::StoredStatusSeed::supplied(50.0),
+        proc_base: 50.0,
+        bracket: 4.0,
+        next_tick: 1.8,
+        expiry: 8.0,
+        ..first
+    };
+    d.push_dot(first);
+    d.push_dot(second);
+    d.on_death(1.0, Seat::WIELDER, None, &Foe::training_dummy());
+    assert_eq!(d.corpse_clouds.len(), 1);
+    let (pulse, expiry) = d.corpse_clouds[0];
+    // Per-stack bracket sum + single accumulator unit from first stack: 100*2 + 10*2 + 50*4 = 420.
+    assert!((pulse.base_damage - 420.0).abs() < 1e-9, "got {}", pulse.base_damage);
+    assert!((pulse.at - 1.2).abs() < 1e-9, "earliest tick preserved: {}", pulse.at);
+    assert_eq!(pulse.origin_part, 1, "headshot Gas keeps head origin part");
+    assert!((expiry - 7.0).abs() < 1e-9);
 }

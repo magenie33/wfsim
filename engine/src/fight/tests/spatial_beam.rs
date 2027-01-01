@@ -41,7 +41,7 @@ fn geometry() -> BeamGeometry {
 }
 
 fn rescan_links(
-    scene: &Scene, seed: Impact, beam: BeamGeometry, eligible: &[bool], taken: &mut [bool],
+    scene: &Scene, seed: Impact, beam: BeamGeometry, eligible: &[bool],
 ) -> Vec<BeamContact> {
     let mut seen = vec![false; eligible.len()];
     seen[seed.body] = true;
@@ -52,15 +52,14 @@ fn rescan_links(
     for _ in 0..beam.chain_hops {
         let root = scene.root(current);
         let next = eligible.iter().enumerate().filter_map(|(i, &present)| {
-            if !present || seen[i] || (beam.chain_branching.fans_out() && taken[i]) {
+            if !present || seen[i] {
                 return None;
             }
             let gap = scene.root(i).minus(root);
             let squared = gap.dot(gap);
-            (squared <= reach_sq).then_some((taken[i], squared, i))
-        }).min_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2.cmp(&b.2)));
-        let Some((_, _, body)) = next else { break };
-        taken[body] = true;
+            (squared <= reach_sq).then_some((squared, i))
+        }).min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        let Some((_, body)) = next else { break };
         seen[body] = true;
         share = if beam.chain_compounds { share * beam.chain_damage_per_hop } else { beam.chain_damage_per_hop };
         let from = scene.beam_center(current);
@@ -69,10 +68,9 @@ fn rescan_links(
         if beam.chain_nodes_have_radius && beam.damage_radius_m > 0. {
             let from = scene.beam_center(body);
             for (other, &present) in eligible.iter().enumerate() {
-                if present && !taken[other] && !seen[other]
+                if present && !seen[other]
                     && scene.distance_to_body(from, other) <= beam.damage_radius_m
                 {
-                    taken[other] = true;
                     seen[other] = true;
                     let impact = scene.beam_recipient(other, from);
                     path.push(BeamContact { kind: BeamContactKind::Radius, from, impact, share });
@@ -87,7 +85,7 @@ fn rescan_links(
 }
 
 #[test]
-fn chain_contacts_and_taken_match_rescan_across_seeds() {
+fn chain_contacts_match_rescan_across_independent_seeds() {
     let scene = scene();
     let mut seen = Vec::new();
     for fanout in [false, true] {
@@ -99,20 +97,14 @@ fn chain_contacts_and_taken_match_rescan_across_seeds() {
                     chain_compounds: !fanout, chain_hops: hops, ..geometry()
                 };
                 let eligible = [true, true, true, true, true, true, false, true, true];
-                let mut actual_taken = [true, false, false, false, false, false, false, false, false];
-                let mut expected_taken = actual_taken;
                 for _ in 0..3 {
                     for body in [0, 2, 1, 0] {
                         let seed = scene.beam_recipient(body, scene.muzzle());
-                        let expected = rescan_links(&scene, seed, beam, &eligible, &mut expected_taken);
-                        let actual = links(&scene, seed, beam, &eligible, &eligible, &mut actual_taken, &mut seen, &mut cache);
+                        let expected = rescan_links(&scene, seed, beam, &eligible);
+                        let actual = links(&scene, seed, beam, &eligible, &eligible, &mut seen, &mut cache);
                         assert_eq!(serde_json::to_vec(&actual).unwrap(), serde_json::to_vec(&expected).unwrap(),
                             "fanout={fanout}, node_radius={node_radius}, hops={hops}, seed={body}");
-                        assert_eq!(actual_taken, expected_taken);
                     }
-                    actual_taken.fill(false);
-                    actual_taken[0] = true;
-                    expected_taken = actual_taken;
                 }
             }
         }
@@ -124,8 +116,7 @@ fn fanout_refills_after_node_splash_and_uses_3d_range_and_body_order() {
     let scene = scene();
     let beam = BeamGeometry { chain_branching: crate::rules::chain::Branching::LastContact, chain_nodes_have_radius: true, ..geometry() };
     let seed = scene.beam_recipient(0, scene.muzzle());
-    let mut taken = [false; 9];
-    let contacts = links(&scene, seed, beam, &[true; 9], &[true; 9], &mut taken, &mut Vec::new(), &mut RadiusCache::default());
+    let contacts = links(&scene, seed, beam, &[true; 9], &[true; 9], &mut Vec::new(), &mut RadiusCache::default());
     let ordered: Vec<_> = contacts.iter().map(|c| (c.kind, c.impact.body, c.share)).collect();
     assert_eq!(ordered, [
         (BeamContactKind::Chain, 1, 0.75),
@@ -375,9 +366,7 @@ fn a_corpse_uses_a_chain_hop_without_receiving_damage() {
     let mut routing = live;
     routing[2] = true;
     let chain = |mask: &[bool]| {
-        let mut taken = [false; 9];
-        taken[0] = true;
-        links(&scene, scene.beam_recipient(0, scene.muzzle()), beam, &live, mask, &mut taken,
+        links(&scene, scene.beam_recipient(0, scene.muzzle()), beam, &live, mask,
             &mut Vec::new(), &mut RadiusCache::default())
     };
     assert!(chain(&live).is_empty());
@@ -385,4 +374,46 @@ fn a_corpse_uses_a_chain_hop_without_receiving_damage() {
     assert_eq!(hits.len(), 1);
     assert_eq!(hits[0].impact.body, 4);
     assert_eq!(hits[0].share, 0.75 * 0.75);
+}
+
+#[test]
+fn multi_seed_chain_trees_are_independent_across_primary_and_other_chains() {
+    let scene = scene();
+    let eligible = [true; 9];
+    let active = FightParams {
+        beam: Some(BeamGeometry {
+            chain_hops: 5,
+            chain_range_m: 3.0,
+            damage_radius_m: 0.,
+            beams_count: 1,
+            ..geometry()
+        }),
+        ..FightParams::default()
+    };
+    let mut ray_a = scene.launch_flight(false, 0., 0., &eligible, None);
+    ray_a.impacts = vec![scene.beam_recipient(0, ray_a.muzzle)];
+    let mut ray_b = scene.launch_flight(false, 0., 0., &eligible, None);
+    ray_b.impacts = vec![scene.beam_recipient(2, ray_b.muzzle)];
+    let mut paths = [ray_a, ray_b];
+    let out = forked_seeds(
+        &scene,
+        &mut paths,
+        &active,
+        active.range_m,
+        &eligible,
+        &eligible,
+        &mut Default::default(),
+        &[],
+        &mut RadiusCache::default(),
+    );
+    assert_eq!(out.direct.len(), 2);
+    let tree_a: Vec<usize> = out.direct[0].seed.as_ref().unwrap().links.iter().map(|c| c.impact.body).collect();
+    let tree_b: Vec<usize> = out.direct[1].seed.as_ref().unwrap().links.iter().map(|c| c.impact.body).collect();
+    // Both seeds chain independently: tree A can visit primary seed 2, and tree B can visit
+    // nodes already chained by tree A (including primary seed 0).
+    assert_eq!(tree_a.len(), 5);
+    assert_eq!(tree_b.len(), 5);
+    assert!(tree_a.contains(&2), "tree_a={tree_a:?}");
+    assert!(tree_b.contains(&0), "tree_b={tree_b:?}");
+    assert!(tree_a.iter().any(|b| tree_b.contains(b)), "tree_a={tree_a:?} tree_b={tree_b:?}");
 }

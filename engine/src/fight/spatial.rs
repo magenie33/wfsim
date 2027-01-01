@@ -193,6 +193,7 @@ pub(super) struct SpatialLanding {
     pub lightning: bool,
     pub beam: Option<beam::Seed>,
     pub redirected: bool,
+    pub requeried: bool,
 }
 
 struct SpatialShot {
@@ -368,6 +369,7 @@ impl SpatialArrival {
                 lightning: false,
                 beam: None,
                 redirected: self.spatial.redirected,
+                requeried: true,
             },
             radial_only: true,
             round_multishot: self.round_multishot,
@@ -574,6 +576,7 @@ impl SpatialArrival {
                     lightning: false,
                     beam: None,
                     redirected: true,
+                    requeried: false,
                 },
                 radial_only: false,
                 round_multishot: self.round_multishot,
@@ -723,6 +726,7 @@ impl SpatialArrival {
                 lightning: false,
                 beam: None,
                 redirected: false,
+                requeried: false,
             },
             radial_only: false,
             round_multishot: self.round_multishot,
@@ -997,6 +1001,7 @@ impl PendingLanding {
                 lightning: self.lightning,
                 beam: self.beam,
                 redirected: self.redirected,
+                requeried: false,
             },
             radial_only: self.radial_only || shot.landing.radial_only,
             round_multishot: self.round_multishot,
@@ -2209,7 +2214,14 @@ pub(super) fn launch<'p>(
                 if !returning {
                 if let Some(rc) = active.ricochet.filter(|r| !active.continuous && !r.reflects_from_surfaces && (!r.weakpoint_only || hit.part == 1)) {
                     let bounce_contact_base = path.impacts.len();
-                    for (hop_idx, impact) in redirects(&scene, *hit, rc, projectile_speed_mps, &eligible, &mut me.d.spine).into_iter().enumerate() {
+                    let ricochet_eligible: Vec<bool> = eligible
+                        .iter()
+                        .enumerate()
+                        .map(|(i, &ok)| {
+                            ok && bodies[i].debuffs.ragdoll_until <= l.t + hit.seconds
+                        })
+                        .collect();
+                    for (hop_idx, impact) in redirects(&scene, *hit, rc, projectile_speed_mps, &ricochet_eligible, &mut me.d.spine).into_iter().enumerate() {
                         let hop_contact = bounce_contact_base + hop_idx;
                         path.redirects.push(impact);
                         events.push(PendingLanding {
@@ -2929,7 +2941,7 @@ fn redirects(
             let pick = ((rng.next_f64() * candidates.len() as f64) as usize).min(candidates.len() - 1);
             candidates[pick]
         };
-        let anchor = if rc.headshot_chance >= 1.0 || (rc.headshot_chance > 0.0 && rng.chance(rc.headshot_chance)) {
+        let anchor = if rc.headshot_chance >= 1.0 {
             scene.target_anchor(target, true)
         } else {
             scene.random_part_anchor(target, rng.next_f64())

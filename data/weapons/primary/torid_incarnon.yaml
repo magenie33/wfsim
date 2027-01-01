@@ -210,11 +210,8 @@ attack:
       # the Poison Cloud (a real AoE part) carries its falloff — because only
       # one of the two is a damage instance.
       #
-      # STILL NOT A MEASUREMENT. An argument cannot close MEASUREMENTS M15; it
-      # only changes which value the default rests on. M15 stays open and its
-      # Y=1 protocol still settles it. Third-party agreement, not a citation:
-      # malurth.github.io/AoE-simulator (the author of the Torid/Firestorm
-      # mechanics video) chains without a sphere at any node.
+      # Only the primary beam endpoint carries the 2.3 m sphere; chained nodes
+      # never spawn additional endpoint spheres.
       nodes_have_radius: false
 
 # incarnon_evolutions: see data/weapons/primary/torid.yaml (shared group)

@@ -75,26 +75,17 @@ pub(super) fn next_link(
     row: &[(f64, usize)],
     reach_sq: f64,
     eligible: &[bool],
-    taken: &[bool],
     seen: &[bool],
-    fanout: bool,
 ) -> Option<usize> {
-    let mut revisit = None;
     for &(squared, body) in row {
         if squared > reach_sq {
             break;
         }
-        if !eligible[body] || seen[body] {
-            continue;
-        }
-        if !taken[body] {
+        if eligible[body] && !seen[body] {
             return Some(body);
         }
-        if !fanout && revisit.is_none() {
-            revisit = Some(body);
-        }
     }
-    revisit
+    None
 }
 
 #[wfsim_gas_macro::metered]
@@ -102,7 +93,6 @@ pub(super) fn fanout_targets(
     row: &[(f64, usize)],
     reach_sq: f64,
     eligible: &[bool],
-    taken: &[bool],
     hops: usize,
     node_radius: bool,
 ) -> Vec<(f64, usize)> {
@@ -113,7 +103,7 @@ pub(super) fn fanout_targets(
         if squared > reach_sq || targets.len() == limit {
             break;
         }
-        if eligible[body] && !taken[body] {
+        if eligible[body] {
             targets.push((squared, body));
         }
     }

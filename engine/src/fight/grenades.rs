@@ -273,11 +273,6 @@ pub(super) fn impact_reload_grenade(
             if let Some(spec) = params.body(b) {
                 bodies[b].debuffs.on_death(impact.at, impact.owner, params.acid_shells, spec.params);
             }
-        } else if let (Some(scene), Some(point), Some(impulse)) =
-            (&params.scene_3d, impact.center_3d, active.radial_impulse)
-        {
-            displacement::apply_radial_explosion_impulse(&mut bodies[b], scene, b, point,
-                dist, blast.radius_m, impulse, params.status_duration_multiplier, impact.at);
         }
     }
     schedule_check(gal, entities);

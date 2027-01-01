@@ -943,3 +943,39 @@ fn recoil_hits_aimed_part_rejects_body_occluded_behind_head() {
         "nearest hit on that recoil-up ray is head (part 1)"
     );
 }
+
+#[test]
+fn random_part_anchor_samples_distinct_body_parts_uniformly() {
+    let mut input: Scene3d = serde_json::from_value(fixture::scene(1, 1, false, false, false)).unwrap();
+    input.placement = Placement::Supplied;
+    let body = &mut input.enemies[0];
+    body.world = Affine::IDENTITY;
+    body.world.0[11] = 5.;
+    body.controller.scale = 1.;
+    // 1 torso (part 0), 1 head (part 1), and 4 duplicate left-arm proxies (part 2).
+    let make = |i: usize, part: u8, y: f64| {
+        let mut world = Affine::IDENTITY;
+        world.0[7] = y;
+        Proxy {
+            cache_index: i,
+            bone_token: i as u32,
+            part,
+            world,
+            shape: Shape::Sphere { radius: 0.1 },
+            ray_enabled: true,
+        }
+    };
+    body.proxies = vec![
+        make(0, 0, 1.0),
+        make(1, 1, 1.8),
+        make(2, 2, 1.3),
+        make(3, 2, 1.4),
+        make(4, 2, 1.5),
+        make(5, 2, 1.6),
+    ];
+    let scene = Scene::new(input, 1).unwrap();
+    // Uniform draw over 3 distinct parts {0, 1, 2} must ignore the 4x proxy multiplicity on part 2.
+    assert!((scene.random_part_anchor(0, 0.10).0[1] - 1.0).abs() < 1e-9);
+    assert!((scene.random_part_anchor(0, 0.50).0[1] - 1.8).abs() < 1e-9);
+    assert!((scene.random_part_anchor(0, 0.85).0[1] - 1.3).abs() < 1e-9);
+}

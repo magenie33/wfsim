@@ -61,18 +61,17 @@ fn ordered_rows_match_scan_priority_and_fanout_prefix() {
             for mask in 0_u16..512 {
                 let set = |mask: u16, body| mask & (1_u16 << body) != 0;
                 let eligible = std::array::from_fn::<_, 9, _>(|body| set(mask, body));
-                let taken = std::array::from_fn::<_, 9, _>(|body| set(mask.rotate_left(3), body));
                 let seen = std::array::from_fn::<_, 9, _>(|body| {
                     body == origin || set(mask.rotate_right(4), body)
                 });
-                for fanout in [false, true] {
+                assert_eq!(
+                    super::next_link(row, reach_sq, &eligible, &seen),
+                    next_link(&scene, origin, reach_sq, &eligible, &seen)
+                );
+                for node_radius in [false, true] {
                     assert_eq!(
-                        super::next_link(row, reach_sq, &eligible, &taken, &seen, fanout),
-                        next_link(&scene, origin, reach_sq, &eligible, &taken, &seen, fanout)
-                    );
-                    assert_eq!(
-                        super::fanout_targets(row, reach_sq, &eligible, &taken, 2, fanout),
-                        fanout_targets(&scene, origin, reach_sq, &eligible, &taken, 2, fanout)
+                        super::fanout_targets(row, reach_sq, &eligible, 2, node_radius),
+                        fanout_targets(&scene, origin, reach_sq, &eligible, 2, node_radius)
                     );
                 }
             }
@@ -136,8 +135,6 @@ fn warm_links_match_original_contacts_across_seeds_and_radius_consumption() {
             beams_range_m: 0.,
         };
         let eligible = [true, true, true, true, true, true, false, true, true];
-        let mut taken = [true, false, true, false, false, false, false, false, false];
-        let mut expected_taken = taken;
         for origin in [0, 2, 1, 0] {
             let seed = scene.beam_recipient(origin, scene.muzzle());
             let actual = links(
@@ -146,7 +143,6 @@ fn warm_links_match_original_contacts_across_seeds_and_radius_consumption() {
                 beam,
                 &eligible,
                 &eligible,
-                &mut taken,
                 &mut Vec::new(),
                 &mut cache,
             );
@@ -156,7 +152,6 @@ fn warm_links_match_original_contacts_across_seeds_and_radius_consumption() {
                 beam,
                 &eligible,
                 &eligible,
-                &mut expected_taken,
                 &mut Vec::new(),
                 &mut RadiusCache::default(),
             );
@@ -165,7 +160,6 @@ fn warm_links_match_original_contacts_across_seeds_and_radius_consumption() {
                 serde_json::to_vec(&expected).unwrap(),
                 "fanout={fanout}, hops={hops}, node_radius={node_radius}, origin={origin}"
             );
-            assert_eq!(taken, expected_taken);
         }
     }
 }

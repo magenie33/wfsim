@@ -2030,12 +2030,10 @@ fn pellet_contact(
             active.independent_procs.contains(&kind) || (swing_forced_independent.contains(&kind)
                 && swing.as_ref().and_then(|h| h.forced_hits).is_none_or(|n| pellet_idx < n))
         };
-        let radial_impulse_kd = rad.is_some()
-            && active.radial_impulse.is_some_and(|imp| imp.enemy_reaction >= 3 || imp.horiz_impulse >= 140.0);
         let displacement = afflictions::Displacement {
-            knockdown: displaces("knockdown") || (direct && active.knockdown_on_contact) || radial_impulse_kd,
+            knockdown: displaces("knockdown") || (direct && active.knockdown_on_contact),
             lifted: displaces("lifted"),
-            ragdoll: displaces("ragdoll") || active.radial_impulse.is_some_and(|imp| rad.is_some() && imp.enemy_reaction >= 4),
+            ragdoll: displaces("ragdoll"),
         };
         let mut spread_composition = TargetComposition {
             echo: None,
@@ -2635,19 +2633,6 @@ fn pellet_contact(
                             body_index,
                             spatial.impact.point,
                             velocity,
-                            t,
-                        );
-                    } else if let Some(impulse) = active.radial_impulse {
-                        let rad_m = rad.as_ref().map_or(0.0, |r| r.radius_m);
-                        super::displacement::apply_radial_explosion_impulse(
-                            &mut bodies[body_index],
-                            scene,
-                            body_index,
-                            spatial.impact.point,
-                            spatial.impact.radial_distance,
-                            rad_m,
-                            impulse,
-                            params.status_duration_multiplier,
                             t,
                         );
                     }

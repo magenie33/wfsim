@@ -245,11 +245,6 @@ pub(super) fn settle_area_radial(
                 if b == 0 { params.acid_shells } else { None },
                 spec.params,
             );
-        } else if active.max_live_projectiles.is_some() && here.state.phase == Phase::Physical {
-            if let (OrbCentre::Spatial(point), Some(scene), Some(impulse)) = (centre, base_scene, active.radial_impulse) {
-                displacement::apply_radial_explosion_impulse(here, scene, b, point, reach,
-                    area.radius_m, impulse, params.status_duration_multiplier, at);
-            }
         }
     }
     if hit {

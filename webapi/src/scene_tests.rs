@@ -692,8 +692,14 @@ fn torids_spatial_sphere_seeds_separate_chains_without_paying_the_direct_hit_twi
     let caught: Vec<_> = recipients.iter().filter(|s| s.kind == Radius).map(|s| s.impact.body).collect();
     assert_eq!(caught, [1]);
     let links: Vec<_> = recipients.iter().filter(|s| s.kind == Chain).collect();
-    assert_eq!((links[0].impact.body, links[0].share), (2, 0.75));
-    assert_eq!((links[1].impact.body, links[1].share), (3, 0.5625));
+    // Each primary seed (direct 0 and radius 1) spawns an independent chain tree.
+    assert_eq!(links.len(), 6);
+    assert_eq!((links[0].impact.body, links[0].share), (1, 0.75));
+    assert_eq!((links[1].impact.body, links[1].share), (2, 0.5625));
+    assert_eq!((links[2].impact.body, links[2].share), (3, 0.421875));
+    assert_eq!((links[3].impact.body, links[3].share), (0, 0.75));
+    assert_eq!((links[4].impact.body, links[4].share), (2, 0.5625));
+    assert_eq!((links[5].impact.body, links[5].share), (3, 0.421875));
     assert!(replay.events().iter().any(|e| e.t == trace.time && e.subject == Some(3)
         && matches!(&e.kind, Kind::Damage(d) if d.origin == wfsim_engine::record::Origin::Chain)));
 }
@@ -1051,11 +1057,15 @@ fn standard_scene_raises_aim_pose_and_fixes_boar_and_ignis_beams() {
     let acquired = boar_beam.beam_contacts.iter()
         .filter(|c| c.kind == wfsim_engine::scene::BeamContactKind::Acquired)
         .count();
+    let chains = boar_beam.beam_contacts.iter()
+        .filter(|c| c.kind == wfsim_engine::scene::BeamContactKind::Chain)
+        .count();
     let reached: std::collections::BTreeSet<_> = boar_beam.impacts.iter().map(|h| h.body)
         .chain(boar_beam.beam_contacts.iter().map(|c| c.impact.body))
         .collect();
     assert_eq!(acquired, 2, "Boar Incarnon reticle cone must acquire 2 extra beams at 5m head aim");
-    assert_eq!(reached.len(), 9);
+    assert_eq!(chains, 6, "each of the 3 primary beams chains independently for 2 hops");
+    assert_eq!(reached.len(), 7);
 
     let mut ignis = request("ignis_wraith", 1, false);
     ignis["enemy"] = json!("thrax_centurion");

@@ -1090,12 +1090,7 @@ fn torid_loads_both_forms_with_its_field_and_direct_hit_gauge() {
     assert!((bm.chain_range_m - 7.0).abs() < 1e-9);
     assert!((bm.chain_damage_per_hop - 0.75).abs() < 1e-9);
     assert!(!bm.chain_takes_multishot);
-    // STILL UNVERIFIED (MEASUREMENTS M15), but no longer a coin flip:
-    // an explosion is a damage instance WITH FALLOFF, and the wiki denies
-    // this sphere both ("not a separate damage instance from the beam").
-    // A node sphere would need a falloff nothing documents. Flipped from
-    // the 2026-07-30 `true` on that argument; the Y=1
-    // protocol in M15 is what would actually close it.
+    // Only the primary beam endpoint carries the 2.3 m sphere; chained nodes do not.
     assert!(!bm.chain_nodes_have_radius, "one sphere, at the beam's contact point");
     // The base form is not a beam.
     assert!(b.beam.is_none());

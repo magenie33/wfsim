@@ -121,3 +121,70 @@ fn a_ricochets_head_arms_frenzy() {
     let (never, always) = (crowd(0.0), crowd(1.0));
     assert!(always > never * 2.0, "Frenzy from a ricochet's head: {never} -> {always} shots");
 }
+
+#[test]
+fn ricochet_3d_samples_distinct_body_parts_without_planar_headshot_coin_flip() {
+    use crate::model::{Placement, Scene3d};
+    use crate::rules::geometry::{Affine, Proxy, Shape, Vec3};
+    use crate::scene::{fixture, Scene};
+    use std::sync::Arc;
+
+    let mut input: Scene3d = serde_json::from_value(fixture::scene(1, 2, false, false, false)).unwrap();
+    input.placement = Placement::Supplied;
+    input.enemies.truncate(2);
+    for (idx, body) in input.enemies.iter_mut().enumerate() {
+        body.world = Affine::IDENTITY;
+        body.world.0[3] = idx as f64 * 2.0;
+        body.world.0[11] = 8.0;
+        body.controller.scale = 1.;
+        body.steering_center = Vec3([0., 1., 0.]);
+        body.candidate_anchor = Vec3([0., 1.8, 0.]);
+        let make = |ci: usize, part: u8, x: f64, y: f64| {
+            let mut world = Affine::IDENTITY;
+            world.0[3] = x;
+            world.0[7] = y;
+            Proxy {
+                cache_index: ci,
+                bone_token: ci as u32,
+                part,
+                world,
+                shape: Shape::Sphere { radius: 0.12 },
+                ray_enabled: true,
+            }
+        };
+        // 6 distinct parts {0..5}, with duplicate limb proxies as on real humanoid rigs.
+        body.proxies = vec![
+            make(0, 1, 0.0, 1.8),
+            make(1, 0, 0.0, 1.2),
+            make(2, 2, -0.35, 1.4),
+            make(3, 2, -0.45, 1.1),
+            make(4, 3, 0.35, 1.4),
+            make(5, 3, 0.45, 1.1),
+            make(6, 4, -0.2, 0.6),
+            make(7, 4, -0.2, 0.25),
+            make(8, 5, 0.2, 0.6),
+            make(9, 5, 0.2, 0.25),
+        ];
+    }
+    let scene = Arc::new(Scene::new(input, 2).unwrap());
+    let mut p = dt_on_the_dummy(false);
+    p.body_parts = BodyPart::humanoid();
+    p.others = vec![crate::formation::FoeSpec {
+        id: String::new(),
+        params: Foe::training_dummy(),
+        body_parts: BodyPart::humanoid(),
+        at: crate::rules::space::Vec2::new(2.0, 8.0),
+    }];
+    p.scene_3d = Some(scene);
+    p.duration_seconds = 10.0;
+    // In 3D, planar `headshot_chance: 0.2` must not alter the native 1/6 distinct-part draw.
+    p.ricochet.as_mut().unwrap().headshot_chance = 0.2;
+    let planar_20 = run_once(&p, &mut Rng::new(42));
+    p.ricochet.as_mut().unwrap().headshot_chance = 0.0;
+    let planar_0 = run_once(&p, &mut Rng::new(42));
+    assert!((planar_20.effective_damage() - planar_0.effective_damage()).abs() < 1e-6);
+    // Explicit guaranteed-headshot ricochet (`>= 1.0`, e.g. Neutralizer) still targets head.
+    p.ricochet.as_mut().unwrap().headshot_chance = 1.0;
+    let forced_head = run_once(&p, &mut Rng::new(42));
+    assert!(forced_head.effective_damage() > planar_0.effective_damage() * 1.2);
+}

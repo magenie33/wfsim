@@ -112,10 +112,10 @@ pub(super) fn seeds(
                 if beam.chain_branching.last_only() && index + 1 != path.impacts.len() {
                     continue;
                 }
-                seed.as_mut().unwrap().links = links(scene, *hit, beam, eligible, conductors, &mut taken, &mut seen, radius_cache);
+                seed.as_mut().unwrap().links = links(scene, *hit, beam, eligible, conductors, &mut seen, radius_cache);
             }
             for (hit, seed) in &mut seeds.indirect {
-                seed.links = links(scene, *hit, beam, eligible, conductors, &mut taken, &mut seen, radius_cache);
+                seed.links = links(scene, *hit, beam, eligible, conductors, &mut seen, radius_cache);
             }
         }
     }
@@ -233,12 +233,12 @@ pub(super) fn forked_seeds(
                 if beam.chain_branching.last_only() && index + 1 != direct_len {
                     continue;
                 }
-                let chain = links(scene, entry.impact, beam, eligible, conductors, &mut taken, &mut seen, radius_cache);
+                let chain = links(scene, entry.impact, beam, eligible, conductors, &mut seen, radius_cache);
                 paths[0].beam_contacts.extend_from_slice(&chain);
                 entry.seed.as_mut().unwrap().links = chain;
             }
             for (hit, seed) in &mut out.indirect {
-                let chain = links(scene, *hit, beam, eligible, conductors, &mut taken, &mut seen, radius_cache);
+                let chain = links(scene, *hit, beam, eligible, conductors, &mut seen, radius_cache);
                 paths[0].beam_contacts.extend_from_slice(&chain);
                 seed.links = chain;
             }
@@ -271,42 +271,35 @@ fn add_seed(seeds: &mut Seeds, path: &mut Flight, impact: Impact,
 
 #[wfsim_gas_macro::metered]
 fn next_link(
-    scene: &Scene, current: usize, reach_sq: f64, eligible: &[bool], taken: &[bool],
-    seen: &[bool], fanout: bool,
+    scene: &Scene, current: usize, reach_sq: f64, eligible: &[bool], seen: &[bool],
 ) -> Option<usize> {
     let root = scene.root(current);
-    let mut best: Option<(bool, f64, usize)> = None;
+    let mut best: Option<(f64, usize)> = None;
     for (body, &present) in eligible.iter().enumerate() {
         if !present || seen[body] {
-            continue;
-        }
-        let occupied = taken[body];
-        if occupied && (fanout || matches!(best, Some((false, _, _)))) {
             continue;
         }
         let gap = scene.root(body).minus(root);
         let squared = gap.dot(gap);
         if squared <= reach_sq {
-            // Body order already breaks distance ties within either priority.
-            match best {
-                Some((previous, distance, _))
-                    if occupied == previous && !squared.total_cmp(&distance).is_lt() => {}
-                _ => best = Some((occupied, squared, body)),
+            // Body order breaks exact distance ties.
+            if best.is_none_or(|(distance, _)| squared.total_cmp(&distance).is_lt()) {
+                best = Some((squared, body));
             }
         }
     }
-    best.map(|(_, _, body)| body)
+    best.map(|(_, body)| body)
 }
 
 #[wfsim_gas_macro::metered]
 fn fanout_targets(
-    scene: &Scene, seed: usize, reach_sq: f64, eligible: &[bool], taken: &[bool],
+    scene: &Scene, seed: usize, reach_sq: f64, eligible: &[bool],
     hops: usize, node_radius: bool,
 ) -> Vec<(f64, usize)> {
     let root = scene.root(seed);
     let mut candidates = Vec::new();
     for (body, &present) in eligible.iter().enumerate() {
-        if present && body != seed && !taken[body] {
+        if present && body != seed {
             let gap = scene.root(body).minus(root);
             let squared = gap.dot(gap);
             if squared <= reach_sq {
@@ -324,10 +317,12 @@ fn fanout_targets(
     candidates
 }
 
+/// Each primary beam recipient spawns an independent chain tree (`OnBeamTick`),
+/// excluding only bodies already visited within its own tree (`seen`).
 #[wfsim_gas_macro::metered]
 #[allow(clippy::too_many_arguments)]
 fn links(
-    scene: &Scene, seed: Impact, beam: BeamGeometry, eligible: &[bool], conductors: &[bool], taken: &mut [bool],
+    scene: &Scene, seed: Impact, beam: BeamGeometry, eligible: &[bool], conductors: &[bool],
     seen: &mut Vec<bool>, radius_cache: &mut RadiusCache,
 ) -> Vec<BeamContact> {
     seen.clear();
@@ -341,21 +336,20 @@ fn links(
     let mut fanout = (beam.chain_branching.fans_out() && beam.chain_hops > 1).then(|| {
         let hops = beam.chain_hops as usize;
         let targets = match radius_cache.chain_row(scene, seed.body, eligible.len(), reach_sq) {
-            Some(row) => chain_order::fanout_targets(row, reach_sq, conductors, taken, hops, node_radius),
-            None => fanout_targets(scene, seed.body, reach_sq, conductors, taken, hops, node_radius),
+            Some(row) => chain_order::fanout_targets(row, reach_sq, conductors, hops, node_radius),
+            None => fanout_targets(scene, seed.body, reach_sq, conductors, hops, node_radius),
         };
         targets.into_iter()
     });
     for _ in 0..beam.chain_hops {
         let next = match &mut fanout {
-            Some(targets) => targets.find(|&(_, body)| !taken[body]).map(|(_, body)| body),
+            Some(targets) => targets.find(|&(_, body)| !seen[body]).map(|(_, body)| body),
             None => match radius_cache.chain_row(scene, current, eligible.len(), reach_sq) {
-                Some(row) => chain_order::next_link(row, reach_sq, conductors, taken, seen, beam.chain_branching.fans_out()),
-                None => next_link(scene, current, reach_sq, conductors, taken, seen, beam.chain_branching.fans_out()),
+                Some(row) => chain_order::next_link(row, reach_sq, conductors, seen),
+                None => next_link(scene, current, reach_sq, conductors, seen),
             },
         };
         let Some(body) = next else { break };
-        taken[body] = true;
         seen[body] = true;
         share = if beam.chain_compounds { share * beam.chain_damage_per_hop } else { beam.chain_damage_per_hop };
         if !eligible[body] {
@@ -369,7 +363,7 @@ fn links(
             let node_center = scene.beam_center(body);
             radius_cache.visit(
                 scene, radius::Query { center: node_center, radius: beam.damage_radius_m, node: Some(body) },
-                eligible, taken, Some(seen), |other| {
+                eligible, seen, None, |other| {
                     let splash = scene.beam_recipient(other, node_center);
                     path.push(BeamContact { kind: BeamContactKind::Radius, from: node_center, impact: splash, share });
                 },

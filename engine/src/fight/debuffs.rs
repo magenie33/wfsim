@@ -1377,9 +1377,11 @@ impl DebuffState {
                 if !groups.contains(&key) { groups.push(key); }
             }
             for (seat, group) in groups {
-                let mut damage = 0.;
+                let mut base_damage = 0.;
+                let mut unit_added = false;
                 let mut count = 0u32;
                 let mut total_remaining = 0.;
+                let mut next_tick = f64::INFINITY;
                 let mut pulse = None;
                 let mut all_non_weapon = true;
                 for d in self.dots.iter().filter(|d| d.dtype == DamageType::Gas && d.owner == seat
@@ -1388,12 +1390,20 @@ impl DebuffState {
                     let remaining = if d.expiry.is_finite() { d.expiry - now } else { f64::from(d.ticks_left) };
                     total_remaining += remaining;
                     count += 1;
-                    damage += d.snapshot_damage();
+                    base_damage += d.snapshot_damage() * d.bracket;
+                    if !unit_added && d.unit != 0.0 {
+                        base_damage += d.unit * d.bracket;
+                        unit_added = true;
+                    }
+                    if d.next_tick < next_tick {
+                        next_tick = d.next_tick;
+                    }
+                    let origin_part = d.native_part.map_or(u8::from(d.landing.head), |part| part.0);
                     pulse = Some(RadialTick {
-                        owner: seat, dtype: DamageType::Gas, at: d.next_tick.max(now),
-                        base_damage: (damage + d.unit) * d.bracket,
+                        owner: seat, dtype: DamageType::Gas, at: next_tick.max(now),
+                        base_damage,
                         radius_m: (GAS_RADIUS_M + GAS_RADIUS_STEP_M * f64::from(count)).min(GAS_RADIUS_MAX_M),
-                        origin_part: d.native_part.map_or(0, |part| part.0),
+                        origin_part,
                         head_landing: d.landing.factor, cause: d.cause,
                         no_corpse_explosion: !self.allows_corpse_explosion_from_status(DamageType::Gas),
                         non_weapon: all_non_weapon,

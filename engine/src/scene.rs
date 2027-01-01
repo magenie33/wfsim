@@ -2433,23 +2433,29 @@ impl Scene {
             .map_or(center, |p| p.center)
     }
 
-    /// Uniform random hitbox proxy center on `actor`, falling back to AABB midpoint.
+    /// Uniform random distinct body-part anchor (`0..=6`) on `actor`, matching
+    /// `WeaponTraceFireBehavior::ProcessRicochets`, falling back to AABB midpoint.
     pub(crate) fn random_part_anchor(&self, actor: usize, u: f64) -> Vec3 {
         let body = &self.bodies[actor];
-        let count = body.proxies.iter().filter(|p| p.proxy.ray_enabled).count();
+        let mut present = [false; 7];
+        for p in body.proxies.iter() {
+            if p.proxy.ray_enabled && (p.proxy.part as usize) < present.len() {
+                present[p.proxy.part as usize] = true;
+            }
+        }
+        let mut parts = [0u8; 7];
+        let mut count = 0usize;
+        for (part, &ok) in present.iter().enumerate() {
+            if ok {
+                parts[count] = part as u8;
+                count += 1;
+            }
+        }
         if count == 0 {
-            return Vec3([
-                0.5 * (body.low.0[0] + body.high.0[0]),
-                0.5 * (body.low.0[1] + body.high.0[1]),
-                0.5 * (body.low.0[2] + body.high.0[2]),
-            ]);
+            return self.body_aabb_center(actor);
         }
         let pick = ((u.clamp(0.0, 1.0 - f64::EPSILON) * count as f64) as usize).min(count - 1);
-        body.proxies
-            .iter()
-            .filter(|p| p.proxy.ray_enabled)
-            .nth(pick)
-            .map_or_else(|| self.beam_center(actor), |p| p.center)
+        self.body_part_origin(actor, parts[pick])
     }
 
     pub(crate) fn beam_center(&self, index: usize) -> Vec3 {
