@@ -508,6 +508,7 @@ function v1Share(d) {
   };
 }
 
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ---- HEADLESS DRAWING ---------------------------------------------------------
 //
 // The headless part's drawings: a speaker's words, a mode's name, a board row as
@@ -947,7 +948,7 @@ const headlessKpm = (score, duration) => (score == null || !(Number(duration) >=
 /// that field is NaN, which every formatter draws as "—".
 const headlessMetricValue = (m, r) => {
   const raw = (r || {})[m.field];
-  if (raw == null) return NaN;
+  if (raw == null || (m.lower_is_better && r.ttk_rate === 0)) return NaN;
   return m.per_minute ? headlessKpm(raw, (r || {}).duration) : Number(raw);
 };
 
