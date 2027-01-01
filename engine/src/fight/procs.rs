@@ -1962,10 +1962,11 @@ pub(super) fn settle_procs(
                 );
             }
             DamageType::Electricity => {
-                // Conjunction Voltage: each Electricity status this
-                // weapon applies grants one stack to both of its
-                // buffs (reload speed + multishot).
-                arc.bump_trigger(&params.arcane.buffs, ArcTrigger::ElectricityStatus, at);
+                // MagneticDamageProc writes DHT_DOT (0x1416c9d08..0x1416c9d1b),
+                // excluded by OnElectricityProcCondition.IgnoreHitTypes.
+                if debuffs.pending_break_group.is_none() {
+                    arc.bump_trigger(&params.arcane.buffs, ArcTrigger::ElectricityStatus, at);
+                }
                 // Tesla chain arcs are emitted live from the host on each
                 // consolidated tick in `process_ticks` -> `drain_area_procs`,
                 // so host death immediately stops neighbour arcs without

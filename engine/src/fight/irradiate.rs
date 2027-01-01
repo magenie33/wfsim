@@ -82,8 +82,7 @@ pub(super) fn drain_echoes(seat: Seat, w: &mut CardWindows, bodies: &mut [Body],
         if bodies[echo.victim].state.generation != echo.generation { continue; }
         let mut s = emission.context;
         (s.raw_per_bucket, s.modded_base, s.status_chance) = emission.queried;
-        let recipients = geometry.echo_recipients(echo.victim);
-        spread_from_echo(seat, w, bodies, recipients, emission.coefficient, params, active,
+        spread_from_echo(seat, w, bodies, echo.victim, geometry, emission.coefficient, params, active,
             s.raw_per_bucket, s.shares, true,
             s.modded_base, s.status_chance, &s.forced, s.triggered_procs.as_ref(), &s.status_vector, gal, arc, r, rec, d, t);
     }

@@ -34,6 +34,7 @@ mod chill_and_co_base;
 mod clip_delegation;
 mod cycle_buff_conversion;
 mod secondary_polish_cycle;
+mod secondary_forensic_fixes_b;
 mod debilitate_attrition;
 mod native_packets;
 mod dot_ticks_measured;
