@@ -648,7 +648,7 @@ const contributorsOrdered = () => (contributorsState || []).map((c, i) => ({ c, 
 const contributorRankOf = (c, at) => (Number.isFinite(c.rank) ? c.rank : at + 1);
 function contributorRowInner(c, at, shown, linked = true) {
   const who = publicIdentityName(c, linked);
-  return `<span class="rank-n">${contributorRankOf(c, at)}</span><span class="rank-who">${contributorRankBadge(c.contributor_rank)}${who}${c.name && c.badge ? badgePillHtml(c.badge, { count: false }) : ""}${
+  return `<span class="rank-n">${contributorRankOf(c, at)}</span><span class="rank-who">${contributorRankBadge(c.contributor_rank)}${who}${c.name && c.badge ? badgePillHtml(c.badge, { detailKey: `row:${c.key}` }) : ""}${
     linked && c.you ? `<span class="rank-you">${aT("(you)")}</span>` : ""}</span><span class="rank-pts">${escHtml(shown.toLocaleString(accountLocale()))}</span>`;
 }
 /// …AND THE ROW'S OWN LOOK, from the same mark (`contributorRow`): a class the

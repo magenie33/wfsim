@@ -5086,3 +5086,11 @@ button.badge-pill:hover{background:color-mix(in srgb,currentColor 12%,transparen
 .honours-other .rank-who{color:var(--muted)}
 .badge-tier-name{font-weight:700}
 .honours-key .kv{grid-template-columns:minmax(0,auto) 1fr;align-items:start}
+.honours-fold summary{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:13px;flex-wrap:wrap;cursor:pointer}
+.honours-fold summary::before{content:"▸";font-size:11px;color:var(--text-2)}
+.honours-fold[open] summary::before{content:"▾"}
+.honours-fold summary .set-note{margin:0;line-height:22px}
+.honours-key-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.honours-key-list li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.honours-key-list .set-note{margin:0;line-height:22px}
+.honours-key .kv dd>.set-note{margin:6px 0 0}
