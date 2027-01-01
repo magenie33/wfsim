@@ -390,7 +390,7 @@
     </section>
   </main>
 
-  <!-- Home: the weapon list. Click a card → that weapon's config page. -->
+  <!-- Home: hero, sticky slot nav, real benchmark leaders, compact equipment vault, popularity, and method links. -->
   <main id="home-page" class="home-page" hidden>
     <section class="home-hero" aria-labelledby="h-home">
       <p class="hero-stance" data-i18n>Every hit counts.</p>
@@ -406,14 +406,26 @@
       <p class="hero-note"><span data-i18n>Every formula cites its source, and every golden test is calibrated against a real in-game run.</span> <a href="/support#method" data-i18n>How to check it</a></p>
     </section>
     <div id="ext-home-banner" class="ext-home-banner" hidden></div>
-    <section id="home-partners" class="partners-sec" aria-label="Partners" hidden></section>
-    <!-- ONE SECTION PER EQUIPMENT SLOT, in `META.equipment_slots` order
-         (data/equipment_slots.yaml) — the page names no slot of its own. -->
+    <!-- Sticky section and slot navigation bar directly under the hero. -->
     <div id="home-nav" class="snav"></div>
-    <!-- THE POPULARITY RANKING: every weapon, by the people who test it
-         (15-home-hot.js). Hidden where /api/popularity is not offered. -->
-    <section id="home-hot" class="wgroup" hidden></section>
+    <!-- Published benchmark leaders: same-category podium and top 9 with riven filter. -->
+    <section id="home-bench" class="wgroup home-bench" hidden></section>
+    <section id="home-partners" class="partners-sec" aria-label="Partners" hidden></section>
+    <!-- Compact in-place equipment vault (all-slot results when searching via #home-q). -->
     <div id="home-sections"></div>
+    <!-- Popularity ranking: defaults to a single slot so categories never mix on the podium. -->
+    <section id="home-hot" class="wgroup" hidden></section>
+    <!-- Enduring home footer cards: Mechanics reference and community compute contribution. -->
+    <section id="home-method" class="home-method" aria-label="Mechanics">
+      <a class="hm-card" href="/mechanics" data-native data-i18n-href="/{lang}/mechanics">
+        <div class="hm-head"><span class="hm-title" data-i18n>Mechanics</span><span class="hm-arrow" aria-hidden="true">→</span></div>
+        <p class="hm-desc" data-i18n>Where your in-game measurement disagrees with it, the measurement wins.</p>
+      </a>
+      <a class="hm-card" href="/compute">
+        <div class="hm-head"><span class="hm-title" data-i18n>Contribution</span><span class="hm-arrow" aria-hidden="true">→</span></div>
+        <p class="hm-desc" data-i18n>Help compute WFSim</p>
+      </a>
+    </section>
   </main>
 
   <!-- UTILITY — live state, reminders and the game's multilingual dictionary. -->

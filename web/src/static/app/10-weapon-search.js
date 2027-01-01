@@ -326,15 +326,22 @@ applyCommunityOrder();
 (function () {
   const saved = localStorage.getItem("wfsim-theme");
   if (saved) document.documentElement.setAttribute("data-theme", saved);
+  let themeFadeTimer = null;
   // ONE SETTING, WHEREVER IT IS THROWN. The record's own window is a second
   // document of this app, so the flip reaches it too — and it carries the same
   // button, which calls this. A window that came up light under a page the
   // reader had set to dark is the same setting answered twice.
   window.flipTheme = () => {
-    const cur = document.documentElement.getAttribute("data-theme");
+    const root = document.documentElement;
+    const cur = root.getAttribute("data-theme");
     const dark = cur === "dark" || (!cur && matchMedia("(prefers-color-scheme: dark)").matches);
     const next = dark ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      clearTimeout(themeFadeTimer);
+      root.classList.add("theme-fading");
+      themeFadeTimer = setTimeout(() => root.classList.remove("theme-fading"), 280);
+    }
+    root.setAttribute("data-theme", next);
     localStorage.setItem("wfsim-theme", next);
     syncRecordChrome();
   };

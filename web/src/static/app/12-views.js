@@ -677,13 +677,17 @@ const nameMatches = (q, ...names) => !q || names.some((n) => n && String(n).toLo
 const weaponEntryName = (w) => headlessWeaponEntryName(META, w, tr);
 
 /// WHAT THE HOME PAGE IS FILTERED BY, kept for the visit: one search across
-/// every slot, and each weapon slot's own chips.
+/// every slot, the active vault slot, and each weapon slot's own chips.
 const homeFilters = {};
 let homeQuery = "";
-/// A SLOT'S FILTERS START OPEN ON A WIDE SCREEN AND SHUT ON A PHONE, where
-/// open chips would push the cards below the fold; a reader's own toggle wins.
+let homeActiveSlot = null;
+const homeVaultExpanded = {};
+const HOME_VAULT_LIMIT = 12;
+const HOME_VAULT_PRIMARY_MIN = 3;
+/// A SLOT'S FILTERS START CLOSED ON HOME so the compact vault stays tight; a
+/// reader's own toggle wins.
 const homeOpen = {};
-const homeFiltersOpen = (id) => homeOpen[id] ?? !matchMedia("(max-width: 700px)").matches;
+const homeFiltersOpen = (id) => homeOpen[id] ?? false;
 
 function placeHomeSearch() {
   const search = $("wsearch-input")?.closest(".wsearch");
@@ -701,19 +705,23 @@ document.addEventListener("keydown", (event) => {
 
 function renderHome() {
   renderHomeFacts();
+  renderHomeBench();
   renderPartners();
   renderHomeHot();
   const box = $("home-sections");
   if (!box) return;
   const tag = (t) => `<span class="tag">${escHtml(tr(t))}</span>`;
+  // Warframe cards omit repetitive "Builder" pills; Companions keep their real kind.
   const frameCard = (f) => `<a class="wcard" href="${warframePath(f)}">
       ${imgTag(IMG(f.image), "wc-img")}
-      <div class="wc-info"><div class="wc-name">${escHtml(f.name)}</div>
-      <div class="wc-tags">${tag("Builder")}</div></div></a>`;
-  const companionCard = (c) => `<a class="wcard" href="${companionPath(c)}">
+      <div class="wc-info"><div class="wc-name">${escHtml(f.name)}</div></div></a>`;
+  const companionCard = (c) => {
+    const kind = HOT_COMPANION_KIND[c.kind] || c.kind || "";
+    return `<a class="wcard" href="${companionPath(c)}">
       ${imgTag(null, "wc-img")}
       <div class="wc-info"><div class="wc-name">${escHtml(tr(c.name))}</div>
-      <div class="wc-tags">${tag("Builder")}</div></div></a>`;
+      ${kind ? `<div class="wc-tags">${tag(kind)}</div>` : ""}</div></a>`;
+  };
   // THE OPERATOR IS ITS OWN SLOT, never a Warframe: a player has exactly one,
   // where a Warframe is one of many they can own.
   const operatorCard = () => `<a class="wcard" href="/operator">
@@ -767,18 +775,41 @@ function renderHome() {
     return { slot, total: all.length, cards: kept.map(weaponCard), filters: rows,
       active: !!st.type + !!st.cls + st.tags.length };
   }).filter((x) => x.total);
-  // THE NAV NAMES EVERY SLOT ON THE PAGE with how many it holds, and jumps to
-  // it; the search beside it narrows every slot at once.
+
+  if (!homeActiveSlot || !sections.some((x) => x.slot.id === homeActiveSlot)) {
+    const preferred = sections.find((x) => x.slot.id === "primary")
+      || sections.find((x) => x.slot.holds === "weapon")
+      || sections[0];
+    homeActiveSlot = preferred ? preferred.slot.id : null;
+  }
+
+  const mainSlots = sections.filter((x) => x.total >= HOME_VAULT_PRIMARY_MIN);
+  const minorSlots = sections.filter((x) => x.total < HOME_VAULT_PRIMARY_MIN);
+  const minorSelected = minorSlots.some((x) => x.slot.id === homeActiveSlot);
+  const smoothScroll = (el) => {
+    if (!el) return;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  };
+
+  // Sticky section anchor bar directly below the hero.
   const nav = $("home-nav");
   if (nav) {
     const q = $("home-q");
     const typing = q && document.activeElement === q;
+    const benchVisible = $("home-bench") && !$("home-bench").hidden;
+    const hotVisible = $("home-hot") && !$("home-hot").hidden;
+    const jumps = [
+      benchVisible ? `<button type="button" class="bchip nav-anchor" data-anchor="home-bench">${escHtml(tr("Benchmark"))}</button>` : "",
+      `<button type="button" class="bchip nav-anchor" data-anchor="home-sections">${escHtml(tr("Equipment"))}</button>`,
+      hotVisible ? `<button type="button" class="bchip nav-anchor" data-anchor="home-hot">${escHtml(tr("Popular"))}</button>` : "",
+      `<button type="button" class="bchip nav-anchor" data-anchor="home-method">${escHtml(tr("Mechanics"))}</button>`,
+    ].filter(Boolean).join("");
     nav.innerHTML = `<div class="slotf-row"><input id="home-q" class="slotf-search" type="search"
       placeholder="${escHtml(tr("Search by name"))}" value="${escHtml(homeQuery)}"></div>
-      <div class="slotf-row">${sections.map((x) => filterChip(tr(x.slot.name), null,
-      `data-jump="${escHtml(x.slot.id)}"`, x.total)).join("")}</div>`;
-    nav.querySelectorAll("[data-jump]").forEach((el) => {
-      el.onclick = () => { const t = $("home-" + el.dataset.jump); if (t) t.scrollIntoView(); };
+      <div class="slotf-row snav-strip"><span class="snav-group">${jumps}</span></div>`;
+    nav.querySelectorAll("[data-anchor]").forEach((el) => {
+      el.onclick = () => smoothScroll($(el.dataset.anchor));
     });
     const input = $("home-q");
     // ON A PHONE THE HERO FILLS THE SCREEN, so typing brings the search and
@@ -790,19 +821,68 @@ function renderHome() {
     });
     if (typing) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
   }
-  // A SLOT WITH NOTHING IN IT IS NOT LISTED: a heading over an empty grid
-  // promises a roster that is not there. A search that empties a slot hides it
-  // too; its own chips that empty it say so instead.
-  box.innerHTML = sections.filter((x) => x.cards.length || (x.filters && !homeQuery)).map((x) => `
-    <section class="wgroup" id="home-${x.slot.id}">
-      <h2 class="home-h">${escHtml(tr(x.slot.name))} <span class="muted">${
-        x.cards.length === x.total ? x.total : `${x.cards.length} / ${x.total}`}</span></h2>
-      ${x.filters ? `<details class="slotf-box" data-slot="${escHtml(x.slot.id)}"${
-        homeFiltersOpen(x.slot.id) ? " open" : ""}><summary>${escHtml(tr("Filters"))}${
-        x.active ? ` <span class="bcnt">${x.active}</span>` : ""}</summary>${x.filters}</details>` : ""}
-      ${x.cards.length ? `<div class="wgrid">${x.cards.join("")}</div>`
+
+  // Searching via #home-q shows every matching slot; normal browsing renders
+  // one active slot in place with an expand brake so the page stays compact.
+  if (homeQuery.trim()) {
+    const matched = sections.filter((x) => x.cards.length);
+    box.innerHTML = matched.length ? matched.map((x) => `
+      <section class="wgroup" id="home-${x.slot.id}">
+        <h2 class="home-h">${escHtml(tr(x.slot.name))} <span class="muted">${
+          x.cards.length === x.total ? x.total : `${x.cards.length} / ${x.total}`}</span></h2>
+        <div class="wgrid">${x.cards.join("")}</div>
+      </section>`).join("")
+      : `<div class="sim-empty">${escHtml(tr("No weapon matches these filters."))}</div>`;
+    return;
+  }
+
+  const cur = sections.find((x) => x.slot.id === homeActiveSlot) || sections[0];
+  if (!cur) { box.innerHTML = ""; return; }
+  const expanded = !!homeVaultExpanded[cur.slot.id] || cur.active > 0;
+  const visibleCards = expanded ? cur.cards : cur.cards.slice(0, HOME_VAULT_LIMIT);
+  const canToggle = cur.cards.length > HOME_VAULT_LIMIT && cur.active === 0;
+  const vaultTabs = mainSlots.map((x) => `<button type="button" class="htab${x.slot.id === cur.slot.id ? " on" : ""}" data-vslot="${escHtml(x.slot.id)}">${escHtml(tr(x.slot.name))}<span class="hcnt">${x.total}</span></button>`).join("")
+    + (minorSlots.length ? `<span class="home-more-wrap"><button type="button" class="htab${minorSelected ? " on" : ""}" data-vmore-btn aria-expanded="false">${escHtml(tr("More"))}<span class="hcnt">${minorSlots.length}</span></button><div class="home-more-menu" hidden>${minorSlots.map((x) => `<button type="button" class="home-more-item${x.slot.id === cur.slot.id ? " sel" : ""}" data-vslot="${escHtml(x.slot.id)}"><span>${escHtml(tr(x.slot.name))}</span><span class="bcnt">${x.total}</span></button>`).join("")}</div></span>` : "");
+
+  box.innerHTML = `
+    <section class="wgroup home-vault" id="home-${cur.slot.id}">
+      <div class="hot-top">
+        <h2 class="home-h">${escHtml(tr("Equipment"))}</h2>
+        <div class="hot-tabs">${vaultTabs}</div>
+      </div>
+      ${cur.filters ? `<details class="slotf-box" data-slot="${escHtml(cur.slot.id)}"${
+        homeFiltersOpen(cur.slot.id) ? " open" : ""}><summary>${escHtml(tr("Filters"))}${
+        cur.active ? ` <span class="bcnt">${cur.active}</span>` : ""}</summary>${cur.filters}</details>` : ""}
+      ${visibleCards.length ? `<div class="wgrid">${visibleCards.join("")}</div>`
         : `<div class="sim-empty">${escHtml(tr("No weapon matches these filters."))}</div>`}
-    </section>`).join("");
+      ${canToggle ? `<div class="home-vault-foot"><button type="button" class="ghost-btn small" data-vault-toggle>${escHtml(
+        expanded ? trF("Back to the top {n}", { n: HOME_VAULT_LIMIT }) : trF("Show all ({n})", { n: cur.cards.length })
+      )}</button></div>` : ""}
+    </section>`;
+
+  const vMoreBtn = box.querySelector("[data-vmore-btn]");
+  const vMoreMenu = box.querySelector(".home-more-menu");
+  if (vMoreBtn && vMoreMenu) {
+    vMoreBtn.onclick = (ev) => {
+      ev.stopPropagation();
+      const open = vMoreMenu.hidden;
+      vMoreMenu.hidden = !open;
+      vMoreBtn.setAttribute("aria-expanded", String(open));
+    };
+  }
+  box.querySelectorAll("[data-vslot]").forEach((el) => {
+    el.onclick = () => {
+      homeActiveSlot = el.dataset.vslot;
+      renderHome();
+    };
+  });
+  const toggleBtn = box.querySelector("[data-vault-toggle]");
+  if (toggleBtn) {
+    toggleBtn.onclick = () => {
+      homeVaultExpanded[cur.slot.id] = !homeVaultExpanded[cur.slot.id];
+      renderHome();
+    };
+  }
   box.querySelectorAll("details[data-slot]").forEach((d) => {
     d.ontoggle = () => { homeOpen[d.dataset.slot] = d.open; };
   });
@@ -810,4 +890,13 @@ function renderHome() {
     el.onclick = () => { slotFilterClick(homeFilters[el.closest("[data-slot]").dataset.slot], el); renderHome(); };
   });
 }
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest(".home-more-wrap, [data-home-more-btn], .snav-more-menu")) return;
+  document.querySelectorAll(".home-more-menu:not([hidden])").forEach((m) => {
+    m.hidden = true;
+    const btn = m.parentElement?.querySelector("[data-home-more-btn], [data-vmore-btn]");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  });
+});
 

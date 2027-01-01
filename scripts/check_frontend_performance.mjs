@@ -144,7 +144,7 @@ try {
   const meta=await evaluate("({benchmarks:META.benchmarks,weapons:META.weapons.map(w=>({id:w.id,modes:w.modes,mods:w.mods}))})");
   const primary=meta.benchmarks.find(b=>b.primary)||meta.benchmarks[0];
   const dirs=[...new Set(meta.benchmarks.map(b=>b.cell_dir||""))];
-  const requests=[],rowsPerCell=1800;
+  const requests=[],pageRequests=[],rowsPerCell=1800;
   const publication=boardFixture((dir,weapon)=>{
     const w=meta.weapons.find(w=>w.id===weapon);
     if(!w)return {};
@@ -158,6 +158,7 @@ try {
   app.on("Fetch.requestPaused",async event=>{
     const url=new URL(event.request.url);
     if(url.pathname.endsWith("/catalog"))requests.push({weapon:url.searchParams.get("weapon"),dir:url.searchParams.get("scene")});
+    if(url.pathname === "/api/board/pages")pageRequests.push({weapon:url.searchParams.get("weapon"),ruler:url.searchParams.get("ruler")});
     if (url.pathname === "/api/board/pages" && Number(url.searchParams.get("after")) > 0) await libraryTail;
     const answer=url.pathname==="/board.meta.json"?{}:await publication(url);
     if(process.env.WFSIM_PERF_DROP_CARD_ROW && url.pathname==="/api/board/pages" && requests.some(r=>r.card))answer.rows.shift();
@@ -169,7 +170,7 @@ try {
   await app.load("/",4000);
   const cold=await evaluate("({ready:window.__wfsimReady,editor:weaponEditorReady,catalog:WFCAT,rows:Object.keys(BOARD).length,usable:window.__wfsimPerformance?.usable})");
   check("home becomes usable without initializing a weapon editor or catalog",cold.ready&&!cold.editor&&!cold.catalog&&cold.rows===0&&cold.usable>0,JSON.stringify(cold));
-  check("home downloads no weapon board payloads",requests.length===0,JSON.stringify(requests));
+  check("home downloads no weapon board payloads",requests.every(r=>!r.weapon)&&requests.length<=1&&pageRequests.length===0,JSON.stringify({requests,pageRequests}));
   const catalog=await evaluate(`(async()=>{
     const original=api, saved=WFCAT, answer=await original('/api/warframe/catalog',{});let calls=0;
     WFCAT=null;warframeCatalogPending=null;
@@ -207,7 +208,8 @@ try {
   check("the large published fixture opens",await waitFor("document.body.classList.contains('on-build-library')&&!!document.querySelector('#build-finder tr.fr')"));
   check("preview leaves the editor and complete ranking unloaded",await evaluate("!weaponEditorReady && !boardHasCell('torid',finder.b)"));
   releaseLibraryTail();
-  check("opening a weapon downloads only its selected scene",requests.length===1&&requests[0].dir===(primary.cell_dir||""),JSON.stringify(requests));
+  const openingRequests=requests.filter(r=>r.weapon);
+  check("opening a weapon downloads only its selected scene",openingRequests.length===1&&openingRequests[0].dir===(primary.cell_dir||""),JSON.stringify(requests));
   check("the full revision commits after its first visible results",await waitFor("boardHasCell('torid',finder.b)"));
   const view=await evaluate("({rows:builtinBuilds(finder.b).length,raw:BOARD.torid.length,visible:document.querySelectorAll('#build-finder tr.fr').length})");
   check("ranking covers the complete selected ruler while DOM results stay bounded",view.rows===rowsPerCell&&view.raw===view.rows&&view.visible===20,JSON.stringify(view));

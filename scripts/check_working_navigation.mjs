@@ -8,7 +8,11 @@ try {
     const held=new Promise(r=>{release=()=>{released=true;r();};});
     loadWeaponBoard=async id=>{const board=original(id);if(id===target.id)await held;return board;};
     try {
-      const card=document.querySelector('a.wcard[href="'+weaponPath(target.id)+'"]');
+      let card=document.querySelector('a.wcard[href="'+weaponPath(target.id)+'"]');
+      if (!card) {
+        document.querySelector('[data-vault-toggle]')?.click();
+        card=document.querySelector('a.wcard[href="'+weaponPath(target.id)+'"]');
+      }
       const start=performance.now();card.click();
       await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
       const first={ms:performance.now()-start,waiting:!released,path:location.pathname===weaponPath(target.id),
