@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 use super::*;
 
 fn request() -> Value {
@@ -456,4 +457,23 @@ fn chromatic_blade_emissive_element_searches_pins_replays_and_gates_on_augment()
     assert!(free_out["results"][0]["replay"]["wielder"]["options"]["emissive_element"].is_string());
 
     assert_eq!(fleet(&bad)["start_results"], out["start_results"]);
+}
+
+#[test]
+fn every_objective_survives_quick_fleet_and_final_replay() {
+    for metric in wfsim_engine::rules::metrics::ALL {
+        let mut v = request();
+        v["metric"] = json!(metric.id);
+        let out = fleet(&v);
+        assert_eq!(out["metric"], metric.id);
+        let rows = out["results"].as_array().unwrap();
+        assert_eq!(out["best"], rows[0][metric.field]);
+        for row in rows {
+            let sim = crate::simulate_json(&row["replay"]);
+            assert_eq!(row[metric.field], sim[metric.field]);
+            let se = format!("{}_se", metric.field);
+            assert_eq!(row[&se], sim[&se]);
+            assert!(row["rank_pair"][0].as_f64().unwrap().is_finite());
+        }
+    }
 }

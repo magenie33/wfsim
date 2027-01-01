@@ -1294,11 +1294,24 @@ fn parse_starts(
 /// STRAIGHT TO THE FINAL ROUND: they were chosen on the paired stream at
 /// `candidate_runs` and cut at the tie band, so a 1-run round in front of the
 /// final would re-rank them on less than they were chosen by.
-fn rounds_for(strategy: Option<&str>, n_jobs: usize, final_runs: u32, finalists: usize) -> Vec<(u32, usize)> {
+fn rounds_for(
+    strategy: Option<&str>,
+    metric: &wfsim_engine::rules::metrics::MetricDef,
+    n_jobs: usize,
+    final_runs: u32,
+    finalists: usize,
+) -> Vec<(u32, usize)> {
     if strategy == Some("quick") {
         return vec![(final_runs.max(1), finalists.max(1))];
     }
-    schedule_to(n_jobs, final_runs, finalists)
+    let mut rounds = schedule_to(n_jobs, final_runs, finalists);
+    // One opening attack per run gives no estimate of spread. A decile needs ten samples.
+    if metric.lower_is_better || metric.run == wfsim_engine::rules::metrics::RunStat::FirstShotDamage {
+        for (runs, _) in &mut rounds {
+            *runs = (*runs).max(final_runs.clamp(1, 10));
+        }
+    }
+    rounds
 }
 
 pub fn grade_optimize(
@@ -1454,7 +1467,7 @@ pub fn grade_optimize(
     // stream are twins, so a top `k` holding two copies of one build is not
     // counted as knowing two.
     let paired: Vec<(&Candidate, usize)> = jobs.iter().map(|&(ci, ai)| (&cands[ci], ai)).collect();
-    a.merge_twins(&wfsim_optimizer::descent::evaluate_paired(&paired, &scenario, 10, 0x7715));
+    a.merge_twins(&scenario, &wfsim_optimizer::descent::evaluate_paired(&paired, &scenario, 10, 0x7715));
     let b = Truth::measure(&cands, &jobs, &scenario, truth_runs, 0xB0B);
     let answer = a.indistinguishable(3.0);
     let settled = answer.contains(&b.best()) && b.indistinguishable(3.0).contains(&a.best());
@@ -1573,7 +1586,7 @@ pub fn grade_optimize(
         });
         sjobs.push((ci, sj.ai));
     }
-    let rounds = rounds_for(strategy.as_deref(), sjobs.len(), final_runs, finalists);
+    let rounds = rounds_for(strategy.as_deref(), scenario.metric, sjobs.len(), final_runs, finalists);
     let planned: u64 = {
         let mut field = sjobs.len() as u64;
         let mut n = sstats.evals;
@@ -1869,6 +1882,7 @@ pub fn run_optimize_resumable(
         let request = replay.request(c, ai);
         // Shards share the encounter. Only the candidate axes and physical layout distinguish rows.
         let candidate_id = wfsim_engine::board::builds::identity_id(&json!([row, request.get("mod_slots")]).to_string());
+        row.as_object_mut().expect("build axes").extend(crate::simulate::metric_fields(s, None));
         row.as_object_mut().expect("build axes").extend(json!({
             "rank": rank + 1,
             "candidate_id": candidate_id,
@@ -2050,7 +2064,7 @@ pub fn run_optimize_resumable(
         // The schedule is a function of the ORIGINAL field size, which the
         // checkpoint's round index indexes into — rebuild it the same way so
         // round N means the same thing it did before the reload.
-        let rounds = rounds_for(strategy.as_deref(), r_jobs_at_start.max(n_jobs), final_runs, finalists);
+        let rounds = rounds_for(strategy.as_deref(), scenario.metric, r_jobs_at_start.max(n_jobs), final_runs, finalists);
         let ids_at = |alive: &[(Job, Summary)]| -> Vec<JobIdentity> {
             alive.iter()
                 .map(|&((ci, ai), _)| (cands[ci].ordered.clone(), cands[ci].variant, cands[ci].exilus, ai))
@@ -2230,7 +2244,7 @@ pub fn run_optimize_resumable(
             let n = jobs.len();
             state.sims_done.store(0, std::sync::atomic::Ordering::Relaxed); // fresh % for the funnel
             on_enumerated(sc.len(), n);
-            let rounds = rounds_for(strategy.as_deref(), n, final_runs, finalists);
+            let rounds = rounds_for(strategy.as_deref(), scenario.metric, n, final_runs, finalists);
             let ids_at = |alive: &[(Job, Summary)]| -> Vec<JobIdentity> {
                 alive.iter()
                     .map(|&((ci, ai), _)| (sc[ci].ordered.clone(), sc[ci].variant, sc[ci].exilus, ai))

@@ -5,11 +5,11 @@ use serde_json::{json, Value};
 // Keep the simulator's original JSON numbers, including integral work above 2^53.
 #[derive(Serialize, Deserialize)]
 pub enum FinalScore {
-    Measured(Box<[Value; 8]>),
+    Measured(Box<[Value; 18]>),
     Refused(Value),
 }
 
-const FIELDS: [(&str, &str); 8] = [
+const FIELDS: [(&str, &str); 18] = [
     ("kill_progress", "score"),
     ("kill_progress_se", "score_se"),
     ("kills", "kills"),
@@ -18,6 +18,16 @@ const FIELDS: [(&str, &str); 8] = [
     ("dps", "dps"),
     ("work", "work"),
     ("dps_se", "dps_se"),
+    ("ttk_mean", "ttk_mean"),
+    ("ttk_p90", "ttk_p90"),
+    ("ttk_mean_se", "ttk_mean_se"),
+    ("first_shot", "first_shot"),
+    ("first_shot_se", "first_shot_se"),
+    ("clear_time_mean", "clear_time_mean"),
+    ("clear_time_mean_se", "clear_time_mean_se"),
+    ("ttk_rate", "ttk_rate"),
+    ("clear_time_rate", "clear_time_rate"),
+    ("ttk_p90_se", "ttk_p90_se"),
 ];
 
 impl FinalScore {
@@ -37,11 +47,12 @@ impl FinalScore {
         }
     }
 
-    fn apply(self, row: &mut Value, metric: &wfsim_engine::rules::metrics::MetricDef) {
+    fn apply(self, row: &mut Value, metric: &wfsim_engine::rules::metrics::MetricDef, duration: f64) {
         match self {
             Self::Refused(reason) => {
                 row["simulator_error"] = reason;
-                for key in ["rank_pair", "score", "kill_progress", "score_se", "kill_progress_se", "dps", "dps_se"] {
+                for (key, _) in FIELDS { row[key] = Value::Null; }
+                for key in ["rank_pair", "score", "score_se"] {
                     row[key] = Value::Null;
                 }
             }
@@ -54,6 +65,9 @@ impl FinalScore {
                 row["rank_pair"] = json!(metric.rank_pair(
                     row["score"].as_f64().expect("measured kill progress"),
                     row["dps"].as_f64().expect("measured DPS"),
+                    row[metric.field].as_f64().unwrap_or_default(),
+                    row[if metric.id == "clear_time" { "clear_time_rate" } else { "ttk_rate" }].as_f64().unwrap_or_default(),
+                    duration,
                 ));
             }
         }
@@ -90,7 +104,7 @@ impl FinalRound {
             return crate::err_json("incomplete finalist measurements");
         }
         for (row, score) in self.rows.iter_mut().zip(scores) {
-            score.apply(row, self.metric);
+            score.apply(row, self.metric, self.report["duration"].as_f64().unwrap_or(1.0));
         }
         let work = self.rows.iter().fold(0u64, |a, r| {
             a.saturating_add(r["work"].as_u64().unwrap_or(0))
@@ -115,6 +129,7 @@ impl FinalRound {
     }
 
     pub(super) fn report(mut self, work: u64) -> Value {
+        self.report["best"] = self.rows.first().map_or(Value::Null, |r| r[self.metric.field].clone());
         let mut by_start = std::collections::BTreeMap::new();
         for row in &self.rows {
             for lane in row["from_starts"].as_array().into_iter().flatten() {
@@ -191,10 +206,12 @@ mod tests {
         for metric in wfsim_engine::rules::metrics::ALL {
             let score = |progress, dps| FinalScore::Measured(Box::new([
                 json!(progress), json!(0), json!(0), json!(0), json!(0), json!(dps), json!(0), json!(0),
+                json!(progress), json!(progress), json!(0), json!(progress), json!(0),
+                json!(progress), json!(0), json!(1), json!(1), json!(0),
             ]));
             let round = FinalRound {
                 metric,
-                report: json!({"finalists": 2, "metric": metric.id}),
+                report: json!({"finalists": 2, "metric": metric.id, "duration": 5.0}),
                 rows: vec![json!({}), json!({})],
                 pilot_work: vec![],
                 row_board_keys: vec![],
@@ -202,6 +219,10 @@ mod tests {
             };
             let result = round.measured(vec![score(1, 1000), score(2, 100)]);
             let rows = result["results"].as_array().unwrap();
+            if metric.lower_is_better {
+                assert_eq!(rows[0][metric.field], 1);
+                continue;
+            }
             assert!(rows[0][metric.field].as_f64().unwrap() > rows[1][metric.field].as_f64().unwrap());
             assert_eq!(rows[0]["rank_pair"][0], rows[0][metric.field].as_f64().unwrap());
         }
@@ -231,6 +252,7 @@ mod tests {
                 json!(10),
                 json!(work),
                 json!(0),
+                json!(0), json!(0), json!(0), json!(0), json!(0), json!(0), json!(0), json!(0), json!(0), json!(0),
             ]))
         };
         let big = (1_u64 << 53) + 1;

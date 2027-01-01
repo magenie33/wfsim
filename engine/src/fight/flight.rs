@@ -1165,6 +1165,10 @@ pub(super) fn land_the_shot(
     );
     make_toxin_bursts(me.seat, me.params, active, t, d, g.bodies, g.entities);
 
+    // All arrivals from one trigger share its sequence, including split radial packets.
+    if l.shot_seq == 1 {
+        g.r.first_shot_damage += g.r.sources.direct + g.r.sources.radial - melee_before;
+    }
     if spatial.is_none() && radial_only { return t; }
     let arrival_hit = landed_this_shot.then_some(Hit { big_crit: any_big, headshot: any_head, target_alive: true });
     if let Some(a) = arrival {

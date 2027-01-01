@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 use super::*;
 
 /// Time-bucketed effective damage for the results' DPS-over-time curve. ONE-SECOND buckets (the precision should be
@@ -587,6 +588,8 @@ pub struct RunResult {
     /// When the FIRST target died. `None` if none did — an honest absence
     /// rather than a zero, which would read as "instantly".
     pub first_kill_at: Option<f64>,
+    pub clear_time_at: Option<f64>,
+    pub first_shot_damage: f64,
     /// WHEN EACH KILL SINCE THE LAST LOOK HAPPENED — the spectral daggers'
     /// clock, kept only in a fight that makes them (`kill_clock_on`). A FIXED
     /// ARRAY because this struct is `Copy`; six is the most daggers that can
@@ -639,6 +642,9 @@ impl RunStat {
         match self {
             RunStat::KillProgress => r.kill_progress,
             RunStat::EffectiveDamage => r.effective_damage(),
+            RunStat::FirstShotDamage => r.first_shot_damage,
+            RunStat::FirstKillTime => r.first_kill_at.unwrap_or(f64::MAX),
+            RunStat::ClearTime => r.clear_time_at.unwrap_or(f64::MAX),
         }
     }
 }

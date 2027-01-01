@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ---- PART VALUE ANALYSIS: what each chosen part multiplies the result by ----
 //
 // docs/SHAPLEY.md. Exact Shapley values over ln(metric): EVERY subset of the
@@ -101,7 +102,7 @@ async function runShapley() {
   const base = buildPayload();
   const key = shapleyKey();
   const metric = metricOf(fight.metric);
-  const field = metric.per_minute ? "score_runs" : "dps_runs";
+  const field = metricSeries(metric);
   const total = 1 << k;
   const values = new Array(total);
   const scenario = (scenarioList().find((x) => presetId(x) === activeScenario) || {}).name || "—";
@@ -118,7 +119,11 @@ async function runShapley() {
       refused = `${tr("the build with only these parts did not run")}: [${on}] — ${r.error || "?"}`;
       return true;
     }
-    values[m] = r[field];
+    if (metric.lower_is_better && r[field].some(x => !(x > 0))) {
+      refused = tr("the build with only these parts did not run") + " · " + metricLabel(metric);
+      return true;
+    }
+    values[m] = metric.id === "ttk_p90" ? [r.ttk_p90] : r[field];
     duration = r.duration || duration;
     shapleyJob.done++;
     renderShapleyProgress();
@@ -142,12 +147,12 @@ async function runShapley() {
   if (refused) return shapleyStop(refused);
   const holes = values.filter((x) => x === undefined).length;
   if (holes) return shapleyStop(tr("{n} of {total} could not be measured").replace("{n}", holes).replace("{total}", total));
-  const res = await api("/api/shapley", { participants: parts.map((p) => p.key), values });
+  const res = await api("/api/shapley", { participants: parts.map((p) => p.key), values, metric: metric.id });
   if (!live()) return;
   if (!res || !res.ok) return shapleyStop((res && res.error) || tr("the analysis failed"));
   // THE ENDS IN THE METRIC'S OWN UNIT: `score` is kill progress over the whole
   // engagement, which a per-minute metric turns into a rate.
-  const unit = (x) => (metric.per_minute ? kpm(x, duration) : x);
+  const unit = (x) => (metric.per_minute ? kpm(x, duration) : metric.lower_is_better ? 1 / x : x);
   shapleyJob.result = { res, parts, key, scenario, metric: metricLabel(metric), runs: fight.runs,
     full: unit(res.full), empty: unit(res.empty) };
   shapleyStop("");

@@ -65,10 +65,14 @@ impl Serializer for Check {
         serialize_bool(bool); serialize_char(char); serialize_str(&str); serialize_bytes(&[u8]);
         serialize_i8(i8); serialize_i16(i16); serialize_i32(i32); serialize_i64(i64); serialize_i128(i128);
         serialize_u8(u8); serialize_u16(u16); serialize_u128(u128); serialize_f32(f32);
-        serialize_none(); serialize_unit(); serialize_unit_struct(&'static str);
+        serialize_unit(); serialize_unit_struct(&'static str);
         serialize_unit_variant(&'static str, u32, &'static str);
     }
-    fn serialize_some<T: Serialize + ?Sized>(self, _: &T) -> Result<(), NeedsValue> { Err(NeedsValue) }
+    // An absent event round-trips as null. Present timestamps follow the numeric checks.
+    fn serialize_none(self) -> Result<(), NeedsValue> { Ok(()) }
+    fn serialize_some<T: Serialize + ?Sized>(self, value: &T) -> Result<(), NeedsValue> {
+        value.serialize(self)
+    }
     fn serialize_newtype_variant<T: Serialize + ?Sized>(self, _: &'static str, _: u32, _: &'static str, _: &T) -> Result<(), NeedsValue> { Err(NeedsValue) }
     fn serialize_tuple_struct(self, _: &'static str, _: usize) -> Result<Self::SerializeTupleStruct, NeedsValue> { Err(NeedsValue) }
     fn serialize_tuple_variant(self, _: &'static str, _: u32, _: &'static str, _: usize) -> Result<Self::SerializeTupleVariant, NeedsValue> { Err(NeedsValue) }

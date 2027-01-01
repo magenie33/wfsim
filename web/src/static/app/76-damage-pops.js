@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // THE NUMBERS A FIGHT POPS, over the bodies they landed on.
 //
 // Everything else the replay draws is a CURVE — a pool falling, a stack count,
@@ -505,6 +506,9 @@ function renderResults(r, testedAt, build, context) {
   // "KPM · …" starting the next read as two facts. Set
   // small and spaced away, so it labels the figure without competing with it.
   const heroUnit = metricLabel(met);
+  const heroTitle = met.lower_is_better
+    ? tr(met.hint) + " · " + Math.round(metricRate(met, r) * r.runs) + "/" + r.runs
+    : trF("Average of {runs} runs", { runs: n0(r.runs) });
   // HOW FIRM THE NUMBER IS, said beside the number.
   //
   // A mean with no spread invites a reader to compare two builds that differ by
@@ -737,7 +741,7 @@ function renderResults(r, testedAt, build, context) {
   const benchHead = sm ? `<div class="bench-head">
       <h3>${escHtml(tr("Benchmark fight"))}</h3>
       <div class="bench-num"><span data-hero="${met.id}">${fmtScore(metricValue(met, { ...sm, duration: r.duration }))}<span class="hero-unit">${heroUnit}</span></span>
-        <span class="sim-hint">${escHtml(trF("average {v}", { v: `${heroNum} ${heroUnit}` }))}</span></div>
+        <span class="sim-hint">${escHtml(met.id === "ttk_p90" ? `${heroNum} ${heroUnit}` : trF("average {v}", { v: `${heroNum} ${heroUnit}` }))}</span></div>
       <div class="sim-hint">${escHtml(trF("one of the {runs} runs, the middle one when ranked by {unit} — its numbers differ from the average", { runs: n0(r.runs), unit: heroUnit }))}</div>
       <!-- WHOSE NUMBER IT IS, said out loud the moment it stops being one
            build's. A fight with a second seat in it scores the SQUAD, and the
@@ -775,7 +779,7 @@ function renderResults(r, testedAt, build, context) {
       <div class="sim-viewing" id="sim-result-context" role="status" hidden></div>
       ${calculationRecordHtml(context.id ? context : { at: testedAt, engine: r.computation?.engine, computation: r.computation })}
       ${zone(1, tr("The result"), tr("this build's output in this fight"), `
-        <div class="hero"><div><div class="hero-label">${escHtml(trF("Average of {runs} runs", { runs: n0(r.runs) }))}</div><div class="hero-num">${heroNum}<span class="hero-unit">${heroUnit}</span></div><div class="hero-sub">${heroSub}</div>${testedAt ? `<div class="hero-tested">${tr("last tested")} ${new Date(testedAt).toLocaleString()}</div>` : ""}</div>${SHARE_ENABLED ? `<div class="hero-actions"><button type="button" id="sim-hero-share" class="ghost-btn small">${escHtml(tr("share"))}</button>${SHARE_CARD_ENABLED ? `<button type="button" id="sim-hero-card" class="ghost-btn small">${escHtml(tr("Generate build image"))}</button>` : ""}</div>` : ""}</div>
+        <div class="hero"><div><div class="hero-label">${escHtml(heroTitle)}</div><div class="hero-num">${heroNum}<span class="hero-unit">${heroUnit}</span></div><div class="hero-sub">${heroSub}</div>${testedAt ? `<div class="hero-tested">${tr("last tested")} ${new Date(testedAt).toLocaleString()}</div>` : ""}</div>${SHARE_ENABLED ? `<div class="hero-actions"><button type="button" id="sim-hero-share" class="ghost-btn small">${escHtml(tr("share"))}</button>${SHARE_CARD_ENABLED ? `<button type="button" id="sim-hero-card" class="ghost-btn small">${escHtml(tr("Generate build image"))}</button>` : ""}</div>` : ""}</div>
         <div class="row-label">${escHtml(trF("averaged over {runs} fights", { runs: n0(r.runs) }))} <span class="who-tag">${escHtml(tr("whole fight"))}</span></div>
         <div class="kpi-row">${kpis}</div>
         ${speedMarkup(r)}`)}

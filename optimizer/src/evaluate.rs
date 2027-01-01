@@ -38,13 +38,46 @@ impl Scenario {
     /// Raw simulator field, its tie breaker and its spread in the same units.
     pub fn objective(&self, stats: RankingStats) -> ((f64, f64), f64) {
         let duration = self.arena.duration_seconds.max(1e-9);
-        let order = self.metric.rank_pair(stats.mean_kill_progress.max(0.0), stats.mean_effective_damage / duration);
-        let (spread, _) = self.metric.rank_pair(stats.std_kill_progress, stats.std_effective_damage / duration);
+        use wfsim_engine::rules::metrics::RunStat;
+        let progress = stats.mean_kill_progress.max(0.0);
+        let dps = stats.mean_effective_damage / duration;
+        let (raw, successes, mut spread) = match self.metric.run {
+            RunStat::KillProgress => (progress, stats.runs, stats.std_kill_progress),
+            RunStat::EffectiveDamage => (dps, stats.runs, stats.std_effective_damage / duration),
+            RunStat::FirstShotDamage => (stats.first_shot_mean, stats.runs, stats.first_shot_std),
+            RunStat::FirstKillTime => (if self.metric.id == "ttk_p90" { stats.ttk_p90 } else { stats.ttk_mean }, stats.ttk_runs, stats.ttk_std),
+            RunStat::ClearTime => (stats.clear_time_mean, stats.clear_time_runs, stats.clear_time_std),
+        };
+        let rate = f64::from(successes) / f64::from(stats.runs.max(1));
+        if self.metric.id == "ttk_p90" {
+            spread = stats.ttk_p90_se * f64::from(stats.runs).sqrt();
+        }
+        if self.metric.lower_is_better && rate < 1.0 {
+            spread = if successes == 0 {
+                duration * stats.std_kill_progress / (1.0 + progress).powi(2)
+            } else {
+                duration * (rate * (1.0 - rate)).sqrt()
+            };
+        }
+        let order = self.metric.rank_pair(progress, dps, raw, rate, duration);
         (order, spread)
     }
 
     pub fn measured(&self, s: &Summary) -> ((f64, f64), f64) {
         self.objective(RankingStats {
+            ttk_std: s.ttk_std,
+            first_shot_mean: s.first_shot_mean,
+            first_shot_std: s.first_shot_std,
+            clear_time_mean: s.clear_time_mean,
+            clear_time_runs: s.clear_time_runs,
+            clear_time_std: s.clear_time_std,
+            ttk_mean: s.ttk_mean,
+            ttk_median: s.ttk_median,
+            ttk_p90_se: s.ttk_p90_se,
+            ttk_p90: s.ttk_p90,
+            ttk_runs: s.ttk_runs,
+            runs: s.runs,
+
             mean_kill_progress: s.mean_kill_progress, mean_effective_damage: s.mean_effective_damage,
             std_kill_progress: s.std_kill_progress, std_effective_damage: s.std_effective_damage, work: s.work,
         })
@@ -259,13 +292,72 @@ mod tests {
     fn candidate_scores_and_uncertainty_follow_the_simulator_field() {
         let (_, mut scenario) = fixture();
         let stats = RankingStats { mean_kill_progress: 2.0, mean_effective_damage: 200.0,
-            std_kill_progress: 0.5, std_effective_damage: 20.0, work: 0 };
+            std_kill_progress: 0.5, std_effective_damage: 20.0, ..Default::default() };
         for metric in wfsim_engine::rules::metrics::ALL {
             scenario.metric = metric;
             let ((primary, _), spread) = scenario.objective(stats);
-            let fields = std::collections::BTreeMap::from([("score", (2.0, 0.5)), ("dps", (100.0, 10.0))]);
+            let fields = std::collections::BTreeMap::from([("score", (2.0, 0.5)), ("dps", (100.0, 10.0)), ("first_shot", (0., 0.)),
+                ("ttk_mean", (4./3., 1./9.)), ("ttk_p90", (4./3., 1./9.)), ("clear_time_mean", (4./3., 1./9.))]);
             assert_eq!((primary, spread), fields[metric.field]);
         }
+    }
+
+    #[test]
+    fn opening_damage_and_time_reward_alpha_over_sustained_damage() {
+        let (_, mut scenario) = fixture();
+        let alpha = RankingStats {
+            runs: 10, ttk_runs: 10, ttk_mean: 0.4, ttk_p90: 0.5,
+            first_shot_mean: 100., mean_effective_damage: 110., ..Default::default()
+        };
+        let ramp = RankingStats {
+            ttk_mean: 1., ttk_p90: 1.5, first_shot_mean: 5., mean_effective_damage: 500., ..alpha
+        };
+        for id in ["ttk", "ttk_p90", "first_shot"] {
+            scenario.metric = wfsim_engine::rules::metrics::get(id).unwrap();
+            assert!(scenario.objective(alpha).0 > scenario.objective(ramp).0);
+        }
+    }
+
+    #[test]
+    fn formation_clear_requires_a_kill_in_each_slot() {
+        use wfsim_engine::{formation::FoeSpec, rules::space::Vec2, target::TargetMode};
+        let (_, mut scenario) = fixture();
+        scenario.metric = wfsim_engine::rules::metrics::get("clear_time").unwrap();
+        let weapon = wfsim_engine::model::WeaponBase::from_data("akarius", false, &[]);
+        let panel = wfsim_engine::build::loadout::resolve(&weapon, &[], scenario.policy);
+        let measure = |x| {
+            let mut arena = scenario.arena.clone();
+            arena.target.mode = TargetMode::InstantRespawn;
+            arena.target_at = Vec2::new(0., 5.4);
+            arena.others.push(FoeSpec {
+                id: "e2".into(), params: arena.target.clone(), body_parts: arena.body_parts.clone(),
+                at: Vec2::new(x, 5.2),
+            });
+            let p = FightParams::from_panel(&panel, &arena, &wfsim_engine::data::arcanes::ArcaneFx::none());
+            monte_carlo(&p, 4, 17)
+        };
+        let nearby = measure(2.);
+        let distant = measure(100.);
+        assert!(nearby.clear_time_runs > 0 && nearby.clear_time_mean >= nearby.ttk_mean);
+        assert!(distant.mean_kills > 1. && distant.clear_time_runs == 0);
+        assert!(scenario.measured(&nearby).0 > scenario.measured(&distant).0);
+    }
+
+    #[test]
+    fn clearing_every_slot_outranks_repeated_kills_on_one_body() {
+        let (_, mut scenario) = fixture();
+        scenario.metric = wfsim_engine::rules::metrics::get("clear_time").unwrap();
+        let score = |progress, clears, seconds| {
+            let (key, spread) = scenario.objective(RankingStats {
+                runs: 10, ttk_runs: 10, mean_kill_progress: progress,
+                clear_time_runs: clears, clear_time_mean: seconds, ..Default::default()
+            });
+            assert!(key.0.is_finite() && spread.is_finite());
+            key
+        };
+        let scores = [score(0., 0, 0.), score(99., 0, 0.), score(2., 1, 0.1),
+            score(2., 9, 0.1), score(2., 10, 2.), score(2., 10, 1.)];
+        assert!(scores.windows(2).all(|pair| pair[1] > pair[0]));
     }
 
     #[test]

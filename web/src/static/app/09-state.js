@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 let META = null;
 // SET BY `init` RIGHT BEFORE ITS OWN `route()`. The account check answers
 // before the engine does, and a signed-in reader on /login is sent home from
@@ -100,7 +101,7 @@ let valence = { element: "", bonus: 0 };
 /// Everything after boot goes through `metricOf`, which reads the engine's own
 /// table and falls back to this.
 const METRIC_FALLBACK =
-  { id: "kpm", field: "score", per_minute: true, label: "KPM", hint: "kills per minute" };
+  { id: "kpm", field: "score", per_minute: true, lower_is_better: false, label: "KPM", hint: "kills per minute" };
 /// THE FIGHT EVERY SCENARIO IS APPLIED ONTO — `headlessDefaultScenario`, the
 /// one the bot's riven gain is frozen under too.
 function defaultScenario() { return headlessDefaultScenario(META, CONTACT_M, METRIC_FALLBACK.id); }

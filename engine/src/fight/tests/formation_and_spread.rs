@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 use super::*;
 
 /// A FORMATION TAKES MORE THAN A LONE TARGET, and the whole difference is
@@ -610,7 +611,7 @@ fn the_benchmark_fight_is_the_upper_middle_run_by_the_metric() {
     const SEED: u64 = 0x5EED;
     let mut p = FightParams::default();
     for runs in [7u32, 8] {
-        for stat in [crate::rules::metrics::RunStat::KillProgress, crate::rules::metrics::RunStat::EffectiveDamage] {
+        for stat in crate::rules::metrics::ALL.iter().map(|m| m.run) {
             p.sample_by = stat;
             let mut ranked: Vec<(f64, u64)> = (0..runs)
                 .map(|i| {
@@ -730,7 +731,16 @@ fn eight_shards_are_one_run() {
     }
     assert_eq!(part.min_kills, whole.min_kills);
     assert_eq!(part.max_kills, whole.max_kills);
+    assert_eq!(part.ttk_std, whole.ttk_std);
+    assert_eq!(part.first_shot_mean, whole.first_shot_mean);
+    assert_eq!(part.first_shot_std, whole.first_shot_std);
+    assert_eq!(part.clear_time_mean, whole.clear_time_mean);
+    assert_eq!(part.clear_time_runs, whole.clear_time_runs);
+    assert_eq!(part.clear_time_std, whole.clear_time_std);
     assert_eq!(part.ttk_runs, whole.ttk_runs);
+    assert_eq!(part.ttk_p90_se, whole.ttk_p90_se);
+    assert_eq!(part.ttk_mean, whole.ttk_mean);
+    assert_eq!(part.ttk_p90, whole.ttk_p90);
     // …AND THE MEDIAN ENGAGEMENT, which the shard finds by ranking one
     // number per run and REPLAYING the winner.
     assert_eq!(
@@ -2265,4 +2275,18 @@ fn radial_status_pulses_do_not_pollute_neighbour_co_or_evict_other_gas_clouds() 
         &mut r, &mut rec, 1.01, &mut rng_s);
     assert!(r.taken.by_body().0[1] - before >= 2.0 * (expected_10_stack - 1.0));
     assert_eq!(bodies[1].debuffs.live_dot_count(DamageType::Gas), 4);
+}
+
+#[test]
+fn first_shot_counts_every_pellet_only_on_the_opening_trigger() {
+    let mut p = FightParams { multishot: 5.0, duration_seconds: 0.1, ..Default::default() };
+    let single = run_once(&p, &mut Rng::new(17));
+    assert_eq!(single.shots, 1);
+    assert!(single.pellets >= 5 && single.first_shot_damage > 0.0);
+    assert_eq!(single.first_shot_damage, single.sources.direct + single.sources.radial);
+    p.duration_seconds = 5.0;
+    let longer = run_once(&p, &mut Rng::new(17));
+    assert!(longer.shots > 1);
+    assert_eq!(longer.first_shot_damage, single.first_shot_damage);
+    assert_eq!(longer.clear_time_at, longer.first_kill_at);
 }

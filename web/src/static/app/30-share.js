@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ---- SHARING — a link that carries a build -----------------------------
 //
 // THE PRINCIPLE: A LINK IS A STATEMENT ABOUT A WEAPON, NEVER ABOUT A FIGHT.
@@ -600,7 +601,9 @@ async function shareMeasurement(progress, signal) {
   const got = await resultForShare(progress, signal);
   if (!got?.r || signal?.aborted || (got.key && got.key !== simKey())) return null;
   const met = metricOf(sim.metric);
-  const v = fmtScore(metricValue(met, got.r));
+  const value = metricValue(met, got.r);
+  if (!Number.isFinite(value)) return null;
+  const v = fmtScore(value);
   const sc = scenarioNamed(activeScenario) || {};
   // AN OFFICIAL SCENARIO IS NAMED, and the name is the whole fight; anything
   // else is stated by its terms, with a target the sharer built left unnamed.

@@ -146,6 +146,7 @@ pub(super) struct TargetState {
     pub(super) max_health: f64,
     pub(super) scaled_armor: f64,
     removed_base_armor: f64,
+    pub(super) first_kill_at: Option<f64>,
     pub(super) last_death_at: Option<f64>,
     pub(super) respawn_cooldown_seconds: f64,
     pub(super) proc_handlers: crate::rules::status::SceneProcHandlers,
@@ -221,6 +222,7 @@ impl TargetState {
             max_health,
             scaled_armor,
             removed_base_armor: 0.0,
+            first_kill_at: None,
             last_death_at: None,
             respawn_cooldown_seconds: 0.0,
             proc_handlers,
@@ -1078,6 +1080,7 @@ impl TargetState {
             self.atten_window_damage = 0.0;
             self.pool_histories.clear();
             self.damper = Default::default();
+            self.first_kill_at.get_or_insert(now);
             out.killed = true;
         }
         out

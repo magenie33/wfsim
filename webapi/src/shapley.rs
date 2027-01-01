@@ -97,6 +97,8 @@ pub fn shapley_json(v: &Value) -> Value {
     if runs == 0 || series.iter().any(|s| s.len() != runs) {
         return err_json("values: every subset must carry the same number of runs, one at least");
     }
+    let lower = v["metric"].as_str().and_then(wfsim_engine::rules::metrics::get)
+        .is_some_and(|metric| metric.lower_is_better);
     let mut ln_mean = Vec::with_capacity(series.len());
     let mut ratio = Vec::with_capacity(series.len());
     for (mask, s) in series.iter().enumerate() {
@@ -111,7 +113,7 @@ pub fn shapley_json(v: &Value) -> Value {
                 with.join(", ")
             ));
         }
-        ln_mean.push(mean.ln_portable());
+        ln_mean.push(if lower { -mean.ln_portable() } else { mean.ln_portable() });
         ratio.push(s.iter().map(|x| x / mean).collect::<Vec<f64>>());
     }
 

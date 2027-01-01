@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ---- The optimizer preset — ONE document per weapon
 // (`wfsim-presets-<weapon>-optimizer`).
 //
@@ -521,10 +522,10 @@ function renderOptResults(r) {
   const rows = selected ? [{...selected.result, rank:1}] : r.results || [];
   const lead = rows[0];
   const metric = metricOf(r.metric), unit = escHtml(metricLabel(metric));
-  const raw = (res) => r.metric ? res[metric.field] : res.kill_progress ?? res.kills;
+  const raw = (res) => metricRate(metric, res) === 0 ? null : r.metric ? res[metric.field] : res.kill_progress ?? res.kills;
   const error = (res) => r.metric ? res[metric.field + "_se"] : res.kill_progress_se;
-  const shown = (value) => sig2(metricValue(metric, { [metric.field]: value, duration: d }));
-  const tied = (res) => lead && res !== lead && Math.abs(raw(lead) - raw(res)) < 2 * Math.hypot(error(lead), error(res));
+  const shown = (value) => value == null ? "—" : sig2(metricValue(metric, { [metric.field]: value, duration: d }));
+  const tied = (res) => lead && res !== lead && raw(res) != null && metricRate(metric, lead) === metricRate(metric, res) && Math.abs(raw(lead) - raw(res)) < 2 * Math.hypot(error(lead), error(res));
   const lanes = (res) => (res.from_starts || []).map((l) => `<span class="opt-lane">${escHtml(optStartLabel(l))}: ${
     shown(l.from)} → ${shown(raw(res))} ${unit} · ${
     escHtml(tr("{n} changes").replace("{n}", l.moves))}</span>`).join("");
@@ -551,7 +552,7 @@ function renderOptResults(r) {
         <span class="opt-kills" id="opt-kpm-${res.rank}">${
           shown(raw(res))}<small> ${unit}</small>${res.simulator_error ? `<span class="opt-repro failed" title="${
           escHtml(tr("the simulator refused this build — see the build's own card"))}">!</span>` : ""}</span>
-        <span class="opt-dps">± ${shown(error(res))}</span>
+        <span class="opt-dps">${raw(res) == null ? "—" : "± " + shown(error(res))}${metric.lower_is_better ? " · " + sig2(100 * metricRate(metric, res)) + "%" : ""}</span>
         ${tied(res) ? `<span class="opt-tie">${escHtml(tr("tied"))}</span>` : ""}
         <span class="forma-badge legal">${res.forma.used} Forma</span>
         <span style="flex-grow:1"></span>

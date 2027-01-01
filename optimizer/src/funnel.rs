@@ -390,7 +390,13 @@ pub fn run_funnel(
                 keep_it
             });
         }
-        let best = moments(&scored[0].1).0.0;
+        let leader = &scored[0].1;
+        let best = match scenario.metric.field {
+            "ttk_mean" => leader.ttk_mean,
+            "ttk_p90" => leader.ttk_p90,
+            "clear_time_mean" => leader.clear_time_mean,
+            _ => moments(leader).0.0,
+        };
         let by_kills = scenario.metric.run == wfsim_engine::rules::metrics::RunStat::KillProgress;
         if verbose {
             println!("[round {}] {started} jobs x {runs} runs -> keep {} in {:.1}s; best {best}",

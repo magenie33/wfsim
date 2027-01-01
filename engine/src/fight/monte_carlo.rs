@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 use super::*;
 
 /// Aggregate statistics over many engagements.
@@ -128,8 +129,15 @@ pub struct Summary {
     /// runs that killed anything, and how many did. A mean alone would read as
     /// a promise; the spread is what says whether it is one.
     pub ttk_mean: f64,
+    pub ttk_std: f64,
+    pub first_shot_mean: f64,
+    pub first_shot_std: f64,
+    pub clear_time_mean: f64,
+    pub clear_time_runs: u32,
+    pub clear_time_std: f64,
     pub ttk_median: f64,
     pub ttk_p90: f64,
+    pub ttk_p90_se: f64,
     pub ttk_runs: u32,
     /// Effective damage dealt before the first reload started: the opening
     /// window, which is what decides whether a room dies before it reacts.
@@ -158,6 +166,19 @@ pub struct Summary {
 /// replaying an engagement for the full report's median run.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct RankingStats {
+    pub ttk_std: f64,
+    pub first_shot_mean: f64,
+    pub first_shot_std: f64,
+    pub clear_time_mean: f64,
+    pub clear_time_runs: u32,
+    pub clear_time_std: f64,
+    pub ttk_mean: f64,
+    pub ttk_p90: f64,
+    pub ttk_p90_se: f64,
+    pub ttk_median: f64,
+    pub ttk_runs: u32,
+    pub runs: u32,
+
     pub mean_kill_progress: f64,
     pub mean_effective_damage: f64,
     pub std_kill_progress: f64,
@@ -185,6 +206,9 @@ pub struct RankingStats {
 /// millions of evaluations that never read them.
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct RunSeries {
+    pub ttk: Vec<Option<f64>>,
+    pub first_shot: Vec<f64>,
+    pub clear_time: Vec<Option<f64>>,
     pub kill_progress: Vec<f64>,
     pub effective: Vec<f64>,
 }
@@ -321,6 +345,8 @@ pub struct Shard {
     pub(super) first_magazine: f64,
     pub(super) max_hit_sum: f64,
     pub(super) biggest: f64,
+    pub(super) clears: Vec<f64>,
+    pub(super) alphas: Vec<f64>,
     pub(super) ttks: Vec<f64>,
     pub(super) shots: u64,
     pub(super) pellets: u64,
@@ -448,6 +474,8 @@ impl Default for Shard {
             first_magazine: 0.0,
             max_hit_sum: 0.0,
             biggest: 0.0,
+            clears: Vec::new(),
+            alphas: Vec::new(),
             ttks: Vec::new(),
             health_damage: 0.0,
             virus_stack_health: 0.0,
@@ -490,7 +518,30 @@ impl Shard {
         let n = self.runs.max(1) as f64;
         let mean_kp = self.kill_progress / n;
         let mean_damage = self.effective / n;
+        let moments = |values: &[f64]| {
+            let count = values.len().max(1) as f64;
+            let mean = values.iter().sum::<f64>() / count;
+            let variance = values.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / count;
+            (mean, variance.sqrt())
+        };
+        let mut times = self.ttks.clone();
+        times.sort_by(f64::total_cmp);
+        let (ttk_mean, ttk_std) = moments(&times);
+        let (first_shot_mean, first_shot_std) = moments(&self.alphas);
+        let (clear_time_mean, clear_time_std) = moments(&self.clears);
         RankingStats {
+            runs: self.runs,
+            // Half the empirical quantile interval one binomial standard error either side.
+            ttk_p90_se: if times.is_empty() { 0.0 } else {
+                let width = 0.3 / (times.len() as f64).sqrt();
+                let at = |q: f64| times[((times.len() - 1) as f64 * q.min(1.0)).round() as usize];
+                (at(0.9 + width) - at(0.9 - width)) / 2.0
+            },
+            ttk_mean, ttk_std, ttk_runs: times.len() as u32,
+            ttk_median: times.get(times.len() / 2).copied().unwrap_or_default(),
+            ttk_p90: times.get((times.len().saturating_sub(1) as f64 * 0.9).round() as usize).copied().unwrap_or_default(),
+            first_shot_mean, first_shot_std, clear_time_mean, clear_time_std,
+            clear_time_runs: self.clears.len() as u32,
             mean_kill_progress: mean_kp,
             mean_effective_damage: mean_damage,
             std_effective_damage: (self.effective_sq / n - mean_damage * mean_damage).max(0.0).sqrt(),
@@ -565,6 +616,11 @@ impl Shard {
         self.first_magazine += o.first_magazine;
         self.max_hit_sum += o.max_hit_sum;
         self.biggest = self.biggest.max(o.biggest);
+        self.clears.extend_from_slice(&o.clears);
+        self.alphas.extend_from_slice(&o.alphas);
+        self.series.ttk.extend_from_slice(&o.series.ttk);
+        self.series.first_shot.extend_from_slice(&o.series.first_shot);
+        self.series.clear_time.extend_from_slice(&o.series.clear_time);
         self.ttks.extend_from_slice(&o.ttks);
         self.shots += o.shots;
         self.pellets += o.pellets;
@@ -695,6 +751,9 @@ pub fn shard_onto(
         a.index.push(RunKey::new(params.sample_by.of(&r), state));
         on_run(a.index.len() as u32);
         if keep {
+            a.series.ttk.push(r.first_kill_at);
+            a.series.clear_time.push(r.clear_time_at);
+            a.series.first_shot.push(r.first_shot_damage);
             a.series.kill_progress.push(r.kill_progress);
             a.series.effective.push(r.effective_damage());
         }
@@ -735,6 +794,8 @@ pub fn shard_onto(
         a.first_magazine += r.first_magazine_damage;
         a.max_hit_sum += r.tally.max_hit();
         a.biggest = a.biggest.max(r.tally.max_hit());
+        a.alphas.push(r.first_shot_damage);
+        a.clears.extend(r.clear_time_at);
         if let Some(at) = r.first_kill_at {
             a.ttks.push(at);
         }
@@ -796,19 +857,6 @@ impl Shard {
         let (min_kills, max_kills) = (self.min_kills, self.max_kills);
         let (downtime, first_magazine, max_hit_sum, biggest) =
             (self.downtime, self.first_magazine, self.max_hit_sum, self.biggest);
-        // A PERCENTILE OVER WHAT ACTUALLY HAPPENED. Sorted here rather than by
-        // the caller: an unsorted percentile is a number that looks right. It
-        // is also why the shard carries the raw list — a merge cannot recover a
-        // percentile from two of them.
-        let mut ttks = self.ttks.clone();
-        ttks.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-        let pct = |v: &[f64], q: f64| -> f64 {
-            if v.is_empty() {
-                return 0.0;
-            }
-            let i = ((v.len() as f64 - 1.0) * q).round() as usize;
-            v[i.min(v.len() - 1)]
-        };
         let (shots, pellets, crits, big_crits) =
             (self.shots, self.pellets, self.crits, self.big_crits);
         let (crit_tier_sum, headshots) = (self.crit_tier_sum, self.headshots);
@@ -902,10 +950,17 @@ impl Shard {
             effective / firing
         },
         mean_downtime_seconds: downtime / runs as f64,
-        ttk_mean: if ttks.is_empty() { 0.0 } else { ttks.iter().sum::<f64>() / ttks.len() as f64 },
-        ttk_median: pct(&ttks, 0.5),
-        ttk_p90: pct(&ttks, 0.9),
-        ttk_runs: ttks.len() as u32,
+        ttk_std: ranking.ttk_std,
+        first_shot_mean: ranking.first_shot_mean,
+        first_shot_std: ranking.first_shot_std,
+        clear_time_mean: ranking.clear_time_mean,
+        clear_time_runs: ranking.clear_time_runs,
+        clear_time_std: ranking.clear_time_std,
+        ttk_mean: ranking.ttk_mean,
+        ttk_median: ranking.ttk_median,
+        ttk_p90_se: ranking.ttk_p90_se,
+        ttk_p90: ranking.ttk_p90,
+        ttk_runs: ranking.ttk_runs,
         mean_first_magazine: first_magazine / runs as f64,
         max_hit: biggest,
         mean_max_hit: max_hit_sum / runs as f64,
@@ -974,7 +1029,7 @@ mod ranking_tests {
             mean_effective_damage: 7.0,
             std_kill_progress: 0.5,
             std_effective_damage: 2.0,
-            work: measured.work(),
+            work: measured.work(), runs: 2, ..Default::default()
         });
     }
 
@@ -993,7 +1048,7 @@ mod ranking_tests {
                     mean_effective_damage: full.mean_effective_damage,
                     std_kill_progress: full.std_kill_progress,
                     std_effective_damage: full.std_effective_damage,
-                    work: full.work,
+                    work: full.work, ..Default::default()
                 }), "runs={runs}, seed={seed}");
             }
         }

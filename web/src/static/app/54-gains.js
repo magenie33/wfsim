@@ -1,10 +1,11 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ---- MARGINAL GAIN: what is THIS SLOT worth as something else? ------------
 //
 // Asked OF A SLOT — "if slot N became this mod, what happens to the kill
 // rate?" — which is correct rather than convenient: elements combine by MOD
 // ORDER (MECHANICS §3) and the payload's list is slot-ordered. Answered by
 // SIMULATING each candidate, since the builder has no second damage model; the
-// metric is KILL PROGRESS, falling back to DPS when the baseline cannot kill.
+// selected metric supplies both the measurement and its direction.
 // PAIRED randomness is what makes a tenth of the run count usable.
 /// ONE MEASUREMENT, and how far it can be from the truth: `{ v, se }`.
 ///
@@ -13,12 +14,13 @@
 /// Estimating it by re-running the reference at another seed takes ONE sample
 /// of a distribution, which on identical inputs answers anywhere from 0.7% to
 /// 11.2% — one draw deciding whether EVERY chip is suppressed or none is.
-const readGain = (r, useKills) => {
-  if (!r || !r.ok) return null;
-  const runs = (useKills ? r.score_runs : r.dps_runs) || [];
-  return useKills
-    ? { v: r.score ?? 0, se: r.score_se ?? 0, runs }
-    : { v: r.dps ?? 0, se: r.dps_se ?? 0, runs };
+const readGain = (r, metric) => {
+  if (!r?.ok || !Number.isFinite(r[metric.field])) return null;
+  const runs = r[metricSeries(metric)] || [];
+  return { v: r[metric.field], se: r[metric.field + "_se"] || 0,
+    lower: metric.lower_is_better, rate: metricRate(metric, r),
+    successes: metric.lower_is_better ? runs.map(x => Number(x != null)) : [],
+    runs: metric.id === "ttk_p90" || runs.includes(null) ? [] : runs };
 };
 
 /// What `cand` is worth against `ref`, with the uncertainty of the COMPARISON.
@@ -41,11 +43,20 @@ const readGain = (r, useKills) => {
 /// series to pair it falls back to quadrature, the honest answer when the
 /// pairing cannot be seen.
 const gainOver = (cand, ref) => {
+  if (ref.lower && cand.rate !== ref.rate) {
+    const pct = cand.rate - ref.rate;
+    const n = Math.min(ref.successes.length, cand.successes.length);
+    let ss = 0;
+    for (let i = 0; i < n; i++) ss += (cand.successes[i] - ref.successes[i] - pct) ** 2;
+    return { pct, se: n > 1 ? Math.sqrt(ss / (n * (n - 1))) : 0 };
+  }
+  if (!ref.v) return { pct: cand.v ? (ref.lower ? -1 : 1) : 0, se: 0 };
   const ratio = cand.v / ref.v;
+  const pct = ref.lower ? 1 - ratio : ratio - 1;
   const a = cand.runs || [], b = ref.runs || [];
   const n = Math.min(a.length, b.length);
   if (n < 2 || !ref.v) {
-    return { pct: ratio - 1, se: ratio * Math.hypot(cand.se / cand.v || 0, ref.se / ref.v || 0) };
+    return { pct, se: Math.hypot(cand.se, ratio * ref.se) / ref.v };
   }
   let ss = 0;
   for (let i = 0; i < n; i++) {
@@ -59,7 +70,7 @@ const gainOver = (cand, ref) => {
   // proportionally leaves `d_i` at the last bits of a double rather than at
   // zero — measured 4e-15 on the Serration pair — and a band of 4e-15 prints
   // as "±0.0%", which is the "≈0%" this whole display was written to stop.
-  return { pct: ratio - 1, se: se < 1e-9 * Math.abs(ratio) ? 0 : se };
+  return { pct, se: se < 1e-9 * Math.abs(ratio) ? 0 : se };
 };
 
 // ONE seed for the whole scan: the reference and every candidate are measured

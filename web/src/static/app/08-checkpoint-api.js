@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ---- checkpoint / resume -------------------------------------------------
 // A reload KILLS the worker, and there is no browser mechanism that avoids it
 // (measured 2026-07-30: a SharedWorker is terminated too, the moment its last
@@ -190,6 +191,7 @@ function woptMerge(parts, request) {
     cancelled: parts.some((p) => p.cancelled),
     failed_starts: parts.flatMap((p) => p.failed_starts || []).filter(f => !searchStrategy || !succeeded.has(f.start)),
     failed_branches: parts.flatMap((p) => p.failed_branches || []),
+    ...(head.metric && rows.length ? { best: rows[0][metricOf(head.metric).field] } : {}),
     results: rows.slice(0, finalists).map((r, i) => ({ ...r, rank: i + 1 })),
   };
 }

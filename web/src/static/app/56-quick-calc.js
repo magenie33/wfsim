@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ---- the quick calc runs WIDE ------------------------------------------
 //
 // A cold scan can need one simulate per candidate; a mod slot has ~80 once
@@ -207,24 +208,7 @@ async function scanGains(axis, repaint) {
   // sat silent through exactly the wait the strip exists to explain, and the
   // bar turned up only once there was already an answer to show.
   calcDirty();
-  // THE SCENARIO'S OWN METRIC, AND NOTHING ELSE.
-  //
-  // There is no fallback to another one, and there must not be: a ruler
-  // declares what it measures, and a ranking quietly produced in a different
-  // unit answers a question nobody asked. It cost a second full baseline to do
-  // it, and the day a ruler measures something that is neither — how fast a
-  // build applies status TYPES, say — a hard-coded pair is not a fallback, it
-  // is a wrong answer.
-  //
-  // IT NEVER HAD ANYTHING TO FALL BACK FOR. Kill progress is not a kill COUNT:
-  // it is "kills plus the depleted fraction of the current target's pool", so a
-  // build that kills nothing still scores what it drained. Zero means the build
-  // dealt no damage at all — and a build that deals no damage has no DPS
-  // either, so the second baseline measured the same nothing.
-  // BY THE SCENARIO'S OWN METRIC, whatever it is. `per_minute` is the question
-  // that decides which baseline is read — a rate over the engagement against a
-  // field the run reports directly — and it is the metric's to answer.
-  const useKills = metricOf(scenario.metric).per_minute;
+  const gainMetric = metricOf(scenario.metric);
   // THE BASELINE IS SHARDED, like every other simulation the page runs.
   //
   // It went through `api`, which takes ONE lane — so the step every candidate
@@ -256,13 +240,13 @@ async function scanGains(axis, repaint) {
       },
       { background: true, live });
     if (!live()) return;
-    const base = r?.cancelled || r?.worker_dead ? null : readGain(r, useKills);
-    if (!base?.v) { gainStop("the base fight did not measure"); return; }
+    const base = r?.cancelled || r?.worker_dead ? null : readGain(r, gainMetric);
+    if (!base || (!base.v && !base.lower)) { gainStop("the base fight did not measure"); return; }
     memo.base = base;
   }
   const base = memo.base;
   gainScan.base = base.v;
-  gainScan.metric = useKills ? tr("kill rate") : tr("DPS");
+  gainScan.metric = gainMetric.per_minute ? tr("kill rate") : metricLabel(gainMetric);
   // HOW LONG THE REST WILL TAKE, from the rate this scan is actually going.
   //
   // NOT FROM THE BASELINE, which is the first real fight of the page and pays
@@ -283,7 +267,7 @@ async function scanGains(axis, repaint) {
   // ...and how far this same build moves on luck alone — the RESOLUTION the
   // server measured across the runs it was already paid for, not a second run
   // at another seed. See `readGain`.
-  gainScan.floor = base.se / base.v;
+  gainScan.floor = base.v ? base.se / base.v : 0;
   // …AND THE CANDIDATES ARE THE COUNTER'S OWN, so the phase line steps aside.
   gainScan.phase = "";
   const settle = (c, gain, refused) => {
@@ -303,7 +287,7 @@ async function scanGains(axis, repaint) {
     const r = await laneSimulate(lane, { ...body, ...c.payload }, live);
     if (!live()) return false;
     if (!r || r.cancelled || r.worker_dead) { st.lanesLost++; return false; }
-    const g = readGain(r, useKills);
+    const g = readGain(r, gainMetric);
     // A refusal is an answer for this scan, but not a reusable measurement.
     if (g || r.error) {
       const gain = g && gainRemember(memo.gains, c.key, { ...gainOver(g, base), runs: scenario.runs }, 1024);

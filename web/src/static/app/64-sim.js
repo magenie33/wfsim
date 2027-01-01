@@ -631,7 +631,7 @@ function renderScenarioFields(ids, opts = {}) {
           // without this list being edited — two declarations of one set is
           // one that goes stale.
           items: (META.metrics || []).map((m) => ({
-            value: m.id, label: tr(m.label), hint: tr(m.hint),
+            value: m.id, label: metricLabel(m), hint: tr(m.hint),
           })),
         })}</label>`;
   }

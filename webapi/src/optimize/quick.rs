@@ -1575,7 +1575,12 @@ pub(crate) fn run_quick(
                     .map(|(k, &s)| {
                         let mut lane = json!({
                             "start": origins[global(s)].0,
-                            "from": a.from.get(k).copied().flatten().map(|(kp, _)| kp),
+                            "from": a.from.get(k).copied().flatten().and_then(|(key, _)| {
+                                let span = ctx.scenario.arena.duration_seconds;
+                                if ctx.scenario.metric.lower_is_better {
+                                    (key >= 2.0 * span).then_some((3.0 * span - key).max(0.0))
+                                } else { Some(key) }
+                            }),
                             "moves": a.moves.get(k).copied().unwrap_or(0),
                         });
                         if let Some(element) = &origins[global(s)].1 {

@@ -1,14 +1,8 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // EVERY METRIC THE ENGINE DECLARES REACHES THE PAGE, and this check does not
 // know what they are either.
 //
-// A metric is a term of the SCENARIO. Two are shipped and there will be more,
-// so the property worth asserting is not "KPM and DPS both work" — it is that
-// nothing between `engine::rules::metrics::ALL` and the headline number names a metric
-// at all. Written as `metric === "dps" ? ... : KPM`, a third one is drawn as
-// kills per minute: silently, in the units of a different question, and that
-// fork was in eight places.
-//
-// So the whole check is driven by `/api/meta`: whatever the table holds is
+// The check is driven by `/api/meta`: whatever the table holds is
 // offered by the Measure control, and picking each one puts ITS unit on the
 // headline. Add a metric to the engine and this covers it without being edited.
 //
@@ -35,7 +29,7 @@ check("...and names one of them the default",
   !!table.fallback && (table.metrics || []).some((m) => m.id === table.fallback),
   String(table.fallback));
 check("...and every entry states an id, a field and a unit",
-  (table.metrics || []).every((m) => m.id && m.field && m.label && typeof m.per_minute === "boolean"),
+  (table.metrics || []).every((m) => m.id && m.field && m.label && typeof m.per_minute === "boolean" && typeof m.lower_is_better === "boolean"),
   JSON.stringify(table.metrics));
 
 // WHAT THE CONTROL OFFERS, against the table rather than against a literal.
@@ -60,6 +54,7 @@ await evaluate(`(async () => {
 // reopened .cur highlight immediately (before runSim), then run and check the
 // headline unit and trigger face together.
 for (const m of table.metrics || []) {
+  const label = m.lower_is_better || m.id === "first_shot" ? m.hint + " (" + m.label + ")" : m.label;
   const seen = await evaluate(`(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const pop = () => document.getElementById('dd-popover');
@@ -94,22 +89,22 @@ for (const m of table.metrics || []) {
   check(
     `picking "${m.id}" in #dd-metric immediately updates sim.metric, value, face, and .cur`,
     seen.simBeforeRun === m.id && seen.valBeforeRun === m.id
-      && seen.faceBeforeRun === m.label && seen.curOnReopen === m.id,
+      && seen.faceBeforeRun === label && seen.curOnReopen === m.id,
     JSON.stringify(seen),
   );
   check(
     `the headline is drawn in "${m.id}" when the scenario says so`,
-    seen.hero === m.id && seen.faceAfterRun === m.label,
+    seen.hero === m.id && seen.faceAfterRun === label,
     JSON.stringify(seen),
   );
   check(
     `...labelled ${m.label}, which is the table's own unit`,
-    seen.unit === m.label,
+    seen.unit === label,
     JSON.stringify(seen),
   );
   check(
     `...carrying a number`,
-    !!seen.value && Number.isFinite(Number(seen.value.replace(/,/g, ""))),
+    !!seen.value && (Number.isFinite(Number(seen.value.replace(/,/g, ""))) || (m.lower_is_better && seen.value === "—")),
     JSON.stringify(seen),
   );
 }
@@ -137,10 +132,16 @@ const contract = await evaluate(`(async () => {
       result = (await api("/api/optimize/status", {id: job.job_id, job_token: job.job_token})).result;
     }
     const row = result.results[0], again = await api("/api/simulate", row.replay);
+    const rate = metricRate(metric, again), duration = again.duration;
+    const expected = !metric.lower_is_better ? again[metric.field]
+      : rate === 1 ? 2 * duration + Math.max(0, duration - again[metric.field])
+      : rate > 0 ? duration * (1 + rate)
+      : duration * again.score / (1 + again.score);
     renderOptResults(result);
     rows.push({ metric: metric.id, same, card: $("opt-starts").textContent.includes("57.5%"),
       replay: row.replay.valence_element === "cold" && row.replay.valence_bonus === 0.575,
-      score: row.rank_pair[0] === again[metric.field], label: $("opt-results").querySelector(".opt-kills small")?.textContent.trim(),
+      score: row[metric.field] === again[metric.field] && row.rank_pair[0] === expected,
+      unit: metricLabel(metric), label: $("opt-results").querySelector(".opt-kills small")?.textContent.trim(),
       restored: (await resultToState(row)).valence.bonus });
   }
   return rows;
@@ -149,7 +150,7 @@ for (const r of contract) {
   check(`the ${r.metric} search preserves the weapon roll through its start, replay and saved build`,
     r.same && r.card && r.replay && r.restored === 0.575, JSON.stringify(r));
   check(`the ${r.metric} search ranks and displays the replay's metric`,
-    r.score && r.label === table.metrics.find(m => m.id === r.metric).label, JSON.stringify(r));
+    r.score && r.label === r.unit, JSON.stringify(r));
 }
 
 // A METRIC NOBODY DECLARES IS REFUSED, not drawn in the default's units — the

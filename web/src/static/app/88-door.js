@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ---- The agent door ----------
 //
 // ONE DOOR, and everything that drives this page from outside goes through it:
@@ -253,6 +254,8 @@ function agentRunSummary() {
   return {
     headline: agentResult(),
     runs: r.runs, duration: r.duration,
+    first_shot: n(r.first_shot), ttk_mean: r.ttk_rate ? r.ttk_mean : null,
+    ttk_p90: r.ttk_rate ? r.ttk_p90 : null, clear_time_mean: r.clear_time_rate ? r.clear_time_mean : null,
     dps: n(r.dps), dps_se: n(r.dps_se), burst_dps: n(r.burst_dps),
     kills: n(r.kills), kills_min: r.kills_min, kills_max: r.kills_max, ttk: r.ttk,
     crit_rate: n(r.crit_rate), headshot_rate: n(r.headshot_rate), procs: n(r.procs),
@@ -303,6 +306,7 @@ function agentSearchResults(limit) {
   };
   const row = (res) => ({
     rank: res.rank,
+    value: metricValue(metricOf(r.metric), { ...res, duration: r.duration }),
     kpm: Number(sig2(kpm(res.kill_progress ?? res.kills, r.duration))),
     dps: Math.round(res.dps || res.effective_dps || 0),
     forma: res.forma && res.forma.used,
@@ -319,7 +323,7 @@ function agentSearchResults(limit) {
   const rows = (r.results || []).slice(0, limit).map(row);
   return {
     phase: r.cancelled ? "cancelled" : "done",
-    duration: r.duration, ranked_by: metricOf(r.metric).hint,
+    duration: r.duration, metric: r.metric, ranked_by: metricOf(r.metric).hint, lower_is_better: metricOf(r.metric).lower_is_better,
     ...(r.strategy === "descent"
       ? { covered: `the best ${r.finalists || rows.length} of every build a descent from ${r.starts || 0} starts scored${r.cut ? ", cut by the time budget" : ", every start settled"} — not a proven best` }
       : r.exhaustive ? { covered: "every candidate" } : r.coverage != null ? { covered: `${Math.round(r.coverage * 1000) / 10}% of ${r.space} candidates, sampled uniformly` } : {}),

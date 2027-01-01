@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Optimizer search design
 
 How the optimizer walks the mod-combination space without wasting
@@ -5,6 +6,28 @@ evaluations. Companion to
 [`CORE.md`](CORE.md) §5 (objectives, constraints, engine-only principle)
 and [`MECHANICS.md`](MECHANICS.md) §2–§3 (capacity/polarity, elemental
 hierarchy).
+
+## Combat objectives
+
+The scenario selects one metric from `/api/meta.metrics`. The simulator,
+pilot and final replay use the same field. KPM ranks kill progress over the
+engagement and DPS ranks effective damage per second. First-shot damage
+counts the direct and radial damage of the first trigger across all its
+arrivals, including multishot. Delayed status ticks are excluded.
+
+First-kill time uses the mean or the P90 of successful runs. Formation
+clear time uses the mean of the last first death across all body slots.
+A respawn cannot fill another slot. Missing events are null in run series.
+The success fractions are `ttk_rate` and `clear_time_rate`. A fraction of
+zero makes the corresponding time unavailable, even when its field is zero.
+
+Time objectives use seconds throughout screening. For duration D, progress P,
+success fraction R and time T, the primary key is D × P / (1 + P) when no
+run succeeds, D × (1 + R) for partial success and 2D + max(0, D − T) for
+complete success. Higher keys win and DPS breaks ties. The spread follows
+the local derivative of progress, the binomial spread of success or the
+spread in seconds respectively. P90 uncertainty uses half the distance
+between empirical quantiles at 0.9 ± 0.3 / √n, clipped to the sample range.
 
 ## 1. Build equivalence — canonical form, never test twice
 

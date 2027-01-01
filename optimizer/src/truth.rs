@@ -85,8 +85,8 @@ impl Truth {
     /// ([`crate::quick::one_build`], the list's own rule). The flat measurement
     /// gives every job its own seed, so two copies of one build rank apart by
     /// noise and a top `k` counts one build twice.
-    pub fn merge_twins(&mut self, paired: &[Summary]) {
-        let score = |j: usize| Some((paired[j].mean_kill_progress, paired[j].mean_effective_damage));
+    pub fn merge_twins(&mut self, scenario: &Scenario, paired: &[Summary]) {
+        let score = |j: usize| Some(scenario.measured(&paired[j]).0);
         let mut by: Vec<usize> = (0..paired.len()).collect();
         by.sort_by(|&a, &b| {
             let (sa, sb) = (score(a).unwrap_or_default(), score(b).unwrap_or_default());

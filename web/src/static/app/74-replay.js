@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /// WHERE A COUNTER WENT UP, as percentages along the rail.
 ///
 /// A cumulative series is what the frames carry, so an EVENT is a frame whose
@@ -532,7 +533,7 @@ function replayApply(rp, i) {
   // the frames carry directly, so it is derived here rather than shipped as a
   // fourth series that could disagree with them.
   const hero = document.querySelector("[data-hero]");
-  if (hero) {
+  if (hero && ["score", "dps"].includes(metricOf(hero.dataset.hero).field)) {
     // THE AIMED BODY'S, whatever the chips have selected. Partial credit is
     // the fraction of the CURRENT target's bar already gone, and the current
     // target is the one being shot at — not the one a reader is inspecting.

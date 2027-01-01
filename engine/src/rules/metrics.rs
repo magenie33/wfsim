@@ -1,17 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! WHAT A RUN IS JUDGED BY — declared once, for every surface that ranks.
 //!
-//! A metric is a term of the SCENARIO, not of the code that reads one. Two are
-//! shipped and there will be more, so the shape that matters is that adding one
-//! is an entry in [`ALL`] and nothing else: the scorer, the board, the headline
-//! number, the picker's gain scan and the Measure control all resolve an id
-//! against this table rather than asking "is it dps".
-//!
-//! THAT QUESTION IS THE FAILURE MODE. `metric === "dps" ? … : KPM` reads a
-//! third metric as kills per minute — silently, in the units of a different
-//! question — and it was written eight times across the engine, the scorer and
-//! the page. [`get`] returns `None` instead, so an unknown id is a refusal
-//! somebody has to answer rather than a number nobody can trust.
+//! A scenario selects one metric. Its definition supplies the wire field,
+//! display unit, sample statistic and ranking direction.
 
 use serde::Serialize;
 
@@ -24,6 +15,9 @@ pub enum RunStat {
     KillProgress,
     /// Ranks exactly as DPS does: every run lasts the same engagement.
     EffectiveDamage,
+    FirstKillTime,
+    FirstShotDamage,
+    ClearTime,
 }
 
 
@@ -31,8 +25,7 @@ pub enum RunStat {
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct MetricDef {
     pub id: &'static str,
-    /// The field of a simulate response the value is read from — the MEAN over
-    /// the runs, which is what every surface ranks and shows.
+    /// The field of a simulate response the value is read from.
     pub field: &'static str,
     /// The same quantity on ONE run, for picking the benchmark fight.
     #[serde(skip)]
@@ -40,6 +33,7 @@ pub struct MetricDef {
     /// Is that field a TOTAL over the engagement, to be turned into a rate?
     /// `score` is kill progress over the whole fight; `dps` is already a rate.
     pub per_minute: bool,
+    pub lower_is_better: bool,
     /// The unit, beside the number. Translated on the page.
     pub label: &'static str,
     /// What it means, for the control that offers it.
@@ -56,6 +50,7 @@ pub const ALL: &[MetricDef] = &[
         field: "score",
         run: RunStat::KillProgress,
         per_minute: true,
+        lower_is_better: false,
         label: "KPM",
         hint: "kills per minute",
     },
@@ -64,8 +59,45 @@ pub const ALL: &[MetricDef] = &[
         field: "dps",
         run: RunStat::EffectiveDamage,
         per_minute: false,
+        lower_is_better: false,
         label: "DPS",
         hint: "damage per second",
+    },
+    MetricDef {
+        id: "ttk",
+        field: "ttk_mean",
+        run: RunStat::FirstKillTime,
+        per_minute: false,
+        lower_is_better: true,
+        label: "s",
+        hint: "first-kill time",
+    },
+    MetricDef {
+        id: "ttk_p90",
+        field: "ttk_p90",
+        run: RunStat::FirstKillTime,
+        per_minute: false,
+        lower_is_better: true,
+        label: "s",
+        hint: "p90 first-kill time",
+    },
+    MetricDef {
+        id: "first_shot",
+        field: "first_shot",
+        run: RunStat::FirstShotDamage,
+        per_minute: false,
+        lower_is_better: false,
+        label: "DMG",
+        hint: "first-shot damage",
+    },
+    MetricDef {
+        id: "clear_time",
+        field: "clear_time_mean",
+        run: RunStat::ClearTime,
+        per_minute: false,
+        lower_is_better: true,
+        label: "s",
+        hint: "formation clear time",
     },
 ];
 
@@ -81,10 +113,22 @@ pub const DEFAULT: &str = "kpm";
 #[wfsim_gas_macro::metered]
 impl MetricDef {
     /// Primary simulator field and deterministic tie breaker for a search.
-    pub fn rank_pair(&self, progress: f64, dps: f64) -> (f64, f64) {
+    pub fn rank_pair(&self, progress: f64, dps: f64, raw: f64, rate: f64, duration: f64) -> (f64, f64) {
         match self.run {
             RunStat::KillProgress => (progress, dps),
             RunStat::EffectiveDamage => (dps, progress),
+            RunStat::FirstShotDamage => (raw, dps),
+            RunStat::FirstKillTime | RunStat::ClearTime => {
+                let span = duration.max(1e-9);
+                let key = if rate >= 1.0 {
+                    2.0 * span + (span - raw).max(0.0)
+                } else if rate > 0.0 {
+                    span * (1.0 + rate)
+                } else {
+                    span * progress / (1.0 + progress)
+                };
+                (key, dps)
+            }
         }
     }
 

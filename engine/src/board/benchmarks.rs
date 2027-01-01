@@ -1100,7 +1100,7 @@ scene_selection:
         let absent = of("duration: 180").expect_err("a ruler with no core is refused");
         assert!(absent.contains("no metric"), "{absent}");
 
-        let unknown = of("metric: ttk").expect_err("a metric this engine has no definition of");
-        assert!(unknown.contains("ttk"), "{unknown}");
+        let unknown = of("metric: unknown_metric").expect_err("a metric this engine has no definition of");
+        assert!(unknown.contains("unknown_metric"), "{unknown}");
     }
 }
