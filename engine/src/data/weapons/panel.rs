@@ -100,6 +100,7 @@ pub fn spec_assembled<'a>(
         r.radius_m = b.radius_m;
         r.falloff_start_m = Some(0.0);
         r.falloff_reduction = Some(1.0 - b.falloff_to);
+        r.falloff_exponent = b.falloff_exponent;
     }
 
     // BuildHitInfo clamps the unmodified packet before damage upgrades.

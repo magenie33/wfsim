@@ -109,14 +109,13 @@ fn a_lone_shot_goes_off_after_its_lifespan() {
     assert!((got[0].1 - 75.0).abs() < 1e-6, "pays {}", got[0].1);
 }
 
-/// THE RADIUS GROWS LINEARLY from one stack to the cap — "0.3 - 2.8 meter
-/// radius, scaling with the number of stacks".
+/// StackableProjectile interpolates merged piles from a 0.25 m intercept.
 #[test]
 fn the_radius_grows_from_one_stack_to_the_cap() {
     let b = blob(10);
     assert!((b.radius_at(1) - 0.3).abs() < 1e-12);
     assert!((b.radius_at(10) - 2.8).abs() < 1e-12);
-    assert!((b.radius_at(4) - (0.3 + 2.5 * 3.0 / 9.0)).abs() < 1e-12);
+    assert!((b.radius_at(4) - 1.27).abs() < 1e-12);
 }
 
 /// THE STUG'S DATA CARRIES THE ECONOMY, both forms: ten stacks of 75 on the

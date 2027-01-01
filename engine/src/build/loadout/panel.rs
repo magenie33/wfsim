@@ -401,13 +401,13 @@ impl ResolvedBlob {
         if one <= 0.0 { return 0.0; }
         (base * f64::from(stacks) + self.flat_base_damage) / one
     }
-    /// HOW FAR A PILE OF `stacks` REACHES — linear from one stack to `cap`.
+    /// StackableProjectile uses a separate initial radius and a 0.25 m merge intercept.
     pub fn radius_at(&self, stacks: u32) -> f64 {
-        if self.cap <= 1 {
-            return self.radius_at_cap_m;
+        if stacks <= 1 || self.cap <= 1 {
+            return self.explosion.radius_m;
         }
-        let k = (stacks.clamp(1, self.cap) - 1) as f64 / (self.cap - 1) as f64;
-        self.explosion.radius_m + (self.radius_at_cap_m - self.explosion.radius_m) * k
+        let k = f64::from(stacks.min(self.cap)) / f64::from(self.cap);
+        0.25 + (self.radius_at_cap_m - 0.25) * k
     }
 }
 
@@ -454,7 +454,8 @@ impl ResolvedRadial {
 
     /// What a body `d` metres from the EPICENTRE takes, as a fraction.
     ///
-    /// Full inside `falloff_start_m`, decaying linearly to
+    /// An exponent selects the native power curve of the remaining span.
+    /// Otherwise full inside `falloff_start_m`, decaying linearly to
     /// `1 − falloff_reduction` at the rim, and NOTHING past the radius — the
     /// blast radius IS the falloff's end distance, so the two are one number.
     ///

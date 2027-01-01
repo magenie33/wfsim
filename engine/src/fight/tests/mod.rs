@@ -11,6 +11,7 @@ mod secondary_154_data_closure;
 mod secondary_polish_cleanup;
 mod secondary_radials;
 mod secondary_polish_3d;
+mod secondary_forensic_fixes_a;
 mod secondary_154_combat_closure;
 mod u45_issues_61_to_68;
 mod battery_recharge;

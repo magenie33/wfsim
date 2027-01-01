@@ -1945,15 +1945,19 @@ tick or tick at the expiry instant (M127).
    are not represented. A dead body's pile stays at its position but cannot
    charge from a replacement individual.
 
-Attached ticks use a 2 m radius and 100% falloff. Explosion radius interpolates
-from 0.3 m to 2.8 m at the cap, with 70% falloff (M109). Intermediate radius
-and falloff still need measurements. In 3D, `StugIncarnon.lua` emits
-one more child than the stack count, capped at 70 live projectiles
-(GUN-3D-PHYSICS-CLOSURE-01, track 1). Each travels at 7.5–15 m/s
-with 15–75° launch pitch, gravity multiplier 1.25 and restitution 0.75.
-Avatar crossings deal contact damage without spending a bounce. The first
-two surface hits deal 200 Corrosive in 1.5 m. The third hit or 4 s expiry
-deals 500 Corrosive in 3.75 m. Each blast checks live body positions.
+Attached ticks use a 2 m radius and 100% falloff. One stack explodes at
+0.3 m. Merged stacks use `0.25 + (2.8 − 0.25) × stacks / cap` metres
+(GUN-3D-PHYSICS-CLOSURE-01, StackableProjectile). In 3D the child script
+(PROTO 5) limits each launch to five and the live population to 70.
+For at least two available slots, scale the launch limit by the stack
+fraction, round down and emit at least two. Zero or one slot yields that
+many children. With five slots the counts are 2, 2, 3, 4, 5.
+Each travels at 7.5–15 m/s with 15–75° launch pitch, gravity multiplier
+1.25 and restitution 0.75. Avatar crossings spend no bounce and deal no
+damage. Each surface explosion, including the third hit or 4 s expiry,
+deals 200 Corrosive in 1.5 m. The contact callback sets the terminal
+multiplier to 1. Each explosion reads the live Enervate bonus and submits
+one hit across all recipients, counting any tier-two or higher crit.
 
 Declared in `blob:` (`BlobSpec`), carried through `BlobBase` and
 `ResolvedBlob`, and scheduled by `fight::entities`. Blob events can fill the
@@ -4721,6 +4725,10 @@ one avatar reflection. A non-returning shot pays hop flight time without
 a recall lock. See GUN-3D-PHYSICS-CLOSURE-01 and the secondary guided
 closure, track 3, `Glaive` re-acquisition at 0x1088948.
 
+The Ballistica family uses the charged wave projectile resize keys.
+Radius and axial width grow from 0.2 m to 2 m over 0.1 s, reaching full
+size at 8 m at the base speed of 80 m/s (WaveProjectile::SweepAndResize).
+
 For Angstrum and Prisma Angstrum, charging scales linearly with magazine size
 at one rocket per base charge interval (`0.5 s` and `0.2 s`). A full hold
 consumes the loaded magazine and fires one rocket per consumed round in a
@@ -4890,6 +4898,8 @@ tag. Synth Charge reads the last round at any magazine capacity.
 
 Kulstar and Kompressa use `(1 − distance / radius)^exponent` inside the
 blast radius. Kulstar has exponent 0.4 on the rocket and 1 on each cluster.
+The secondary Sporelacer main blast uses exponent 0.5 over 4.7 m (Q95,
+EggClusterProjectile). Its direct contact has no travel falloff.
 Kompressa's contact divides status by four. Each embedded explosion rolls
 120% status and uses exponent 0.2. Cyanex and secondary Sporelacer retain
 weak-point crit inputs while suppressing headshot damage and triggers.
