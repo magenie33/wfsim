@@ -461,6 +461,9 @@ pub(super) fn effect(v: &Value) -> Option<EvoEffect> {
         "reload_speed_bonus" if v.get("condition").is_none() => {
             EvoEffect::ReloadSpeedBonus(f(v, "value").unwrap_or(0.0))
         }
+        "reload_time_bonus" if v.get("condition").is_none() => {
+            EvoEffect::ReloadTimeBonus(f(v, "value").unwrap_or(0.0))
+        }
         // …AND THE CONDITIONAL ONE, which needs a WINDOW to be a buff at all.
         // Only the Phenmor's page publishes one ("for 6 seconds"); the other
         // eleven Ready Retaliations state the bonus and no duration, and a

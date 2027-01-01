@@ -39,7 +39,9 @@ pub(super) struct ForkedSeeds {
 fn radius_recipient(scene: &Scene, active: &FightParams, body: usize, endpoint: Vec3) -> Impact {
     let mut impact = scene.beam_recipient(body, endpoint);
     if active.bespoke.as_ref().is_some_and(|b| b.beam_radius_hits_nearest_part) {
-        impact.part = scene.nearest_part_to(endpoint, body);
+        let (proxy, part) = scene.nearest_proxy_to(endpoint, body);
+        impact.proxy = proxy;
+        impact.part = part;
         impact.point = scene.body_part_origin(body, impact.part);
         impact.exit = impact.point;
         impact.travel = impact.point.minus(endpoint).length();

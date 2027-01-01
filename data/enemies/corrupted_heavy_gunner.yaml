@@ -32,8 +32,8 @@ stats:
   overguard: 0
   affinity: 500
 
-# Module Multis: "Head: 3.0x". Standard humanoid layout; crit_bonus on the head
-# is assumed (no wiki exception listed) — unverified.
+# Module Multis: "Head: 3.0x". Client-verified (`GrineerHead`: DamageAtten=2.0,
+# CriticalMultiplier=2.0, global HEAD 1.5x -> 3.0x non-crit, 2.0x headshot-crit).
 
 hit_proxies:
   - {"weakness": 1.0, "damage_multiplier": 2.0}

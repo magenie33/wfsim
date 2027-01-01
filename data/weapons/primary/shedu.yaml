@@ -71,6 +71,7 @@ battery:
   regen_per_second: 28.0
   delay_empty_seconds: 1.0
   delay_partial_seconds: 0.4
+  lock_until_full: true
 
 modes:
   - id: base_recharge

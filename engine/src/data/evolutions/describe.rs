@@ -406,6 +406,7 @@ impl EvolutionDef {
                     }
                 ),
                 EvoEffect::ReloadSpeedBonus(v) => format!("+{:.0}% reload speed", v * 100.0),
+                EvoEffect::ReloadTimeBonus(v) => format!("{:+.0}% reload time", v * 100.0),
                 EvoEffect::HeadshotDamageOnStreak { hits, within, value, duration } => format!(
                     "+{:.0}% headshot damage for {duration:.0}s after {hits} headshots in {within:.0}s",
                     value * 100.0

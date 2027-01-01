@@ -2043,6 +2043,7 @@ impl FightParams {
                         delay_empty_seconds: base_delay,
                         delay_partial_seconds: base_delay,
                         empty_animation_seconds: None,
+                        lock_until_full: false,
                     })
                 }
                 (b, _, _) => b,

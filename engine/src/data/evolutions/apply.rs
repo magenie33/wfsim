@@ -497,6 +497,9 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                     }
                 }
                 EvoEffect::ReloadSpeedBonus(v) => base.evo_reload_bonus += v,
+                EvoEffect::ReloadTimeBonus(v) => {
+                    base.base_reload *= (1.0 + v).max(0.01);
+                }
                 EvoEffect::InstantReloadOnHeadshot { chance, needs_kill } => {
                     base.instant_reload_on_headshot =
                         Some(crate::model::InstantReload { chance: *chance, needs_kill: *needs_kill });

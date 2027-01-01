@@ -258,7 +258,10 @@ pub(super) fn after_the_landing(
 /// that flies is due again before it arrives: cadence is the TRIGGER's, read
 /// at the moment it was pulled.
 #[wfsim_gas_macro::metered]
-pub(super) fn spool_after_pause(active: &FightParams, spool: &Spool, t: f64) -> f64 {
+pub(super) fn spool_after_pause(active: &FightParams, spool: &Spool, refills: u32, t: f64) -> f64 {
+    if refills != spool.refill_mark {
+        return 0.0;
+    }
     if t <= spool.due + 1e-9 {
         return spool.shots;
     }
@@ -271,15 +274,22 @@ pub(super) fn spool_after_pause(active: &FightParams, spool: &Spool, t: f64) -> 
         return 0.0;
     };
     let pause = (t - spool.due).max(0.0);
-    let cap = active
+    let (cap, decay_span) = active
         .bespoke
         .as_ref()
         .and_then(|b| b.pellet_spool)
         .map_or_else(
-            || active.sustained_fire_rate.map_or(1.0, |s| (s.display_span().2 * 2.0).max(1.0)),
-            |ps| f64::from(ps.max_pellets.saturating_sub(ps.initial_pellets).max(1)),
+            || {
+                active.sustained_fire_rate.map_or((1.0, 1.0), |s| {
+                    (s.max_counter_shots(), s.spindown_span_shots())
+                })
+            },
+            |ps| {
+                let s = f64::from(ps.max_pellets.saturating_sub(ps.initial_pellets).max(1));
+                (s, s)
+            },
         );
-    (spool.shots.min(cap) - (pause / spindown) * cap).max(0.0)
+    (spool.shots.min(cap) - (pause / spindown) * decay_span).max(0.0)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -322,14 +332,16 @@ pub(super) fn next_shot_due(
         }
         let raw_rate = raw_cadence_rate_with_bespoke(params, active, *t, bar, buff_stacks, windows, melee.deployed_until, bespoke);
         let rate = active.refire.weapon_rate(raw_rate, active.unmodded_fire_rate);
-        spool.shots = spool_after_pause(active, spool, *t);
+        spool.shots = spool_after_pause(active, spool, ammo.refills, *t);
+        spool.refill_mark = ammo.refills;
         *last_shot_t = *t;
         // …and then the SPOOL, which is a fraction of whatever that rate came
         // to: a fire-rate mod raises the ceiling and the floor together, so the
         // Phenmor's Incarnon form still spends most of its 408-round magazine
         // at 60% of whatever it was built to.
         let rate = active.sustained_fire_rate.map_or(rate, |s| s.refire_rate(rate, spool.shots));
-        spool.shots += 1.0;
+        let max_spool = active.sustained_fire_rate.map_or(f64::INFINITY, |s| s.max_counter_shots());
+        spool.shots = (spool.shots + 1.0).min(max_spool);
         // A bow pays its draw before the trigger; its nock is a separate action.
         if active.bow_cycle.is_some() {
             let nock = nock_span(params, active, arc, buff_stacks, rs_armed, *t);

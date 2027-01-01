@@ -171,7 +171,7 @@ fn m126_stug_blazing_barrel_resets_in_both_forms() {
             reserve_bonus: 0.,
             drop_kill_mark: 0, refill_kill_mark: 0, rounds_this_mag: 0, volley_rounds: 0.,
             refills: 0, cap: p.magazine_size, growth_stacks: 0,
-            summon_multiplier: 1.0, owed_shells: 0, loaded: p.magazine_size,
+            summon_multiplier: 1.0, owed_shells: 0, loaded: p.magazine_size, battery_credit: 0.0,
             reserve: p.reserve_ammo, instant_reload_now: false, grenade_thrown_at: None, reload_cold: None,
         };
         let mut result = RunResult::default();
@@ -523,6 +523,7 @@ fn a_battery_refills_between_shots_and_a_slow_enough_one_never_reloads() {
             delay_empty_seconds: 1.0,
             delay_partial_seconds: 0.4,
             empty_animation_seconds: None,
+            lock_until_full: true,
         }),
         ..no_status()
     };

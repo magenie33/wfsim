@@ -351,6 +351,7 @@ fn panel_for_spec(
         }
     };
     let radial = s.attack.radial.as_deref().map(&a_radial);
+    let sticky_radial = s.attack.sticky_radial.as_deref().map(&a_radial);
     // THE WEAPON'S SLAM IS WRITTEN ONCE, on its default entry, and every form
     // reads it from there: a form states its `attack:` whole and `inherits:`
     // fills top-level keys only, so a stance slam in any other mode fired
@@ -879,6 +880,7 @@ fn panel_for_spec(
         excludes_pistoleer: s.group_default().unwrap_or(s).excludes_pistoleer,
         gauge_form,
         radial,
+        sticky_radial,
         cluster,
         reload_grenade,
         reload_cold_radius_per_round_m: s.attack.reload_cold_radius_per_round_m,

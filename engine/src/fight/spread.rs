@@ -59,6 +59,15 @@ impl<'a> SpreadGeometry<'a> {
     }
 }
 
+/// Pre-crit inputs for independent per-hop chain crit evaluation (`AddChainTarget` `0x5718a0`).
+#[derive(Debug, Clone, Copy)]
+pub(super) struct ChainCrit {
+    pub(super) cc_without_weakened: f64,
+    pub(super) cd_without_cold: f64,
+    pub(super) seed_crit: f64,
+    pub(super) seed_attrition: f64,
+}
+
 /// The vector before target-dependent elements, plus the aimed hit's total.
 /// A receiving body selects its own element before damage and status draws;
 /// the total ratio removes the aimed body's quantized elemental contribution.
@@ -70,6 +79,7 @@ pub(super) struct TargetComposition {
     pub(super) aimed_total: f64,
     pub(super) adaptive_enabled: bool,
     pub(super) displacement: afflictions::Displacement,
+    pub(super) chain_crit: Option<ChainCrit>,
 }
 
 pub(super) struct EchoInputs<'a> {
@@ -501,6 +511,29 @@ pub(super) fn spread_hit(
     if foe.fallen {
         return Landed::default();
     }
+    let (raw_per_bucket, crit_multiplier, crit_tier, attrition) =
+        if by == SpreadBy::Chain && echo.is_none() {
+            if let Some(cc) = status_vector.chain_crit {
+                let hop_weakened =
+                    WEAKENED_FLAT_CC_PER_STACK * foe.debuffs.weakened_active(t) as f64;
+                let hop_cold = foe.debuffs.cold_cd_bonus(t);
+                let hop_tier = upgrade_crit_tier(
+                    roll_crit_tier((cc.cc_without_weakened + hop_weakened).max(0.0), &mut d.extra),
+                    active.crit_tier_upgrade_chance,
+                    &mut d.extra,
+                );
+                let hop_attr = noncrit_mult(active.noncrit_bonus, hop_tier, &mut d.extra);
+                let hop_crit =
+                    crate::rules::critical::factor(hop_tier, (cc.cd_without_cold + hop_cold) as f32)
+                        as f64;
+                let scale = (hop_crit * hop_attr) / (cc.seed_crit * cc.seed_attrition).max(1e-12);
+                (raw_per_bucket * scale, hop_crit, hop_tier, hop_attr)
+            } else {
+                (raw_per_bucket, crit_multiplier, crit_tier, attrition)
+            }
+        } else {
+            (raw_per_bucket, crit_multiplier, crit_tier, attrition)
+        };
     let adapted;
     let (vector, shares) = if status_vector.is_adaptive(active) {
         adapted = status_vector.for_target(active, spec.params, &foe.state);

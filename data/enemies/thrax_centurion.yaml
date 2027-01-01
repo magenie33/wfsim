@@ -37,8 +37,8 @@ stats:
   overguard: 15
   affinity: 50
 
-# Module Multis: "Head: 3.0x". Standard humanoid layout; crit_bonus on the head
-# is assumed (no wiki exception listed for Thrax) — unverified.
+# Module Multis: "Head: 3.0x". Client-verified (`GrineerHead`: DamageAtten=2.0,
+# CriticalMultiplier=2.0, global HEAD 1.5x -> 3.0x non-crit, 2.0x headshot-crit).
 
 hit_proxies:
   - {"weakness": 1.0, "damage_multiplier": 2.0}
@@ -74,10 +74,9 @@ body_parts:
 # (100x while it is consuming an enemy)."
 spectral_form:
   health_share: 0.40
-  # SECONDS BEFORE THE SPECTRE STANDS UP. ASSUMED, not measured — nothing
-  # published states it, and it decides only when the bar reappears, since no
-  # weapon can touch it either way.
-  delay_seconds: 2.0
+  # `TransitionToEtheral_anim.fbx` `DisableInvulnerability` AnimEvent timestamp
+  # (`0.98053199 * 1.90 s`). Immune to Cold slow during transition.
+  delay_seconds: 1.8630108
 
 # Raw wiki text, not yet modeled in the engine.
 mechanics:

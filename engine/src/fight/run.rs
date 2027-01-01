@@ -226,6 +226,7 @@ pub(super) fn magazine_refilled(
         *rs_armed = empty;
     }
     ammo.rounds_this_mag = 0;
+    ammo.battery_credit = 0.0;
     // HOW MANY TIMES THE MAGAZINE HAS BEEN FULL AGAIN. Counted here
     // rather than derived from `r.reloads` and `r.transforms`, because
     // those two miss the fourth site: the Incarnon EXIT refills the
@@ -2039,7 +2040,7 @@ pub fn run_once_traced(
         if active.recoil_mode == crate::model::RecoilMode::AimedPart {
             if let Some(scene) = me.params.scene_3d.as_ref() {
                 let spool_frac = active.sustained_fire_rate.map_or(0.0, |s| {
-                    super::after::spool_after_pause(active, &me.spool, t) / s.display_span().2.max(1.0)
+                    super::after::spool_after_pause(active, &me.spool, me.ammo.refills, t) / s.display_span().2.max(1.0)
                 });
                 if let Some((sp, _)) = active
                     .recoil_runtime
@@ -2655,7 +2656,7 @@ pub fn run_once_traced(
         }
         if let Some(rec_prof) = active.recoil_runtime {
             let spool_frac = active.sustained_fire_rate.map_or(0.0, |s| {
-                super::after::spool_after_pause(active, &me.spool, t) / s.display_span().2.max(1.0)
+                super::after::spool_after_pause(active, &me.spool, me.ammo.refills, t) / s.display_span().2.max(1.0)
             });
             let support = if t < me.windows.support_until { -0.5 } else { 0.0 };
             let kick = rec_prof.shot_for(

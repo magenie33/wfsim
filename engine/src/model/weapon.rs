@@ -888,6 +888,9 @@ pub struct Battery {
     /// refill, and `reload_seconds` carries that.
     #[serde(default)]
     pub empty_animation_seconds: Option<f64>,
+    /// Native `PreventFireUntilBatteryIsFullyRecharged`: once emptied, blocks firing until 100% full.
+    #[serde(default)]
+    pub lock_until_full: bool,
 }
 
 mod continuous_rate;
@@ -1567,6 +1570,7 @@ pub struct WeaponBase {
     /// crit and status stats; the directly-hit enemy takes both parts.
     /// See MECHANICS §7 "Radial (AoE) attack parts" for the rule set.
     pub radial: Option<RadialBase>,
+    pub sticky_radial: Option<RadialBase>,
     pub held_charge_blast: Option<Box<(RadialBase, ReboundBlast)>>,
     /// The bomblets this attack's explosion throws out — see [`ClusterBase`].
     pub cluster: Option<ClusterBase>,

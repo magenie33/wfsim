@@ -58,9 +58,10 @@ attack:
   # listed value, and increases by 22.5% per shot". 0.90 / 4 = 22.5% a shot,
   # full from the 5th — the two sentences reconcile exactly.
   sustained_fire_rate:
-    start: 0.10
-    end: 1.00
-    over_shots: 4.0
+    native_consumer: automatic_per_shot
+    ContinuousFireRateAtten: [0.10, 1.00]
+    ContinuousMaxShots: 8
+    Overspin: 8
   # see notes: no_range_row_attack_3
   damage: { impact: 4, puncture: 30, slash: 6 }   # total 40
 

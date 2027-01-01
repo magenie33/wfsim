@@ -504,10 +504,8 @@ fn the_only_condition_overload_anomalies_are_the_ones_the_catalog_names() {
         ("latron_wraith_incarnon", "independent", 1.0),   // [latron_incarnon]
         ("mk1_paris_incarnon", "independent", 1.0),       // [paris_incarnon]
         ("trumna_prime_grenade", "independent", 1.0),     // [trumna_grenade]
-        // THE ONE FRACTION THAT TRAVELS: every bow the catalog names reads a
-        // half, and the row says why — the CO bonus is the uncharged damage
-        // and a full charge doubles it. [daikyu_prime]
-        ("daikyu", "additive_with_base_damage", 0.5),
+        // Daikyu's primary behavior omits mProjectileType and falls back to DefaultBaseDamage 10 / 700.
+        ("daikyu", "additive_with_base_damage", 10.0 / 700.0),
     ];
 
     let mut unexpected = Vec::new();

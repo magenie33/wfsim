@@ -107,6 +107,7 @@ mod void_attractor;
 mod warframe_ability;
 mod phase2_guns_orbs;
 mod primary_203_closure;
+mod q98_legacy_compromise_closure;
 
 #[cfg(test)]
 impl Default for FightParams {

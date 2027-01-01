@@ -1844,6 +1844,11 @@ pub fn resolve_for(
     // THE PILE AT EVERY COUNT, for the direct hit and the explosion beside it.
     // Every other attack part — bomblets, grenades, a blob, an orb — is on no
     // robotic weapon, and takes none of it.
+    let effective_base_radial = if sticky_grenade_chance >= 1.0 {
+        base.sticky_radial.as_ref().or(base.radial.as_ref())
+    } else {
+        base.radial.as_ref()
+    };
     let per_hit_element = tenno.element_per_hit.filter(|e| e.max_stacks() > 0).map(|spec| {
         let at = |v: &DamageVector, k: u32| {
             build_in(&v.scale(charge_scale), None, base_damage, true, Some((spec.element, spec.bonus(k)))).0
@@ -1852,7 +1857,7 @@ pub fn resolve_for(
         crate::build::loadout::ResolvedPerHitElement {
             spec,
             damage: (1..=n).map(|k| at(&base.base_vector, k)).collect(),
-            radial: base.radial.as_ref().map_or_else(Vec::new, |r| (1..=n).map(|k| at(&r.base_vector, k)).collect()),
+            radial: effective_base_radial.map_or_else(Vec::new, |r| (1..=n).map(|k| at(&r.base_vector, k)).collect()),
         }
     });
     let combo_tier_heat = base.bespoke.as_deref().and_then(|b| b.combo_tier_heat).filter(|c| c.max_stacks > 0).map(|spec| {
@@ -1863,7 +1868,7 @@ pub fn resolve_for(
         crate::build::loadout::ResolvedComboTierHeat {
             spec,
             damage: (1..=n).map(|k| at(&base.base_vector, k)).collect(),
-            radial: base.radial.as_ref().map_or_else(Vec::new, |r| (1..=n).map(|k| at(&r.base_vector, k)).collect()),
+            radial: effective_base_radial.map_or_else(Vec::new, |r| (1..=n).map(|k| at(&r.base_vector, k)).collect()),
         }
     });
     let glaive_pods = base.bespoke.as_deref().and_then(|b| b.glaive_pods).filter(|_| base.form.is_throw()).map(|gp| {
@@ -1968,7 +1973,7 @@ pub fn resolve_for(
             rules,
         }
     });
-    let radial = base.radial.as_ref().map(|base_r| {
+    let radial = effective_base_radial.map(|base_r| {
         let mut r = a_resolved(base_r);
         if let Some(radius) = attached_radius_m {
             r.unattached_radius_m = Some(r.radius_m);

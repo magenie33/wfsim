@@ -55,7 +55,7 @@ pub(super) fn launch(
             start_life_on_impact: false,
         };
         let profile = crate::model::BallisticsRuntime {
-            gravity_multiplier: 1.,
+            gravity_multiplier: spec.gravity_multiplier as f32,
             ..Default::default()
         };
         scene.trace_ballistic_bursts(
@@ -73,7 +73,7 @@ pub(super) fn launch(
         let Some(det) = child.detonations.first() else {
             continue;
         };
-        let at = start + det.seconds;
+        let at = start + det.seconds + spec.embed_time;
         if let Some(h) = child.impacts.first() {
             events.push(PendingLanding {
                 instance,

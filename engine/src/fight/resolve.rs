@@ -261,7 +261,7 @@ pub(super) fn resolve_the_shot(
         );
         // The cost of one round, the expression the spend below pays — one
         // spelling, so the last-round gate and the payment cannot drift.
-        let shots_now = spool_after_pause(active, spool, t);
+        let shots_now = spool_after_pause(active, spool, ammo.refills, t);
         let charge_volley_rounds = if active.bespoke.as_ref().is_some_and(|b| b.charge_volley) {
             let available = ammo.available(params, incarnon).floor().max(1.0);
             ammo.volley_rounds = available;
@@ -749,7 +749,13 @@ pub(super) fn resolve_the_shot(
         } else if incarnon.in_base_form {
             incarnon.base_magazine -= spend;
         } else {
-            ammo.loaded -= spend;
+            let mut rem = spend;
+            if ammo.battery_credit > 0.0 {
+                let cover = ammo.battery_credit.min(rem);
+                ammo.battery_credit -= cover;
+                rem -= cover;
+            }
+            ammo.loaded -= rem;
         }
         ammo.rounds_this_mag += 1;
         // THE TRIGGER PULL ITSELF — the row every pellet, every explosion and

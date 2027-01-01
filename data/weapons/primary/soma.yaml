@@ -55,9 +55,10 @@ attack:
   # `over_shots` carries the span because it is the half that is exact;
   # the percentage is its rounded presentation.
   sustained_fire_rate:
-    start: 0.25
-    end: 1.00
-    over_shots: 5.0
+    native_consumer: automatic_per_shot
+    ContinuousFireRateAtten: [0.25, 1.00]
+    ContinuousMaxShots: 10
+    Overspin: 0
   multishot: 1.0
   ammo_cost: 1
   crit_chance: 0.3

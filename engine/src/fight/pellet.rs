@@ -540,9 +540,10 @@ fn pellet_contact(
     // Read the live windows before this pellet can advance either counter.
     let chipflip_cc = arc.chipflip_cc(params, t);
     let crit_chance_relative = crit_chance_relative + chipflip_cc;
-    let direct_flat_crit = flat_crit
+    let direct_flat_crit_no_target = flat_crit + derived_cc;
+    let weapon_effective_cc = active.direct_crit_chance(crit_chance_relative, direct_flat_crit_no_target);
+    let direct_flat_crit = direct_flat_crit_no_target
         + weakened_cc
-        + derived_cc
         + if undamaged { active.crit_chance_on_undamaged } else { 0.0 };
     let effective_cc = active.direct_crit_chance(crit_chance_relative, direct_flat_crit);
     let crit_damage_relative = arc.chipflip_cd(params, t) + bespoke.discharge_live_bonus + concealed.map_or(0.,|b|b.concealed_crit) + bespoke.reload_critical + arc.total(&params.arcane.buffs, ArcGrant::CritDamage, t)
@@ -2042,6 +2043,7 @@ fn pellet_contact(
             stage_mb,
             aimed_total: final_total,
             adaptive_enabled,
+            chain_crit: None,
         };
         let crit_multiplier = match &rad {
             None if replay => crate::rules::critical::factor(tier, cd as f32) as f64,
@@ -2144,8 +2146,9 @@ fn pellet_contact(
         let mb_live = spread_mb * bucket;
         let sc_arc = sc_arc_shot;
         let derived_sc = match active.derived_status_from_crit {
+            // `WeaponAddBaseStatForModdedStat.lua` queries weapon crit without a victim pointer.
             Some((rate, cap, folded)) if rad.is_none() => {
-                (rate * effective_cc).min(cap) - folded
+                (rate * weapon_effective_cc).min(cap) - folded
             }
             _ => 0.0,
         };
@@ -2959,6 +2962,27 @@ fn pellet_contact(
                     (tier, crit_multiplier, attrition, (raw / bucket / careen) / body_part_denom)
                 };
             if strike_spread.is_none() && (spatial.is_none() || for_chain) {
+                if for_chain {
+                    let cc_without_weakened = if active.bodyshot_crit_chance_multiplier == 1.0 {
+                        active.direct_crit_chance(
+                            crit_chance_relative,
+                            direct_flat_crit_no_target
+                                + if undamaged { active.crit_chance_on_undamaged } else { 0.0 },
+                        )
+                    } else {
+                        active.direct_crit_chance(
+                            crit_chance_relative,
+                            direct_flat_crit_no_target
+                                + if undamaged { active.crit_chance_on_undamaged } else { 0.0 },
+                        ) * active.bodyshot_crit_chance_multiplier
+                    };
+                    spread_composition.chain_crit = Some(super::spread::ChainCrit {
+                        cc_without_weakened: cc_without_weakened.max(0.0),
+                        cd_without_cold: cd_total - cold_cd,
+                        seed_crit: body_crit,
+                        seed_attrition: body_attrition,
+                    });
+                }
                 *strike_spread = Some(SpreadStrike {
                     raw_per_bucket: body_raw_per_bucket * unmerged,
                     shares,
@@ -3909,15 +3933,24 @@ fn pellet_contact(
             // Xata's Whisper only (`body_part_again`). A radial struck no body
             // part, so `part_factor` is already 1.0 there.
             let target_foe = params.body(body_index).map_or(&params.foe, |s| s.params);
+            // `BrokenRot.lua` creates a fresh non-radial packet preserving `hitPart`,
+            // so 3D radial hits on `HEAD` receive both the weakpoint and source-headshot multipliers.
+            let extra_part_factor = if !direct && !fixed_stage && radial_is_head {
+                let head_p = parts.iter().find(|p| p.is_head).unwrap_or(&parts[0]);
+                head_p.multiplier * head_landing
+            } else {
+                part_factor
+            };
+            let extra_head = head_direct || (!direct && !fixed_stage && radial_is_head);
             if fire_extra_hits(
                 seat,
                 raw,
                 xh_bracket_card,
                 xh_bracket_hidden,
-                part_factor,
+                extra_part_factor,
                 ExtraHitTrigger::Direct,
                 windows.perfect_reload_heat,
-                head_direct,
+                extra_head,
                 status_chance,
                 t,
                 body_index,

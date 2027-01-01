@@ -977,20 +977,18 @@ pub(super) fn eval_player_self_stagger_parts(
         return;
     }
     let k = tiers.len();
-    let closeness = (1.0 - distance / radius_m).clamp(0.0, 0.999_999);
-    let idx = ((closeness * k as f64) as usize).min(k - 1);
+    let closeness = (1.0 - distance / radius_m).clamp(0.0, 1.0);
+    let idx = ((((k - 1) as f64) * closeness + 0.5).floor() as usize).min(k - 1);
     let mut severity = tiers[idx];
     let red = active.self_stagger_reduction.clamp(0.0, 1.0);
     if red >= 0.999 || (red > 0.0 && d.extra.chance(red)) {
-        severity = match severity {
-            3 | 2 => 1,
-            _ => 0,
-        };
+        severity = severity.saturating_sub(1);
     }
+    // Decoded Tenno self-stagger clip fire-unlock timestamps (`format132`).
     let delay = match severity {
-        3 => 2.3 / (1.0 + active.tenno.knockdown_recovery_bonus).max(0.1),
-        2 => 1.1 / (1.0 + active.tenno.stagger_recovery_bonus).max(0.1),
-        1 => 0.65 / (1.0 + active.tenno.stagger_recovery_bonus).max(0.1),
+        3 => 2.36666656 / (1.0 + active.tenno.knockdown_recovery_bonus).clamp(0.01, 20.0),
+        2 => 0.79812211 / (1.0 + active.tenno.stagger_recovery_bonus).clamp(0.01, 20.0),
+        1 => 0.29535863 / (1.0 + active.tenno.stagger_recovery_bonus).clamp(0.01, 20.0),
         _ => 0.0,
     };
     if delay > 0.0 {

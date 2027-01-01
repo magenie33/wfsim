@@ -589,11 +589,22 @@ impl SpatialArrival {
         }
 
         if bounce.seek.is_some() { return None; }
-        // Bounces exhausted or AutoRecallTimer reached -> fly back to wielder,
-        // then run WS_REFIRE_WAIT (0x13f0e30: ResetRefireWhenActiveProjectiles).
+        // Bounces exhausted or AutoRecallTimer reached -> reverse/damp to 0.2x speed
+        // (`Glaive::Return 0x0056d0c0`, `.rdata -0.2f`) and accelerate back at 100 m/s^2,
+        // unlocking once all discs return (`PlayCatchAnimation` runs concurrently with refire).
         let player_origin = base_scene.player_origin();
         let ret_dist = (cur_point.minus(player_origin).length() - CATCH_RADIUS_M).max(0.0);
-        let ret_dt = (ret_dist / bounce.speed_mps.max(1e-9)).min(MAX_RETURN_SECONDS);
+        let max_v = bounce.speed_mps.max(1e-9);
+        let v0 = 0.2 * max_v;
+        let accel = 100.0;
+        let t_ramp = (max_v - v0) / accel;
+        let d_ramp = 0.5 * (v0 + max_v) * t_ramp;
+        let ret_dt = if ret_dist <= d_ramp {
+            (-v0 + libm::sqrt(v0 * v0 + 2.0 * accel * ret_dist)) / accel
+        } else {
+            t_ramp + (ret_dist - d_ramp) / max_v
+        }
+        .min(MAX_RETURN_SECONDS);
         let ret_t = at + ret_dt;
         bespoke.returning_ready_at = bespoke.returning_ready_at.max(ret_t);
         bespoke.returning_in_flight = bespoke.returning_in_flight.saturating_sub(1);
@@ -1130,7 +1141,7 @@ pub(super) fn launch<'p>(
         if before>0. { let mut moved=(*scene).clone(); moved.recoil_pitch_deg=before; std::sync::Arc::new(moved) } else { scene }
     } else if active.recoil_mode != crate::model::RecoilMode::Off {
         let spool_frac = active.sustained_fire_rate.map_or(0.0, |s| {
-            super::after::spool_after_pause(active, &me.spool, l.t) / s.display_span().2.max(1.0)
+            super::after::spool_after_pause(active, &me.spool, me.ammo.refills, l.t) / s.display_span().2.max(1.0)
         });
         if let Some((sp, spin_scale)) = active
             .recoil_runtime
@@ -2321,16 +2332,17 @@ pub(super) fn launch<'p>(
                 }
             }
         }
-        if let Some((spec, parts)) = active.bespoke.as_ref().and_then(|b| b.cluster_flight).zip(active.cluster) {
-            // Body contacts spawn after in-flight re-intersection, at the actual hit.
-            if let Some(det) = path.detonations.first().filter(|_| path.impacts.is_empty()) {
-                let (point, seconds, host) = (det.point, det.seconds, None);
-                for local in 0..copies {
-                    cluster::launch(&scene, spec, parts, point, host, path.direction, &eligible,
-                        l.t + seconds, copy_offset + local, &mut me.d.blast_dir, &mut events, rec, l.shot);
-                }
-            }
-        }
+        let cluster_det = active
+            .bespoke
+            .as_ref()
+            .and_then(|b| b.cluster_flight)
+            .zip(active.cluster)
+            .and_then(|(spec, parts)| {
+                path.detonations
+                    .first()
+                    .filter(|_| path.impacts.is_empty())
+                    .map(|det| (spec, parts, det.point, det.seconds, path.direction))
+            });
         if spatial_radial.is_some()
             || stepped_surface.is_some()
             || active.bespoke.as_ref().is_some_and(|b| b.turret_disc.is_some())
@@ -2487,6 +2499,25 @@ pub(super) fn launch<'p>(
             }
         }
         rec.trace_spatial(l.t, l.shot, round as u32, path);
+        if let Some((spec, parts, point, seconds, dir)) = cluster_det {
+            for local in 0..copies {
+                cluster::launch(
+                    &scene,
+                    spec,
+                    parts,
+                    point,
+                    None,
+                    dir,
+                    &eligible,
+                    l.t + seconds,
+                    copy_offset + local,
+                    &mut me.d.blast_dir,
+                    &mut events,
+                    rec,
+                    l.shot,
+                );
+            }
+        }
         }
         if !remote_rays.is_empty() {
             let speed = projectile_speed_mps.unwrap_or(50.0).max(1e-9);
@@ -2520,11 +2551,9 @@ pub(super) fn launch<'p>(
                     .fold(f64::INFINITY, f64::min);
                 if !earliest_s.is_finite() {
                     max_life_s
-                } else if earliest_s <= 0.015 {
-                    // Point-blank contact happens before a manual airburst trigger can fire -> dud.
-                    max_life_s
                 } else {
-                    (earliest_s - 0.01).max(0.01)
+                    // `RemoteMineStateBehavior` has `ArmingDistance = 0` and no arming dud gate.
+                    (earliest_s - 0.01).max(0.0)
                 }
             };
             let has_cover = !scene.input().cover.is_empty();
@@ -2605,6 +2634,8 @@ pub(super) fn launch<'p>(
                     for impact in hits {
                         for local in 0..copies {
                             let instance = copy_offset + local;
+                            // `RemoteMineStateBehavior::DestroyDelay = 0.01 s` per queued mine.
+                            let stagger = 0.01 * (instance as f64);
                             events.push(PendingLanding {
                                 instance,
                                 follows: instance > 0,
@@ -2613,7 +2644,7 @@ pub(super) fn launch<'p>(
                                 radial_only: true,
                                 remote_detonation: true,
                                 round_multishot: instance_each,
-                                ..PendingLanding::new(l.t + shared_det_s + rad.delay_seconds, impact)
+                                ..PendingLanding::new(l.t + shared_det_s + stagger + rad.delay_seconds, impact)
                             });
                         }
                     }

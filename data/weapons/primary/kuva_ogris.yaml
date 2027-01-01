@@ -100,6 +100,17 @@ attack:
     # takes no multishot).
     takes_blast_radius_mods: true
     damage: { puncture: 183.0, slash: 155.0, blast: 349.0 }   # total 687
+  # Embedded detonation (`EmbedDeathAttack`) replaces `ExplosiveAttack` on both fuse expiry and host death.
+  sticky_radial:
+    extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }
+    radius_m: 7.9
+    falloff_start_m: 0.0
+    falloff_reduction: 0.8
+    crit_chance: 0.09
+    crit_multiplier: 2.0
+    status_chance: 0.1
+    takes_blast_radius_mods: true
+    damage: { blast: 500.0 }
 
 bespoke:
   intercept_radius_m: 0.15

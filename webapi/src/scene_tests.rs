@@ -6680,9 +6680,12 @@ fn corinth_prime_3d_remote_airburst_duds_on_impact_and_shares_midair_detonation(
         air_radial_times.len()
     );
     let t0 = air_radial_times[0];
-    assert!(
-        air_radial_times.iter().all(|&t| (t - t0).abs() < 1e-6),
-        "all multishot grenades in one Corinth Prime pull must share detonation trigger: {air_radial_times:?}"
+    let mine0_hits = air_radial_times.iter().filter(|&&t| (t - t0).abs() < 1e-6).count();
+    let mine1_hits = air_radial_times.iter().filter(|&&t| (t - (t0 + 0.01)).abs() < 1e-6).count();
+    assert_eq!(
+        (mine0_hits, mine1_hits),
+        (2, 2),
+        "each multishot mine hits both targets simultaneously with 0.01 s DestroyDelay stagger: {air_radial_times:?}"
     );
 }
 

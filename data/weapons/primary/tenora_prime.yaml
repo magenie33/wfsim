@@ -59,9 +59,10 @@ attack:
   # listed value, and increases by 7.5% per shot". 0.60 / 8 = 7.5% a shot, full
   # from the 9th — the ordinary Tenora's numbers exactly.
   sustained_fire_rate:
-    start: 0.40
-    end: 1.00
-    over_shots: 8.0
+    native_consumer: automatic_per_shot
+    ContinuousFireRateAtten: [0.40, 1.00]
+    ContinuousMaxShots: 16
+    Overspin: 0
 
 bespoke:
   spindown_seconds: 1.0

@@ -518,6 +518,7 @@ pub(super) fn open<'a>(
         summon_multiplier: 1.0f64,
         owed_shells: 0,
         loaded: params.magazine_size,
+        battery_credit: 0.0,
         reserve: params.reserve_ammo,
         instant_reload_now: false,
         grenade_thrown_at: None,
@@ -801,6 +802,7 @@ pub(super) fn open<'a>(
         frame,
         shots: 0.0f64,
         due: f64::NEG_INFINITY,
+        refill_mark: 0,
     };
     // ---- THE MELEE COMBO COUNTER AND TENNOKAI -- see `MeleeState` ----------
     let melee = MeleeState {

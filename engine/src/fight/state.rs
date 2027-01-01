@@ -400,6 +400,7 @@ pub(super) struct Spool {
     /// moment the next one was due. See `data::weapons::SustainedFireRate`.
     pub(super) shots: f64,
     pub(super) due: f64,
+    pub(super) refill_mark: u32,
 }
 
 #[wfsim_gas_macro::metered]
@@ -469,6 +470,8 @@ pub(super) struct Ammo {
     /// which is also what entering on a full magazine leaves it.
     pub(super) owed_shells: u32,
     pub(super) loaded: f64,
+    /// Unmaterialized fractional battery recharge credit in [0, 1).
+    pub(super) battery_credit: f64,
     pub(super) reserve_bonus: f64,
     pub(super) reserve: f64,
     /// Deadly Efficiency's window. Opens at reload COMPLETION — `t` is already

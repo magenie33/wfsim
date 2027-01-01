@@ -42,7 +42,9 @@ reload_seconds: 0.6
 # has the same 2x charge.
 # see notes: co_carried_from_the_family
 co_behavior: additive_with_base_damage
-co_base_fraction: 0.5
+# `AsymArrow` lives on `mChargedProjectileType` while `mProjectileType` is empty,
+# so `GetUnmoddedBaseDamage` falls back to `impact.Amount = 10` (`10 / 700`).
+co_base_fraction: 0.014285714285714285
 
 attack:
   pins_corpses: true

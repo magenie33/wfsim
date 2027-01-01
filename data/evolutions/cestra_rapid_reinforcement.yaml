@@ -9,9 +9,9 @@ description: "+50% Reload Speed."
 selection: choose_one
 
 effects:
-  # from: "+50% Reload Speed"
-  - kind: reload_speed_bonus
-    value: 0.5
+  # `CestraEvoTier2A`: `WEAPON_RELOAD_TIME (0x18a) = -0.5` (numerator multiplier: 2.0 s -> 1.0 s).
+  - kind: reload_time_bonus
+    value: -0.5
 
 source:
   url: https://wiki.warframe.com/w/Cestra_Incarnon_Genesis

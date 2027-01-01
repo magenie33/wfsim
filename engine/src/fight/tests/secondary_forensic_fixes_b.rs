@@ -238,6 +238,7 @@ fn chain_echo(stacks: usize, x: f64, lethal: bool, on_resume: impl FnOnce(&mut [
         aimed_total: 100.,
         adaptive_enabled: false,
         displacement: Default::default(),
+        chain_crit: None,
     };
     let inst = crate::rules::chain::Instance {
         target: 1,

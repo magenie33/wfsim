@@ -568,7 +568,10 @@ pub enum GrenadePayload {
     Tether { targets: u32, radius_m: f64 },
 }
 
-/// ClusterBombProjectile launch data (PROJ-HITSCAN-01).
+#[wfsim_gas_macro::metered]
+fn default_cluster_gravity() -> f64 { 1.0 }
+
+/// ClusterBombProjectile launch data (`ClusterBombProjectile::Die 0x0136e180`).
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClusterFlight {
@@ -579,6 +582,10 @@ pub struct ClusterFlight {
     pub shift_deg: f64,
     #[serde(default)]
     pub lifetime_variance: f64,
+    #[serde(default = "default_cluster_gravity")]
+    pub gravity_multiplier: f64,
+    #[serde(default)]
+    pub embed_time: f64,
 }
 
 /// StackableProjectile child launch and impact script (GUN-3D-PHYSICS-CLOSURE-01).

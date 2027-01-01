@@ -728,6 +728,7 @@ pub fn evo_effect_clause(e: &crate::model::EvoEffect) -> Option<TriggerClause> {
         | GatedByTenno { .. }
         | CritOnUndamaged { .. }
         | ReloadSpeedBonus(_)
+        | ReloadTimeBonus(_)
         | CritDamageBelowStatusCount { .. }
         | CritMultiplierBelowCritChance { .. }
         | PostModCritChance(_)

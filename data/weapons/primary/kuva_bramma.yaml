@@ -117,6 +117,15 @@ attack:
 
 bespoke:
   airborne_detonation: true
+  cluster_flight:
+    speed: 10.0
+    lifetime: 2.0
+    lifetime_variance: 0.25
+    vertical: 1.0
+    arc_deg: 180.0
+    shift_deg: 180.0
+    gravity_multiplier: 2.0
+    embed_time: 0.5
 
 source:
   url: https://wiki.warframe.com/w/Kuva_Bramma

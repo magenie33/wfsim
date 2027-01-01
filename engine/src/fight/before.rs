@@ -85,38 +85,6 @@ pub(super) fn before_the_shot(
             return Flow::Break;
         }
 
-        // The buff bar has to be settled BEFORE the reload decision, not after:
-        // whether an empty magazine reloads depends on what the NEXT shot would
-        // cost, and that is a live buff read. Expiry is monotone, so the second
-        // `bar.expire` below (at the post-reload t) is still correct.
-        // Whether the NEXT shot costs zero ammo — it decides whether an empty
-        // magazine reloads, so it has to be known before that branch.
-        // A BATTERY REFILLS WHILE NOBODY IS SHOOTING, counted BEFORE anything
-        // asks whether this shot can be fired — otherwise an empty magazine
-        // goes straight to the reload branch and the mechanic never gets a
-        // turn. The gap is the one a spool reads: `t - spool_due` is what the
-        // weapon spent not firing (`data::weapons::Battery`).
-        //
-        // THE EMPTY CASE IS NOT HERE — that is the ordinary reload, whose
-        // `reload_seconds` already IS `delay_empty + magazine/rate` (1.25 s on
-        // the Shedu). What this adds is the battery filling BETWEEN shots,
-        // which on a weapon slowed below one shot per `delay_partial` means it
-        // never empties at all.
-        if let Some(b) = params.battery {
-            let idle = t - last_shot_t;
-            let from_empty = ammo.loaded < 1e-9;
-            let raw_delay = if from_empty { b.delay_empty_seconds } else { b.delay_partial_seconds };
-            let bucket = params.reload_bonus + if from_empty { params.reload_from_empty_speed } else { 0.0 };
-            let add = params.arcane.reload_bonus
-                + arc.total(&params.arcane.buffs, ArcGrant::ReloadSpeed, t)
-                + live_reload_speed(params, params, *rs_armed, buff_stacks, t);
-            let delay = raw_delay / crate::rules::sim::reload_divisor(1.0 + bucket + add);
-            if last_shot_t.is_finite() && b.regen_per_second > 0.0 && idle > delay {
-                let gained = (idle - delay) * b.regen_per_second;
-                ammo.loaded = (ammo.loaded + gained).min(ammo.cap);
-            }
-        }
-
         let active: &FightParams = match &params.cycle {
             Some(cy) if incarnon.in_base_form => &cy.base_form,
             _ if incarnon.power_shot_armed => params.melee_profiles.get("power_shot").unwrap_or(params),
@@ -175,11 +143,34 @@ pub(super) fn before_the_shot(
                 if ammo.rounds_this_mag == 0 && bespoke.held_pellets.is_some_and(|n| !can_fire(ammo.loaded, cost(n))) {
                     bespoke.held_pellets = None;
                 }
-                cost(bespoke.held_pellets.unwrap_or_else(|| ps.pellets_at(spool_after_pause(active, spool, t))))
+                cost(bespoke.held_pellets.unwrap_or_else(|| ps.pellets_at(spool_after_pause(active, spool, ammo.refills, t))))
             } else {
                 active.ammo_cost * (1.0 - eff)
             }
         };
+
+        // Battery recharge between shots uses `CanFire` to pick the empty vs partial delay,
+        // materializes integer clip rounds only once fractional credit reaches 1, and skips
+        // partial unlock when `lock_until_full` is active on an unfireable battery.
+        if let Some(b) = params.battery {
+            let idle = t - last_shot_t;
+            let from_empty = !can_fire(ammo.loaded, next_cost);
+            if !(from_empty && b.lock_until_full) {
+                let raw_delay = if from_empty { b.delay_empty_seconds } else { b.delay_partial_seconds };
+                let bucket = params.reload_bonus + if from_empty { params.reload_from_empty_speed } else { 0.0 };
+                let add = params.arcane.reload_bonus
+                    + arc.total(&params.arcane.buffs, ArcGrant::ReloadSpeed, t)
+                    + live_reload_speed(params, params, *rs_armed, buff_stacks, t);
+                let delay = raw_delay / crate::rules::sim::reload_divisor(1.0 + bucket + add);
+                if last_shot_t.is_finite() && b.regen_per_second > 0.0 && idle > delay {
+                    let gained = (idle - delay) * b.regen_per_second;
+                    let total = ammo.battery_credit + gained;
+                    let whole = total.floor();
+                    ammo.loaded = (ammo.loaded + whole).min(ammo.cap);
+                    ammo.battery_credit = if ammo.loaded >= ammo.cap - 1e-9 { 0.0 } else { total - whole };
+                }
+            }
+        }
 
         // A KILL IS A KILL WHEREVER IT CAME FROM, so on-kill stacks are read
         // off the counter rather than bumped at each of the six places one can

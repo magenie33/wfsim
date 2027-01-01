@@ -342,6 +342,8 @@ pub enum EvoEffect {
     /// read here, and granting a conditional bonus unconditionally is the one
     /// mistake worse than not granting it.
     ReloadSpeedBonus(f64),
+    /// `WEAPON_RELOAD_TIME (0x18a)` additive numerator multiplier on base reload duration.
+    ReloadTimeBonus(f64),
     /// EXECUTIONER'S FORTUNE — a headshot has a chance to fill the magazine
     /// outright, no reload played.
     ///

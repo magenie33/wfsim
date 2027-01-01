@@ -545,6 +545,9 @@ pub struct AttackSpec {
     /// A radial (AoE) part fired with every projectile of this attack.
     #[serde(default)]
     pub radial: Option<Box<RadialSpec>>,
+    /// Replacement radial attack used when a sticky projectile embeds before detonating (`EmbedDeathAttack`).
+    #[serde(default)]
+    pub sticky_radial: Option<Box<RadialSpec>>,
     /// Secondary radial pulse settled immediately on projectile impact.
     #[serde(default)]
     pub impact_radial: Option<Box<RadialSpec>>,

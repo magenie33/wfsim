@@ -369,7 +369,7 @@ pub(super) fn charge_magazine_cycle(
                 + arc.total(&params.arcane.buffs, ArcGrant::ReloadSpeed, *t)
                 + live_reload_speed(params, params, *rs_armed, buff_stacks, *t);
             let delay = b.delay_partial_seconds / crate::rules::sim::reload_divisor(1.0 + params.reload_bonus + add);
-            let full = from + delay + (ammo.cap - ammo.loaded) / b.regen_per_second.max(1e-9);
+            let full = from + delay + (ammo.cap - (ammo.loaded + ammo.battery_credit)).max(0.0) / b.regen_per_second.max(1e-9);
             let wait = (full - *t).max(0.0);
             r.downtime_seconds += wait;
             *t += wait;
@@ -394,7 +394,7 @@ pub(super) fn charge_magazine_cycle(
                 return Flow::Continue;
             }
             bespoke.flux_next_roll = 0.;
-            let from_empty = !can_fire(ammo.loaded, 1.0);
+            let from_empty = !can_fire(ammo.loaded, next_cost.max(1.0));
             let clears = if from_empty {
                 crate::model::ClearedBy::EmptyMagazine
             } else {

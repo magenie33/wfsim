@@ -256,6 +256,7 @@ impl EvolutionDef {
                 | EvoEffect::MagGrowthOnEmptyReload { .. }
                 | EvoEffect::CritOnUndamaged { .. }
                 | EvoEffect::ReloadSpeedBonus(_)
+                | EvoEffect::ReloadTimeBonus(_)
                 | EvoEffect::CritMultiplierBelowCritChance { .. }
                 | EvoEffect::PostModCritChance(_)
                 | EvoEffect::PostModStatusChance(_)
