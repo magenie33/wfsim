@@ -16,7 +16,7 @@ effects:
   - kind: accuracy_bonus
     value: 0.50
   - kind: recoil_reduction
-    value: 0.50
+    value: -0.50
 
 source:
   url: https://wiki.warframe.com/w/Phenmor

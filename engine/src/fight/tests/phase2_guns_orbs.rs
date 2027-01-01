@@ -654,14 +654,11 @@ fn lenz_cold_pulse_tenet_plinx_mag_scaling_alternox_field_panthera_miss_and_azim
         l.status_chance = 0.0;
         l.base_status_chance = 0.0;
     }
-    if let Some(r) = az.radial.as_mut() {
-        r.status_chance = 0.0;
-        r.base_status_chance = 0.0;
-    }
+    assert!(az.radial.is_none(), "Azima turret disc has no terminal blast");
     let az_res = run_once(&az, &mut Rng::new(7));
     assert!(
-        (az_res.effective_damage() - (75. * 2. * 20. + 75.)).abs() < 5.0,
-        "Turret disc 150 x 20 + 75 Blast = 3075, got {}",
+        (az_res.effective_damage() - (75. * 2. * 20.)).abs() < 5.0,
+        "Turret disc 150 x 20 = 3000 with no terminal blast, got {}",
         az_res.effective_damage()
     );
 }

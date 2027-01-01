@@ -35,17 +35,6 @@ attack:
     crit_chance: 0.10
     crit_multiplier: 2.0
     status_chance: 0.16
-  radial:
-    extra_hit_reads: even   # see notes: extra_hit_reads
-    damage: { blast: 75 }
-    radius_m: 6.0
-    falloff_start_m: 0.0
-    falloff_reduction: 0.5
-    crit_chance: 0.10
-    crit_multiplier: 2.0
-    status_chance: 0.16
-    takes_multishot: true
-    takes_blast_radius_mods: true
 
 alt_fire_toggles: true
 bespoke:

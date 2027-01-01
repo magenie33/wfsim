@@ -516,3 +516,13 @@ fn disc_crowd_budget_is_per_projectile() {
     let double = ticks(&p);
     assert!(double > single && double <= 600, "{single}, {double}");
 }
+
+#[test]
+fn azima_disc_deploys_on_floor_without_terminal_blast() {
+    let mut p = placed("azima_alt", 13., &[(2., 5.)], true);
+    assert!(p.radial.is_none());
+    p.infinite_reserve = false;
+    p.reserve_ammo = 0.;
+    let r = run_once(&p, &mut Rng::new(7));
+    assert!(r.field_ticks > 0, "floor-deployed disc should still fire rotating rays");
+}

@@ -4919,22 +4919,22 @@ fn aimed_part_recoil_spring_responds_monotonically_and_covers_all_firearm_slots(
         "Kuva Hek aimed_part KPM must rise monotonically with recoil reduction: {k0} < {k60} < {k90}"
     );
 
-    // Latron Wraith at 0% weakpoint aim under aimed_part sharply suppresses recoil-induced
+    // Magnus Prime at 0% weakpoint aim under aimed_part sharply suppresses recoil-induced
     // headshots compared to uncompensated fire.
-    let latron_aimed = crate::simulate::simulate_json(&make_req(
-        "latron_wraith",
-        json!(["galvanized_chamber", "vile_acceleration"]),
+    let magnus_aimed = crate::simulate::simulate_json(&make_req(
+        "magnus_prime",
+        json!(["galvanized_diffusion", "gunslinger"]),
         "aimed_part",
     ));
-    let latron_uncomp = crate::simulate::simulate_json(&make_req(
-        "latron_wraith",
-        json!(["galvanized_chamber", "vile_acceleration"]),
+    let magnus_uncomp = crate::simulate::simulate_json(&make_req(
+        "magnus_prime",
+        json!(["galvanized_diffusion", "gunslinger"]),
         "uncompensated",
     ));
-    assert_eq!(latron_aimed["ok"], true, "{latron_aimed}");
-    assert_eq!(latron_uncomp["ok"], true, "{latron_uncomp}");
-    let hs_aimed = latron_aimed["headshot_rate"].as_f64().unwrap();
-    let hs_uncomp = latron_uncomp["headshot_rate"].as_f64().unwrap();
+    assert_eq!(magnus_aimed["ok"], true, "{magnus_aimed}");
+    assert_eq!(magnus_uncomp["ok"], true, "{magnus_uncomp}");
+    let hs_aimed = magnus_aimed["headshot_rate"].as_f64().unwrap();
+    let hs_uncomp = magnus_uncomp["headshot_rate"].as_f64().unwrap();
     assert!(
         hs_aimed < 0.05 && hs_aimed < hs_uncomp * 0.5,
         "aimed_part at 0% weakpoint aim must suppress recoil-induced headshots: aimed={hs_aimed} uncomp={hs_uncomp}"

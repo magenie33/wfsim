@@ -14,7 +14,7 @@ effects:
     value: 0.6
   # from: "-60% Weapon Recoil"
   - kind: recoil_reduction
-    value: 0.6
+    value: -0.6
 
 source:
   url: https://wiki.warframe.com/w/Zylok_Incarnon_Genesis

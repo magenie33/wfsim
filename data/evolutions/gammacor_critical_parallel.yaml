@@ -12,9 +12,9 @@ effects:
   # from: "Increase Base Critical Chance by +20%"
   - kind: flat_base_crit_chance
     value: 0.2
-  # from: "Increase Base Critical Damage Multiplier by +0.2x"
+  # from: "Increase Base Critical Damage Multiplier by +0.2x" (client ADD_BASE 0.16, UI rounds to 0.1)
   - kind: flat_base_crit_multiplier
-    value: 0.2
+    value: 0.16
 
 source:
   url: https://wiki.warframe.com/w/Gammacor_Incarnon_Genesis

@@ -295,8 +295,6 @@ pub(super) fn land_the_shot(
     let mut beam_ramp = l.beam_ramp;
     let radial_delay = if radial_only || spatial.is_some() {
         0.
-    } else if let Some(rule) = active.bespoke.as_ref().and_then(|b| b.turret_disc) {
-        carriers::lifetime(rule, l.spend_this_shot, active.flight_seconds(me.params.gap()) / l.flight_speed_multiplier)
     } else {
         active.radial.map_or(0., |rad| rad.contact_delay(&mut d.extra))
     };

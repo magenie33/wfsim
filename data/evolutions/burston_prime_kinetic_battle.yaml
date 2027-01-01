@@ -14,7 +14,7 @@ effects:
   # model reads it. On a burst rifle it is the tier's real pick in game and
   # worth nothing in this sim, which is a gap in the SIM, not in the data.
   - kind: recoil_reduction
-    value: 0.50
+    value: -0.50
 
 source:
   url: https://wiki.warframe.com/w/Burston_Incarnon_Genesis

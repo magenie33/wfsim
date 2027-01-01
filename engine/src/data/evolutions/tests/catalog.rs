@@ -460,3 +460,43 @@ fn a_weapons_ladder_read_alone_is_the_catalogs() {
         }
     }
 }
+
+#[test]
+fn recoil_reduction_evolutions_are_negative() {
+    let mut count = 0usize;
+    for evo in pool() {
+        for eff in &evo.effects {
+            if let EvoEffect::Indirect(crate::model::IndirectStat::Recoil, v) = *eff {
+                assert!(
+                    v < 0.0,
+                    "{}: recoil_reduction must be negative (less recoil), got {v}",
+                    evo.id
+                );
+                count += 1;
+            }
+        }
+    }
+    assert!(count >= 38, "expected at least 38 recoil_reduction evolutions, got {count}");
+    assert_eq!(
+        get("gammacor_critical_parallel")
+            .unwrap()
+            .effects
+            .iter()
+            .find_map(|e| match e {
+                EvoEffect::FlatBaseCritMultiplier(v) => Some(*v),
+                _ => None,
+            }),
+        Some(0.16)
+    );
+    assert_eq!(
+        get("kunai_swift_deliverance")
+            .unwrap()
+            .effects
+            .iter()
+            .find_map(|e| match e {
+                EvoEffect::Indirect(crate::model::IndirectStat::ProjectileSpeed, v) => Some(*v),
+                _ => None,
+            }),
+        Some(0.5)
+    );
+}

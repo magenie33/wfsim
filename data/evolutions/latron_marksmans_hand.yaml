@@ -14,7 +14,7 @@ effects:
   # It changes no shot: recoil is spatial and the arena has no geometry, so
   # every round lands here regardless.
   - kind: recoil_reduction
-    value: 0.60
+    value: -0.60
 
 source:
   url: https://wiki.warframe.com/w/Latron_Incarnon_Genesis

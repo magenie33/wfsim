@@ -11,7 +11,7 @@ selection: choose_one
 effects:
   # from: "-50% Weapon Recoil"
   - kind: recoil_reduction
-    value: 0.5
+    value: -0.5
 
 source:
   url: https://wiki.warframe.com/w/Felarx

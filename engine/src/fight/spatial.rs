@@ -1810,15 +1810,7 @@ pub(super) fn launch<'p>(
             .ballistics
             .filter(|b| cube.is_none() && active.orb.is_none() && b.explode_on_expiry && !b.explode_on_impact && b.max_life_seconds > 0.0)
             .and_then(|b| projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)));
-        let spatial_radial = active.radial.filter(|_| active.max_live_projectiles.is_none() && active.simulor_parts.is_none() && !returning && seek.is_none()).map(|mut radial| {
-            if let Some(td) = active.bespoke.as_ref().and_then(|b| b.turret_disc) {
-                let flight = path.impacts.first().map_or_else(|| path.detonations.first().map_or_else(||
-                    scene.floor_contact(path.muzzle, path.direction, projectile_speed_mps, active.range_m)
-                        .map_or(0., |(_, _, dt)| dt), |d| d.seconds), |h| h.seconds);
-                radial.delay_seconds = carriers::lifetime(td, l.spend_this_shot, flight);
-            }
-            radial
-        });
+        let spatial_radial = active.radial.filter(|_| active.max_live_projectiles.is_none() && active.simulor_parts.is_none() && !returning && seek.is_none());
         let terminal_wave = spatial_radial.is_some_and(|r| r.blast_kind == crate::model::BlastKind::Terminal)
             && active.ballistics.is_some_and(|b| b.is_wave_projectile && b.free_avatar_pierce);
         if let Some(radial) = spatial_radial.filter(|_| rebound.is_some()) {
@@ -2327,12 +2319,20 @@ pub(super) fn launch<'p>(
                 }
             }
         }
-        if spatial_radial.is_some() || stepped_surface.is_some() {
+        if spatial_radial.is_some()
+            || stepped_surface.is_some()
+            || active.bespoke.as_ref().is_some_and(|b| b.turret_disc.is_some())
+        {
             let surface = surface_blasts.first().map(|h| (h.point, h.seconds))
                 .or_else(|| stepped_surface.map(|(p, _, t)| (p, t)))
                 .or_else(|| {
                     active.bespoke.as_ref()?.turret_disc?;
                     path.detonations.iter().find(|d| d.body.is_none()).map(|d| (d.point, d.seconds))
+                        .or_else(|| {
+                            scene
+                                .floor_contact(path.muzzle, path.direction, projectile_speed_mps, active.range_m)
+                                .map(|(p, _, dt)| (p, dt))
+                        })
                 });
             if let Some((point, seconds)) = surface.filter(|_| path.impacts.is_empty()) {
                 if let Some(fp) = active

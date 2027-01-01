@@ -14,7 +14,7 @@ effects:
     value: 0.4
   # from: "-40% Weapon Recoil"
   - kind: recoil_reduction
-    value: 0.4
+    value: -0.4
 
 source:
   url: https://wiki.warframe.com/w/Ballistica_Incarnon_Genesis

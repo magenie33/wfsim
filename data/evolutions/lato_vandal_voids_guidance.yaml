@@ -14,7 +14,7 @@ effects:
     value: 0.5
   # from: "-50% Recoil"
   - kind: recoil_reduction
-    value: 0.5
+    value: -0.5
 
 source:
   url: https://wiki.warframe.com/w/Lato_Incarnon_Genesis
