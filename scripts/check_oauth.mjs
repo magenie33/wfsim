@@ -37,12 +37,22 @@ const verifier = "x".repeat(48);
 const params = { client_id: "simfleet", redirect_uri: "http://127.0.0.1:5555/callback", scope: "identity:read contribution:read",
   code_challenge_method: "S256", code_challenge: await sha256(verifier), state: "a+b" };
 for (const change of [{ client_id: "unknown" }, { scope: "write" }, { scope: "" }, { code_challenge_method: "plain" },
-  { code_challenge: "short" }, { redirect_uri: "http://localhost:123@evil.test/" }]) await call(review, { ...params, ...change }, null, 400);
+  { code_challenge: "short" }, { redirect_uri: "http://localhost:123@evil.test/" },
+  { redirect_uri: "https://dc.jiuuvd.cn/contributors" }]) await call(review, { ...params, ...change }, null, 400);
 assert.equal((await call(review, params)).client.name, "simfleet");
-const issue = async () => {
-  const url = new URL((await call(approve, params)).redirect_to);
-  assert.equal(url.searchParams.get("state"), params.state);
-  return { client_id: params.client_id, redirect_uri: params.redirect_uri, code: url.searchParams.get("code"),
+const dcstatCallback = "https://dc.jiuuvd.cn/contributors";
+const dcstatParams = { ...params, client_id: "sim_dcstat", redirect_uri: dcstatCallback };
+assert.equal((await call(review, dcstatParams)).client.name, "Sim.DCStat");
+for (const redirect_uri of ["http://127.0.0.1:5555/callback", "http://localhost:5555/contributors"])
+  assert.equal((await call(review, { ...dcstatParams, redirect_uri })).redirect_uri, redirect_uri);
+for (const redirect_uri of ["https://dc.jiuuvd.cn/", "https://dc.jiuuvd.cn/contributors/",
+  "https://dc.jiuuvd.cn/contributors?x=1", "http://dc.jiuuvd.cn/contributors",
+  "https://dc.jiuuvd.cn/contributors#frag", "https://evil.test/contributors"])
+  await call(review, { ...dcstatParams, redirect_uri }, null, 400);
+const issue = async (p = params) => {
+  const url = new URL((await call(approve, p)).redirect_to);
+  assert.equal(url.searchParams.get("state"), p.state);
+  return { client_id: p.client_id, redirect_uri: p.redirect_uri, code: url.searchParams.get("code"),
     grant_type: "authorization_code", code_verifier: verifier };
 };
 const exchange = "/api/oauth/token", expired = await issue();
@@ -76,6 +86,14 @@ const pending = await issue();
 await call(base + "/revoke", { kind: "grant", id: (await call(base)).grants[0].id });
 await call(me, undefined, token, 401);
 await call(exchange, pending, null, 400);
+const dcstatCode = await issue(dcstatParams);
+for (const change of [{ redirect_uri: "http://127.0.0.1:5555/callback" }, { client_id: "simfleet" }])
+  await call(exchange, { ...dcstatCode, ...change }, null, 400);
+const { access_token: dcstatToken } = await call(exchange, dcstatCode);
+const dcstatMe = await call(me, undefined, dcstatToken);
+assert.equal(dcstatMe.sub.length, 32);
+assert.notEqual(dcstatMe.sub, named.sub);
+await call(summary, undefined, dcstatToken);
 const pat = { name: "test", scopes: ["identity:read"] };
 for (const change of [{ scopes: [] }, { scopes: ["write"] }, { name: "bad\n" }, { expires_days: 366 }])
   await call(base + "/tokens", { ...pat, ...change }, null, 400);

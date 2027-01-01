@@ -21,12 +21,14 @@ Email, login subjects, internal account IDs and billing secrets stay private.
 ## Authorization code with PKCE
 
 1. Generate a fresh verifier (43–128 unreserved ASCII characters) and random
-   state. Listen on a local port. Open `/oauth/authorize` in the browser
-   with URL-encoded `response_type=code`, `client_id`, `redirect_uri`,
-   space-separated `scope`, `state`, `code_challenge_method=S256` and
-   `code_challenge` (unpadded base64url of the verifier’s SHA-256 digest).
-   The registered clients `simfleet` and `sim_dcstat` accept HTTP loopback
-   callbacks on 127.0.0.1 or localhost with an explicit port and no fragment.
+   state. Listen on a local port or use a registered callback URL. Open
+   `/oauth/authorize` in the browser with URL-encoded `response_type=code`,
+   `client_id`, `redirect_uri`, space-separated `scope`, `state`,
+   `code_challenge_method=S256` and `code_challenge` (unpadded base64url of
+   the verifier’s SHA-256 digest). The registered clients `simfleet` and
+   `sim_dcstat` accept HTTP loopback callbacks on 127.0.0.1 or localhost with
+   an explicit port and no fragment; `sim_dcstat` also accepts the exact
+   callback `https://dc.jiuuvd.cn/contributors`.
 2. WFSim handles sign-in and consent. Validate returned state before using
    the code. Cancellation returns `error=access_denied`.
 3. Within 60 seconds POST `grant_type=authorization_code`, `code`,

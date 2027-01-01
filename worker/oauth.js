@@ -8,7 +8,8 @@ export const OAUTH_CLIENTS = {
   simfleet: { id: "simfleet", name: "simfleet", description: "Independent compute CLI client for WFSim.",
     homepage: "https://github.com/superexboom/simfleet", loopback: true, redirect_uris: [], allowed_scopes: scopes },
   sim_dcstat: { id: "sim_dcstat", name: "Sim.DCStat", description: "Independent contributor-points statistics tool for WFSim.",
-    homepage: "https://github.com/ZTKenan/Sim.DCStat", loopback: true, redirect_uris: [], allowed_scopes: scopes },
+    homepage: "https://github.com/ZTKenan/Sim.DCStat", loopback: true,
+    redirect_uris: ["https://dc.jiuuvd.cn/contributors"], allowed_scopes: scopes },
 };
 const prefix = "/api/account/oauth";
 const day = 86400;
