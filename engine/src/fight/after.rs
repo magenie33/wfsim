@@ -340,7 +340,17 @@ pub(super) fn next_shot_due(
         // Phenmor's Incarnon form still spends most of its 408-round magazine
         // at 60% of whatever it was built to.
         let rate = active.sustained_fire_rate.map_or(rate, |s| s.refire_rate(rate, spool.shots));
-        let max_spool = active.sustained_fire_rate.map_or(f64::INFINITY, |s| s.max_counter_shots());
+        let max_spool = active
+            .bespoke
+            .as_ref()
+            .and_then(|b| b.pellet_spool)
+            .map_or_else(
+                || active.sustained_fire_rate.map_or(f64::INFINITY, |s| s.max_counter_shots()),
+                |ps| {
+                    let pellet_cap = f64::from(ps.max_pellets.saturating_sub(ps.initial_pellets).max(1));
+                    active.sustained_fire_rate.map_or(pellet_cap, |s| s.max_counter_shots().max(pellet_cap))
+                },
+            );
         spool.shots = (spool.shots + 1.0).min(max_spool);
         // A bow pays its draw before the trigger; its nock is a separate action.
         if active.bow_cycle.is_some() {
