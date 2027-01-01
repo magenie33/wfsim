@@ -67,10 +67,7 @@ attack:
   projectile_speed_mps: 57
   damage: {}
 
-  # THE EXPLOSION: "Shots explode in a 4.7 meter radius on impact", "linear
-  # Damage Falloff from 100% to 50% from central impact", "Can benefit from
-  # Fulmination (Primed)", and "Initial hit and explosion apply status
-  # separately".
+  # Q95 EggClusterProjectile uses sqrt(1 - distance / radius) on the main blast.
   radial:
     extra_hit_reads: even   # see notes: extra_hit_reads
     damage: { toxin: 103 }
@@ -78,7 +75,8 @@ attack:
     blast_kind: contact
     takes_blast_radius_mods: true
     falloff_start_m: 0.0
-    falloff_reduction: 0.50
+    falloff_reduction: 1.0
+    falloff_exponent: 0.5
   cluster:
     count: 3
     crit_chance: 0.0

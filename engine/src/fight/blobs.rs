@@ -190,28 +190,35 @@ fn settle_blob(
     }
 }
 
-/// One direct contact or surface explosion from a child (GUN-3D-PHYSICS-CLOSURE-01).
+/// A surface or expiry explosion. Avatar crossings have zero attack and embed damage.
 /// Exactly one terminal packet per live projectile accounts for the global cap.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct BlobFragment {
     pub(super) owner: Seat,
     pub(super) at: f64,
-    center: crate::rules::geometry::Vec3,
-    contact: Option<(usize, u32, bool)>,
-    terminal: bool,
+    pub(super) center: crate::rules::geometry::Vec3,
+    pub(super) terminal: bool,
 }
 
 #[wfsim_gas_macro::metered]
 impl BlobFragment {
+    /// Child script PROTO 5 scales the available slots before applying the minimum.
+    pub(super) fn count(rule: crate::model::BlobChildren, stacks: u32, max_stacks: u32, live: usize) -> usize {
+        let cap = rule.launch_cap.min(rule.cap.saturating_sub(live));
+        if cap < 2 { return cap; }
+        let max_stacks = max_stacks.max(1);
+        (cap * stacks.min(max_stacks) as usize / max_stacks as usize).max(2)
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn launch(
         entities: &mut Vec<Entity>, scene: &crate::scene::Scene, pile: BlobPile,
         center: crate::rules::geometry::Vec3, at: f64, rule: crate::model::BlobChildren,
         bodies: &[Body], d: &mut crate::rules::rng::Draws, rec: &mut crate::record::Record,
     ) {
-        use crate::rules::geometry::Vec3;
+        use crate::rules::{geometry::Vec3, math::Portable};
         let live = entities.iter().filter(|e| matches!(e, Entity::Fragment(f) if f.terminal)).count();
-        let count = (pile.stacks as usize + 1).min(rule.cap.saturating_sub(live));
+        let count = Self::count(rule, pile.stacks, pile.part.cap, live);
         let owner = pile.owner;
         let model = crate::model::ReboundBlast {
             reflections: rule.impacts.saturating_sub(1), lifetime_seconds: rule.lifetime,
@@ -227,23 +234,16 @@ impl BlobFragment {
             let mut path = scene.launch_flight(false, 0., 0., &eligible, None);
             let sample = |[a,b]: [f64;2], u: f64| a + (b-a)*u;
             let pitch = sample(rule.pitch_deg, d.blast_dir.next_f64()).to_radians();
-            let (up, flat) = libm::sincos(pitch);
-            let (x,z) = libm::sincos(std::f64::consts::TAU * d.blast_dir.next_f64());
+            let (up, flat) = pitch.sin_cos_portable();
+            let (x,z) = (std::f64::consts::TAU * d.blast_dir.next_f64()).sin_cos_portable();
             let speed = sample(rule.speed, d.blast_dir.next_f64());
             path.entity = Some("blob_fragment");
             path.muzzle = center;
             path.direction = Vec3([flat*x, up, flat*z]);
             scene.trace_ballistic_bursts(&mut path, model, &profile, speed, 0., None, None, true, &eligible, &[]);
-            for hit in &path.impacts {
-                if hit.body == pile.contact.body && hit.travel <= 1e-6 { continue; }
-                entities.push(Entity::Fragment(Self {
-                    owner, at: at + hit.seconds, center: hit.point, terminal: false,
-                    contact: Some((hit.body, bodies[hit.body].state.generation, hit.part == 1)),
-                }));
-            }
             for (j, det) in path.detonations.iter().enumerate() {
                 entities.push(Entity::Fragment(Self {
-                    owner, at: at + det.seconds, center: det.point, contact: None,
+                    owner, at: at + det.seconds, center: det.point,
                     terminal: j + 1 == path.detonations.len(),
                 }));
             }
@@ -255,34 +255,38 @@ impl BlobFragment {
         let params = turn.params;
         let Some((scene, blob)) = params.scene_3d.as_ref().zip(params.blob) else { return };
         let Some(rule) = params.bespoke.as_ref().and_then(|b| b.blob_children) else { return };
-        let blast = self.contact.is_none();
         let scale = if self.terminal { rule.terminal_multiplier } else { 1. };
-        let mut part = lingering_of(if blast { &blob.explosion } else { &blob.hit }, None);
+        let mut part = lingering_of(&blob.explosion, None);
         part.damage = part.damage.scale(scale);
         part.modified_base *= scale;
-        part.radius_m = rule.radius * scale;
+        part.radius_m = rule.radius;
         let mut ctx = *turn.ctx;
-        ctx.direct_hit = !blast;
+        ctx.direct_hit = false;
+        ctx.flat_crit = turn.bar.total_contributions().flat_crit_chance
+            + crate::data::abilities::flat_crit_at(&params.abilities_now(), self.at);
+        let (mut hit, mut big_crit) = (false, false);
         for (b, body) in bodies.iter_mut().enumerate() {
             if body.state.phase != Phase::Physical { continue; }
             let Some(spec) = params.body(b) else { continue };
-            let falloff = if let Some((target, generation, _)) = self.contact {
-                if b != target || body.state.generation != generation { continue; }
-                1.
-            } else {
-                let off = super::displacement::live_offset(body, self.at);
-                let pose = super::displacement::active_pose(body, self.at);
-                part.falloff_at(scene.distance_if_near_posed(self.center, b, off, pose, part.radius_m))
-            };
+            let off = super::displacement::live_offset(body, self.at);
+            let pose = super::displacement::active_pose(body, self.at);
+            let falloff = part.falloff_at(scene.distance_if_near_posed(self.center, b, off, pose, part.radius_m));
             if falloff <= 0. { continue; }
             process_ticks(turn.w, body, turn.gal, turn.arc, self.at + 1e-9, params, params, r, rec,
                 &mut turn.d.status, spec.params, b);
             if body.state.phase != Phase::Physical { continue; }
             let outcome = field_tick_seeded(turn.w, self.owner, &part, falloff, self.at, &ctx,
                 body, b, turn.gal, turn.arc, params, params, r, rec, turn.d, spec.params,
-                crate::record::Origin::Blob, self.contact.map(|(_,_,head)| f64::from(head)), blast, None);
+                crate::record::Origin::Blob, None, true, None);
+            hit = true;
+            big_crit |= outcome.crit_tier >= 2;
             if outcome.killed {
                 body.debuffs.on_death(self.at, self.owner, params.acid_shells, spec.params);
+            }
+        }
+        if hit {
+            if let Some(en) = turn.enervate.as_mut() {
+                en.on_event(&Event::Hit(Hit { big_crit, ..Hit::default() }), self.at, turn.bar);
             }
         }
     }

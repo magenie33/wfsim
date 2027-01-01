@@ -582,6 +582,7 @@ pub struct ClusterFlight {
 #[serde(deny_unknown_fields)]
 pub struct BlobChildren {
     pub cap: usize,
+    pub launch_cap: usize,
     pub speed: [f64; 2],
     pub pitch_deg: [f64; 2],
     pub gravity: f32,

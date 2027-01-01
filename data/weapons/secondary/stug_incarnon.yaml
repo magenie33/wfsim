@@ -40,7 +40,9 @@ co_behavior: inert
 
 bespoke:
   blob_children:
+    # PROTO 5 limits concurrent projectiles and each launch separately.
     cap: 70
+    launch_cap: 5
     speed: [7.5, 15]
     pitch_deg: [15, 75]
     gravity: 1.25
@@ -48,7 +50,8 @@ bespoke:
     lifetime: 4
     impacts: 3
     radius: 1.5
-    terminal_multiplier: 2.5
+    # IncarnonBouncingGooProjectile.OnProjectileContactScript
+    terminal_multiplier: 1.0
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from

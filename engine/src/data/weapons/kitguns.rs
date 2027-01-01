@@ -135,6 +135,8 @@ pub struct BlastForm {
     /// explosion's falloff is centre-to-rim and therefore needs no distances,
     /// which is why this is not the `Falloff` a shot carries.
     pub falloff_to: f64,
+    #[serde(default)]
+    pub falloff_exponent: Option<f32>,
     /// ADDED: its own vector, per grip, exactly as the chamber's damage is.
     #[serde(default)]
     pub damage: BTreeMap<String, BTreeMap<String, f64>>,
@@ -447,6 +449,7 @@ pub struct Assembled {
 pub struct AssembledBlast {
     pub radius_m: f64,
     pub falloff_to: f64,
+    pub falloff_exponent: Option<f32>,
     /// What the explosion deals.
     pub damage: BTreeMap<String, f64>,
     /// What is LEFT of the direct hit. Equal to the shot for an ADDED
@@ -583,6 +586,7 @@ pub fn assemble(a: &Assembly) -> Option<Assembled> {
                         AssembledBlast {
                             radius_m: f.radius_m,
                             falloff_to: f.falloff_to,
+                            falloff_exponent: f.falloff_exponent,
                             damage,
                             direct,
                         },
@@ -832,7 +836,10 @@ mod tests {
                 );
                 assert!(f.radius_m > 0.0, "{}/{name}: radius {}", c.id, f.radius_m);
                 assert!(
-                    f.falloff_to > 0.0 && f.falloff_to <= 1.0,
+                    match f.falloff_exponent {
+                        Some(power) => power.is_finite() && power > 0.0 && f.falloff_to == 0.0,
+                        None => f.falloff_to > 0.0 && f.falloff_to <= 1.0,
+                    },
                     "{}/{name}: falloff_to {}",
                     c.id,
                     f.falloff_to

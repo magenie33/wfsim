@@ -32,9 +32,7 @@ trigger: "Semi-Auto"
 shot_type: "Projectile"
 riven_disposition: 1.2
 silent: false
-# NO FALLOFF STATED, deliberately. The page gives "100% to ?% from 13m to 26m",
-# the module's 0.9 carries its author's own "TODO: Unknown falloff reduction",
-# and `Module:Weapons/data/modular` gives 0 — three answers, none of them one.
+# Q95 EggClusterProjectile uses no travel falloff on contact.
 spread:
   min_deg: 12
   max_deg: 22
@@ -71,16 +69,15 @@ magazine:
 
 # ================= THE EXPLOSION =================
 #
-# "Shots explode in a 4.7 meter radius on impact with a surface or enemy, then
-# split into 3 smaller bomblets", falloff "100% to 50% from central impact",
-# and it "Can benefit from Fulmination (Primed)".
+# Q95 EggClusterProjectile uses sqrt(1 - distance / radius) on the main blast.
 blast:
   radius_mods: [fulmination]
   self_stagger: true
   forms:
     base:
       radius_m: 4.7
-      falloff_to: 0.50
+      falloff_to: 0.0
+      falloff_exponent: 0.5
       # THE WHOLE TOXIN IS THE FIRST EXPLOSION. The module splits the types
       # (Impact to the projectile, Toxin to every child) and publishes no share
       # for the bomblets, so they are admitted on the entry rather than carved.
