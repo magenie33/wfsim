@@ -437,7 +437,7 @@ stays the working copy: signed out, or without the feature, nothing runs.
 | the page re-applies an entry on screen that changed, for every collection `COLLECTIONS` names | `syncShow` |
 | a browser that synced with another account merges nothing until the reader asks on `/account`, and counts none of it as this account's | `other`, `syncAdopt`, `syncedCounts` |
 | undo steps over a list that changed underneath them are dropped | `syncShow` |
-| an entry with `cloud_sync: false` stays on this browser; the cloud on its chip — and on a riven's row in its list — switches it | `isCloudSynced`, `cloudMark` |
+| an entry with `cloud_sync: false` stays on this browser; explicitly turning one on writes a local-only `cloud_sync: true` (stripped from the wire body and signature) so manual selection overrides "upload new items" being off, while `undefined` takes the new-entry default | `isCloudSynced`, `syncSwitch`, `syncBody`, `syncRound` |
 | signed out where accounts exist, the cloud is hollow and links to sign in, coming back to the page; a click on it picks no entry | `cloudMark` |
 | taking one off the account sends `{ id, cloud_sync: false }` and nothing else; another browser keeps its copy and stops syncing it | `syncRound`, `syncApply` |
 | a new entry is synced unless "upload new items" (this browser's `wfsim-sync-auto`) is off | `syncRound` |

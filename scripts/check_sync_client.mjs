@@ -191,12 +191,18 @@ const r = await evaluate(`(async () => {
   out.rivenOff = (loadPresetList(RIVENS).find((p) => p.id === rid) || {}).cloud_sync === false
     && !!rcloud() && !rcloud().classList.contains('on') && !activeRivenId();
   history.pushState({}, '', '/weapons/Torid/builder'); route(); await sleep(1400);
-  // "UPLOAD NEW ITEMS" OFF: a new entry stays here.
+  // "UPLOAD NEW ITEMS" OFF: a new entry stays here, while an explicit choice to
+  // sync an unconfirmed entry still uploads it without toggling auto-upload.
   setSyncAuto(false);
   const add = (id) => localStorage.setItem(L, JSON.stringify(builds().concat([{ id, scope: 'torid', name: id, savedAt: Date.now(), state: st('serration') }])));
-  add('n1');
+  add('n1'); add('n1m');
   await syncNow();
   out.autoOff = (builds().find((p) => p.id === 'n1') || {}).cloud_sync === false && !srv.acc1.has('n1');
+  const opted = setCloudSync(L, 'n1m', true);
+  await quiet(); await syncNow(); await syncNow();
+  const s1m = srv.acc1.get('n1m');
+  out.autoOffManual = opted === true && !!s1m && !('cloud_sync' in (s1m.body || {}))
+    && (builds().find((p) => p.id === 'n1m') || {}).cloud_sync !== false && !syncAuto();
   setSyncAuto(true);
   // THE ALLOWANCE THE SERVER STATES: the entry that fills it is taken, the one
   // past it stays here, and turning one on past it is refused out loud.
@@ -337,6 +343,7 @@ check("on again, the whole entry travels", r.onAgain === true);
 check("a riven in its list carries its cloud, filled", r.rivenMark === true);
 check("...and a click keeps it on this browser only, opening nothing", r.rivenOff === true);
 check("with \"upload new items\" off, a new entry stays on this browser", r.autoOff === true);
+check("...and explicitly turning an unconfirmed entry on still uploads it without flipping auto-upload", r.autoOffManual === true);
 check("the entry that fills the allowance is taken, the one past it stays here",
   ok(r.allowance) === ok([true, true, false]), ok(r.allowance));
 check("...and turning one on past it is refused, out loud", r.refused === true);

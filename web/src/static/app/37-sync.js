@@ -101,13 +101,14 @@ function setCloudSync(list, id, on) {
   syncSoon(0);
   return true;
 }
-/// Write one entry's choice, and nothing else.
+/// Write one entry's choice, and nothing else: `true` for explicit sync,
+/// `false` for local-only, keeping `undefined` reserved for unset new entries.
 function syncSwitch(list, id, on) {
   let ps;
   try { ps = JSON.parse(localStorage.getItem(list)); } catch (_) { return false; }
   const p = Array.isArray(ps) && ps.find((x) => x && x.id === id);
   if (!p) return false;
-  if (on) delete p.cloud_sync; else p.cloud_sync = false;
+  p.cloud_sync = !!on;
   try { localStorage.setItem(list, JSON.stringify(ps)); } catch (_) { return false; }
   return true;
 }
@@ -144,14 +145,19 @@ function syncState() {
 }
 const saveSyncState = (s) => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(s)); } catch (_) { /* resent next time */ } };
 
-/// WHAT TRAVELS is the entry less a measured result an older page left in it —
-/// results are records of their own (`results`) and do not travel.
-const syncBody = (p) => { const { lastResult, ...rest } = p; return rest; };
+/// WHAT TRAVELS is the entry less a measured result an older page left in it
+/// and the local-only `cloud_sync: true` opt-in marker — results are records of
+/// their own (`results`) and do not travel.
+const syncBody = (p) => {
+  const { lastResult, cloud_sync, ...rest } = p;
+  return cloud_sync === false ? { ...rest, cloud_sync } : rest;
+};
 /// WHAT COUNTS AS A CHANGE: everything that travels except when it was saved,
 /// which an auto-save moves without changing anything.
 function syncComparable(p) {
-  const { lastResult, savedAt, ...rest } = p;
-  return JSON.stringify(rest, (_, value) => value && typeof value === "object" && !Array.isArray(value)
+  const { lastResult, savedAt, cloud_sync, ...rest } = p;
+  const body = cloud_sync === false ? { ...rest, cloud_sync } : rest;
+  return JSON.stringify(body, (_, value) => value && typeof value === "object" && !Array.isArray(value)
     ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, value[key]])) : value);
 }
 function syncSig(p) {
@@ -293,8 +299,10 @@ async function syncRound(who) {
   for (const [id, { list, p }] of order) {
     // A NEW ENTRY TAKES THE DEFAULT: synced, unless "upload new items" is off
     // or its pool's allowance is used — then it stays here, and says so.
-    if (!st.known[id] && p.cloud_sync === undefined && !brought.has(id)) {
-      if (!syncAuto() || !syncRoom(syncPool(list), counts)) {
+    // An explicit local opt-in (`cloud_sync === true`) overrides auto-off while
+    // still counting against the pool allowance.
+    if (!st.known[id] && p.cloud_sync !== false && !brought.has(id)) {
+      if ((p.cloud_sync === undefined && !syncAuto()) || !syncRoom(syncPool(list), counts)) {
         syncSwitch(list, id, false);
         p.cloud_sync = false;
       } else counts[syncPool(list)]++;
@@ -308,8 +316,8 @@ async function syncRound(who) {
           if (!c || c.list !== presetListKey(r.domain) || brought.has(r.id)) continue;
           if (isCloudSynced(c.p) && st.known[r.id]) continue;
           if (!syncRoom("customs", counts)) { short.add(c.p.name || r.id); continue; }
-          if (c.p.cloud_sync === false) syncSwitch(c.list, r.id, true);
-          delete c.p.cloud_sync;
+          if (c.p.cloud_sync !== true) syncSwitch(c.list, r.id, true);
+          c.p.cloud_sync = true;
           brought.add(r.id);
           counts.customs++;
         }
