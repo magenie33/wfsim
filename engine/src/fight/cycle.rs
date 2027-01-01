@@ -215,7 +215,8 @@ pub(super) fn charge_magazine_cycle(
                 // takes Ready Retaliation when the buff is up — and, not being
                 // a reload, neither arms nor drops it.
                 let spent = rescale_reload(cy.transmute_out_seconds, cy.reload_bucket,
-                    live_reload_speed(params, &cy.base_form, *rs_armed, buff_stacks, *t));
+                    live_reload_speed(params, &cy.base_form, *rs_armed, buff_stacks, *t)
+                        + super::reload::arcane_reload_speed(params, arc, *t));
                 rec.push(*t, None, crate::record::Kind::TransformStart {
                     seconds: spent,
                     into_transmuted: false,
@@ -595,7 +596,8 @@ pub(super) fn charge_the_gauge(
                 // `ReloadComplete` are different events.
                 let transformed_from_empty = !can_fire(incarnon.base_magazine, 1.0);
                 let spent = rescale_reload(cy.transmute_seconds, cy.reload_bucket,
-                    live_reload_speed(&cy.base_form, &cy.base_form, *rs_armed, buff_stacks, *t));
+                    live_reload_speed(&cy.base_form, &cy.base_form, *rs_armed, buff_stacks, *t)
+                        + super::reload::arcane_reload_speed(params, arc, *t));
                 rec.push(*t, None, crate::record::Kind::TransformStart {
                     seconds: spent,
                     into_transmuted: true,

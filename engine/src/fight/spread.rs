@@ -770,6 +770,17 @@ pub(super) fn spread_hit(
     {
         foe.debuffs.spinnerex_hit_at = Some((seat, t));
     }
+    // Q83 checks the victim's existing Radiation before this packet applies its procs.
+    let want_irradiate = params.arcane.echo_share > 0.0
+        && matches!(by, SpreadBy::Chain | SpreadBy::Tendril | SpreadBy::Ricochet
+            | SpreadBy::PunchThrough | SpreadBy::Contact)
+        && foe.debuffs.confusion.len() >= params.arcane.echo_needs_radiation_stacks as usize;
+    let echo_strike = |forced: &[DamageType], procs: &[DamageType]| SpreadStrike {
+        raw_per_bucket, shares, crit_multiplier, crit_tier, attrition, modded_base,
+        status_chance, forced: status::HitProcs::from_slice(forced),
+        triggered_procs: Some(status::HitProcs::from_slice(procs)),
+        status_vector: *status_vector,
+    };
     if killed {
         foe.fallen = true;
         gal.bump_on_kill(params, t);
@@ -800,7 +811,7 @@ pub(super) fn spread_hit(
             && !spec.params.status_immunities.contains(&DamageType::Magnetic);
         let force = params.arcane.force > 0. && matches!(by, SpreadBy::FollowThrough | SpreadBy::MeleeRadius | SpreadBy::Contact);
         let mut procs = Vec::new();
-        if force || want_prolif || want_tau_impact || want_melee_vortex {
+        if force || want_prolif || want_tau_impact || want_melee_vortex || want_irradiate {
             let received_chance = foe.debuffs.received_proc_chance(status_chance, t);
             let handlers = foe.state.proc_handlers;
             let ordinary;
@@ -814,6 +825,9 @@ pub(super) fn spread_hit(
                     &ordinary
                 }
             };
+            if want_irradiate {
+                irradiate::submit_direct_echo(t, foe, inst.target, params, arc, || echo_strike(forced, killing_procs));
+            }
             if force {
                 procs.extend(status::applied_procs(killing_procs, &spec.params.status_immunities));
             }
@@ -934,6 +948,9 @@ pub(super) fn spread_hit(
             &ordinary
         }
     };
+    if want_irradiate {
+        irradiate::submit_direct_echo(t, foe, inst.target, params, arc, || echo_strike(forced, procs));
+    }
     let mut branch;
     let procs = if params.arcane.encumber_chance > 0. && matches!(by, SpreadBy::Chain | SpreadBy::Tendril) {
         branch = status::HitProcs::from_slice(procs);
@@ -1117,16 +1134,6 @@ pub(super) fn spread_hit(
     if by == SpreadBy::FollowThrough {
         landed.killed |= detonate_heavy_status(seat, inst.target, foe, spec.params, params, active, w,
             active.spends_combo || tennokai_heavy, t, gal, arc, r, rec, &mut d.status);
-    }
-    if params.arcane.echo_share > 0.0 && matches!(by, SpreadBy::Chain | SpreadBy::Tendril
-        | SpreadBy::Ricochet | SpreadBy::PunchThrough | SpreadBy::Contact)
-    {
-        irradiate::submit_direct_echo(t, foe, inst.target, params, arc, || SpreadStrike {
-            raw_per_bucket, shares, crit_multiplier, crit_tier, attrition, modded_base,
-            status_chance, forced: status::HitProcs::from_slice(forced),
-            triggered_procs: Some(status::HitProcs::from_slice(procs)),
-            status_vector: *status_vector,
-        });
     }
     landed
 }
@@ -1691,7 +1698,8 @@ pub(super) fn spread_from_echo(
     // See `process_ticks` — this instance's statuses are settled here.
     w: &mut CardWindows,
     bodies: &mut [Body],
-    recipients: &[usize],
+    source: usize,
+    geometry: &SpreadGeometry<'_>,
     share: f64,
     params: &FightParams,
     active: &FightParams,
@@ -1710,7 +1718,16 @@ pub(super) fn spread_from_echo(
     d: &mut crate::rules::rng::Draws,
     t: f64,
 ) {
-    if recipients.is_empty() { return; }
+    // Q85 resumes on the next frame. Only the planar formation has static neighbours.
+    let posed = params.scene_3d.as_ref().map(|scene| {
+        let host = &bodies[source];
+        let origin = scene.body_aabb_center_posed(source, displacement::live_offset(host, t),
+            displacement::active_pose(host, t));
+        (scene, origin)
+    });
+    let planar = posed.is_none().then(|| geometry.echo_recipients(source));
+    let count = planar.map_or(bodies.len(), <[usize]>::len);
+    if count == 0 { return; }
     let mut echo = EchoInputs::for_group(status_vector, shares, active, params, t, w);
     let share = share * crate::data::abilities::irradiate_multiplier_at(&params.abilities_now(), t);
     // P5 DoRadialAttack copies eventDamageData:GetProcCount(0..12) verbatim as forced procs
@@ -1735,10 +1752,17 @@ pub(super) fn spread_from_echo(
     });
     let mut shared = None;
     let mut last_draw = None;
-    for &b in recipients {
+    for index in 0..count {
+        let b = planar.map_or(index, |row| row[index]);
+        if b == source { continue; }
         let Some(foe) = bodies.get_mut(b) else { break };
+        if foe.fallen || foe.state.phase != Phase::Physical { continue; }
+        if let Some((scene, origin)) = posed {
+            let radius = params.arcane.echo_radius_m;
+            if scene.distance_if_near_posed(origin, b, displacement::live_offset(foe, t),
+                displacement::active_pose(foe, t), radius) > radius { continue; }
+        }
         let Some(spec) = params.body(b) else { continue };
-        if foe.fallen { continue; }
         let (crit_tier, crit_multiplier, attrition) = match status_vector.echo {
             Some(hit) => {
                 let tier = upgrade_crit_tier(roll_crit_tier(hit.chance, &mut d.extra),

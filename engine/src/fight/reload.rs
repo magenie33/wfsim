@@ -1,6 +1,12 @@
 use super::*;
 use crate::rules::math::Portable;
 
+/// Static and live arcane bonuses share the reload bucket on both mode switches (INCARNON §Entry and exit timing).
+#[wfsim_gas_macro::metered]
+pub(super) fn arcane_reload_speed(outer: &FightParams, arc: &mut ArcRuntime, t: f64) -> f64 {
+    outer.arcane.reload_bonus + arc.total(&outer.arcane.buffs, ArcGrant::ReloadSpeed, t)
+}
+
 /// Battery delay scales with reload speed while `capacity / regen_per_second` stays constant.
 #[wfsim_gas_macro::metered]
 pub(super) fn live_reload_time_for_capacity(
@@ -12,9 +18,7 @@ pub(super) fn live_reload_time_for_capacity(
     from_empty: bool,
     capacity: f64,
 ) -> f64 {
-    let add = outer.arcane.reload_bonus
-        + arc.total(&outer.arcane.buffs, ArcGrant::ReloadSpeed, t)
-        + live_rs;
+    let add = arcane_reload_speed(outer, arc, t) + live_rs;
     if let Some(b) = form.battery {
         let bucket = form.reload_bonus + if from_empty { form.reload_from_empty_speed } else { 0.0 };
         let divisor = crate::rules::sim::reload_divisor(1.0 + bucket + add);

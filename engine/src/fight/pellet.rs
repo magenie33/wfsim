@@ -3603,9 +3603,16 @@ fn pellet_contact(
                 weakpoint_contact(active, arc, windows, buff_stacks, weakpoint_pile,
                     rec_buff_index, rec, t, d, effective_wp, effective_head, params.foe.eximus);
             }
-        } else if direct && redirected && !no_headshot_bonus && part.is_weak_point {
-            weakpoint_contact(active, arc, windows, buff_stacks, weakpoint_pile,
-                rec_buff_index, rec, t, d, true, head_direct, params.foe.eximus);
+        } else if direct && redirected {
+            // Ricochet hit events share the pull's perks, outside its direct-hit gauge (M111).
+            if spatial.is_some_and(|s| !s.impact.radial && !s.lightning) && !indirect_beam {
+                *any_head |= head_direct;
+                *any_big |= tier >= 2;
+            }
+            if !no_headshot_bonus && part.is_weak_point {
+                weakpoint_contact(active, arc, windows, buff_stacks, weakpoint_pile,
+                    rec_buff_index, rec, t, d, true, head_direct, params.foe.eximus);
+            }
         }
 
         let break_killed = match broke {
