@@ -734,11 +734,7 @@ fn eight_shards_are_one_run() {
     assert_eq!(part.ttk_std, whole.ttk_std);
     assert_eq!(part.first_shot_mean, whole.first_shot_mean);
     assert_eq!(part.first_shot_std, whole.first_shot_std);
-    assert_eq!(part.clear_time_mean, whole.clear_time_mean);
-    assert_eq!(part.clear_time_runs, whole.clear_time_runs);
-    assert_eq!(part.clear_time_std, whole.clear_time_std);
     assert_eq!(part.ttk_runs, whole.ttk_runs);
-    assert_eq!(part.ttk_p90_se, whole.ttk_p90_se);
     assert_eq!(part.ttk_mean, whole.ttk_mean);
     assert_eq!(part.ttk_p90, whole.ttk_p90);
     // …AND THE MEDIAN ENGAGEMENT, which the shard finds by ranking one
@@ -2288,5 +2284,4 @@ fn first_shot_counts_every_pellet_only_on_the_opening_trigger() {
     let longer = run_once(&p, &mut Rng::new(17));
     assert!(longer.shots > 1);
     assert_eq!(longer.first_shot_damage, single.first_shot_damage);
-    assert_eq!(longer.clear_time_at, longer.first_kill_at);
 }

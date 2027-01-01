@@ -438,7 +438,7 @@ const headlessKpm = (score, duration) => (score == null || !(Number(duration) >=
 /// that field is NaN, which every formatter draws as "—".
 const headlessMetricValue = (m, r) => {
   const raw = (r || {})[m.field];
-  if (raw == null || (m.lower_is_better && r[m.field.replace(/_(mean|p90)$/, "_rate")] === 0)) return NaN;
+  if (raw == null || (m.lower_is_better && r.ttk_rate === 0)) return NaN;
   return m.per_minute ? headlessKpm(raw, (r || {}).duration) : Number(raw);
 };
 

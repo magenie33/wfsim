@@ -20,7 +20,7 @@ const readGain = (r, metric) => {
   return { v: r[metric.field], se: r[metric.field + "_se"] || 0,
     lower: metric.lower_is_better, rate: metricRate(metric, r),
     successes: metric.lower_is_better ? runs.map(x => Number(x != null)) : [],
-    runs: metric.id === "ttk_p90" || runs.includes(null) ? [] : runs };
+    runs: runs.includes(null) ? [] : runs };
 };
 
 /// What `cand` is worth against `ref`, with the uncertainty of the COMPARISON.

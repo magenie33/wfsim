@@ -5,11 +5,11 @@ use serde_json::{json, Value};
 // Keep the simulator's original JSON numbers, including integral work above 2^53.
 #[derive(Serialize, Deserialize)]
 pub enum FinalScore {
-    Measured(Box<[Value; 18]>),
+    Measured(Box<[Value; 13]>),
     Refused(Value),
 }
 
-const FIELDS: [(&str, &str); 18] = [
+const FIELDS: [(&str, &str); 13] = [
     ("kill_progress", "score"),
     ("kill_progress_se", "score_se"),
     ("kills", "kills"),
@@ -19,15 +19,10 @@ const FIELDS: [(&str, &str); 18] = [
     ("work", "work"),
     ("dps_se", "dps_se"),
     ("ttk_mean", "ttk_mean"),
-    ("ttk_p90", "ttk_p90"),
     ("ttk_mean_se", "ttk_mean_se"),
     ("first_shot", "first_shot"),
     ("first_shot_se", "first_shot_se"),
-    ("clear_time_mean", "clear_time_mean"),
-    ("clear_time_mean_se", "clear_time_mean_se"),
     ("ttk_rate", "ttk_rate"),
-    ("clear_time_rate", "clear_time_rate"),
-    ("ttk_p90_se", "ttk_p90_se"),
 ];
 
 impl FinalScore {
@@ -66,7 +61,7 @@ impl FinalScore {
                     row["score"].as_f64().expect("measured kill progress"),
                     row["dps"].as_f64().expect("measured DPS"),
                     row[metric.field].as_f64().unwrap_or_default(),
-                    row[if metric.id == "clear_time" { "clear_time_rate" } else { "ttk_rate" }].as_f64().unwrap_or_default(),
+                    row["ttk_rate"].as_f64().unwrap_or_default(),
                     duration,
                 ));
             }
@@ -206,8 +201,7 @@ mod tests {
         for metric in wfsim_engine::rules::metrics::ALL {
             let score = |progress, dps| FinalScore::Measured(Box::new([
                 json!(progress), json!(0), json!(0), json!(0), json!(0), json!(dps), json!(0), json!(0),
-                json!(progress), json!(progress), json!(0), json!(progress), json!(0),
-                json!(progress), json!(0), json!(1), json!(1), json!(0),
+                json!(progress), json!(0), json!(progress), json!(0), json!(1),
             ]));
             let round = FinalRound {
                 metric,
@@ -252,7 +246,7 @@ mod tests {
                 json!(10),
                 json!(work),
                 json!(0),
-                json!(0), json!(0), json!(0), json!(0), json!(0), json!(0), json!(0), json!(0), json!(0), json!(0),
+                json!(0), json!(0), json!(0), json!(0), json!(0),
             ]))
         };
         let big = (1_u64 << 53) + 1;

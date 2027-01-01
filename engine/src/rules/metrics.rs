@@ -17,7 +17,6 @@ pub enum RunStat {
     EffectiveDamage,
     FirstKillTime,
     FirstShotDamage,
-    ClearTime,
 }
 
 
@@ -73,15 +72,6 @@ pub const ALL: &[MetricDef] = &[
         hint: "first-kill time",
     },
     MetricDef {
-        id: "ttk_p90",
-        field: "ttk_p90",
-        run: RunStat::FirstKillTime,
-        per_minute: false,
-        lower_is_better: true,
-        label: "s",
-        hint: "p90 first-kill time",
-    },
-    MetricDef {
         id: "first_shot",
         field: "first_shot",
         run: RunStat::FirstShotDamage,
@@ -89,15 +79,6 @@ pub const ALL: &[MetricDef] = &[
         lower_is_better: false,
         label: "DMG",
         hint: "first-shot damage",
-    },
-    MetricDef {
-        id: "clear_time",
-        field: "clear_time_mean",
-        run: RunStat::ClearTime,
-        per_minute: false,
-        lower_is_better: true,
-        label: "s",
-        hint: "formation clear time",
     },
 ];
 
@@ -118,7 +99,7 @@ impl MetricDef {
             RunStat::KillProgress => (progress, dps),
             RunStat::EffectiveDamage => (dps, progress),
             RunStat::FirstShotDamage => (raw, dps),
-            RunStat::FirstKillTime | RunStat::ClearTime => {
+            RunStat::FirstKillTime => {
                 let span = duration.max(1e-9);
                 let key = if rate >= 1.0 {
                     2.0 * span + (span - raw).max(0.0)
@@ -175,6 +156,7 @@ mod tests {
 
     #[test]
     fn every_metric_is_distinct_and_states_a_unit() {
+        assert_eq!(ALL.iter().map(|m| m.id).collect::<Vec<_>>(), ["kpm", "dps", "ttk", "first_shot"]);
         for (i, m) in ALL.iter().enumerate() {
             assert!(!m.id.is_empty() && !m.label.is_empty() && !m.hint.is_empty(), "{m:?}");
             assert!(ALL[..i].iter().all(|o| o.id != m.id), "duplicate id {}", m.id);

@@ -588,7 +588,6 @@ pub struct RunResult {
     /// When the FIRST target died. `None` if none did — an honest absence
     /// rather than a zero, which would read as "instantly".
     pub first_kill_at: Option<f64>,
-    pub clear_time_at: Option<f64>,
     pub first_shot_damage: f64,
     /// WHEN EACH KILL SINCE THE LAST LOOK HAPPENED — the spectral daggers'
     /// clock, kept only in a fight that makes them (`kill_clock_on`). A FIXED
@@ -644,7 +643,6 @@ impl RunStat {
             RunStat::EffectiveDamage => r.effective_damage(),
             RunStat::FirstShotDamage => r.first_shot_damage,
             RunStat::FirstKillTime => r.first_kill_at.unwrap_or(f64::MAX),
-            RunStat::ClearTime => r.clear_time_at.unwrap_or(f64::MAX),
         }
     }
 }

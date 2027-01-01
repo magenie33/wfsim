@@ -123,7 +123,7 @@ async function runShapley() {
       refused = tr("the build with only these parts did not run") + " · " + metricLabel(metric);
       return true;
     }
-    values[m] = metric.id === "ttk_p90" ? [r.ttk_p90] : r[field];
+    values[m] = r[field];
     duration = r.duration || duration;
     shapleyJob.done++;
     renderShapleyProgress();

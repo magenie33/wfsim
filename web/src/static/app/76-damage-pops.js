@@ -741,7 +741,7 @@ function renderResults(r, testedAt, build, context) {
   const benchHead = sm ? `<div class="bench-head">
       <h3>${escHtml(tr("Benchmark fight"))}</h3>
       <div class="bench-num"><span data-hero="${met.id}">${fmtScore(metricValue(met, { ...sm, duration: r.duration }))}<span class="hero-unit">${heroUnit}</span></span>
-        <span class="sim-hint">${escHtml(met.id === "ttk_p90" ? `${heroNum} ${heroUnit}` : trF("average {v}", { v: `${heroNum} ${heroUnit}` }))}</span></div>
+        <span class="sim-hint">${escHtml(trF("average {v}", { v: `${heroNum} ${heroUnit}` }))}</span></div>
       <div class="sim-hint">${escHtml(trF("one of the {runs} runs, the middle one when ranked by {unit} — its numbers differ from the average", { runs: n0(r.runs), unit: heroUnit }))}</div>
       <!-- WHOSE NUMBER IT IS, said out loud the moment it stops being one
            build's. A fight with a second seat in it scores the SQUAD, and the

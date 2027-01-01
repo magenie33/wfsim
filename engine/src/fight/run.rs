@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 use super::*;
 
 /// JadePassive.lua counts each RadiationDamageProc owner once inside Affinity
@@ -3305,11 +3304,6 @@ pub fn run_once_traced(
             partial += (1.0 - remaining / pool).clamp(0.0, 1.0);
         }
     }
-    r.clear_time_at = if bodies.len() == 1 {
-        r.first_kill_at
-    } else {
-        bodies.iter().try_fold(0.0_f64, |latest, b| Some(latest.max(b.state.first_kill_at?)))
-    };
     r.kill_progress = r.kills as f64 + partial;
 
     r

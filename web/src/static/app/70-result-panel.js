@@ -723,7 +723,6 @@ function speedMarkup(r) {
         `${tr("median")} · P90 ${secs(ttk.p90)} · ${ttk.runs}/${r.runs} ${tr("runs killed")}`)
       : metricCell("Time to first kill", "—", tr("nothing died"))}
     ${metricCell("first-shot damage", n(r.first_shot))}
-    ${metricCell("formation clear time", r.clear_time_rate ? secs(r.clear_time_mean) : "—")}
     ${metricCell("First magazine", n(r.first_magazine), tr("before the first reload"))}
     ${metricCell("Biggest hit", n(r.max_hit), `${tr("best run")} · ${n(r.mean_max_hit)} ${tr("typical")}`)}
     ${metricCell("Per shot", n(r.damage_per_shot), `${n(r.damage_per_pellet)} ${tr("per pellet")}`)}

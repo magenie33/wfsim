@@ -1027,9 +1027,7 @@ ui:
   "DPS": DPS
   "damage per second": 每秒伤害
   "first-kill time": 首杀时间
-  "p90 first-kill time": 稳定首杀时间 (P90)
-  "first-shot damage": 首枪伤害
-  "formation clear time": 清场时间
+  "first-shot damage": 首枪有效伤害
   "DMG": 伤害
   "s": 秒
   "Damage (combined)": 伤害（合成后）

@@ -832,15 +832,10 @@ pub(crate) fn metric_fields(s: &Summary, series: Option<RunSeries>) -> Map<Strin
     let sqrt_n = f64::from(s.runs.max(1)).sqrt();
     let mut fields: Map<String, Value> = [
         ("ttk_mean", json!(s.ttk_mean)),
-        ("ttk_p90", json!(s.ttk_p90)),
         ("ttk_mean_se", json!(s.ttk_std / f64::from(s.ttk_runs.max(1)).sqrt())),
         ("first_shot", json!(s.first_shot_mean)),
         ("first_shot_se", json!(s.first_shot_std / sqrt_n)),
-        ("clear_time_mean", json!(s.clear_time_mean)),
-        ("clear_time_mean_se", json!(s.clear_time_std / f64::from(s.clear_time_runs.max(1)).sqrt())),
         ("ttk_rate", json!(f64::from(s.ttk_runs) / f64::from(s.runs.max(1)))),
-        ("clear_time_rate", json!(f64::from(s.clear_time_runs) / f64::from(s.runs.max(1)))),
-        ("ttk_p90_se", json!(s.ttk_p90_se)),
         ("score", json!(s.mean_kill_progress)),
         ("score_se", json!(s.std_kill_progress / sqrt_n)),
         ("kills", json!(s.mean_kills)),
@@ -853,7 +848,6 @@ pub(crate) fn metric_fields(s: &Summary, series: Option<RunSeries>) -> Map<Strin
     if let Some(series) = series {
         fields.insert("ttk_runs".into(), json!(series.ttk));
         fields.insert("first_shot_runs".into(), json!(series.first_shot));
-        fields.insert("clear_time_runs".into(), json!(series.clear_time));
         fields.insert("score_runs".into(), json!(series.kill_progress));
         let dps_runs: Vec<f64> = series.effective.iter().map(|e| effective_dps(*e, s.duration_seconds)).collect();
         fields.insert("dps_runs".into(), json!(dps_runs));
@@ -1288,8 +1282,6 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
         // far this one run sits from the average beside it.
         "sample": {
             "ttk_mean": m.first_kill_at,
-            "ttk_p90": m.first_kill_at,
-            "clear_time_mean": m.clear_time_at,
             "first_shot": m.first_shot_damage,
             "score": m.kill_progress,
             "kills": m.kills,
@@ -1501,10 +1493,10 @@ mod asset_tests {
     use crate::rivens::riven_class;
 
     fn metrics_match_full_report(metrics: &Value, report: &Value, sample_count: usize) {
-        for key in ["score", "score_se", "kills", "dps", "dps_se", "ttk_mean", "ttk_p90", "ttk_mean_se", "first_shot", "first_shot_se", "clear_time_mean", "clear_time_mean_se", "ttk_rate", "clear_time_rate", "ttk_p90_se"] {
+        for key in ["score", "score_se", "kills", "dps", "dps_se", "ttk_mean", "ttk_mean_se", "first_shot", "first_shot_se", "ttk_rate"] {
             assert_eq!(metrics[key].as_f64().unwrap().to_bits(), report[key].as_f64().unwrap().to_bits(), "{key}");
         }
-        for key in ["score_runs", "dps_runs", "ttk_runs", "first_shot_runs", "clear_time_runs"] {
+        for key in ["score_runs", "dps_runs", "ttk_runs", "first_shot_runs"] {
             let bits = |v: &Value| -> Vec<Option<u64>> {
                 v[key].as_array().unwrap().iter().map(|n| n.as_f64().map(f64::to_bits)).collect()
             };
@@ -1514,7 +1506,7 @@ mod asset_tests {
         for key in ["ok", "kills_min", "kills_max", "runs", "work"] {
             assert_eq!(metrics[key], report[key], "{key}");
         }
-        assert_eq!(metrics.as_object().unwrap().len(), 25);
+        assert_eq!(metrics.as_object().unwrap().len(), 19);
         assert!(report["run"].is_array());
     }
 
@@ -1808,8 +1800,7 @@ mod asset_tests {
     #[test]
     fn the_response_is_means_and_the_sample_is_the_middle_run_by_the_metric() {
         for (metric, field, series) in [("kpm", "score", "score_runs"), ("dps", "dps", "dps_runs"),
-            ("first_shot", "first_shot", "first_shot_runs"), ("ttk", "ttk_mean", "ttk_runs"),
-            ("ttk_p90", "ttk_p90", "ttk_runs"), ("clear_time", "clear_time_mean", "clear_time_runs")] {
+            ("first_shot", "first_shot", "first_shot_runs"), ("ttk", "ttk_mean", "ttk_runs")] {
             let req = serde_json::json!({
                 "weapon": "torid", "mode": "transformed",
                 "mods": ["serration", "split_chamber"],
@@ -1823,11 +1814,16 @@ mod asset_tests {
             let mut runs: Vec<f64> =
                 r[series].as_array().into_iter().flatten().filter_map(Value::as_f64).collect();
             assert_eq!(runs.len(), 8, "{metric}: {series}");
-            runs.sort_by(f64::total_cmp);
-            let mean = if metric == "ttk_p90" { runs[6] } else { runs.iter().sum::<f64>() / 8.0 };
+            let mean = runs.iter().sum::<f64>() / 8.0;
             let top = r[field].as_f64().unwrap_or(f64::NAN);
             assert!((top - mean).abs() <= mean.abs() * 1e-12 + 1e-12, "{metric}: {field} {top} vs mean {mean}");
             runs.sort_by(f64::total_cmp);
+            if metric == "ttk" {
+                assert_eq!(r["ttk"]["mean"], r[field]);
+                assert_eq!(r["ttk"]["median"], runs[4]);
+                assert_eq!(r["ttk"]["p90"], runs[6]);
+                assert_eq!(r["ttk"]["runs"], 8);
+            }
             let sample = r["sample"][field].as_f64().unwrap_or(f64::NAN);
             assert!(
                 (sample - runs[4]).abs() <= runs[4].abs() * 1e-9 + 1e-9,

@@ -534,8 +534,8 @@ const metricValue = (m, r) => headlessMetricValue(m, r);
 /// Its unit, translated. The label is the engine's; the translation is ours.
 const metricLabel = (m) => m.lower_is_better || m.id === "first_shot"
   ? tr(m.hint) + " (" + tr(m.label) + ")" : tr(m.label);
-const metricSeries = (m) => m.field.replace(/_(mean|p90)$/, "") + "_runs";
-const metricRate = (m, r) => m.lower_is_better ? r[metricSeries(m).replace(/_runs$/, "_rate")] : undefined;
+const metricSeries = (m) => m.field.replace(/_mean$/, "") + "_runs";
+const metricRate = (m, r) => m.lower_is_better ? r.ttk_rate : undefined;
 
 /// ANY VALUE, NEVER A THROW: a number or a stale field reaching it once took a
 /// whole page down; it is drawn as text instead (null and undefined as nothing).

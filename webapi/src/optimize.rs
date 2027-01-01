@@ -1305,7 +1305,7 @@ fn rounds_for(
         return vec![(final_runs.max(1), finalists.max(1))];
     }
     let mut rounds = schedule_to(n_jobs, final_runs, finalists);
-    // One opening attack per run gives no estimate of spread. A decile needs ten samples.
+    // Sample multiple openings so a single lucky hit cannot decide the screen.
     if metric.lower_is_better || metric.run == wfsim_engine::rules::metrics::RunStat::FirstShotDamage {
         for (runs, _) in &mut rounds {
             *runs = (*runs).max(final_runs.clamp(1, 10));

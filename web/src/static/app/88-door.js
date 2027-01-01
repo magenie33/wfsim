@@ -255,7 +255,6 @@ function agentRunSummary() {
     headline: agentResult(),
     runs: r.runs, duration: r.duration,
     first_shot: n(r.first_shot), ttk_mean: r.ttk_rate ? r.ttk_mean : null,
-    ttk_p90: r.ttk_rate ? r.ttk_p90 : null, clear_time_mean: r.clear_time_rate ? r.clear_time_mean : null,
     dps: n(r.dps), dps_se: n(r.dps_se), burst_dps: n(r.burst_dps),
     kills: n(r.kills), kills_min: r.kills_min, kills_max: r.kills_max, ttk: r.ttk,
     crit_rate: n(r.crit_rate), headshot_rate: n(r.headshot_rate), procs: n(r.procs),
