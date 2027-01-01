@@ -479,4 +479,22 @@ await check("remote command retries keep their captured authorization after a so
   await context.accept(task,'second-command');assert.equal(sent[2].request.__board_upload,true);
   assert.ok(await store.value('community-acceptance:command'));
 });
+await check("hasRunningLocal detects active local runs without scanning full view",async()=>{
+  const ready = deferred(), finish = deferred();
+  const {queue} = fixture({run:async()=>{ready.resolve();await finish.promise;return {};}});
+  assert.equal(queue.hasRunningLocal(),false);
+  await create(queue);
+  assert.equal(queue.hasRunningLocal(),false);
+  let views = 0;
+  const origView = queue.view.bind(queue);
+  queue.view = () => { views++; return origView(); };
+  const running = queue.runNext();
+  await ready.promise;
+  assert.equal(queue.hasRunningLocal(),true);
+  assert.equal(views,0);
+  finish.resolve();
+  await running;
+  assert.equal(queue.hasRunningLocal(),false);
+  assert.equal(views,0);
+});
 console.log(`\n${passed} user task queue checks passed`);

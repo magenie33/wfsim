@@ -261,7 +261,7 @@ function updateOptEstimate() {
 
 // The existing controls and agent door read only the current editor's task.
 let optJobId = null, optLastStatus = null;
-const optIsLive = () => !!userTasks?.view().some((task) => task.state === "running" && task.destination === "local");
+const optIsLive = () => !!userTasks?.hasRunningLocal();
 
 /// THE SEARCH THE PAGE WOULD RUN, as the request it sends — read off the builder
 /// and the optimizer as they stand. A riven gain freezes it once, on a page that

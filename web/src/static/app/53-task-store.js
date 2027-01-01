@@ -383,9 +383,14 @@ class UserTaskQueue {
     }
     this.changed("state");
   }
+  hasRunningLocal() {
+    return this.rows.some((row) => !row.removed_at && row.state === "running" && (row.destination || "local") === "local");
+  }
   view() {
+    const pending = new Set();
+    for (const event of this.events || []) if (!event.delivered_at) pending.add(event.task);
     return this.rows.filter((row) => !row.removed_at).map((row) => {
-      row = { ...row, delivery_pending: this.events?.some((event) => event.task === row.id && !event.delivered_at) || false };
+      row = { ...row, delivery_pending: pending.has(row.id) };
       const progress = this.progress.get(row.id);
       return progress && progress.attempt === row.attempt && row.state === "running"
         ? { ...row, progress: progress.value } : row;
