@@ -161,7 +161,7 @@ function finderData(all) {
     if (!boards.has(p.benchmark)) boards.set(p.benchmark, []);
     boards.get(p.benchmark).push(p);
   }
-  finderDataMemo = { all, source: META.part_triggers, lifeSource: META.part_trigger_lifetimes, boards, tokens: new Map(), triggers: new Map(), available: new Map(), vocabulary: null };
+  finderDataMemo = { all, source: META.part_triggers, lifeSource: META.part_trigger_lifetimes, boards, tokens: new Map(), triggers: new Map(), available: new Map(), plans: new WeakMap(), vocabulary: null };
   return finderDataMemo;
 }
 function finderVocabulary(data) {
@@ -243,33 +243,50 @@ function renderBuildFinder() {
   // SAVED: elements combine in slot order, so a reordered row can read as a
   // different element build. Against `lead`, what it also carries is muted and
   // what it does not is marked.
+  const planOf = (r) => {
+    if (!data.plans.has(r)) {
+      const defs = {}, axes = headlessBoardRowAxes(pageSay(), w, r, defs);
+      data.plans.set(r, headlessPlanWeaponSlots(META, w, axes.slots, (id) => ({
+        spec: defs[id] ? boardRivenState(defs[id]) : null,
+      })));
+    }
+    return data.plans.get(r);
+  };
   const card = (p, lead, big) => {
     const r = p.board || {};
     const record = ready ? measuredRecordHtml(r) : headlessMeasuredRecord(pageSay(), r, true);
     const mark = (t) => [lead ? (toks.get(lead).includes(t) ? "same" : "diff") : "", finder.req.has(t) ? "hit" : ""]
       .filter(Boolean).join(" ");
-    const modChip = (id, isStance) => {
+    const planned = planOf(r);
+    const modChip = (id, s, isStance) => {
+      const pol = headlessPolCap(s && s.pol) || null;
       if (id === BOARD_RIVEN_SLOT) {
         const rv = r.riven || {};
         const same = lead ? rivenKey((lead.board || {}).riven) === rivenKey(rv) : null;
+        const modPol = "Madurai", base = 18;
         return { img: IMG("OmegaMod.png"), label: tr("Riven"), title: rivenStats(rv),
-          rank: 8, maxRank: 8, drain: 18,
+          rank: 8, maxRank: 8, pol, modPol, baseDrain: base,
+          drain: headlessSlotDrain(base, modPol, pol), fit: headlessSlotFit(modPol, pol),
           cls: ["rv", same === true ? "same" : same === false ? "diff" : ""].filter(Boolean).join(" ") };
       }
       const [c, rank] = splitRank(id);
       const m = modById(c);
       const rVal = m ? (rank == null ? m.max_rank : rank) : rank;
       const base = isStance ? 5 : (m ? headlessModDrain(m, rVal) : null);
+      const modPol = m ? headlessPolCap(m.polarity) : null;
       return { img: m ? IMG(m.image) : null, label: m ? m.name : prettify(c),
-        rank: rVal, maxRank: m ? (m.max_rank || 0) : 0,
-        ...(isStance ? { grant: base } : base != null ? { drain: base } : {}),
+        rank: rVal, maxRank: m ? (m.max_rank || 0) : 0, pol, modPol, baseDrain: base,
+        ...(isStance ? { grant: headlessGrantDrain(base, modPol, pol) }
+          : base != null ? { drain: headlessSlotDrain(base, modPol, pol) } : {}),
+        fit: modPol ? headlessSlotFit(modPol, pol) : "",
         cls: mark("mod:" + id), entity: m ? "mod:" + m.id : null };
     };
     const marked = (chips) => chips.map((c) => ({ ...c, cls: mark(c.key) }));
     return `<div class="fd-card${lead ? " cmp" : ""}${big ? " big" : ""}">` + buildCardHtml({
+      investment: planned.investment,
       mode: p.modeName || modeLabel(w, p.mode),
-      ...headlessWeaponModSections(META, w, headlessBoardRowAxes(pageSay(), w, r, {}).slots, (s, i) => s?.mod
-        ? modChip(s.mod.startsWith("riven:") ? BOARD_RIVEN_SLOT : rankedId(s.mod, s.rank), i === HEADLESS_STANCE) : null),
+      ...headlessWeaponModSections(META, w, planned.slots, (s, i) => s?.mod
+        ? modChip(s.mod.startsWith("riven:") ? BOARD_RIVEN_SLOT : rankedId(s.mod, s.rank), s, i === HEADLESS_STANCE) : null),
       riven: r.riven ? rivenSpecCardHtml(w, { name: "", spec: boardRivenState(r.riven) }, ready || Boolean(big)) : "",
       parts: r.grip ? marked(partChipsOf(w.id, r.grip, r.link || r.loader)) : null,
       arcanes: (w.arcane_slots || 0) >= 1

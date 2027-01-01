@@ -85,6 +85,7 @@ try {
       builderHidden:$('mod-block').offsetParent===null, left:document.querySelector('#module-tabs a.sel')?.textContent==='Build Library',
       rows:document.querySelectorAll('#build-finder tr.fr').length,
       card:heads[0]===tr('Mode') && heads[1].startsWith(tr('Mods')+' ·') && heads.includes(tr('Exilus')),
+      forma:/\\d+ Forma/.test(first.querySelector('.sb-inv')?.textContent || '') && !!first.querySelector('.sb-cost .sb-spol'),
       summary:$('doc').textContent.includes(String(p.board.shown)) && !!$('doc').querySelector('[data-library-build]'),
       noButton:!document.querySelector('[data-fmore]'), compact:$('doc').querySelector('.library-summary').classList.contains('shut'),
       filtersOpen:!$('library-filters')?.querySelector('.fd-scope')?.hidden && $('library-filters')?.querySelector('.fd-ov')?.classList.contains('shut'),
@@ -99,6 +100,7 @@ try {
   check("the final result card contains builds and navigation",initial.resultScope);
   check("the library is leftmost and the editor is separate", initial.left && initial.builderHidden);
   check("shared info cards retain mode and separate Exilus", initial.card);
+  check("build library cards show planned Forma investment and slot polarities", initial.forma);
   check("a compact generated summary links to its published build", initial.summary && initial.compact);
   check("normal browsing needs no load-more button", initial.noButton);
   const deferredStates=await evaluate(`(() => {

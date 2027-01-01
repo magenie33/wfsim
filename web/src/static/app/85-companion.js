@@ -366,8 +366,8 @@ function compAnnounceBuild() {
 function compBarCfg() {
   return {
     domain: COMP_BUILDS,
-    info: p => companionPresetInfo(p.state),
-    context: p => compHost(p.scope || p.state.companion || comp.companion)?.name || p.scope,
+    info: p => companionPresetInfo(p?.state),
+    context: p => compHost(p?.scope || p?.state?.companion || comp.companion)?.name || p?.scope || "",
     libraryScope: () => comp.companion,
     libraryPath: p => companionPath(compHost(p.scope)) + "?build=" + encodeURIComponent(p.id),
     label: tr("Companion builds"),

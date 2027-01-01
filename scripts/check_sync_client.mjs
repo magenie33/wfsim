@@ -254,6 +254,21 @@ const r = await evaluate(`(async () => {
   if (copy) { setCloudSync(L, copy.id, true); await syncNow(); }
   out.copySynced = !!copy && srv.acc1.has(copy.id);
 
+  // OFF-SYNC CONFLICT: one browser disables cloud sync while another edits the
+  // same entry — the editing browser keeps its build intact with cloud_sync off.
+  await quiet();
+  const here3 = await keep();
+  setCloudSync(L, 'b1', false);
+  await syncNow();
+  await become(here3);
+  edit('b1', 'vital_sense');
+  await syncNow();
+  const b1Off = builds().find((p) => p.id === 'b1') || {};
+  out.offConflict = [b1Off.cloud_sync === false, b1Off.state?.slots?.[0]?.mod === 'vital_sense',
+    builds().every((p) => !!p.state), syncValidEntry({ id: 'y', list: L, body: { id: 'y', name: 'bad' } }) === false];
+  setCloudSync(L, 'b1', true);
+  await syncNow();
+
   // REMINDERS SYNC AS A POOL OF THEIR OWN: made on one browser, they reach the
   // other, past the pool's allowance they stay here, and a deletion travels.
   await quiet();
@@ -355,6 +370,8 @@ check("two browsers that change one entry keep both: the account's version as th
   ok(r.conflict) === ok(["shred", "shred", true, true]), ok(r.conflict));
 check("...and the conflict copy stays local until explicitly selected", r.copyLocal === true);
 check("...then it syncs as an entry of its own", r.copySynced === true);
+check("an off-sync conflict keeps the local build intact instead of writing a state-less tombstone",
+  ok(r.offConflict) === ok([true, true, true, true]), ok(r.offConflict));
 check("a reminder made on one browser is pushed to its own list", r.remPushed === "wfsim-reminders", ok(r.remPushed));
 check("...past its pool's allowance a new one stays on this browser", ok(r.remPast) === ok([true, false]), ok(r.remPast));
 check("...it reaches the other browser", r.remArrived === true);

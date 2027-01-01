@@ -803,7 +803,7 @@ function headlessFormaText(f) {
 }
 function headlessPoolForma(slots, innatePols) {
   const need = {}, pool = {};
-  let umbra = 0, omni = 0;
+  let umbra = 0, omni = 0, innateUmbra = 0, innateOmni = 0;
   (slots || []).forEach((s) => {
     const p = headlessPolCap(s && s.pol);
     if (!p) return;
@@ -813,14 +813,17 @@ function headlessPoolForma(slots, innatePols) {
   });
   (innatePols || []).forEach((raw) => {
     const p = headlessPolCap(raw);
-    if (p && p !== "Omni" && p !== "Umbra") pool[p] = (pool[p] || 0) + 1;
+    if (!p) return;
+    if (p === "Omni") innateOmni++;
+    else if (p === "Umbra") innateUmbra++;
+    else pool[p] = (pool[p] || 0) + 1;
   });
   let added = 0, removed = 0;
   for (const p of new Set([...Object.keys(need), ...Object.keys(pool)])) {
     const d = (need[p] || 0) - (pool[p] || 0);
     if (d > 0) added += d; else removed -= d;
   }
-  return { regular: Math.max(added, removed), umbra, omni };
+  return { regular: Math.max(added, removed), umbra: Math.max(0, umbra - innateUmbra), omni: Math.max(0, omni - innateOmni) };
 }
 function headlessWeaponForma(w, slots, rules = {}) {
   const base = headlessPoolForma((slots || []).filter((_, i) => i !== HEADLESS_STANCE), (w.innate_polarities || []).slice(0, 9));
@@ -858,6 +861,154 @@ function headlessWeaponInvestment(say, w, slots, riven, rules = {}) {
   const rank = rules.reach_max_rank !== false ? maxRank : Math.min(maxRank, 30 + 2 * total);
   const cap = rank * (rules.catalyst !== false ? 2 : 1) + grant;
   return { used, cap, forma };
+}
+/// Plan single-loadout slot polarities for an unpolarized weapon build
+/// (mirroring `engine::rules::capacity::fit`), keeping each mod in its slot
+/// and parking leftover innate polarities on empty slots.
+function headlessPlanWeaponSlots(meta, w, rawSlots, riven, rules = {}) {
+  const card = headlessModOf(meta);
+  const has = new Set(w.mods || []);
+  const hasExilus = w.has_exilus_slot !== false;
+  const slotCount = hasExilus ? 9 : 8;
+  const slots = Array.from({ length: 10 }, (_, i) => {
+    const s = (rawSlots || [])[i];
+    return s ? { mod: s.mod || null, pol: null, rank: s.rank ?? null } : { mod: null, pol: null, rank: null };
+  });
+  if (w.fixed_stance && !slots[HEADLESS_STANCE].mod) {
+    slots[HEADLESS_STANCE] = { mod: w.fixed_stance, pol: headlessPolCap(w.stance_polarity) || null, rank: null };
+  }
+  const innateSlots = Array.from({ length: slotCount }, (_, i) => headlessPolCap((w.innate_polarities || [])[i]) || null);
+  const mods = [];
+  for (let i = 0; i < slotCount; i++) {
+    const s = slots[i];
+    if (!s.mod) continue;
+    if (String(s.mod).startsWith("riven:")) {
+      const spec = (riven && riven(s.mod)?.spec) || {};
+      const rank = spec.rank ?? s.rank ?? 8;
+      mods.push({ idx: i, baseDrain: 2 + 2 * rank, polarity: headlessPolCap(spec.polarity || "Madurai") });
+    } else if (has.has(s.mod)) {
+      const m = card(s.mod);
+      if (m) mods.push({ idx: i, baseDrain: headlessModDrain(m, s.rank), polarity: headlessPolCap(m.polarity) });
+    }
+  }
+  const stSlot = slots[HEADLESS_STANCE];
+  const stMod = stSlot.mod && has.has(stSlot.mod) ? card(stSlot.mod) : null;
+  const innateStance = headlessPolCap(w.stance_polarity) || null;
+  const stance = stMod ? { modPol: headlessPolCap(stMod.polarity), slotPol: innateStance, fixed: !!w.fixed_stance } : null;
+  const baseMaxRank = w.max_rank || 30;
+  const maxForma = Math.ceil(Math.max(0, baseMaxRank - 30) / 2);
+  const catalyst = rules.catalyst !== false;
+  const polarizeToMax = rules.reach_max_rank !== false;
+  const grantFirst = rules.grant_slot_first !== false;
+  const useOmni = rules.omni_forma === "preferred";
+  const umbraMode = rules.umbra_forma || "when_needed";
+  const rankAfter = (f) => Math.min(baseMaxRank, 30 + 2 * f);
+  const capFor = (rank, granted) => rank * (catalyst ? 2 : 1) + granted;
+  const order = mods.map((_, i) => i).sort((a, b) => mods[b].baseDrain - mods[a].baseDrain);
+  const basePool = innateSlots.filter(Boolean);
+  const poolSize = basePool.length;
+  const spareSlots = slotCount - mods.length;
+
+  function planSpending(cap, useUmbra, atLeast) {
+    if (mods.length > slotCount) return null;
+    const pool = basePool.slice();
+    const matched = Array(mods.length).fill(false);
+    const innateMatch = Array(mods.length).fill(false);
+    for (const i of order) {
+      const pos = pool.indexOf(mods[i].polarity);
+      if (pos >= 0) { pool.splice(pos, 1); matched[i] = true; innateMatch[i] = true; }
+    }
+    const placedPol = (m) => (useOmni && m.polarity !== "Umbra" ? "Omni" : m.polarity);
+    let regular = 0, omni = 0, umbra = 0;
+    const buildLayout = () => {
+      const taken = matched.reduce((n, x) => n + Number(x), 0);
+      const forced = Math.max(0, poolSize - (taken + spareSlots));
+      const victims = mods.map((_, i) => i).filter((i) => !matched[i])
+        .sort((a, b) => mods[a].baseDrain - mods[b].baseDrain).slice(0, forced);
+      const out = mods.map((m, i) => (!matched[i] ? null : innateMatch[i] ? m.polarity : placedPol(m)));
+      victims.forEach((i, n) => { out[i] = pool[n]; });
+      const keepEmpty = Math.min(spareSlots, Math.max(0, pool.length - forced - regular));
+      return { out, leftover: pool.slice(forced, forced + keepEmpty) };
+    };
+    const totalDrain = () => {
+      const { out } = buildLayout();
+      return mods.reduce((sum, m, i) => sum + headlessSlotDrain(m.baseDrain, m.polarity, out[i]), 0);
+    };
+    const affordable = (m) => m.polarity !== "Umbra" || useUmbra;
+    const buy = (i) => {
+      matched[i] = true;
+      if (mods[i].polarity === "Umbra") umbra++;
+      else if (useOmni) omni++;
+      else regular++;
+    };
+    while (totalDrain() > cap) {
+      const next = order.find((i) => !matched[i] && affordable(mods[i]));
+      if (next == null) return null;
+      buy(next);
+    }
+    while (regular + omni + umbra < atLeast) {
+      const next = order.find((i) => !matched[i] && affordable(mods[i]));
+      if (next == null) break;
+      buy(next);
+    }
+    const { out, leftover } = buildLayout();
+    return { out, leftover, total: regular + omni + umbra };
+  }
+
+  function fitExactly(useUmbra, stanceSlot) {
+    const granted = stanceSlot ? headlessGrantDrain(5, stanceSlot.modPol, stanceSlot.slotPol) : 0;
+    const extraStance = stanceSlot && stanceSlot.slotPol !== innateStance ? 1 : 0;
+    const stancePol = stanceSlot ? stanceSlot.slotPol : innateStance;
+    const planAt = (f) => {
+      const p = planSpending(capFor(rankAfter(f), granted), useUmbra, 0);
+      return p ? { ...p, total: p.total + extraStance, stancePol } : null;
+    };
+    if (maxForma === 0 || polarizeToMax) {
+      const spend = polarizeToMax ? maxForma : 0;
+      const p = planSpending(capFor(rankAfter(spend), granted), useUmbra, Math.max(0, spend - extraStance));
+      return p ? { ...p, total: p.total + extraStance, stancePol } : null;
+    }
+    const atMax = planAt(maxForma);
+    if (atMax && atMax.total >= maxForma) return atMax;
+    for (let f = extraStance; f <= maxForma; f++) {
+      const p = planAt(f);
+      if (p && p.total === f) return p;
+    }
+    return atMax;
+  }
+
+  function tryPlan(useUmbra) {
+    if (!stance) return fitExactly(useUmbra, null);
+    const asIs = fitExactly(useUmbra, stance);
+    if (!grantFirst || stance.fixed || stance.slotPol === stance.modPol || stance.slotPol === "Omni") return asIs;
+    const polarized = fitExactly(useUmbra, { ...stance, slotPol: useOmni ? "Omni" : stance.modPol });
+    if (asIs && polarized) return asIs.total === 0 ? asIs : polarized;
+    return asIs || polarized;
+  }
+
+  const initUmbra = umbraMode === "allowed";
+  let fitted = tryPlan(initUmbra);
+  if (!fitted && !initUmbra && umbraMode !== "never" && mods.some((m) => m.polarity === "Umbra")) {
+    fitted = tryPlan(true);
+  }
+  if (fitted) {
+    mods.forEach((m, i) => { slots[m.idx].pol = fitted.out[i]; });
+    const rest = fitted.leftover.slice();
+    const emptyIdx = [];
+    for (let i = 0; i < slotCount; i++) if (!slots[i].mod) emptyIdx.push(i);
+    for (const i of emptyIdx) {
+      const pos = innateSlots[i] ? rest.indexOf(innateSlots[i]) : -1;
+      if (pos >= 0) slots[i].pol = rest.splice(pos, 1)[0];
+    }
+    for (const i of emptyIdx) {
+      if (!slots[i].pol && rest.length) slots[i].pol = rest.shift();
+    }
+    slots[HEADLESS_STANCE].pol = fitted.stancePol;
+  } else {
+    for (let i = 0; i < slotCount; i++) slots[i].pol = innateSlots[i];
+    slots[HEADLESS_STANCE].pol = innateStance;
+  }
+  return { slots, investment: headlessWeaponInvestment({ meta }, w, slots, riven, rules) };
 }
 function headlessModTooltip(c) {
   const parts = [];

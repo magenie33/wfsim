@@ -161,8 +161,40 @@ const completeCard = await evaluate(`(async () => {
   const slot1Height = slot1 ? Math.round(slot1.getBoundingClientRect().height) : 0;
   const idxPos = slot1?.querySelector('.sb-idx') ? getComputedStyle(slot1.querySelector('.sb-idx')).position : '';
   const arcChips = [...box.querySelectorAll('.sb-h')].find((h) => h.textContent === tr('Arcane'))?.nextElementSibling?.querySelectorAll('.sb-chip') || [];
+  const boardRow = { mode: 'cycle', mods: [serration.id, split.id + '@3', vital.id, 'point_strike', 'hunter_munitions', 'malignant_force', 'rime_rounds', 'vile_acceleration'], arcanes: ['primary_merciless'] };
+  const boardAxes = headlessBoardRowAxes(pageSay(), w, boardRow, {});
   const boardBox = document.createElement('div');
-  boardBox.innerHTML = headlessCardOfState(pageSay(), headlessBoardRowAxes(pageSay(), w, { mode: 'cycle', mods: [serration.id, split.id + '@3'], arcanes: ['primary_merciless'] }, {}), w, () => ({ name: '', section: '' }));
+  boardBox.innerHTML = headlessCardOfState(pageSay(), boardAxes, w, () => ({ name: '', section: '' }));
+  const boardPlan = headlessPlanWeaponSlots(META, w, boardAxes.slots, () => ({}));
+  const enginePlan = await api('/api/forma/plan', {
+    weapon: w.id,
+    rules: { ...FORMA_RULES_DEFAULT },
+    loadouts: [weaponLoadout(boardAxes.slots)],
+  });
+  const boardPlanParity = Boolean(enginePlan?.ok && enginePlan.fits)
+    && boardPlan.investment.forma.regular === enginePlan.regular
+    && boardPlan.investment.forma.umbra === enginePlan.umbra
+    && boardPlan.investment.forma.omni === enginePlan.omni
+    && boardPlan.investment.used <= boardPlan.investment.cap;
+  const corruptSummaryOk = (() => {
+    const raw = localStorage.getItem(presetListKey(BUILDS));
+    try {
+      const s = weaponPresetSummary({ id: 'corrupt', scope: 'torid' }, presetSearchNames());
+      localStorage.setItem(presetListKey(BUILDS), JSON.stringify([
+        { id: 'tomb', scope: 'torid', cloud_sync: false },
+        { id: 'good', scope: 'torid', name: '01', state: blankBuildState() },
+      ]));
+      presetParseCache.clear();
+      renderPresetBar();
+      const loaded = loadPresetList(BUILDS, 'torid');
+      return typeof s === 'string' && loaded.length === 1 && loaded[0].id === 'good';
+    } finally {
+      if (raw === null) localStorage.removeItem(presetListKey(BUILDS));
+      else localStorage.setItem(presetListKey(BUILDS), raw);
+      presetParseCache.clear();
+      renderPresetBar();
+    }
+  })();
   const wfSt = wfBlank('volt');
   wfSt.slots[0] = { mod: 'intensify', pol: 'Madurai', rank: 3 };
   wfSt.slots[1] = { mod: 'umbral_intensify', pol: 'Omni', rank: 10 };
@@ -188,8 +220,11 @@ const completeCard = await evaluate(`(async () => {
     slot5Unpolarized: !!slot5?.querySelector('.sb-cost:not(.matched):not(.mismatched) .sb-spol.unpol')
       && !slot5.querySelector('.sb-base') && slot5.querySelector('.sb-eff')?.textContent === '9',
     arcPartial: arcChips.length === 1 && arcChips[0].classList.contains('partial') && arcChips[0].querySelector('.rk.partial')?.textContent === 'R3/5',
-    boardNoFakeForma: !boardBox.querySelector('.sb-inv') && !boardBox.querySelector('.sb-spol.unpol')
+    boardPlanned: /\\d+ Forma/.test(boardBox.querySelector('.sb-inv')?.textContent || '')
+      && !!boardBox.querySelector('.sb-cost.matched .sb-spol img.pol')
       && boardBox.querySelectorAll('.sb-grid > *').length === 8 && boardBox.querySelector('.sb-rk.partial')?.textContent === 'R3/5',
+    boardPlanParity,
+    corruptSummaryOk,
     wfComplete: !!wfBox.querySelector('.sb-inv') && wfBox.querySelectorAll('.sb-grid > *').length === 8 && wfBox.querySelector('.sb-rk.partial')?.textContent === 'R3/5',
     omniUmbraNeutral: !!wfOmniUmbra?.querySelector('.sb-cost:not(.matched):not(.mismatched) .sb-spol img.pol')
       && !wfOmniUmbra.querySelector('.sb-base') && wfOmniUmbra.querySelector('.sb-eff')?.textContent === '16',
@@ -202,6 +237,8 @@ check("info card draws all 8 main slots in 1..8 order including empty slots and 
   JSON.stringify(completeCard));
 check("info card shows slot polarity, base-to-effective drain (green/white/red), and only highlights non-max ranks",
   completeCard.slot1Matched && completeCard.slot3Partial && completeCard.slot5Unpolarized && completeCard.arcPartial, JSON.stringify(completeCard));
-check("unpolarized board rows keep the 8-slot strip without forging Forma counts or unpolarized sockets", completeCard.boardNoFakeForma, JSON.stringify(completeCard));
+check("unpolarized board rows plan real Forma counts and slot polarities matching /api/forma/plan",
+  completeCard.boardPlanned && completeCard.boardPlanParity, JSON.stringify(completeCard));
+check("preset bars survive state-less presets and filter off-sync tombstones", completeCard.corruptSummaryOk, JSON.stringify(completeCard));
 check("Warframe info cards show capacity, Forma, neutral Omni+Umbra drain and non-max ranks", completeCard.wfComplete && completeCard.omniUmbraNeutral, JSON.stringify(completeCard));
 await app.finish("preset naming and info stay consistent across collections");

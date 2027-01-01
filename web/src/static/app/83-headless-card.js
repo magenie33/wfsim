@@ -745,14 +745,16 @@ function headlessCardOfState(say, st, w, riven, pinned = () => "", rules = {}) {
   if (w.fixed_stance && !slots[HEADLESS_STANCE].mod) {
     slots[HEADLESS_STANCE] = { mod: w.fixed_stance, pol: w.stance_polarity || null, rank: null };
   }
-  const rivenId = (slots.find((s) => s && String(s.mod || "").startsWith("riven:")) || {}).mod;
+  const planned = st.unpolarized ? headlessPlanWeaponSlots(say.meta, w, slots, riven) : null;
+  const shownSlots = planned ? planned.slots : slots;
+  const rivenId = (shownSlots.find((s) => s && String(s.mod || "").startsWith("riven:")) || {}).mod;
   return headlessBuildCardHtml(say, {
-    investment: st.unpolarized ? null : headlessWeaponInvestment(say, w, slots, riven, rules),
+    investment: planned ? planned.investment : headlessWeaponInvestment(say, w, shownSlots, riven, rules),
     mode: headlessModeLabel(say, w, st.mode),
     modeCls: pinned("mode:0"),
     valenceCls: pinned("valence:0"),
     emissiveCls: pinned("emissive_element:0"),
-    ...headlessWeaponModSections(say.meta, w, slots, (s, i) => {
+    ...headlessWeaponModSections(say.meta, w, shownSlots, (s, i) => {
       const pol = headlessPolCap(s.pol) || null;
       if (s && String(s.mod || "").startsWith("riven:")) {
         const rv = riven(s.mod) || {};

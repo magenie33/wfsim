@@ -721,8 +721,8 @@ const wfDefaultPreset = () => ({ builtin: DEFAULT_PRESET_ID, name: tr("Default")
 function wfBarCfg() {
   return {
     domain: WF_BUILDS,
-    info: p => warframeLibraryCard(p.state, p.scope || p.state.frame || wf.frame),
-    context: p => (wfFrames().find(f => f.id === (p.scope || p.state.frame || wf.frame)) || {}).name || p.scope,
+    info: p => warframeLibraryCard(p?.state, p?.scope || p?.state?.frame || wf.frame),
+    context: p => (wfFrames().find(f => f.id === (p?.scope || p?.state?.frame || wf.frame)) || {}).name || p?.scope || "",
     libraryScope: () => wf.frame,
     libraryPath: p => warframePath(wfFrames().find(f => f.id === p.scope)) + "/builder?build=" + encodeURIComponent(p.id),
     label: tr("Builds"),

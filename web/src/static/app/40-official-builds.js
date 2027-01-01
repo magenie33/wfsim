@@ -968,7 +968,7 @@ function buildBarCfg() {
     info: p => weaponPresetInfo(p),
     currentActions: p => recommendationControl(p, "preset"),
     summary: weaponPresetSummary,
-    context: p => tf(weaponInfo(p.scope || p.state.weapon || presetWeapon()).name),
+    context: p => tf((weaponInfo(p?.scope || p?.state?.weapon || presetWeapon()) || {}).name || ""),
     libraryPath: p => weaponPath(p.scope) + "/builder?build=" + encodeURIComponent(p.id),
     label: tr("Builds"),
     noun: BUILD_NOUN,
@@ -979,7 +979,7 @@ function buildBarCfg() {
         + (SHARE_CARD_ENABLED ? `<button class="pchip share-card">${escHtml(tr("Generate build image"))}</button>` : "")
       : "",
     share: SHARE_ENABLED ? (p, host) => openBuildShare("preset", host,
-      {state:{...p.state, weapon:p.scope || p.state.weapon || presetWeapon()}, board:p.builtin ? p.board : null}) : null,
+      {state:{...(p?.state || {}), weapon:p?.scope || p?.state?.weapon || presetWeapon()}, board:p?.builtin ? p.board : null}) : null,
     onExtra: (bar) => {
       const b = bar.querySelector(".share");
       if (b) b.onclick = (e) => { e.stopPropagation(); openSharePanel(bar); };

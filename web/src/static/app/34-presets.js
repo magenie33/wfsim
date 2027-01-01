@@ -507,7 +507,13 @@ const loadPresetWhole = (d) => {
   const hit = presetParseCache.get(k);
   if (hit && hit.raw === raw) return hit.list;
   let list = [];
-  try { const p = JSON.parse(raw); if (Array.isArray(p)) list = p; } catch (_) { /* empty */ }
+  try {
+    const p = JSON.parse(raw);
+    if (Array.isArray(p)) {
+      list = p.filter((x) => x && typeof x === "object"
+        && !(x.cloud_sync === false && x.state === undefined && !x.name));
+    }
+  } catch (_) { /* empty */ }
   presetParseCache.set(k, { raw, list });
   return list;
 };

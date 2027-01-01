@@ -257,7 +257,9 @@ configuration summary and hide their actions under `⋯`; full info is expanded
 on demand. Build rows have a visible share button that shares their saved state
 without selecting it, including across weapons. Scrolling loads more rows. Renaming and deleting
 work by identity. Info reads saved state without applying it: builds reuse the shared build card
-(capacity and Forma total when polarized, stance or aura, an ordered single-row
+(capacity and Forma total — planned from the weapon's innate polarities for
+unpolarized board rows in the Build Library and preset info — stance or aura,
+an ordered single-row
 wrapping strip of all main slots with zero-footprint corner slot indices that
 preserves empty slots and their polarities, per-slot polarity or unpolarized
 socket marker with base-to-effective drain colored green/neutral/red, exilus,

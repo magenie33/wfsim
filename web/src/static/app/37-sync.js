@@ -456,9 +456,10 @@ async function syncReport() {
 /// old rule once, and learns its version from the answer.
 const syncBase = (k) => (!k ? 0 : k.v ?? undefined);
 const syncValidEntry = (e) => !!e && typeof e.id === "string" && isSyncList(e.list)
-  && (e.body === null || (e.body && typeof e.body === "object" && !Array.isArray(e.body)
+  && (e.body === null || (!!e.body && typeof e.body === "object" && !Array.isArray(e.body)
     && e.body.id === e.id && !e.body.builtin
-    && (e.body.state === undefined || (e.body.state && typeof e.body.state === "object" && !Array.isArray(e.body.state)))));
+    && (e.list === REMINDERS_KEY || e.body.cloud_sync === false
+      || (!!e.body.state && typeof e.body.state === "object" && !Array.isArray(e.body.state)))));
 
 /// TWO BROWSERS CHANGED ONE ENTRY: both are kept. The account's version stays
 /// the entry; this browser's becomes an entry of its own beside it, named so,
@@ -501,6 +502,12 @@ function syncConflict(st, c, cf, settled) {
       follow = [old, mine.id];
       settled.ids.add(mine.id);
       presetToast(tr("{name} was deleted on another device; your changes here are kept").replace("{name}", mine.name || ""));
+    }
+  } else if (cf.body.cloud_sync === false) {
+    st.known[c.id] = { list: cf.list, off: true, at: Date.now(), v: cf.version };
+    if (mine && !c.deleted) {
+      ps[at] = { ...mine, cloud_sync: false };
+      settled.ids.add(c.id);
     }
   } else {
     st.known[c.id] = { list: cf.list, sig: syncSig(cf.body), at: Date.now(), v: cf.version };

@@ -173,7 +173,7 @@ function weaponFormaPartners() {
   // A BUILD NAMING A RIVEN THIS BROWSER DOES NOT HOLD is planned where it is
   // whole: placed without it, its riven's slot could be handed to another card.
   return loadPresetList(BUILDS).filter((p) => presetId(p) !== activePreset && want.has(presetId(p))
-    && !(p.state.slots || []).some(s => s?.mod && !modById(s.mod))
+    && !(p.state?.slots || []).some(s => s?.mod && !modById(s.mod))
     && !customRefs(p.state).some((x) => !customHeld(x.ref)));
 }
 

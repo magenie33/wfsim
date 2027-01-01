@@ -458,7 +458,7 @@ function openPresetLibrary(cfg, anchor) {
       const text = presetSearchText(cfg, p, names);
       return terms.every(term => text.includes(term));
     });
-    currentRows.sort((a, b) => (state.sort === "name" ? a.name.localeCompare(b.name, LANG, {numeric:true})
+    currentRows.sort((a, b) => (state.sort === "name" ? String(a.name || "").localeCompare(String(b.name || ""), LANG, {numeric:true})
       : (Number(b.savedAt) || 0) - (Number(a.savedAt) || 0)) || presetId(a).localeCompare(presetId(b)));
     if (state.sort === "oldest") currentRows.reverse();
     results.innerHTML = `<div class="preset-library-count">${currentRows.length} / ${source.length}</div>`
@@ -551,13 +551,15 @@ function operatorPresetInfo(state) {
   return presetInfoSection("Focus", [school?.name])
     + buildCardHtml({mods:st.artifact.mods.map(id => card(id, opAMod)).filter(Boolean), arcanes:[card(st.artifact.arcane, opAArcane)].filter(Boolean)});
 }
-function weaponPresetInfo(p, weapon = p.scope || p.state.weapon || presetWeapon()) {
+function weaponPresetInfo(p, weapon = p?.scope || p?.state?.weapon || presetWeapon()) {
+  const st = (p && typeof p.state === "object" && p.state) || {};
   const w = weaponInfo(weapon);
-  const held = defaultWielder(w.id, p.state.wielder), linked = wielderBuild(held);
+  if (!w) return "";
+  const held = defaultWielder(w.id, st.wielder), linked = wielderBuild(held);
   const owner = compHost(held.frame) || wfFrames().find(f => f.id === held.frame);
-  return withPoolOf(w, () => cardOfState({...p.state, mode:p.state.mode || defaultMode(w.id, null)}, w))
+  return withPoolOf(w, () => cardOfState({...st, mode:st.mode || defaultMode(w.id, null)}, w))
     + presetInfoSection("Wielder", [owner?.name || held.frame, linked?.name || tr("Default")])
-    + (p.board ? presetInfoSection("Benchmark", [benchmarkName(p.benchmark)]) + measuredRecordHtml(p.board) : "")
+    + (p?.board ? presetInfoSection("Benchmark", [benchmarkName(p.benchmark)]) + measuredRecordHtml(p.board) : "")
     + recommendationControl(p, "preset_info");
 }
 function companionPresetInfo(state) {
@@ -603,19 +605,21 @@ function notePresetUse(domain, id) {
   try { localStorage.setItem(`wfsim-preset-recent-${domain}`, JSON.stringify(recent)); } catch (_) { /* optional view preference */ }
 }
 function presetEquipmentSummary(state, names) {
-  const ids = [...(state.slots || []).map(s => s?.mod), ...(state.arcane || []), ...(state.arcanes || []).map(a => a?.id),
-    ...(state.artifact?.mods || []), state.artifact?.arcane, state.helminth?.ability].filter(id => id && id !== 'none');
+  const s = state && typeof state === "object" ? state : {};
+  const ids = [...(s.slots || []).map(x => x?.mod), ...(s.arcane || []), ...(s.arcanes || []).map(a => a?.id),
+    ...(s.artifact?.mods || []), s.artifact?.arcane, s.helminth?.ability].filter(id => id && id !== 'none');
   const labels = ids.map(id => names.get(String(id).replace(/^riven:/, '').split('@')[0]) || prettify(id));
-  if ((state.shards || []).some(Boolean)) labels.push(`${tr('Archon Shards')} ${(state.shards || []).filter(Boolean).length}`);
+  if ((s.shards || []).some(Boolean)) labels.push(`${tr('Archon Shards')} ${(s.shards || []).filter(Boolean).length}`);
   return labels.slice(0, 3).join(' · ') + (labels.length > 3 ? ` +${labels.length - 3}` : '') || tr('none selected');
 }
-const presetSummary = (cfg, p, names) => cfg.summary ? cfg.summary(p, names) : presetEquipmentSummary(p.state || {}, names);
+const presetSummary = (cfg, p, names) => cfg.summary ? cfg.summary(p, names) : presetEquipmentSummary(p?.state || {}, names);
 function weaponPresetSummary(p, names) {
-  const w = weaponInfo(p.scope || p.state.weapon || presetWeapon());
-  return [modeLabel(w, p.state.mode || defaultMode(w.id, null)), presetEquipmentSummary(p.state, names)].filter(Boolean).join(' · ');
+  const st = (p && typeof p.state === "object" && p.state) || {};
+  const w = weaponInfo(p?.scope || st.weapon || presetWeapon());
+  return [w ? modeLabel(w, st.mode || defaultMode(w.id, null)) : "", presetEquipmentSummary(st, names)].filter(Boolean).join(' · ');
 }
 function scenarioPresetSummary(p) {
-  const s = headlessScenarioOnto(META, p.state, CONTACT_M, METRIC_FALLBACK.id);
+  const s = headlessScenarioOnto(META, (p && typeof p.state === "object" && p.state) || {}, CONTACT_M, METRIC_FALLBACK.id);
   const enemy = allEnemies().find(e => e.id === s.enemy);
   return `${enemy?.name || s.enemy} Lv ${s.level} · ${empowermentLabel(s.steel_path, s.empowered, true)} · ${s.headshot_pct}% ${tr('headshots')} · ${tr(s.aiming ? 'Aiming' : 'hip-fire')}`;
 }
