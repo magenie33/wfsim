@@ -170,7 +170,7 @@ body.on-wbench [data-module="builder"],body.on-build-library [data-module="build
 .sb-chip img.sb-img{width:24px;height:24px;object-fit:contain;flex:none}
 .sb-chip .rk{color:var(--muted);font-size:11px}
 .sb-chip.partial{border-color:color-mix(in srgb,var(--gold) 65%,var(--line));background:color-mix(in srgb,var(--gold) 7%,var(--panel3))}
-.sb-rk.partial,.sb-chip .rk.partial{display:inline-flex;align-items:center;height:17px;font-size:10px;font-weight:700;line-height:1;padding:0 4px;border-radius:4px;color:var(--gold);background:color-mix(in srgb,var(--gold) 20%,var(--panel3));border:1px solid color-mix(in srgb,var(--gold) 48%,var(--line));font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.sb-rk.partial,.sb-chip .rk.partial{font-size:9.5px;font-weight:700;line-height:1.1;padding:1px 4px;border-radius:4px;color:var(--gold);background:color-mix(in srgb,var(--gold) 20%,var(--panel3));border:1px solid color-mix(in srgb,var(--gold) 48%,var(--line));font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
 .sb-chip.sb-mod,.sb-chip.sb-special{display:inline-flex;align-items:center;gap:5px;height:29px;padding:0 6px 0 4px;border-radius:7px;max-width:100%;position:relative;overflow:hidden}
 .sb-chip.sb-mod img.sb-img,.sb-chip.sb-special img.sb-img{width:20px;height:20px;border-radius:3px}
 .sb-idx{position:absolute;top:0;left:0;font-style:normal;font-size:9px;font-weight:700;line-height:1;padding:1px 3px 1px 2px;border-bottom-right-radius:4px;background:var(--panel3);color:var(--muted);pointer-events:none;font-variant-numeric:tabular-nums;z-index:2}
@@ -434,7 +434,7 @@ body:is(.on-enemies,.on-rivens,.on-ranalyst,.on-build-library,.on-optimizer) :is
 .fd-card .sb-spol.unpol{width:8px;height:8px}
 .fd-card .sb-base{font-size:9px}
 .fd-card .sb-eff{font-size:10px}
-.fd-card .sb-rk.partial,.fd-card .sb-chip .rk.partial{height:15px;font-size:9px;padding:0 3px}
+.fd-card .sb-rk.partial,.fd-card .sb-chip .rk.partial{font-size:9px;padding:1px 3px}
 .fd-card .sb-chip img.sb-img{width:17px;height:17px}
 .fd-card .sb-name{font-size:11px;line-height:1}
 .fd-card .sb-chip.rv{border-color:color-mix(in srgb,var(--gold) 50%,var(--line));color:var(--gold)}
