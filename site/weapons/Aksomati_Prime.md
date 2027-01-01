@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · Standard conditions · 4-player health · 180 s · KPM | base | 0.5227 | Primed Convulsion, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Primed Target Cracker, Galvanized Shot, Primed Pistol Gambit, Lethal Torrent, Primed Steady Hands, Cascadia Flare | 2026-10-24 05:43 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 1.5904 | Primed Convulsion, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Primed Target Cracker, Galvanized Shot, Primed Pistol Gambit, Lethal Torrent, Primed Steady Hands, Cascadia Flare | 2026-10-24 05:43 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- Accuracy also improves during the spool (wiki); this entry uses the settled spread, so an early burst is tighter here than in game.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Aksomati_Prime

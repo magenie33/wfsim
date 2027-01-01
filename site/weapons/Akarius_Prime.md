@@ -22,7 +22,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 ## Not modelled here
 
 - The +50% reload speed while sprinting is not modelled: the player stands still here (Gauss and Gauss Prime double it to +100%).
-- Self-stagger is not modelled: an explosion at the wielder's feet can interrupt the 2-round burst so only one rocket fires (wiki).
 
 ## In WFSim
 

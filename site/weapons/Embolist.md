@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · Standard conditions · 4-player health · 180 s · KPM | base | 0.0005416 | Primed Heated Charge, Pistol Pestilence, Frostbite, Galvanized Diffusion, Primed Target Cracker, Galvanized Shot, Lethal Torrent, Magnetic Might, Cascadia Flare | 2026-10-24 05:59 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 0.08926 | Primed Heated Charge, Pistol Pestilence, Frostbite, Galvanized Diffusion, Primed Target Cracker, Galvanized Shot, Lethal Torrent, Magnetic Might, Cascadia Flare | 2026-10-24 06:31 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- Alternative firing modes are recorded for reference; their runtime availability and complete attack sequences are not simulated. Only the declared entry modes are used.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Embolist

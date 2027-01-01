@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · Standard conditions · 4-player health · 180 s · KPM | base | 1.3595 | Frostbite, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Hornet Strike, Primed Target Cracker, Lethal Torrent, Pistol Elementalist, Pax Charge, Secondary Enervate | 2026-10-26 19:12 UTC · 14c617506965 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 3.8349 | Frostbite, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Hornet Strike, Primed Target Cracker, Lethal Torrent, Magnetic Might, Pax Charge, Secondary Enervate | 2026-10-23 01:03 UTC · 62a82930d1d3 |
 
-## Not modelled here
-
-- The barrel specifies a 13–26 m falloff and a minimum damage of 119. How that floor maps to each grip’s direct damage is unknown.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/sporelacer_secondary

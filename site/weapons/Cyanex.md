@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · Standard conditions · 4-player health · 180 s · KPM | alternate | 0.5351 | Primed Heated Charge, Scorch, Pistol Acuity, Primed Target Cracker, Pistol Elementalist, Pressurized Magazine, Magnetic Might, Sure Shot, Cascadia Flare | 2026-10-24 05:32 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | alternate | 1.5789 | Primed Heated Charge, Scorch, Pistol Acuity, Primed Target Cracker, Galvanized Shot, Pistol Elementalist, Pressurized Magazine, Magnetic Might, Eject Magazine, Cascadia Flare | 2026-10-24 05:32 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- In-flight homing before first impact is not modelled; bounce-seeking after impact is simulated.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Cyanex
