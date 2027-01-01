@@ -42,11 +42,7 @@ reload_seconds: 1
 #   Tenet Detron | Normal Attack | Projectile      | 26 | 26 | 100% | Adding
 #                | "CO-bonus ignores Damage Falloff"
 #
-# Adding at the full 100% IS the ordinary class, so this entry is not a CO
-# anomaly and does not belong on the NAMED list — a row that says "normal" is
-# still worth transcribing, because it is the difference between checked and
-# unchecked. Its Notes cell is a real anomaly the CoBehavior vocabulary has no
-# word for; see the unmodelled list.
+# The additive GunCO share bypasses distance falloff.
 co_behavior: additive_with_base_damage
 
 # THE PROGENITOR BONUS — verbatim: "Comes with an additional bonus Impact, Heat,

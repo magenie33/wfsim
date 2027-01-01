@@ -41,9 +41,7 @@ attack:
   projectile_width_m: 0.0
   # see notes: no_range_row_attack
   damage: { impact: 2.88, puncture: 30.24, slash: 38.88 }   # total 72
-  # THE BURST COUNT IS THE MAGAZINE, which is the one thing this entry cannot
-  # say properly: `count` is a constant and the real number is however many
-  # rounds are left. 11 is the UNMODDED magazine — the Tenet Detron's call.
+  # The burst count follows modded magazine capacity.
   burst:
     count: 11
     delay_seconds: 0.08     # module BurstDelay

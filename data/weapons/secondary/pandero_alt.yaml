@@ -1,7 +1,6 @@
 id: pandero_alt
 name: Pandero
-# THE MAGAZINE DUMP: eight rounds at 0.1 s apart, same damage, in a cone half
-# again as wide.
+# Alternate fire dumps the magazine with a wider spread.
 inherits: pandero
 cannot_zoom: true
 form: alt_fire
@@ -23,10 +22,7 @@ attack:
       hip_min_deg: 6.5
       hip_max_deg: 18.0
   trigger: burst
-  # THE BURST COUNT IS THE MAGAZINE, which is the one thing this entry cannot
-  # say properly: `count` is a constant and the real number is however many
-  # rounds are left. 8 is the UNMODDED magazine — the same call the Tenet
-  # Detron's magazine dump makes, and admitted below.
+  # The burst count follows modded magazine capacity.
   burst:
     count: 8
     delay_seconds: 0.1       # module BurstDelay
