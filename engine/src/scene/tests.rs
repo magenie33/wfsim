@@ -887,3 +887,59 @@ fn with_aimed_body_tracks_live_body_and_head_proxies_including_prone() {
         );
     }
 }
+
+#[test]
+fn recoil_hits_aimed_part_rejects_body_occluded_behind_head() {
+    let mut input: Scene3d =
+        serde_json::from_value(fixture::scene(0, 1, false, false, false)).unwrap();
+    // Place a head sphere directly in front of a larger body sphere along the recoil-up ray.
+    let mut e = input.enemies[0].clone();
+    e.world = Affine([1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 10.]);
+    e.controller.scale = 1.0;
+    e.proxies = vec![
+        Proxy {
+            cache_index: 0,
+            bone_token: 0,
+            part: 0,
+            ray_enabled: true,
+            shape: Shape::Sphere { radius: 0.6 },
+            world: Affine([1., 0., 0., 0., 0., 1., 0., 1.2, 0., 0., 1., 10.3]),
+        },
+        Proxy {
+            cache_index: 1,
+            bone_token: 1,
+            part: 1,
+            ray_enabled: true,
+            shape: Shape::Sphere { radius: 0.25 },
+            world: Affine([1., 0., 0., 0., 0., 1., 0., 1.65, 0., 0., 1., 9.8]),
+        },
+        Proxy {
+            cache_index: 2,
+            bone_token: 2,
+            part: 2,
+            ray_enabled: true,
+            shape: Shape::Sphere { radius: 0.25 },
+            world: Affine([1., 0., 0., 0., 0., 1., 0., 1.2, 0., 0., 1., 9.5]),
+        },
+    ];
+    input.enemies = vec![e];
+    input.body_proxy = 0;
+    input.head_proxy = 1;
+    let scene = Scene::new(input, 1).unwrap();
+    let eligible = [true];
+    assert!(
+        scene.recoil_hits_aimed_part(None, 0, false, Some(0), (0.0, 0.0), &eligible),
+        "baseline chest ray hitting a non-weakpoint limb (part 2) in front of torso must pass body-aim gate"
+    );
+    // Deflect upward onto the head (y=1.65 at z=9.8): ray passes through head (part 1)
+    // before entering the overlapping body sphere (part 0) behind it.
+    let up_deg = libm::atan((1.65_f64 - 1.2) / 10.0).to_degrees();
+    assert!(
+        !scene.recoil_hits_aimed_part(None, 0, false, Some(0), (up_deg, 0.0), &eligible),
+        "body-aim gate must reject a recoil-up ray whose nearest hit is head"
+    );
+    assert!(
+        scene.recoil_hits_aimed_part(None, 0, false, Some(1), (up_deg, 0.0), &eligible),
+        "nearest hit on that recoil-up ray is head (part 1)"
+    );
+}

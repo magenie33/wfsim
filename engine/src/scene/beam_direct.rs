@@ -88,9 +88,11 @@ impl Scene {
         }
     }
 
-    /// True when the aimed ray deflected by `(pitch_deg, yaw_deg)` intersects
-    /// `bodies[target_idx]` on `required_part` (`Some(0)` body, `Some(1)` head,
-    /// `None` any proxy).
+    /// True when the aimed ray deflected by `(pitch_deg, yaw_deg)` hits
+    /// `bodies[target_idx]` first on `required_part` (`Some(0)` body, `Some(1)` head,
+    /// `None` any proxy). Checking the nearest proxy rather than any proxy keeps
+    /// recoil-up rays that strike the head before grazing the upper torso behind it
+    /// from passing a body-aim gate.
     pub(crate) fn recoil_hits_aimed_part(
         &self,
         form_id: Option<&str>,
@@ -126,17 +128,28 @@ impl Scene {
         let Some(line) = line.normalized() else {
             return true;
         };
-        body.proxies.iter().any(|p| {
-            p.proxy.ray_enabled
-                && required_part.is_none_or(|want| p.proxy.part == want)
-                && p.proxy
-                    .shape
-                    .interval(
-                        p.collider.inverse.point(origin),
-                        p.collider.inverse.direction(line),
-                    )
-                    .is_some()
-        })
+        let (mut enter, mut hit_part) = (f64::INFINITY, None);
+        for p in body.proxies.iter() {
+            if !p.proxy.ray_enabled {
+                continue;
+            }
+            if let Some((a, _)) = p.proxy.shape.interval(
+                p.collider.inverse.point(origin),
+                p.collider.inverse.direction(line),
+            ) {
+                if a < enter {
+                    enter = a;
+                    hit_part = Some(p.proxy.part);
+                }
+            }
+        }
+        match (hit_part, required_part) {
+            (Some(part), Some(1)) => part == 1,
+            (Some(part), Some(0)) => part != 1,
+            (Some(part), Some(want)) => part == want,
+            (Some(_), None) => true,
+            (None, _) => false,
+        }
     }
 
     pub(super) fn direct_crossing(
