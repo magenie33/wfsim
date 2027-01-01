@@ -334,7 +334,7 @@ pub(super) fn resolve_the_shot(
         //
         // The cost is `round_cost`, the one the spend below pays.
         let mag_max = if incarnon.in_base_form {
-            params.cycle.as_ref().map_or(0.0, |c| c.base_form.magazine_size)
+            params.cycle.as_ref().map_or(0.0, |c| ammo.base_cap(&c.base_form))
         } else {
             ammo.cap
         };
@@ -783,7 +783,7 @@ pub(super) fn resolve_the_shot(
         // the pellet loop — one shot is one stack however many pellets it threw
         // — and after `ms_eff` was rolled, so the shot that earns the stack does
         // not carry it.
-        bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::Firing, t, d.spine);
+        bump_buffs!(active, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::Firing, t, d.spine);
     Resolved {
         flat_crit,
         crit_chance_relative,

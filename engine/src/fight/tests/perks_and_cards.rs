@@ -859,7 +859,7 @@ fn a_transform_on_a_full_magazine_is_not_a_reload_from_empty() {
         body_parts: head.clone(),
         ..no_status()
     };
-    let p = FightParams {
+    let mut p = FightParams {
         damage: DamageVector::new().with(DamageType::Impact, 100.0),
         magazine_size: 2.0,
         body_parts: head,
@@ -881,6 +881,7 @@ fn a_transform_on_a_full_magazine_is_not_a_reload_from_empty() {
         duration_seconds: 12.0,
         ..no_status()
     };
+    p.cycle.as_mut().unwrap().base_form.stacking_buffs = p.stacking_buffs.clone();
     let trace = replay(&p, Rng::new(9).state(), 900);
     let peak = |id: &str| {
         let i = trace.buffs_of(0).iter().position(|x| x.id == id).expect(id);

@@ -614,7 +614,7 @@ impl IncarnonState {
             // charge magazine is spent, never reloaded), and the one magazine
             // of a clock-ended cycle.
             magazine_pct: match (self.in_base_form, cy.ends) {
-                (true, Ends::ChargeMagazine | Ends::SingleShot) => self.base_magazine / cy.base_form.magazine_size.max(1e-9),
+                (true, Ends::ChargeMagazine | Ends::SingleShot) => self.base_magazine / ammo.base_cap(&cy.base_form).max(1e-9),
                 (false, Ends::ChargeMagazine) => 1.0,
                 _ => ammo.loaded / ammo.cap.max(1e-9),
             },
@@ -997,6 +997,21 @@ impl Meter {
 
 #[wfsim_gas_macro::metered]
 impl Ammo {
+    /// Empty reloads grow the physical clip independently of the charge reservoir.
+    pub(super) fn base_cap(&self, base: &FightParams) -> f64 {
+        base.magazine_size + base.magazine_growth_on_empty_reload
+            .map_or(0., |(per, max)| per * f64::from(self.growth_stacks.min(max)))
+    }
+
+    pub(super) fn settle_kill_reloads(&mut self, params: &FightParams, incarnon: &mut IncarnonState,
+        arc: &mut ArcRuntime, rng: &mut Rng) {
+        for chance in arc.reload_rolls.drain(..) {
+            if rng.chance(chance) {
+                self.instant_reload(params, incarnon);
+            }
+        }
+    }
+
     /// AN INSTANT RELOAD — the magazine the weapon is actually firing, which
     /// in a cycle is the base form's while the Incarnon one is out.
     pub(super) fn instant_reload(&mut self, params: &FightParams, incarnon: &mut IncarnonState) {
@@ -1004,8 +1019,8 @@ impl Ammo {
         ammo.instant_reload_now = false;
         match &params.cycle {
             Some(cy) => {
-                incarnon.base_magazine += draw_from(&mut ammo.reserve, params.infinite_reserve,
-                    reload_draw(cy.base_form.magazine_size, incarnon.base_magazine));
+                let want = reload_draw(ammo.base_cap(&cy.base_form), incarnon.base_magazine);
+                incarnon.base_magazine += draw_from(&mut ammo.reserve, params.infinite_reserve, want);
             }
             None => {
                 ammo.loaded += draw_from(&mut ammo.reserve, params.infinite_reserve,
@@ -1027,7 +1042,7 @@ pub(super) fn roll_instant_reload(
     incarnon: &IncarnonState,
     ammo: &mut Ammo,
 ) {
-    if let Some(ef) = params.instant_reload {
+    if let Some(ef) = active.instant_reload {
         let has_magazine = match &params.cycle {
             Some(_) => incarnon.in_base_form,
             None => active.ammo_efficiency_applies,

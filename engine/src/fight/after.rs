@@ -69,6 +69,8 @@ pub(super) fn after_the_landing(
                 en.on_event(&Event::Hit(hit), *t, bar);
             }
         } else { arc.blast_pops.clear(); }
+        // Resolve the firing form's kill rolls before a gauge transition can refill the clip.
+        ammo.settle_kill_reloads(params, incarnon, arc, &mut d.extra);
         if !finalizes {
             if let Some((cy,charge_on))=params.cycle.as_ref().and_then(|cy|match cy.arms {
                 Arms::Gauge{charge_on,..}=>Some((cy,charge_on)),_=>None,
@@ -135,10 +137,10 @@ pub(super) fn after_the_landing(
                 .is_some_and(|b| b.count >= 2 && bespoke.burst_rounds_fired == b.count)
         {
             if bespoke.burst_all_hit {
-                bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::FullBurst, *t, rng);
+                bump_buffs!(active, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::FullBurst, *t, rng);
             }
             if bespoke.burst_all_headshots {
-                bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::BurstHeadshot, *t, rng);
+                bump_buffs!(active, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::BurstHeadshot, *t, rng);
             }
         }
 

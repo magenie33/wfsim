@@ -19,6 +19,7 @@ macro_rules! bump_buffs {
     };
     ($params:expr, $stacks:expr, $rec_index:expr, $rec:expr, $trigger:expr, $t:expr, $rng:expr, $head:expr) => {
         wfsim_gas_macro::metered_expr! { for (i, b) in $params.stacking_buffs.iter().enumerate() {
+            if b.per_stack == 0.0 { continue; }
             if b.trigger == $trigger && ($head || b.grant != crate::model::BuffGrant::InfiniteAmmo) && (b.chance >= 1.0 || $rng.chance(b.chance)) {
                 // …AND THE ROW SAYS SO. One line here rather than at seven
                 // call sites, so a trigger added later is covered by nobody
@@ -43,6 +44,7 @@ macro_rules! bump_buffs {
 macro_rules! bump_status_buffs {
     ($params:expr, $stacks:expr, $debuffs:expr, $t:expr, $rng:expr) => {
         wfsim_gas_macro::metered_expr! { for (i, b) in $params.stacking_buffs.iter().enumerate() {
+            if b.per_stack == 0.0 { continue; }
             if let crate::model::BuffTrigger::HitEnemyWithStatus(s) = b.trigger {
                 if crate::fight::has_status($debuffs, s) && (b.chance >= 1.0 || $rng.chance(b.chance)) {
                     $stacks[i].bump($t, b.duration, b.max_stacks);

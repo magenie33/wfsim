@@ -349,6 +349,7 @@ impl HeatSource {
 /// stack detonates everything early. The radial is ignored — single-target
 /// sim, and the host is excluded from the radial anyway.
 pub(super) struct BlastStack {
+    pub(super) form: crate::model::FormKind,
     pub(super) owner: Seat,
     pub(super) proc_base: f64,
     /// Only primary-fire Blast hits feed a weighted gauge; death bursts never do.

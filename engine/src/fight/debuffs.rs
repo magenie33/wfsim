@@ -174,6 +174,7 @@ pub(super) struct DebuffState {
     pub(super) aero_wake_threshold: f64,
     pub(super) pending_cold_spreads: Vec<(f64, f64, f64, usize)>,
     pub(super) heat_owner: Option<Seat>,
+    pub(super) heat_form: Option<crate::model::FormKind>,
     pub(super) heat_proliferated: f64,
     /// True while settling status procs of an Extra Hit triggered by an Acid
     /// Shells corpse explosion, so resulting status kills do not recursively
@@ -2414,6 +2415,7 @@ impl DebuffState {
                 self.heat_decay = Some((h.expiry, self.heat_ramp_up(h.expiry, status_damage)));
                 self.heat = None;
                 self.heat_owner = None;
+                self.heat_form = None;
                 self.heat_proliferated = 0.0;
                 self.heat_gen = self.heat_gen.wrapping_add(1);
             }

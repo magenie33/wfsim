@@ -2615,6 +2615,7 @@ pub fn resolve_for(
             } else { selected }
     };
     ResolvedPanel {
+        effective_aiming: tenno.state.aiming,
         additional_projectile,
         heavy_damage_mods_apply: base.heavy_damage_mods_apply,
         combo_damage_applies: base.combo_damage_applies,

@@ -163,9 +163,9 @@ fn settle_blob(
         big_crit |= outcome.crit_tier >= 2;
         if explosion && pile.part.explosion_direct_events {
             let e = &mut *events;
-            weakpoint_contact(params, arc, w, e.stacks, e.weakpoint_pile, e.rec_index, rec,
+            weakpoint_contact(active, arc, w, e.stacks, e.weakpoint_pile, e.rec_index, rec,
                 at, d, pile.contact.weakpoint, false, spec.params.eximus);
-            bump_buffs!(params, e.stacks, e.rec_index, rec, crate::model::BuffTrigger::DirectHit, at, d.extra);
+            bump_buffs!(active, e.stacks, e.rec_index, rec, crate::model::BuffTrigger::DirectHit, at, d.extra);
             if pile.contact.weakpoint {
                 if b == 0 {
                     r.weakpoint_hits += 1;

@@ -117,12 +117,12 @@ pub(super) fn before_the_shot(
             }
         }
 
+        let active: &FightParams = match &params.cycle {
+            Some(cy) if incarnon.in_base_form => &cy.base_form,
+            _ if incarnon.power_shot_armed => params.melee_profiles.get("power_shot").unwrap_or(params),
+            _ => params,
+        };
         let next_cost = {
-            let active: &FightParams = match &params.cycle {
-                Some(cy) if incarnon.in_base_form => &cy.base_form,
-                _ if incarnon.power_shot_armed => params.melee_profiles.get("power_shot").unwrap_or(params),
-                _ => params,
-            };
             bar.expire(t);
             for lock in &params.locked_buffs {
                 if lock.mode == LockMode::Permanent {
@@ -206,20 +206,13 @@ pub(super) fn before_the_shot(
             }
         }
 
+        // Status kills between shots must refill before the APL can request a reload.
+        ammo.settle_kill_reloads(params, incarnon, arc, &mut d.extra);
         if r.kills != *kill_buff_mark {
             let fresh = r.kills - *kill_buff_mark;
             *kill_buff_mark = r.kills;
             for _ in 0..fresh {
-                bump_on_trigger(params, buff_stacks, crate::model::BuffTrigger::Kill, t, &mut d.extra);
-                // EXACT PENANCE, on the same counter and for the same reason:
-                // "Kills from status effects can also trigger the effect", and
-                // a DoT kill happens nowhere near the direct-hit site that
-                // `instant_reload_on_headshot` is wired to.
-                if let Some(chance) = params.instant_reload_on_kill {
-                    if d.extra.chance(chance) {
-                        ammo.instant_reload_now = true;
-                    }
-                }
+                bump_on_trigger(active, buff_stacks, crate::model::BuffTrigger::Kill, t, &mut d.extra);
                 // PYRANA PRIME'S STREAK, off the same counter and held on the bar:
                 // each kill restarts the clock `bar.expire` already runs, so a
                 // lapse drops the whole streak. A kill while the second gun is

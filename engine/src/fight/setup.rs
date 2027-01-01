@@ -1642,7 +1642,7 @@ impl FightParams {
             scene_3d,
             apl: apl_inserted,
             target_id,
-            tenno,
+            mut tenno,
             mut target,
             body_parts,
             gauge_charging_body_parts,
@@ -1660,6 +1660,7 @@ impl FightParams {
             mut others,
             aim_at,
         } = arena.clone();
+        tenno.state.aiming = panel.effective_aiming;
         let mut combo_script = panel.combo_script.clone();
         let mut heavy_script = panel.heavy_script.clone();
         if tenno.state.sliding {
@@ -2521,40 +2522,30 @@ impl FightParams {
         .with_cycle_buffs_aligned()
     }
 
-    /// ONE LIST OF STACKING BUFFS FOR BOTH FORMS OF A CYCLE. The stacks are
-    /// shared — one buff, one count across the engagement — and indexed by
-    /// THIS form's list, so the other form's list is laid out on it: the same
-    /// buff where both have it (its own per-stack value), worth nothing a stack
-    /// where only this form has it. A buff only the OTHER form has — a
-    /// base-form-only evolution's, Onos's Sequential Skullbuster — has no stack
-    /// in the cycle and pays nothing there (docs/UNMODELLED.md §"A buff one
-    /// form of a cycle has alone"); it indexed past the shared stacks before.
-    /// Two lists that already agree come out as they went in.
-    /// …AND A LIST THAT SWITCHES MODES INSIDE THE FIGHT holds the other mode
-    /// beside this one: `seconds` is the weapon's `mode_switch_seconds`,
-    /// scaled by this form's reload speed as the page says a switch is. Its
-    /// stacking buffs are laid out on this form's list, as a cycle's are.
+    /// Both forms index one stack array by the union of their buff IDs.
+    /// Missing grants retain the clock and identity for sampling and configuration.
+    fn align_buffs(outer: &mut Vec<crate::model::StackingBuff>, inner: &mut Vec<crate::model::StackingBuff>) {
+        let absent = |b: &crate::model::StackingBuff| crate::model::StackingBuff { per_stack: 0.0, ..*b };
+        for b in inner.iter() {
+            if !outer.iter().any(|o| o.id == b.id) {
+                outer.push(absent(b));
+            }
+        }
+        *inner = outer.iter().map(|o| inner.iter().find(|b| b.id == o.id).copied()
+            .unwrap_or_else(|| absent(o))).collect();
+    }
+
+    /// Mode switching scales with reload speed and shares the weapon's live stacks.
     pub fn with_toggle(mut self, mut other: FightParams, seconds: f64, reload_bonus: f64) -> Self {
-        other.stacking_buffs = self
-            .stacking_buffs
-            .iter()
-            .map(|o| other.stacking_buffs.iter().find(|b| b.id == o.id).copied()
-                .unwrap_or(crate::model::StackingBuff { per_stack: 0.0, ..*o }))
-            .collect();
+        Self::align_buffs(&mut self.stacking_buffs, &mut other.stacking_buffs);
         let rl = 1.0 + reload_bonus;
         self.toggle = Some(super::params::Toggle { other: Box::new(other), switch_seconds: seconds / crate::rules::sim::time_divisor(rl), reload_bucket: rl - 1.0 });
         self
     }
 
     fn with_cycle_buffs_aligned(mut self) -> Self {
-        let outer = self.stacking_buffs.clone();
         if let Some(c) = self.cycle.as_mut() {
-            let form = &c.base_form.stacking_buffs;
-            c.base_form.stacking_buffs = outer
-                .iter()
-                .map(|o| form.iter().find(|b| b.id == o.id).copied()
-                    .unwrap_or(crate::model::StackingBuff { per_stack: 0.0, ..*o }))
-                .collect();
+            Self::align_buffs(&mut self.stacking_buffs, &mut c.base_form.stacking_buffs);
         }
         self
     }

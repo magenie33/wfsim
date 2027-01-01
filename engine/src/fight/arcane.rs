@@ -64,6 +64,7 @@ struct ChipflipVictim {
 /// like [`GalStacks`]), plus the Sharpened Bullets on-kill CD buff clock.
 #[derive(Default)]
 pub(super) struct ArcRuntime {
+    pub(super) reload_rolls: Vec<f64>,
     pub(super) recall_hits: u32,
     pub(super) recall_bonus_until: f64,
     pub(super) evolution: super::evolution::EvolutionState,
@@ -236,6 +237,7 @@ impl ArcRuntime {
                 (0.0, 0.0)
             };
         Self {
+            reload_rolls: Vec::new(),
             recall_hits: 0, recall_bonus_until: 0.,
             evolution: Default::default(),
             picked_health_orbs: Default::default(),
@@ -606,6 +608,9 @@ impl ArcRuntime {
     pub(super) fn body_kill(&mut self, owner: Seat, params: &FightParams, active: &FightParams, now: f64,
         index: usize, at: crate::rules::space::Vec2, debuffs: &DebuffState) {
         if owner == self.owner_seat {
+            if let Some(chance) = active.instant_reload_on_kill {
+                self.reload_rolls.push(chance);
+            }
             self.evolution_kill(params, active, now, debuffs);
         }
         if now < self.support.inside_until { self.support.earned = true; }
