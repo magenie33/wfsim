@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 use super::*;
 
 // U45-FLOOR-ROUNDING-DOT-BATCH-01, SubtractPools. Every pool consumes its own integer.
@@ -23,8 +24,13 @@ pub(super) fn armor_channel(x: f32, dr: f32, ty: DamageType) -> (f32, f32) {
     } else { (x, x) }
 }
 
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum HitKind { Trace, Projectile, Melee, Radial, Dot, Script }
+
 #[derive(Clone, Copy)]
 pub(crate) struct WeaponDamageRules {
+    pub(super) kind: HitKind,
+    pub(super) hit_part: Option<u8>,
     pub(super) overguard: f64,
     pub(super) strip_armor: f64,
     pub(super) owner: Seat,
@@ -43,6 +49,7 @@ pub(crate) struct WeaponDamageRules {
 impl From<f64> for WeaponDamageRules {
     fn from(overguard: f64) -> Self {
         Self {
+            kind: HitKind::Script, hit_part: None,
             overguard,
             resets_sentient_adaptation: false,
             strip_armor: 0., owner: Seat::WIELDER, rate: 1., native_multishot: false, frame_seconds: 1. / 60.,
@@ -155,6 +162,7 @@ pub(super) struct TargetState {
     pub(super) atten_window_start: f64,
     pub(super) atten_window_damage: f64,
     pub(crate) sentient: super::sentient::SentientAdaptationState,
+    damper: super::attenuation::DamperWindow,
     pool_histories: Vec<[super::attenuation::PoolHistory; 2]>,
 }
 
@@ -225,6 +233,7 @@ impl TargetState {
             atten_window_damage: 0.0,
             sentient: Default::default(),
             pool_histories: Vec::new(),
+            damper: Default::default(),
         }
     }
 
@@ -504,6 +513,7 @@ impl TargetState {
                 _ => return Settled::default(),
             }
         }
+        let filtered = matches!(p.attenuation, Some(crate::target::Attenuation::FilteredTier { .. }));
         let fixed = match p.attenuation {
             Some(crate::target::Attenuation::Fixed { fixed_post_crit }) => Some(fixed_post_crit),
             _ => None,
@@ -560,6 +570,8 @@ impl TargetState {
                     self.pool_histories.resize_with(rules.owner.0 + 1, Default::default);
                 }
                 self.pool_histories[rules.owner.0][channel].damage(if p.persistent_spawn_squad.is_some() { 0.25 * amount } else { amount }, now, rules, profile, p.level, self.max_health)
+            } else if let Some(crate::target::Attenuation::FilteredTier { filtered_tier }) = &p.attenuation {
+                super::attenuation::filtered(filtered_tier, rules.kind, i32::from(rules.hit_part.unwrap_or(u8::from(head_direct))), amount)
             } else { amount }
         };
         let mut shield_factor = 1.;
@@ -686,7 +698,7 @@ impl TargetState {
                 led_past_shield = overflow_share(callback_shield, self.shield);
                 if callback_shield > self.shield {
                     led_shield_cap = self.shield / callback_shield;
-                    if fixed.is_some() {
+                    if fixed.is_some() || filtered {
                         overflow_fraction = (rest * led_past_shield + toxin) / (rest + toxin);
                     }
                 }
@@ -721,7 +733,7 @@ impl TargetState {
                     if let Some(out) = by_type.as_deref_mut() { out.set(ty, f64::from(value)); }
                 }
                 let mitigated = f64::from(total);
-                let result = if fixed.is_some() && mitigated > 0. {
+                let result = if (fixed.is_some() || filtered) && mitigated > 0. {
                     attenuate(0, mitigated / overflow_fraction) * overflow_fraction
                 } else { mitigated };
                 health_part = pool_loss(result);
@@ -790,6 +802,20 @@ impl TargetState {
                 atten = k;
             }
             self.atten_window_damage += effective;
+        }
+
+        if health_part > 0. && (p.excess_damper.is_some() || p.health_segments.is_some()) {
+            let before = health_part;
+            if let Some(spec) = p.excess_damper {
+                health_part = self.damper.apply(spec, now, health_part);
+            }
+            if let Some(n) = p.health_segments.filter(|&n| n >= 2) {
+                let step = self.max_health / f64::from(n);
+                let floor = ((self.health / step - 1e-10).ceil() - 1.).max(0.) * step;
+                health_part = health_part.min((self.health - floor).max(0.));
+            }
+            effective = og_part + shield_part + health_part;
+            health_factor *= health_part / before;
         }
 
         if let Some(out) = by_type {
@@ -1026,6 +1052,7 @@ impl TargetState {
                 self.atten_window_start = now;
                 self.atten_window_damage = 0.0;
                 self.pool_histories.clear();
+                self.damper = Default::default();
                 return out;
             }
             if self.removed_base_armor > 0.0 {
@@ -1050,6 +1077,7 @@ impl TargetState {
             self.atten_window_start = now;
             self.atten_window_damage = 0.0;
             self.pool_histories.clear();
+            self.damper = Default::default();
             out.killed = true;
         }
         out

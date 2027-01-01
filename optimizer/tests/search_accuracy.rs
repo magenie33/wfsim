@@ -81,6 +81,9 @@ fn scenario(duration: f64, level: u32) -> Scenario {
                     is_weak_point: b.is_weak_point(),
                     crit_bonus: b.crit_bonus,
                     flat_crit_chance: b.flat_crit_chance,
+                    melee_multiplier: b.melee_multiplier,
+                    fixed_damage_multiplier: b.fixed_damage_multiplier,
+                    crit_tier_bonus: b.crit_tier_bonus,
                     crit_damage_multiplier: b.crit_damage_multiplier,
                     radial_preserves_crit: b.radial_preserves_crit,
                 })

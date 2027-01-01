@@ -207,7 +207,7 @@ pub(super) fn shock(
         spec.params,
         false,
         &mit,
-        WeaponDamageRules { owner: trap.owner, ..1.0.into() },
+        WeaponDamageRules { kind: super::target_state::HitKind::Radial, owner: trap.owner, ..1.0.into() },
         bd.as_mut(),
     );
     ledger::settle(

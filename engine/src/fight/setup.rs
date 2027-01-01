@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 use super::*;
 use crate::rules::space::MELEE_ARC_DEG;
 
@@ -1267,6 +1268,9 @@ impl FightParams {
 
     pub(super) fn ranged_rules(&self, owner: Seat, rate: f64) -> WeaponDamageRules {
         WeaponDamageRules {
+            kind: if self.form.is_melee() { super::target_state::HitKind::Melee }
+                else if self.projectile_speed_mps.is_some() { super::target_state::HitKind::Projectile }
+                else { super::target_state::HitKind::Trace },
             owner,
             rate: if self.form.is_melee() { 1. } else { rate as f32 },
             resets_sentient_adaptation: self.resets_sentient_adaptation,

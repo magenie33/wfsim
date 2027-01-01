@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 use crate::rules::math::Portable;
 use super::*;
 
@@ -687,6 +688,7 @@ pub(super) fn process_due_ticks(
             } else { DamageType::Cinematic });
             let mut breakdown = watching(rec);
             let rules = WeaponDamageRules {
+                kind: super::target_state::HitKind::Dot,
                 owner: Seat::EXTERNAL,
                 hit_proxy: matches!(s.ty, DamageType::Electricity | DamageType::Gas),
                 ..1.0.into()
@@ -1361,6 +1363,7 @@ pub(super) fn process_due_ticks(
             ignores_armor,
             &mit,
             WeaponDamageRules {
+                kind: super::target_state::HitKind::Dot,
                 owner: dot_owner,
                 // Electricity & Gas radial ticks run through World::ExecuteRadialAttack
                 // with a body HitProxy (5% gate); Heat/Slash/Toxin DoTs and Blast 1.5 s

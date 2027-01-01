@@ -813,6 +813,9 @@ pub fn meta_json() -> Value {
                 // assets.yaml: enemy art is wiki-hosted (see the yaml).
                 "image": e.image,
                 "base_level": e.stats.base_level,
+                "fixed_level": e.fixed_level,
+                "locked_steel_path": e.locked_steel_path,
+                "locked_empowered": e.locked_empowered,
                 "can_be_eximus": e.can_be_eximus,
                 // DOES THIS UNIT DIE TWICE? The page offers the switch only
                 // where there is a second half to ask about.

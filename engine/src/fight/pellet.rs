@@ -817,13 +817,10 @@ fn pellet_contact(
                 && active.bespoke.as_ref().is_some_and(|spec| spec.beam_radius_hits_nearest_part)));
         parts.iter().find(|p| p.is_head == head).unwrap_or(&parts[0])
     }).or_else(|| m3d_sweep.map(|m| {
-        if !m.ignore_headshot_bonus {
-            if let Some(part) = m.hits.first().and_then(|h| params.foe.body_part_for_proxy(h.proxy, parts)) {
-                return part;
-            }
-        }
-        let head = m.hits.first().is_some_and(|h| h.part == 1) && !m.ignore_headshot_bonus;
-        parts.iter().find(|p| p.is_head == head).unwrap_or(&parts[0])
+        m.hits.first().map_or_else(
+            || parts.iter().find(|p| !p.is_head).unwrap_or(&parts[0]),
+            |hit| crate::scene::sweep_part(&params.foe, parts, hit, m.ignore_headshot_bonus),
+        )
     }));
     let part = if active.bespoke.as_ref().is_some_and(|b| b.marked_volley.is_some()) && spatial.is_none() {
         parts.iter().find(|p| !p.is_head && !p.is_weak_point).unwrap_or(&parts[0])
@@ -923,6 +920,8 @@ fn pellet_contact(
         if let Some(contact) = sweep { contact.crit_tier.set(Some(rolled.saturating_sub(local_tiers))); }
         rolled
     };
+    let sweep_base_tier = tier.saturating_sub(local_tiers);
+    let tier = tier.saturating_add_signed(part.crit_tier_bonus);
     // Headshot bonuses form an additive bracket that MULTIPLIES
     // the base multiplier (Enemy_Body_Parts, verbatim template:
     // 3 × (1 + Deadhead 30% + Target Acquired 75%) = 6.15x). A 1x
@@ -972,7 +971,7 @@ fn pellet_contact(
     // the second, so the collision and the explosion are one flight.
     let mut ric_path: Option<Vec<(usize, bool)>> = None;
     let ric_head_brackets = (1.0 + hb_head, 1.0 + hi_head);
-    let head_mult = active.headshot_multiplier.unwrap_or(part.multiplier);
+    let head_mult = active.headshot_multiplier.unwrap_or(part.location_multiplier(active.form.is_melee()));
     // WEAK POINT DAMAGE IS ADDED AT A RATE THE TWO FLAGS DECIDE, verbatim from
     // the wiki (Enemy Body Parts): a weak point that is ALSO a head takes it at
     // 1.5x, one that is not takes it at 1.0x, and a part that is no weak point
@@ -991,7 +990,7 @@ fn pellet_contact(
         active.part_value_at(part, params, t,
             buff_total(active, crate::model::BuffGrant::WeakpointDamage, buff_stacks, t))
     };
-    let part_factor = if no_headshot_bonus {
+    let part_factor = part.fixed_damage_multiplier * if no_headshot_bonus {
         1.0
     } else {
         wp_mult * (1.0 + head_bonus) * (1.0 + head_innate)
@@ -1865,7 +1864,7 @@ fn pellet_contact(
                     Some(i) => &variants[i].0,
                     None => qvec,
                 },
-                upgrade_crit_tier(roll_crit_tier(cc_pellet, &mut d.spine), active.crit_tier_upgrade_chance, &mut d.spine),
+                upgrade_crit_tier(roll_crit_tier(cc_pellet, &mut d.spine), active.crit_tier_upgrade_chance, &mut d.spine).saturating_add_signed(part.crit_tier_bonus),
             ),
             None => (
                 match own {
@@ -1919,7 +1918,7 @@ fn pellet_contact(
                         &prepared.vector
                     }
                 };
-                (rq, t2)
+                (rq, t2.saturating_add_signed(part.crit_tier_bonus))
             }
         };
         let fixed_stage = rad.is_some_and(|r| r.fixed_damage);
@@ -2253,6 +2252,7 @@ fn pellet_contact(
             _ => falloff_factor(active, params, rad.as_ref(), det, gap_m/falloff_scale),
         };
         let (range_falloff, falloff) = if rad.is_none() { (falloff, 1.0) } else { (1.0, falloff) };
+        let part_factor = if direct { part_factor } else { part_factor * part.fixed_damage_multiplier };
         let body_part_denom = part_factor.max(1e-9);
         let omitted = active.compression_multiplier * range_falloff * (1.0 + next_shot_bonus);
         let beside_co = if fixed_stage {
@@ -2348,6 +2348,7 @@ fn pellet_contact(
             spread_from_melee(
                 seat, windows, bodies, params, active, melee_struck, &mut contact_seeds,
                 1.0, SpreadBy::MeleeRadius, raw / bucket, shares, crit_multiplier, tier,
+                part, part_factor, sweep_base_tier, cd_total,
                 attrition, spread_mb, co_base, status_chance, forced, &spread_composition,
                 &mut *gal, &mut *arc, &mut *r, rec, d, t, tennokai_heavy, None,
             );
@@ -2452,7 +2453,13 @@ fn pellet_contact(
             &params.foe,
             ground_finisher,
             &mit,
-            active.ranged_rules(seat, live_rate),
+            {
+                let mut rules = active.ranged_rules(seat, live_rate);
+                if !direct { rules.kind = super::target_state::HitKind::Radial; }
+                rules.hit_part = spatial.map(|s| s.impact.part)
+                    .or_else(|| m3d_sweep.and_then(|m| m.hits.first()).map(|h| h.part));
+                rules
+            },
             breakdown.as_mut(),
             &mut settled_types,
         )
@@ -3059,7 +3066,6 @@ fn pellet_contact(
             };
             if let Some(ft) = melee_ft {
                 let m3d_spread = m3d_sweep.map(|m| spread::Melee3dSpread {
-                    first_local_tiers: local_tiers,
                     hits: &m.hits,
                     ignore_headshot_bonus: m.ignore_headshot_bonus,
                     qtotal,
@@ -3077,7 +3083,6 @@ fn pellet_contact(
                         * pm_mult
                         * spore_mult
                         * falloff,
-                    crit_damage_total: cd_total,
                     hb_head,
                     hi_head,
                 });
@@ -3096,6 +3101,7 @@ fn pellet_contact(
                     shares,
                     crit_multiplier,
                     tier,
+                    part, part_factor, sweep_base_tier, cd_total,
                     attrition,
                     spread_mb,
                     co_base,

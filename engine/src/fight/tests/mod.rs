@@ -1,8 +1,10 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //! The fight's tests, one file per thing they exercise. What more than one
 //! file builds on — the baseline `Default` fight and the fixtures — lives here.
 
 use super::*;
 
+mod damage_limiters;
 mod modular_arcanes;
 mod weapon_specials;
 mod evolution_events;
@@ -839,6 +841,8 @@ fn frail_target(mode: TargetMode, armor: f64, overguard: f64) -> Foe {
         health_curve: crate::rules::scaling::health::UNAFFILIATED,
         shield_curve: crate::rules::scaling::shield::GRINEER,
         attenuation: None,
+        excess_damper: None,
+        health_segments: None,
         stack_caps: None,
         cannot_be_frozen: false,
         steel_path: false,

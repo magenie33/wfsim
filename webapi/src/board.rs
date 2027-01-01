@@ -192,6 +192,11 @@ pub fn targets_json(v: &Value) -> Value {
             } else {
                 e.can_be_eximus
             };
+            let squad_size = crate::fight::enemy_squad_size(v, e);
+            let (level, steel_path, empowered) = match crate::fight::enemy_settings(e, squad_size, level, steel_path, empowered) {
+                Ok(settings) => settings,
+                Err(error) => return json!({ "id": e.id, "error": error }),
+            };
             match e.target_params_in_squad(level, steel_path, eximus, TargetMode::InstantRespawn, squad_size) {
                 Ok(mut t) => {
                     t.base_health *= e.squad_health_multiplier(squad_size);

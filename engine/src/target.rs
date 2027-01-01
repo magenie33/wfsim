@@ -83,6 +83,9 @@ pub const ANCIENT_PROTECTOR_OVERGUARD: f64 = 8.0;
 /// and the spec brought to a level and ready to be fought.
 #[derive(Debug, Clone)]
 pub struct Foe {
+    pub excess_damper: Option<crate::data::enemies::ExcessDamperSpec>,
+    pub health_segments: Option<u32>,
+
     pub sentient_adaptation: Option<SentientAdaptation>,
     pub persistent_melee_multiplier: Option<f64>,
     pub suppress_void_attractor: bool,
@@ -515,7 +518,7 @@ impl Foe {
             shield_aura_bonus: 0.0,
             health_curve: scaling::health::UNAFFILIATED,
             shield_curve: scaling::shield::GRINEER, // unused at 0 shields
-            attenuation: None,
+            attenuation: None, excess_damper: None, health_segments: None,
             stack_caps: None,
             cannot_be_frozen: false,
             steel_path: false,
@@ -547,6 +550,24 @@ impl Foe {
                 "{} cannot be an Eximus: no such unit exists in-game",
                 self.name
             ));
+        }
+        if self.health_segments.is_some_and(|n| n < 2) {
+            return Err(format!("{} needs at least two health segments", self.name));
+        }
+        if self.excess_damper.is_some_and(|d| !d.threshold.is_finite() || d.threshold < 0.
+            || !(0.0..=1.0).contains(&d.scale) || !d.window_seconds.is_finite() || d.window_seconds <= 0.) {
+            return Err(format!("{} has invalid excess damper parameters", self.name));
+        }
+        if let Some(Attenuation::FilteredTier { filtered_tier }) = &self.attenuation {
+            for curve in filtered_tier {
+                let mut lower = 0.;
+                for &(upper, reduction) in &curve.tiers {
+                    if !upper.is_finite() || upper <= lower || !(0.0..=1.0).contains(&reduction) {
+                        return Err(format!("{} has invalid attenuation tiers", self.name));
+                    }
+                    lower = upper;
+                }
+            }
         }
         if let Some(Attenuation::Fixed { fixed_post_crit: f }) = self.attenuation {
             let high = f.peak_high.unwrap_or(f.peak_fraction);
@@ -695,8 +716,12 @@ pub struct StackCaps {
 }
 
 /// One aimable location on the target (wiki `Enemy_Body_Parts`).
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct BodyPart {
+    pub melee_multiplier: Option<f64>,
+    pub fixed_damage_multiplier: f64,
+    pub crit_tier_bonus: i32,
+
     pub flat_crit_chance: f64,
     pub crit_damage_multiplier: Option<f64>,
     pub radial_preserves_crit: bool,
@@ -787,7 +812,22 @@ pub fn weak_point_damage_rate(part: &BodyPart) -> f64 {
 }
 
 #[wfsim_gas_macro::metered]
+impl Default for BodyPart {
+    fn default() -> Self {
+        Self {
+            melee_multiplier: None, fixed_damage_multiplier: 1., crit_tier_bonus: 0,
+            flat_crit_chance: 0., crit_damage_multiplier: None, radial_preserves_crit: false,
+            name: String::new(), aim_weight: 0., multiplier: 0., is_head: false,
+            is_weak_point: false, crit_bonus: false,
+        }
+    }
+}
+
 impl BodyPart {
+    pub(crate) fn location_multiplier(&self, melee: bool) -> f64 {
+        if melee { self.melee_multiplier.unwrap_or(self.multiplier) } else { self.multiplier }
+    }
+
     pub(crate) fn critical_damage(&self, head_mult: f64, damage: f64) -> f64 {
         let ordinary = if self.crit_bonus && head_mult > 1. && self.multiplier > 1. { 2. } else { 1. };
         self.crit_damage_multiplier.unwrap_or(ordinary) * damage
@@ -910,7 +950,9 @@ impl crate::data::enemies::EnemySpec {
             shield_aura_bonus: 0.0,
             health_curve: self.scaling_faction.health_curve(),
             shield_curve: self.scaling_faction.shield_curve(),
-            attenuation: self.attenuation,
+            attenuation: self.attenuation.clone(),
+            excess_damper: self.excess_damper,
+            health_segments: self.health_segments,
             faction_bracket_multiplier: self.faction_bracket_multiplier,
             stack_caps: self.status_stack_caps.map(|c| StackCaps {
                 general: c.general,
@@ -1001,6 +1043,9 @@ impl crate::data::enemies::EnemySpec {
                     is_weak_point: p.is_weak_point(),
                     crit_bonus: p.crit_bonus,
                     flat_crit_chance: p.flat_crit_chance,
+                    melee_multiplier: p.melee_multiplier,
+                    fixed_damage_multiplier: p.fixed_damage_multiplier,
+                    crit_tier_bonus: p.crit_tier_bonus,
                     crit_damage_multiplier: p.crit_damage_multiplier,
                     radial_preserves_crit: p.radial_preserves_crit,
                 })

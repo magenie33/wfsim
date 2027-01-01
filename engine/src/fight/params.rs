@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 use super::*;
 use crate::target::BodyPart;
 
@@ -1006,9 +1007,10 @@ impl FightParams {
             if let Some(fixed) = self.headshot_multiplier { return fixed; }
         }
         let rate = crate::target::weak_point_damage_rate(part);
-        if rate == 0.0 { return part.multiplier; }
+        let base = part.location_multiplier(self.form.is_melee());
+        if rate == 0.0 { return base; }
         let ability = crate::data::abilities::weakpoint_damage_at(&caster.abilities_now(), t);
-        part.multiplier + rate * (self.weakpoint_damage + ability + extra)
+        base + rate * (self.weakpoint_damage + ability + extra)
     }
 
     /// A HEAD'S MULTIPLIER BEFORE THE HEADSHOT BRACKET: the part's own plus Weak

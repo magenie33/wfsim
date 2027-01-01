@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // The expanded editor moves the target container, so field bindings and redraws stay live.
 let arenaEditorWindow = null;
 function closeArenaEditor(restoreFocus = true) {
@@ -408,7 +409,10 @@ function mountArenaCanvas(host, s, en, opts) {
     const unitOf = (i) => {
       const f = i === 0 ? null : s.formation[i - 1] || {};
       const id = (f && f.enemy) || s.enemy;
-      return { id, en: allEnemies().find((e) => e.id === id), level: (f && f.level) || s.level };
+      const en = allEnemies().find((e) => e.id === id);
+      const state = { ...s, level: f?.level || s.level };
+      applyEnemyLocks(state, en);
+      return { id, en, level: state.level, mode: empowermentLabel(state.steel_path, state.empowered) };
     };
     // THE SWATCH IS THE KEY TO THE FLOOR. The bodies are drawn in their unit's
     // hue (`unitHue`), which is only useful if the same hue is beside the name
@@ -418,14 +422,14 @@ function mountArenaCanvas(host, s, en, opts) {
       const i = [...sel][0];
       const b = bodies[i];
       if (b) {
-        const { id, en, level } = unitOf(i);
+        const { id, en, level, mode } = unitOf(i);
         const art = IMG(en && en.image);
         insp.innerHTML = `<p class="ai-h">${escHtml(nameOf(i))}</p>`
           + `<div class="ai-who">`
           + (art ? `<img src="${escHtml(art)}" alt="">` : "")
           + `<div><b>${swatch(id)}${escHtml((en && en.name) || tr("Enemy"))}</b>`
           + `<span>${escHtml(tr("Level"))} ${escHtml(String(level))}`
-          + `${empowermentLabel(s.steel_path, s.empowered) ? " · " + escHtml(empowermentLabel(s.steel_path, s.empowered)) : ""}</span>`
+          + `${mode ? " · " + escHtml(mode) : ""}</span>`
           + `<span>${escHtml(enemyMeta(en))}</span></div></div>`
           + row(tr("at"), `${b[0].toFixed(1)}, ${b[1].toFixed(1)}`)
           + row(tr(s.scene_3d ? "Initial distance" : "from you"), gapTo(b))
@@ -449,13 +453,13 @@ function mountArenaCanvas(host, s, en, opts) {
     }
     // NOTHING PICKED IS AN ANSWER TOO: describe the fight, since that is what
     // you are looking at.
-    const { id, en, level } = unitOf(0);
+    const { id, en, level, mode } = unitOf(0);
     insp.innerHTML = `<p class="ai-h">${escHtml(tr("the fight"))}</p>`
       + `<div class="ai-who">`
       + (IMG(en && en.image) ? `<img src="${escHtml(IMG(en.image))}" alt="">` : "")
       + `<div><b>${swatch(id)}${escHtml((en && en.name) || tr("Enemy"))}</b>`
       + `<span>${escHtml(tr("Level"))} ${escHtml(String(level))}`
-      + `${empowermentLabel(s.steel_path, s.empowered) ? " · " + escHtml(empowermentLabel(s.steel_path, s.empowered)) : ""}</span></div></div>`
+      + `${mode ? " · " + escHtml(mode) : ""}</span></div></div>`
       + row(tr("enemy count"), bodies.length)
       + row(tr(s.scene_3d ? "Initial distance" : "range"), gapTo(bodies[Math.max(struck, 0)] || s.target_at))
       + row(tr("aim"), s.aim_at ? tr("a place of its own") : tr("on the target"))

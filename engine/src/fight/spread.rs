@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 use crate::rules::math::Portable;
 use crate::rules::space::{caught_by_blast, detonation_point};
 use crate::rules::status::{self, SceneProcDraw};
@@ -620,7 +621,11 @@ pub(super) fn spread_hit(
         spec.params,
         false,
         &mit,
-        active.ranged_rules(seat, active.fire_rate),
+        {
+            let mut rules = active.ranged_rules(seat, active.fire_rate);
+            if by == SpreadBy::Blast { rules.kind = super::target_state::HitKind::Radial; }
+            rules
+        },
         breakdown.as_mut(),
         &mut settled_types,
     );
@@ -1195,9 +1200,7 @@ pub(super) struct Melee3dSpread<'a> {
     pub hits: &'a [crate::rules::geometry::MeleeSweepHit],
     pub ignore_headshot_bonus: bool,
     pub qtotal: f64,
-    pub first_local_tiers: u32,
     pub non_crit_non_part_scale: f64,
-    pub crit_damage_total: f64,
     pub hb_head: f64,
     pub hi_head: f64,
 }
@@ -1223,6 +1226,10 @@ pub(super) fn spread_from_melee(
     shares: TypeShares,
     crit_multiplier: f64,
     crit_tier: u32,
+    first_part: &BodyPart,
+    first_factor: f64,
+    base_tier: u32,
+    crit_damage_total: f64,
     attrition: f64,
     modded_base: f64,
     co_base: crate::model::CoBase,
@@ -1250,13 +1257,9 @@ pub(super) fn spread_from_melee(
                 break;
             }
             let Some(spec) = params.body(sidx) else { continue };
-            let head_raw = hit.part == 1 && !m3d.ignore_headshot_bonus;
-            let part_n = spec.params.body_part_for_proxy(hit.proxy, spec.body_parts)
-                .filter(|_| !m3d.ignore_headshot_bonus)
-                .or_else(|| spec.body_parts.iter().find(|p| p.is_head == head_raw))
-                .unwrap_or(&spec.body_parts[0]);
+            let part_n = crate::scene::sweep_part(spec.params, spec.body_parts, hit, m3d.ignore_headshot_bonus);
             let (part_factor_n, status_landing_n, crit_damage_n, headshot_flag) = if m3d.ignore_headshot_bonus {
-                (1.0, 1.0, m3d.crit_damage_total, false)
+                (1.0, 1.0, crit_damage_total, false)
             } else {
                 let (hb, hi) = if part_n.is_head { (m3d.hb_head, m3d.hi_head) } else { (0.0, 0.0) };
                 let wp_rate = crate::target::weak_point_damage_rate(part_n);
@@ -1268,14 +1271,15 @@ pub(super) fn spread_from_melee(
                 let wp_mult = active.part_value_at(part_n, params, t, mercy_extra);
                 let pf = wp_mult * (1.0 + hb) * (1.0 + hi);
                 let sl = (1.0 + hb) * (1.0 + hi);
-                let head_mult = active.headshot_multiplier.unwrap_or(part_n.multiplier);
-                let cd_here = part_n.critical_damage(head_mult, m3d.crit_damage_total);
+                let head_mult = active.headshot_multiplier.unwrap_or(part_n.location_multiplier(active.form.is_melee()));
+                let cd_here = part_n.critical_damage(head_mult, crit_damage_total);
                 (pf, sl, cd_here, part_n.is_head)
             };
             let shard_bonus = bodies[sidx].debuffs.shard_proxies.iter()
                 .map(|p| p.bonus(t, hit.proxy, hit.point, None)).fold(0.0, f64::max);
-            let crit_tier = crit_tier.saturating_sub(m3d.first_local_tiers)
-                + shard_bonus as u32 + part_n.flat_crit_chance as u32;
+            let crit_tier = base_tier + shard_bonus as u32
+                + roll_crit_tier(part_n.flat_crit_chance, &mut d.spine);
+            let crit_tier = crit_tier.saturating_add_signed(part_n.crit_tier_bonus);
             let cm_n = f64::from(crate::rules::critical::factor(crit_tier, crit_damage_n as f32));
             let raw_per_bucket_n =
                 f64::from(crate::rules::critical::apply_factor(m3d.qtotal as f32, cm_n as f32))
@@ -1288,7 +1292,7 @@ pub(super) fn spread_from_melee(
                 share,
                 multishot: true,
                 headshot: headshot_flag,
-                part_factor: part_factor_n,
+                part_factor: part_factor_n * part_n.fixed_damage_multiplier,
                 status_part_factor: part_factor_n,
                 status_landing: status_landing_n,
             };
@@ -1346,6 +1350,16 @@ pub(super) fn spread_from_melee(
             break;
         }
         let Some(spec) = params.body(sidx) else { continue };
+        let part = spec.body_parts.iter().find(|p| !p.is_head).unwrap_or(&spec.body_parts[0]);
+        let local = |p: &BodyPart| p.melee_multiplier.is_some() || p.fixed_damage_multiplier != 1.
+            || p.crit_tier_bonus != 0 || p.flat_crit_chance != 0.;
+        let (raw_per_bucket, crit_multiplier, crit_tier) = if local(first_part) || local(part) {
+            let tier = (base_tier + roll_crit_tier(part.flat_crit_chance, &mut d.spine))
+                .saturating_add_signed(part.crit_tier_bonus);
+            let cm = f64::from(crate::rules::critical::factor(tier, crit_damage_total as f32));
+            let factor = active.part_value_at(part, params, t, 0.) * part.fixed_damage_multiplier;
+            (raw_per_bucket / (first_factor * crit_multiplier).max(1e-9) * factor * cm, cm, tier)
+        } else { (raw_per_bucket, crit_multiplier, crit_tier) };
         let inst = crate::rules::chain::Instance {
             target: sidx,
             share,

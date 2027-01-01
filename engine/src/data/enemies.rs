@@ -57,10 +57,47 @@ impl ScalingFaction {
     }
 }
 
-/// Pool attenuation selected by the target's damage controller.
+#[derive(Debug, Clone, Deserialize, Default)]
+#[serde(default)]
+pub struct FilteredTierCurve {
+    pub use_as_default: bool,
+    pub hit_types: u32,
+    pub apply_to_abilities: bool,
+    pub hit_part: Option<i32>,
+    pub tiers: Vec<(f32, f32)>,
+}
+
 #[derive(Debug, Clone, Copy, Deserialize)]
+pub struct ExcessDamperSpec {
+    pub threshold: f32,
+    pub scale: f32,
+    pub window_seconds: f32,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, serde::Serialize)]
+#[serde(untagged)]
+pub enum FixedLevelSpec {
+    Constant(u32),
+    SquadScaled { base: u32, per_player: u32 },
+}
+
+impl FixedLevelSpec {
+    pub fn resolve(self, squad: u32) -> u32 {
+        match self {
+            Self::Constant(level) => level,
+            Self::SquadScaled { base, per_player } => base.saturating_add(per_player.saturating_mul(squad.max(1))),
+        }
+    }
+}
+
+/// Pool attenuation selected by the target's damage controller.
+#[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
 pub enum AttenuationSpec {
+    FilteredTier {
+        #[serde(alias = "curves")]
+        filtered_tier: Vec<FilteredTierCurve>,
+    },
     Budget {
         #[serde(rename = "max_instance_fraction_of_health")]
         instance_fraction: f64,
@@ -149,6 +186,12 @@ pub struct StatsSpec {
 /// not enemy state — supply them when building a run).
 #[derive(Debug, Clone, Deserialize)]
 pub struct BodyPartSpec {
+    pub melee_multiplier: Option<f64>,
+    #[serde(default = "one")]
+    pub fixed_damage_multiplier: f64,
+    #[serde(default)]
+    pub crit_tier_bonus: i32,
+
     #[serde(default)]
     pub flat_crit_chance: f64,
     #[serde(default)]
@@ -217,6 +260,12 @@ pub struct HeadArmorGroupSpec {
 /// mechanics, notes, ...) are ignored by the loader.
 #[derive(Debug, Clone, Deserialize)]
 pub struct EnemySpec {
+    pub fixed_level: Option<FixedLevelSpec>,
+    pub locked_steel_path: Option<bool>,
+    pub locked_empowered: Option<String>,
+    pub excess_damper: Option<crate::data::enemies::ExcessDamperSpec>,
+    pub health_segments: Option<u32>,
+
     #[serde(default)]
     pub sentient_adaptation: Option<SentientAdaptationSpec>,
     #[serde(default)]

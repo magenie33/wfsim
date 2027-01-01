@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ---- Auto-save ---------------
 // Edits persist in the current document. Applying a document only updates its editor.
 let presetApplying = 0;
@@ -148,6 +149,7 @@ function writeScenarioFields(patch) {
   if ("squad_size" in patch || previousMode !== empowermentOf(sim)) {
     normalizeSquad(sim, !("squad_size" in patch));
   }
+  applyEnemyLocks(sim, allEnemies().find(e => e.id === sim.enemy));
   // An explicit "yes, Eximus" cannot follow you onto a unit that has no Eximus
   // variant — the fight would be refused. Dropping it back to null hands the
   // new target its OWN default, which is the elite one wherever there is one.

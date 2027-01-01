@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ---- Sim: scenario/buff settings + run against an enemy -----------------
 // The build (mods/arcane/evolutions) comes from buildPayload(); this block
 // only owns the scenario + engine-modeled buff levers (`sim`). Run POSTs to
@@ -249,7 +250,7 @@ function fightCardHtml(s = sim) {
   });
   const targets = (s.formation || []).map(body => {
     const e = allEnemies().find(e => e.id === (body.enemy || s.enemy));
-    return chip(`${e?.name || body.enemy || s.enemy} Lv ${body.level ?? s.level}`);
+    return chip(`${e?.name || body.enemy || s.enemy} Lv ${enemyLevel(e, body.level ?? s.level, s.squad_size)}`);
   });
   return section(tr("Enemy"), enemy)
     + (targets.length ? section(tr("Targets"), targets) : "")
@@ -430,6 +431,7 @@ function renderScenarioFields(ids, opts = {}) {
   const w = weaponInfo($("weapon").value);
   const enemies = allEnemies();
   const en = enemies.find((e) => e.id === sim.enemy) || enemies[0];
+  applyEnemyLocks(sim, en);
   if (en) sim.enemy = en.id;
 
   // ---- 1. THE FIGHT: who, where, how strong, how long ------------------
@@ -495,10 +497,10 @@ function renderScenarioFields(ids, opts = {}) {
       `<div class="arena" id="${ids.target}-arena">
         <div class="arc-side">${card}
           <div class="arc-fields">
-            <label>${escHtml(tr("Level"))} <input type="number" data-k="level" min="1" max="9999" value="${sim.level}"></label>
-            <label>${escHtml(tr("Empowerment"))} <select data-k="empowered">${[["none", tr("None")], ["steel_path", tr("Steel Path")],
+            <label>${escHtml(tr("Level"))} <input type="number" data-k="level" ${en.fixed_level != null ? "disabled" : ""} min="1" max="9999" value="${sim.level}"></label>
+            <label>${escHtml(tr("Empowerment"))} <select data-k="empowered" ${["none", "steel_path", "archimedea", "icebind"].filter(v => modeAllowed(en, v)).length === 1 ? "disabled" : ""}>${[["none", tr("None")], ["steel_path", tr("Steel Path")],
               ["archimedea", tr("Archimedea")], ["icebind", tr("Icebind")]].map(([v, t]) =>
-              `<option value="${v}"${empowermentOf(sim) === v ? " selected" : ""}>${escHtml(t)}</option>`).join("")}</select></label>
+              `<option value="${v}"${modeAllowed(en, v) ? "" : " disabled"}${empowermentOf(sim) === v ? " selected" : ""}>${escHtml(t)}</option>`).join("")}</select></label>
             ${eximusField(en)}
             ${spectralField(en)}
             ${guardianField()}
@@ -721,6 +723,7 @@ function renderScenarioFields(ids, opts = {}) {
         // target card print what this level and this Eximus switch produce,
         // and neither is rebuilt by an edit — so ask again and repaint them.
         refreshFightReadouts();
+        if (k === "squad_size") renderSim();
         // Whichever tab drew the field, both are looking at this one state.
         if (opts.after) opts.after();
       });

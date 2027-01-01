@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 use super::*;
 
 /// POINTS ON THE MELEE COMBO COUNTER PER TIER above the first.
@@ -925,7 +926,7 @@ pub(super) fn after_swing(
                         spec.params,
                         false,
                         &mit,
-                        WeaponDamageRules { owner: arc.owner_seat, strip_armor: 0.0, ..params.weapon_damage_rules() },
+                        WeaponDamageRules { kind: super::target_state::HitKind::Melee, owner: arc.owner_seat, strip_armor: 0.0, ..params.weapon_damage_rules() },
                         breakdown.as_mut(),
                     );
                     r.sources.direct += settled.effective;

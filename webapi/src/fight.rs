@@ -172,6 +172,9 @@ fn build_body_parts(spec: &EnemySpec, headshot_pct: f64) -> Vec<BodyPart> {
         is_weak_point: b.is_weak_point(),
         crit_bonus: b.crit_bonus,
         flat_crit_chance: b.flat_crit_chance,
+        melee_multiplier: b.melee_multiplier,
+        fixed_damage_multiplier: b.fixed_damage_multiplier,
+        crit_tier_bonus: b.crit_tier_bonus,
         crit_damage_multiplier: b.crit_damage_multiplier,
         radial_preserves_crit: b.radial_preserves_crit,
     };
@@ -558,7 +561,15 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
     //
     // SIX is the Icebind's squad. Past four the ammo table has no column and
     // reads the four-player one (`rules::ammo::on_kill`).
-    let squad_size = squad_size_from(v);
+    let mut specs = enemies();
+    match custom_enemies(v) {
+        Ok(extra) => specs.extend(extra),
+        Err(e) => return Err(err_json(e)),
+    }
+    let Some(spec) = specs.iter().find(|e| e.id == enemy_id) else {
+        return Err(err_json(format!("unknown enemy: {enemy_id}")));
+    };
+    let squad_size = enemy_squad_size(v, spec);
     let (steel_path, empowered) = empowerment_from(v, squad_size)?;
     // A SENTINEL'S HEADSHOT RATE IS NOT THE PLAYER'S TO SET. Its companion
     // picks its own targets and never aims for a head, so this is 0 whatever
@@ -739,17 +750,6 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
         tenno.summon_strength = Some(summon.strength);
     }
 
-    // The published roster PLUS whatever this request brought with it. A
-    // custom shadows nothing (`custom_enemies` refuses a published id), so the
-    // order here decides nothing — it is one list.
-    let mut specs = enemies();
-    match custom_enemies(v) {
-        Ok(extra) => specs.extend(extra),
-        Err(e) => return Err(err_json(e)),
-    }
-    let Some(spec) = specs.iter().find(|e| e.id == enemy_id) else {
-        return Err(err_json(format!("unknown enemy: {enemy_id}")));
-    };
     // ELITE VARIANT, and it DEFAULTS ON wherever the unit has one. The Eximus is what a Steel Path player actually meets —
     // extra health and a pool of Overguard in front of it — so the ordinary
     // unit is the special case to ask for, not the elite one.
@@ -761,6 +761,7 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
     // be — and an explicit `true` on a unit that cannot still fails, which is
     // the rigor being kept rather than worked around.
     let eximus = get_bool(v, "eximus", spec.can_be_eximus);
+    let (level, steel_path, empowered) = enemy_settings(spec, squad_size, level, steel_path, empowered)?;
     let mut target = match spec.target_params_in_squad(level, steel_path, eximus, TargetMode::InstantRespawn, squad_size) {
         Ok(t) => t,
         Err(e) => return Err(err_json(e)),
@@ -1221,8 +1222,36 @@ fn ability_picks(v: &Value) -> Vec<wfsim_engine::data::abilities::AbilityPick<'_
 pub(crate) const STANDARD_SQUAD_MAX: u32 = 4;
 pub(crate) const ICEBIND_SQUAD_MAX: u32 = 6;
 
+type Mission = Option<(wfsim_engine::rules::scaling::Empowered, u32)>;
+
+/// Resolve each body's overrides after inheriting the scenario or formation level.
+pub(crate) fn enemy_settings(spec: &EnemySpec, squad: u32, level: u32, steel: bool, mission: Mission)
+    -> Result<(u32, bool, Mission), Value> {
+    let level = spec.fixed_level.map_or(level, |fixed| fixed.resolve(squad));
+    let mission = match spec.locked_empowered.as_deref() {
+        Some("" | "none") => None,
+        Some(id) => Some((wfsim_engine::rules::scaling::Empowered::from_id(id)
+            .ok_or_else(|| err_json(format!("unknown locked empowerment: {id}")))?, squad)),
+        None if spec.locked_steel_path == Some(true) => None,
+        None => mission,
+    };
+    Ok((level, mission.is_none() && spec.locked_steel_path.unwrap_or(steel), mission))
+}
+
+pub(crate) fn enemy_squad_size(v: &Value, spec: &EnemySpec) -> u32 {
+    let icebind = match spec.locked_empowered.as_deref() {
+        Some(id) => id == "icebind",
+        None => spec.locked_steel_path != Some(true) && v.get("empowered").and_then(Value::as_str) == Some("icebind"),
+    };
+    squad_size_with_limit(v, icebind)
+}
+
 pub(crate) fn squad_size_from(v: &Value) -> u32 {
-    let limit = if v.get("empowered").and_then(Value::as_str) == Some("icebind") {
+    squad_size_with_limit(v, v.get("empowered").and_then(Value::as_str) == Some("icebind"))
+}
+
+fn squad_size_with_limit(v: &Value, icebind: bool) -> u32 {
+    let limit = if icebind {
         ICEBIND_SQUAD_MAX
     } else {
         STANDARD_SQUAD_MAX
@@ -1339,11 +1368,11 @@ fn formation_from(
                 .get("eximus")
                 .and_then(Value::as_bool)
                 .unwrap_or(es.can_be_eximus);
+            let (lv, steel_path, empowered) = enemy_settings(es, squad_size, lv, steel_path, empowered)?;
             let mut tp = match es.target_params_in_squad(lv, steel_path, ex, TargetMode::InstantRespawn, squad_size) {
                 Ok(t) => t,
                 Err(err) => return Err(err_json(format!("enemy {}: {err}", i + 1))),
             };
-            // THE MISSION'S, so every body in it carries it.
             tp.empowered = empowered;
             tp.starting_conditions = starting_conditions(e)?;
             let at = e
@@ -1490,6 +1519,28 @@ fn aimed_body(
 mod the_demolisher_ruler {
     
     use serde_json::json;
+
+    #[test]
+    fn enemy_locks_apply_after_formation_overrides() {
+        use wfsim_engine::data::enemies::FixedLevelSpec;
+        use wfsim_engine::rules::space::Vec2;
+        let mut spec = crate::registry::enemies().remove(0);
+        spec.fixed_level = Some(FixedLevelSpec::SquadScaled { base: 70, per_player: 5 });
+        spec.locked_steel_path = Some(false);
+        spec.locked_empowered = Some("archimedea".into());
+        let request = json!({"formation":[{"enemy":spec.id, "level":9999,"at":[2,4]}]});
+        let bodies = super::formation_from(&request, std::slice::from_ref(&spec), &spec.id,
+            1, true, None, 3, 0., Vec2::new(0.,0.), Vec2::new(1.,0.)).unwrap();
+        let target = &bodies[0].params;
+        assert_eq!(target.level, 85);
+        assert!(!target.steel_path);
+        assert_eq!(target.empowered.unwrap().1, 3);
+        spec.fixed_level = Some(FixedLevelSpec::Constant(40));
+        spec.locked_empowered = Some("none".into());
+        let (level, steel, mission) = super::enemy_settings(&spec, 4, 1, true, target.empowered).unwrap();
+        assert_eq!(level, 40);
+        assert!(!steel && mission.is_none());
+    }
 
     #[test]
     fn hokra_preview_and_fight_apply_persistent_squad_scaling_once() {

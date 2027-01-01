@@ -219,6 +219,15 @@ pub struct Melee3dOutcome {
     pub flight: Flight,
 }
 
+/// Resolve named colliders before falling back to the head or torso slot.
+pub(crate) fn sweep_part<'a>(foe: &crate::target::Foe, parts: &'a [crate::target::BodyPart],
+    hit: &crate::rules::geometry::MeleeSweepHit, ignore_head: bool) -> &'a crate::target::BodyPart {
+    foe.body_part_for_proxy(hit.proxy, parts)
+        .filter(|_| !ignore_head)
+        .or_else(|| parts.iter().find(|p| p.is_head == (hit.part == 1 && !ignore_head)))
+        .unwrap_or(&parts[0])
+}
+
 /// A floor-map aim selects an actor and may supply a point beside that actor.
 #[derive(Debug, Clone, Copy)]
 pub struct FloorAim {

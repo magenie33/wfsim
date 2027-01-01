@@ -4967,3 +4967,30 @@ Secondary Encumber uses the same condition on each eligible beam branch
 (ExtraProcOnProc, status-arcane-windows). [Secondary Enervate](https://wiki.warframe.com/w/Secondary_Enervate)
 reads individual arrivals with separate 30 Hz gain and big-critical gates.
 Q93 CritOnHit.lua excludes disc traces fired by the alternate behavior.
+
+### Enemy controller limits
+
+The ordered `attenuation.filtered_tier` list follows ScaledLotusDamageController
+PoolScale (0xe28ea0, 0xe29086). Each curve matches by default, by hit mask
+and optional part, or by its ability override. The first match wins. A zero
+mask accepts every type. Bits 0 through 5 select trace, projectile, melee,
+radial, DoT and script. Each pair in `tiers` gives an upper bound and the
+fraction removed from that interval. The final slope continues indefinitely.
+
+GolemHeads and GolemFull SubtractPools (0x189b8f0, 0x73ff50) apply
+`excess_damper` to rounded health loss after PoolScale. When prior loss
+per window second exceeds the threshold, scale and floor the hit. Then
+scale and floor any excess above the threshold. The window restarts on the
+first hit strictly beyond its duration. Each instance can empty at most
+one of the equal `health_segments`, including status ticks.
+
+A part's `melee_multiplier` replaces its location multiplier for melee.
+The independent `fixed_damage_multiplier` multiplies the location result.
+`flat_crit_chance` adds to modified chance before rolling and
+`crit_tier_bonus` shifts the resulting tier with a floor of zero.
+
+The aimed enemy's resolved settings supply formation defaults. Each body
+then applies its own `fixed_level` over any level override. A number fixes
+the level directly. A mapping resolves to `base + per_player * max(1, squad_size)`.
+A named `locked_empowered` mission excludes Steel Path. Empty or `none`
+disables mission empowerment. `locked_steel_path` controls Steel Path separately.

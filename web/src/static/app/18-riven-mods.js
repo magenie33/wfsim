@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ---- Rivens as MODS ----------------------------------------------------
 // A saved riven is equipment, so it belongs in the mod list — findable by its
 // preset name ("riven 1"), by its generated name ("Visican"), or by any value
@@ -272,10 +273,33 @@ function normalizeSquad(s, reset = false) {
     : Number(s.squad_size);
   s.squad_size = Number.isInteger(value) ? Math.max(1, Math.min(limit, value)) : 1;
 }
+function enemyLevel(en, level, squad) {
+  const fixed = en?.fixed_level;
+  return fixed == null ? level : typeof fixed === "number" ? fixed
+    : fixed.base + fixed.per_player * Math.max(1, Number(squad) || 1);
+}
+function applyEnemyLocks(s, en) {
+  if (!en) return;
+  if (en.locked_empowered != null) {
+    if (!en.locked_empowered || en.locked_empowered === "none") delete s.empowered;
+    else s.empowered = en.locked_empowered;
+  } else if (en.locked_steel_path) delete s.empowered;
+  if (en.locked_steel_path != null) s.steel_path = en.locked_steel_path;
+  if (s.empowered === "archimedea" || s.empowered === "icebind") s.steel_path = false;
+  if (en.locked_empowered != null || en.locked_steel_path) normalizeSquad(s);
+  s.level = enemyLevel(en, s.level, s.squad_size);
+}
+function modeAllowed(en, mode) {
+  const mission = en?.locked_empowered;
+  if (mission && mission !== "none") return mode === mission;
+  if (en?.locked_steel_path) return mode === "steel_path";
+  if (mode === "steel_path") return en?.locked_steel_path !== false;
+  return mode === "none" || mission == null;
+}
 const squadField = (en) => {
   const ladder = en?.squad_health_bonus || [];
   const mission = sim.empowered === "icebind" || sim.empowered === "archimedea";
-  const affected = unit => unit?.squad_health_bonus?.length > 1 ||
+  const affected = unit => unit?.fixed_level?.per_player || unit?.squad_health_bonus?.length > 1 ||
     (empowermentOf(sim) === "steel_path" && unit?.steel_path_persistent_spawn);
   if (!mission && !affected(en)) {
     const other = new Set((sim.formation || []).map(f => f.enemy));

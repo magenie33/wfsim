@@ -107,6 +107,51 @@ impl PoolHistory {
     }
 }
 
+// ScaledLotusDamageController::PoolScale 0xe28ea0 and 0xe29086.
+pub(super) fn filtered(curves: &[crate::data::enemies::FilteredTierCurve],
+    kind: super::target_state::HitKind, part: i32, amount: f64) -> f64 {
+    let Some(curve) = curves.iter().find(|c| c.use_as_default ||
+        (c.hit_types == 0 || c.hit_types & (1 << kind as u32) != 0)
+            && c.hit_part.is_none_or(|p| p == part)
+            || kind == super::target_state::HitKind::Script && c.apply_to_abilities) else { return amount };
+    // The last slope extends from the preceding knot through the entire tail.
+    let mut lower = 0.;
+    let mut total = 0.;
+    for &(upper, reduction) in curve.tiers.iter().take(curve.tiers.len().saturating_sub(1)) {
+        let end = upper.min(amount as f32);
+        total += (end - lower) * (1. - reduction);
+        if end >= amount as f32 { return total.into(); }
+        lower = end;
+    }
+    curve.tiers.last().map_or(amount, |&(_, reduction)|
+        f64::from(total + (amount as f32 - lower) * (1. - reduction)))
+}
+
+#[derive(Clone, Default)]
+pub(super) struct DamperWindow {
+    start: f64,
+    damage: f32,
+}
+
+impl DamperWindow {
+    // GolemHeads and GolemFull SubtractPools, 0x189b8f0 and 0x73ff50.
+    pub(super) fn apply(&mut self, spec: crate::data::enemies::ExcessDamperSpec, now: f64, amount: f64) -> f64 {
+        if now - self.start > f64::from(spec.window_seconds) {
+            self.start = now;
+            self.damage = 0.;
+        }
+        let mut hit = amount as f32;
+        if (self.damage / spec.window_seconds).floor() > spec.threshold {
+            hit = (hit * spec.scale).floor();
+        }
+        if hit > spec.threshold {
+            hit = spec.threshold + ((hit - spec.threshold) * spec.scale).floor();
+        }
+        self.damage += hit;
+        hit.into()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
