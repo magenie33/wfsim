@@ -849,9 +849,9 @@ function badgeText(b, { count = true } = {}) {
   if (count && b.count) text += ` ×${b.count}`;
   return text;
 }
-function badgePillHtml(b, { interactive = true, count = true } = {}) {
+function badgePillHtml(b, { interactive = true, count = true, detailKey = "" } = {}) {
   if (!b || !b.id) return "";
-  const key = badgeKey(b), prev = badgeSeen.get(key) || {};
+  const key = detailKey || badgeKey(b), prev = badgeSeen.get(key) || {};
   const merged = { ...prev, ...b, awards: b.awards && b.awards.length ? b.awards : prev.awards || [] };
   badgeSeen.set(key, merged);
   const shown = { ...b, awards: merged.awards }, kind = badgeKind(merged);
@@ -887,7 +887,7 @@ function badgeDetailHtml(b) {
   const rule = kind === "week" ? "Given to the contributors ranked in one closed UTC week."
     : kind === "month" ? "Given to the contributors ranked in one closed UTC month."
     : "Given for each UTC day with credited contribution: stages at 7, 30, 90, 180 and 365 days, then a star for each further 365 days.";
-  let html = `<div class="badge-detail-head">${badgePillHtml(b, { interactive: false })}</div><p class="set-note">${aT(rule)}</p>`;
+  let html = `<div class="badge-detail-head">${badgePillHtml(b, { interactive: false, count: false })}</div><p class="set-note">${aT(rule)}</p>`;
   if (kind === "day") {
     if (b.days !== undefined) html += `<p class="badge-detail-line">${escHtml(trF("{n} credited days", { n: b.days }))}${b.next !== undefined ? ` · ${escHtml(trF("{n} more days to the next step.", { n: b.to_next }))}` : ""}</p>`;
   } else if (b.awards && b.awards.length) {
@@ -1040,7 +1040,7 @@ function honoursQuery() {
   return { period, year, count, key, query: params.toString() };
 }
 function honoursRowHtml(r) {
-  const who = r.name ? `<span class="public-identity">${r.profile ? userProfileLink(r.profile, r.name, "rank-name") : `<span class="rank-name">${escHtml(r.name)}</span>`}${identityMarks(r)}${r.badge ? badgePillHtml(r.badge, { count: false }) : ""}</span>`
+  const who = r.name ? `<span class="public-identity">${r.profile ? userProfileLink(r.profile, r.name, "rank-name") : `<span class="rank-name">${escHtml(r.name)}</span>`}${identityMarks(r)}${r.badge ? badgePillHtml(r.badge, { detailKey: `honours:${r.profile || r.name}:${r.rank}` }) : ""}</span>`
     : `<span class="rank-name muted">${aT("Anonymous contributor")}</span>`;
   const points = r.points == null ? "" : `<span class="rank-pts">${escHtml(r.points.toLocaleString(accountLocale()))}</span>`;
   return `<li class="honours-row"><span class="rank-n">#${r.rank}</span><span class="rank-who">${who}</span>${points}</li>`;
@@ -1058,20 +1058,26 @@ function honoursBoardHtml(board, latest) {
       <ol class="honours-list">${got.map(honoursRowHtml).join("")}</ol></section>`;
   }).join("");
   const rest = rows.filter((r) => r.rank > 20);
-  const restHtml = rest.length ? `<section class="honours-tier"><h3><span class="badge-tier-name">${aT("Other contributors")}</span></h3>
-      <ol class="honours-list honours-other">${rest.map(honoursRowHtml).join("")}</ol></section>` : "";
+  const restHtml = rest.length ? `<details class="honours-tier honours-fold"><summary><span class="badge-tier-name">${aT("Other contributors")}</span><span class="set-note">${escHtml(trF("{n} contributors", { n: rest.length }))}</span></summary>
+      <ol class="honours-list honours-other">${rest.map(honoursRowHtml).join("")}</ol></details>` : "";
   return `<div class="honours-head"><span class="honours-when">${escHtml(honoursPeriodLabel(p))} · ${escHtml(trF("{n} contributors", { n: board.total }))}</span>
     ${latest ? `<a class="ghost-btn btn-sm" href="/contributors">${aT("Full ranking")}</a>` : ""}</div>
     ${sections || `<p class="set-note">${aT("No ranked contributors in this period.")}</p>`}${restHtml}`;
 }
+function honoursKeyGroupHtml(title, items, note) {
+  return `<div class="kv"><dt>${escHtml(tr(title))}</dt><dd><ul class="honours-key-list">${items}</ul>
+    <p class="set-note">${aT(note)}</p></dd></div>`;
+}
 function honoursKeyHtml() {
+  const rankNote = (from, to) => from === to ? trF("Rank {n}", { n: from }) : trF("Ranks {from}~{to}", { from, to });
+  const tiers = (kind) => [[1, 1, "champion"], [2, 4, "top3"], [5, 10, "top10"], [11, 20, "top20"]].map(([from, to, tier]) =>
+    `<li>${badgePillHtml({ id: `${kind}_${tier}` }, { interactive: false, count: false })}<span class="set-note">${escHtml(rankNote(from, to))}</span></li>`).join("");
+  const stages = [7, 30, 90, 180, 365].map((days, i) =>
+    `<li>${badgePillHtml({ id: "contribution", stage: i + 1 }, { interactive: false, count: false })}<span class="set-note">${escHtml(`${days} ${tr("days")}`)}</span></li>`).join("");
   return `<div class="block honours-key"><div class="bh"><h2>${aT("How badges are earned")}</h2></div><div class="bb"><dl class="kvs">
-    <div class="kv"><dt>${badgePillHtml({ id: "weekly_champion" }, { interactive: false })}</dt>
-      <dd>${aT("The top 20 contributors of each closed UTC week earn a weekly badge for that ranking.")}</dd></div>
-    <div class="kv"><dt>${badgePillHtml({ id: "monthly_champion" }, { interactive: false })}</dt>
-      <dd>${aT("The top 20 contributors of each closed UTC month earn a monthly badge for that ranking.")}</dd></div>
-    <div class="kv"><dt>${badgePillHtml({ id: "contribution", stage: 1 }, { interactive: false })}</dt>
-      <dd>${aT("Credited UTC days count toward the long-term badge: stages at 7, 30, 90, 180 and 365 days, and a star for each further 365 days.")}</dd></div>
+    ${honoursKeyGroupHtml("Weekly badges", tiers("weekly"), "The top 20 contributors of each closed UTC week earn a weekly badge for that ranking.")}
+    ${honoursKeyGroupHtml("Monthly badges", tiers("monthly"), "The top 20 contributors of each closed UTC month earn a monthly badge for that ranking.")}
+    ${honoursKeyGroupHtml("Long-term badge", stages, "Credited UTC days count toward the long-term badge: stages at 7, 30, 90, 180 and 365 days, and a star for each further 365 days.")}
   </dl></div></div>`;
 }
 function honoursHtml(state) {
