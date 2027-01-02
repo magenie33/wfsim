@@ -326,7 +326,6 @@ pub fn warframe_panel_json(v: &Value) -> Value {
             "text": x.text,
             "kind": match x.kind {
                 wf::AdmissionKind::Unmodelled => "unmodelled",
-                wf::AdmissionKind::OutOfScope => "out_of_scope",
             },
         })).collect::<Vec<_>>(),
         "refused": r.refused,

@@ -13,7 +13,7 @@ effects:
   - kind: flat_base_damage
     value: 66.0
   # see notes: edge_gap_see_docs
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "On Equip From Primary: Increase Base Critical Chance by +30% for 3 seconds, Increase Base Critical Damage Multiplier by +2.2x for 3 seconds"
     reason: no_holster
 

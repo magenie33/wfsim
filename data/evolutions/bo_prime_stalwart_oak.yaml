@@ -16,7 +16,7 @@ effects:
     condition: "armor > 450"
     grants: block_combo_chance
     value: 3.0
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "With Armor over 450: +30 Parry Angle"
     reason: nobody_shoots_back
 

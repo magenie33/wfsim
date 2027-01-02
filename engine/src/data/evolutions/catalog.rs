@@ -27,11 +27,11 @@ pub struct EvolutionDef {
     /// WHERE THE CARD AND THE GAME DISAGREE — one line per clause, each saying
     /// what the card prints and what the effect actually does.
     ///
-    /// [`EvoEffect::Inert`] is work someone can do and
-    /// [`EvoEffect::OutOfScope`] is the edge of what this simulator is.
-    /// This field marks clauses where the model matches the game and the CARD
-    /// misstates the effect (for example, Swift Punishment prints "With Sprint
-    /// Speed 1.2 or Higher" while requiring 1.1).
+    /// [`EvoEffect::Inert`] and [`EvoEffect::Unmodelled`] mark clauses the
+    /// simulator does not model yet. This field marks clauses where the model
+    /// matches the game and the card text differs (for example, Swift
+    /// Punishment prints "With Sprint Speed 1.2 or Higher" while requiring
+    /// 1.1).
     pub(super) misprints: Vec<crate::prose::Prose>,
     pub(super) effects: Vec<EvoEffect>,
 }

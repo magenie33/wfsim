@@ -961,11 +961,9 @@ pub(super) fn to_moddef_at(mut mf: ModFile, rank: Option<u32>) -> ModDef {
             &*Box::leak(v.into_boxed_slice())
         });
     let unmodeled = has("unmodelled");
-    let out_of_scope = has("out_of_scope");
     ModDef {
         stance,
         unmodeled,
-        out_of_scope,
         id: Box::leak(mf.id.into_boxed_str()),
         name: Box::leak(mf.name.into_boxed_str()),
         // ModDef.base_drain is the drain at the EQUIPPED rank: drain rises by 1

@@ -23,7 +23,7 @@ effects:
     radius_m: 10
     seconds: 4
     speed_multiplier: 0.6
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "+10% Sprint Speed, +10% to Parkour Velocity"
     reason: no_movement
 

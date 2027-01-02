@@ -11,7 +11,7 @@ description: "+20% Life Steal on Heavy Attack"
 # Rank 0: +5% Life Steal on Heavy Attack
 effects:
   # life steal on a heavy attack - nothing damages the Tenno in this arena
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Life_Strike

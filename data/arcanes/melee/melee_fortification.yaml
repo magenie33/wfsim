@@ -8,7 +8,7 @@ description: "On Melee Kill: +210 Armor for 10s"
 # Rank 0: On Melee Kill: +35 Armor for 10s
 effects:
   # +210 Armor for the WIELDER on a melee kill. Nobody shoots back here.
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Melee_Fortification

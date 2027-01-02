@@ -6,7 +6,7 @@ internal_name: /Lotus/Upgrades/CosmeticEnhancers/Defensive/ShieldBreakWeakpointK
 description: "On Shield Break:\nFor 3s, Weak Point kills restore +X% of max Shields."
 
 effects:
-  - kind: out_of_scope
+  - kind: unmodelled
     rank0: 0.08
     rankMax: 0.48
 

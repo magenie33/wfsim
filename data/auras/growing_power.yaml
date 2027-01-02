@@ -8,7 +8,7 @@ internal_name: /Lotus/Upgrades/Mods/Aura/FairyQuest/FairyQuestCritToAbilityAuraM
 description: "On Status Effect with Weapon: Squad increases personal Ability Strength by 25% for 6s."
 
 effects:
-  - kind: out_of_scope
+  - kind: unmodelled
     applies_to: a squad effect, and nothing in this Warframe's own panel
 
 source:

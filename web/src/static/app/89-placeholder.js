@@ -148,7 +148,6 @@ function buildEntityIndex() {
       market_slug: raw.market_slug || null,
       wiki: raw.url || wikiUrl(nameEn),
       not_modeled: !!raw.not_modeled,
-      out_of_scope: !!raw.out_of_scope,
       lower_ranks_unmodelled: !!raw.lower_ranks_unmodelled,
       unmodeled_effects: raw.unmodeled_effects || [],
       raw,
@@ -432,7 +431,6 @@ async function renderEntityBody(container, ent, { mode = "drawer", rank = null }
     ent.exilus ? `<span class="ent-tag accent">EXILUS</span>` : "",
     ent.stance ? `<span class="ent-tag accent">${escHtml(tr("Stance"))}</span>` : "",
     ent.not_modeled ? `<span class="ent-tag warn">◈ ${escHtml(tr("Not modelled"))}</span>` : "",
-    ent.out_of_scope ? `<span class="ent-tag">${escHtml(tr("Out of scope"))}</span>` : "",
   ].filter(Boolean).join("");
 
   const dropsHref = localizedAppPath(`/utility/drops?q=${encodeURIComponent(ent.name_en)}`);

@@ -98,43 +98,26 @@ impl ArcaneDef {
     /// in the payload and never reached the screen. This gives the page a fact
     /// it can show ALONGSIDE the official text rather than instead of it
     /// (reported 2026-08-05: Primary Debilitate "doesn't work", and it does not).
+    /// True when every effect on this arcane is unmodelled.
     pub fn has_unmodeled(&self) -> bool {
-        self.effects
-            .iter()
-            .any(|e| matches!(e, ArcEffect::Unmodeled { .. }))
+        !self.effects.is_empty()
+            && self
+                .effects
+                .iter()
+                .all(|e| matches!(e, ArcEffect::Unmodeled { .. }))
     }
 
-    /// The effects on this arcane that load but do NOTHING — what the card
-    /// must admit it does not do.
-    ///
-    /// `ArcEffect::Inert` is where an effect goes when the loader has no arm
-    /// for its kind, or has one and cannot use the shape it was given. That
-    /// was invisible: `describe_at` prints nothing for it, `has_unmodeled`
-    /// does not count it, and so Primary Deadhead's recoil reduction, Primary
-    /// Dexterity's combo duration and Secondary Fortifier's overguard were
-    /// silently doing zero on a card that promised them.
-    ///
-    /// DERIVED, never listed — the same rule the mod side follows
-    /// (`data::mods::unmodeled_effects`): it reads the effects the loader
-    /// actually built, so an arcane that starts dropping one discloses it
-    /// without anyone remembering to come back here.
+    /// Effects on this arcane that load without a simulation implementation.
     pub fn unmodeled_effects(&self) -> Vec<String> {
+        let fully = self.has_unmodeled();
         self.effects
             .iter()
             .filter_map(|e| match e {
-                // `combo_duration_bonus` -> "combo duration bonus": the kind
-                // IS the description, in the vocabulary the yaml chose.
                 ArcEffect::Inert(why) => Some(why.replace('_', " ")),
+                ArcEffect::Unmodeled { .. } if !fully => Some("unmodelled effect".into()),
                 _ => None,
             })
             .collect()
-    }
-
-    /// Does it act on something this simulator does not have at all?
-    pub fn has_out_of_scope(&self) -> bool {
-        self.effects
-            .iter()
-            .any(|e| matches!(e, ArcEffect::OutOfScope { .. }))
     }
 
     /// Resolve this arcane at `rank` into the sim parameter block.
@@ -365,8 +348,7 @@ impl ArcaneDef {
                 }
                 // Team-context / out-of-scope — no sim payload.
                 ArcEffect::PerAllyCritChance(_)
-                | ArcEffect::Unmodeled { .. }
-                | ArcEffect::OutOfScope { .. } => {}
+                | ArcEffect::Unmodeled { .. } => {}
                 // AN ECHO NEEDS SOMEBODY TO ECHO TO, and until 2026-08-17 the
                 // arena had one body — so this sat in the group above with the
                 // team buffs, correctly worth nothing. A formation is what
@@ -793,9 +775,6 @@ impl ArcaneDef {
                 ArcEffect::PaxSeeker(sc) => out.push(format!("{} homing bolts on headshot kill", at(sc))),
                 ArcEffect::Residual { scale, element, .. } => out.push(format!("20% on kill for a {:?} field lasting {} s", element, at(scale))),
                 ArcEffect::Unmodeled { .. } => out.push("not modeled".to_string()),
-                ArcEffect::OutOfScope { .. } => {
-                    out.push("outside this simulator".to_string())
-                }
                 ArcEffect::Inert(_) | ArcEffect::Elsewhere(_) => {}
             }
         out.into_iter().next()

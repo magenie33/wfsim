@@ -8,7 +8,7 @@ description: "On Finisher Kill: +2.5% Parkour Velocity. Stacks up to 16x."
 selection: choose_one
 
 effects:
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "On Finisher Kill: +2.5% Parkour Velocity. Stacks up to 16x."
     reason: no_movement
 

@@ -10,7 +10,7 @@ selection: choose_one
 
 effects:
   # see notes: edge_gap_see_docs
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "On Equip: +100% Headshot Damage for 4 seconds"
     reason: no_holster
 

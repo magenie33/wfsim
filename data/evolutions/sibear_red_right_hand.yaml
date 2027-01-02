@@ -11,7 +11,7 @@ effects:
   # "First attack from quickswap melee deals bonus critical damage"
   # (W`Sibear_Incarnon_Genesis`): a swap out of a gun, which this arena never
   # performs — the Deathtrap Trigger family's reason.
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "On First Attack With Primary Equipped: Increase Base Critical Damage Multiplier by +2x"
     reason: no_holster
 

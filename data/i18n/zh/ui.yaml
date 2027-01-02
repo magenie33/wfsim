@@ -700,7 +700,6 @@ ui:
   "this ability's numbers are not transcribed yet": 这个技能的数值还没有录入
   "What this panel does not compute": 这个面板没有计算的内容
   "not computed by this panel yet": 这个面板暂未计算
-  "cannot change a number in a Warframe's own panel": 不会改变战甲自身面板上的任何数字
   "seated, and paying nothing in this build": 已装备，但在这套配装中没有效果
   "Shield Capacity": 护盾容量
   "Energy Max": 最大能量
@@ -1444,8 +1443,6 @@ ui:
   "Standard Single Target · Thrax Centurion Lv 1000 Icebind · 180 s · KPM": 标准单体 · 凶魂百夫长 1000 级 Icebind · 180 秒 · KPM
   "Standard Single Target · Thrax Centurion Lv 500 Archimedea · 180 s · KPM": 标准单体 · 凶魂百夫长 500 级 Archimedea · 180 秒 · KPM
   "Standard Single Target · Thrax Centurion Lv 200 SP · 180 s · KPM": 标准单体 · 凶魂百夫长 200 钢铁 · 180 秒 · KPM
-  "Where the game does something its card does not say, it follows the game and says so — a hotfix could change that number.":
-    有时游戏自己的行为和卡面不符，它会照实标出来——以后热修可能会改变这个数字。
   "Sort": 排序
   "Sprint Speed": 冲刺速度
   "Stagger Resist (aiming)": 抗击退（瞄准时）
@@ -1573,7 +1570,6 @@ ui:
   "builds you run here are submitted and scored, the fight you ran first": "你在这里跑的配装会被提交并评分，先算你跑的这一场"
   "builds you run here are submitted": 你在这里跑的配装会被提交
   "burst": 点射
-  "card is wrong": "卡面有误"
   # What each misprinted clause says, as the chip's tooltip renders it:
   # `<effect kind> — <the yaml's misprint note>`.
   "centre": "中心"
@@ -1886,7 +1882,6 @@ ui:
   "nothing damages the player in this fight": 这场战斗里没有任何东西会伤到玩家
   "nothing died": 没有击杀
   "nothing is sent from here": 这里不会发送任何内容
-  "nothing to earn here": 此战斗中无从触发
   "nothing to redo": 没有可重做的操作
   "nothing to undo": 没有可撤销的操作
   "on contact": 接触即中
@@ -1906,7 +1901,6 @@ ui:
   "open a slot to rank its mods by effect": 打开任一槽位，按效果排序它的 MOD
   "open the wiki page": 打开维基页面
   "orange crit": 橙色暴击
-  "outside the sim": 不在模拟范围
   part: 部位
   "partly modelled": 部分建模
   pause: 暂停
@@ -2115,10 +2109,8 @@ ui:
   "these procs cannot land — the other types take over their share of the roll": 这些异常打不上去 —— 它们那份触发概率由其余属性接管
   "these procs still land and still count for Condition Overload — this unit simply ignores what they do": 这些触发照常上、也照常计入异况超量 —— 这个单位只是无视它们的效果
   "this ability lets you pick the element — the gear wheel in game": 这个技能可以自选元素——游戏里那个装备轮盘
-  "this acts on something a weapon-damage simulator has none of — Warframe energy, enemy behaviour, movement — so it would change no number here": 它作用于武器伤害模拟器根本没有的东西——战甲能量、敌人行为、移动——所以就算实现了，这里的任何数字也不会变
   "this browser will not copy images — use download": 这个浏览器不支持复制图片，请用下载
   "this browser's storage is full - the change is on screen but was not saved": "这个浏览器的存储空间满了 —— 改动在屏幕上，但没有保存下来"
-  "this cannot pay out in a one-target fight — it is an edge of the model, not a gap in it": 这在单体战斗里不可能产生收益 —— 它是模型的边界，不是模型的缺口
   "this instance's modded damage": 这个实例改装后的伤害
   "this is as good as the top option — the gap between them is smaller than either answer's own width, so the order between them is the dice": 这个和第一名一样好——它们之间的差距比任一答案自身的误差还小，所以谁排前面是掷骰决定的
   "this is the aimed enemy, and what the place tool puts down. Enemies already on the floor keep the unit they were placed with.": "这是被瞄准的敌人，也是放置工具会放下的单位。已经在场上的敌人保持放置时的单位。"
@@ -2134,7 +2126,6 @@ ui:
   "this weapon's passive is not modelled yet": 这把武器的被动尚未建模
   "passive not modelled": 被动尚未建模
   "Its numbers are not entered.": 数值尚未录入。
-  "this works, and its own card describes it wrongly — the simulation follows the game": "这一条是生效的，但它自己的卡面描述有误 —— 模拟按游戏实际行为计算"
   "tied": 并列
   "tied · {n} builds": 并列 · {n} 种
   "{n} builds tie": "{n} 种配装并列"
@@ -2457,8 +2448,6 @@ ui:
   # The board is a static file; this is how far behind it is.
   "· {n} more submitted since this board was scored": · 这块榜评分之后又有 {n} 套配装提交进来
   "· {n} rows still being measured": · 还有 {n} 行正在测
-  # A live bug: the number IS right and nobody can explain it - the opposite
-  # of the "not modelled" banner above it.
   # A riven belongs to a weapon FAMILY, so the same card is in every variant's
   # list.
   "a {family} riven — it fits {others} too": "{family}裂罅 —— 同样可以装在{others}上"
@@ -4039,7 +4028,6 @@ ui:
   "Lower ranks are not individually modelled; max-rank stats are used.": "低等级未单独建模，计算按满级数值处理。"
   "No description available.": "暂无说明文本。"
   "Not modelled": "未建模"
-  "Out of scope": "超出模拟范围"
   "Requires": "装备要求"
   "Beam weapons mechanics": "光束武器机制"
   "Magnetic & Electricity mechanics": "磁力与电击机制"
@@ -4126,6 +4114,19 @@ ui:
   "Rank {n}": "第 {n} 名"
   "Profile page": "个人页"
   "Choose at most five profile badges.": "最多选择五枚个人页徽章。"
+  "follows the game": "实机为准"
+  "the simulation matches in-game behaviour, which differs from the card text": "模拟器按游戏实际行为计算，与卡面描述存在差异"
+  "unmodelled effect": "尚未建模的效果"
+  "Alternative firing modes are recorded for reference; their runtime availability and complete attack sequences are not simulated. Only the declared entry modes are used.": "次要射击模式仅记录作参考；其运行时可用性与完整攻击序列尚未模拟，仅使用声明的入口模式。"
+  "Orb strikes and the final explosion retain their measured damage. Launch scaling, chain attenuation, target selection, meter and animation timing remain unverified and do not replace the deployed orb sequence.": "球体命中与终爆保留实测伤害；发射缩放、连锁衰减、选敌、计量条与动画时序尚未验证，不替代已部署球体序列。"
+  "Attached damage, fuse and explosion use separate component profiles. Unspecified base status, tick initialization, stack overflow and bounce rules retain the declared measured or approximated conventions.": "附着伤害、引信与爆炸使用各自独立的分段配置；未明确的基础触发、跳伤初始化、叠层溢出与弹跳规则保留已声明的实测或近似约定。"
+  "Configured 3D projectile forms apply their declared fan or charge endpoints. Custom beam patterns and unselected firing variants use the declared approximation.": "已配置的 3D 投射物形态按声明的扇形或蓄力端点结算；自定义光束形态与未选射击变体使用已声明的近似。"
+  "Unverified projectile callback timing, scaling and secondary effects are not simulated.": "尚未验证的投射物回调时序、缩放与次生效果暂未模拟。"
+  "Special attack components retain their declared sequence and modifier rules where selectors, intrinsic multipliers or secondary effects are unverified.": "特殊攻击分段在选择器、固有倍率或次生效果尚未验证时保留已声明的序列与修正规则。"
+  "The orb bounces off walls and the floor, and there are neither here: it drifts on at {speed} m/s, leaves a standing target behind after about three seconds, lands {open_field} of its {total} strikes and detonates out of reach. In a room it stays near its target, worth about {worth} more damage. Every number for this form reads low.": "球体在实机中会撞墙和地面反弹，而此处既无墙也无地面：它以 {speed} m/s 持续漂移，约 3 秒后脱离站立目标，{total} 次打击中仅命中 {open_field} 次并在范围外引爆。室内实战它会贴近目标，伤害大约高出 {worth}。该形态所有数值均偏低。"
+  "Aerial and aim-glide attacks ({what}) are not modelled yet.": "空中与瞄准滑翔攻击（{what}）尚未建模。"
+  "Attachment is resolved per body part; separate nearby patches on one part are not modelled (M127).": "附着按身体部位结算；同一部位上彼此邻近的独立液滴区域尚未建模（M127）。"
+  "Unmeasured: spawn-time projectile quantities beyond one full blob are capped here; the emitter's handling of the remainder is not traced (M109).": "未实测：超过单颗满体液滴的生成投射物数量在此封顶；发射器对余量的处理尚未追踪（M109）。"
 effect_phrases:
   - ['Up to ([0-9]+) targets', '最多 $1 目标']
   - ['([0-9.]+)×([0-9.]+) m tendrils \(([0-9.]+)°\)', '$1×$2m 触须 ($3°)']

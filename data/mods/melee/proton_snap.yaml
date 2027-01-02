@@ -11,7 +11,7 @@ description: "Hold Wall Latch for 2s to gain +100% <DT_POISON_COLOR>Toxin Damage
 # Rank 0: Hold Wall Latch for 2s to gain +25% <DT_POISON_COLOR>Toxin Damage /  and +12.5% Status Chance for 5s.
 effects:
   # toxin and status after a 2s wall latch - this arena has no walls
-  - kind: out_of_scope
+  - kind: unmodelled
 
 set: proton
 

@@ -11,7 +11,6 @@ use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 
-use crate::data::auras::AuraEffect;
 use crate::data::shards::ShardPick;
 
 mod stats;

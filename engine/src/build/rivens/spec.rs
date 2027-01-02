@@ -247,7 +247,6 @@ impl RivenSpec {
             // here would print "not modelled yet" over a card whose other two
             // stats are the build.
             unmodeled: false,
-            out_of_scope: false,
             id,
             // A riven's card name is the player's own — it is not a DE item, so
             // there is nothing to look up. The UI shows the riven's own label

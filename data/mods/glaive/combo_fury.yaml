@@ -12,7 +12,7 @@ description: "On Melee Kill:\n+100% Reload Speed\n+100% Magazine Capacity for 12
 
 effects:
   # a buff on the SECONDARY weapon - this arena fires the glaive alone
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Combo_Fury

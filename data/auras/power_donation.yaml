@@ -8,7 +8,7 @@ internal_name: /Lotus/Upgrades/Mods/Aura/AvatarAuraPowerMaxMod
 description: "You lose 30% Ability Strength\nSquadmates gain 30% Ability Strength"
 
 effects:
-  - kind: out_of_scope
+  - kind: unmodelled
     applies_to: a squad effect, and nothing in this Warframe's own panel
 
 source:

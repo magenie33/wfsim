@@ -10,7 +10,7 @@ description: "Summon the iron staff and unleash fury."
 combos: {}
 
 effects:
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Primal_Fury_(Stance)

@@ -100,7 +100,7 @@ fn a_qualifier_never_stands_alone() {
         // 8x" is not orphaned because the clause it caps became an EDGE
         // rather than a todo — the perk still does nothing and still says
         // so, which is all this test is protecting.
-        let gaps = def.unmodeled_effects().len() + def.out_of_scope_effects().len();
+        let gaps = def.unmodeled_effects().len();
         if gaps == 0 {
             alone.push(def.id.clone());
         }
@@ -177,7 +177,7 @@ fn the_number_of_unmodelled_evolution_effects_only_goes_down() {
     // the form MAKES (rapiers, axes, fields, shards, finisher radials) or a
     // gated, finisher or per-kill clause no kind expresses yet. They were one
     // weapon-level admission each before; now every clause is counted.
-    let n: usize = pool().iter().map(|d| d.unmodeled_effects().len()).sum();
+    let n: usize = pool().iter().map(|d| d.inert_effects().len()).sum();
     assert_eq!(
         n, 0,
         "{n} inert evolution effects — a new gap needs an implementation"

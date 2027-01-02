@@ -195,8 +195,6 @@ pub struct ResolvedAbility {
 pub enum AdmissionKind {
     /// Not computed yet.
     Unmodelled,
-    /// Cannot pay out in this panel.
-    OutOfScope,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -466,38 +464,18 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                     let cc = by_rank(crit_chance, *rank);
                     let cd = by_rank(crit_damage, *rank);
                     biting_frost = Some((cc, cd));
-                    admissions.push(Admission {
-                        from: m.id.clone(),
-                        text: "paid to weapons in the simulator's fight against frozen enemies".into(),
-                        kind: AdmissionKind::OutOfScope,
-                    });
                 }
                 FrameEffect::TekCollateral(ranks) => {
                     tek_collateral = tek_collateral.max(by_rank(ranks, *rank));
-                    admissions.push(Admission {
-                        from: m.id.clone(),
-                        text: "paid to weapons in the simulator's fight inside a Tek Marked Zone".into(),
-                        kind: AdmissionKind::OutOfScope,
-                    });
                 }
                 FrameEffect::ChromaticBlade { status_chance, weapon_group } => {
                     chromatic_blade_status = Some(by_rank(status_chance, *rank));
                     activate_option(BuildOptionKind::EmissiveElement, &m.id, Some(weapon_group.as_str()));
-                    admissions.push(Admission {
-                        from: m.id.clone(),
-                        text: "paid to Exalted Blade in the simulator's fight".into(),
-                        kind: AdmissionKind::OutOfScope,
-                    });
                 }
                 FrameEffect::Unmodelled(t) => admissions.push(Admission {
                     from: m.id.clone(),
                     text: t.clone(),
                     kind: AdmissionKind::Unmodelled,
-                }),
-                FrameEffect::OutOfScope(t) => admissions.push(Admission {
-                    from: m.id.clone(),
-                    text: t.clone(),
-                    kind: AdmissionKind::OutOfScope,
                 }),
                 FrameEffect::Arcane(_) => unreachable!("refused on a mod at load"),
             }
@@ -544,11 +522,6 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                     text: t.clone(),
                     kind: AdmissionKind::Unmodelled,
                 }),
-                FrameEffect::OutOfScope(t) => admissions.push(Admission {
-                    from: a.id.clone(),
-                    text: t.clone(),
-                    kind: AdmissionKind::OutOfScope,
-                }),
                 FrameEffect::Arcane(ArcaneRule::StrengthPerMaxHealth { per, increase, cap }) => {
                     per_health.push((a.id.clone(), *per, by_rank(increase, rank), by_rank(cap, rank)));
                 }
@@ -561,19 +534,9 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                         add(FrameStat::AbilityStrength, &a.id, by_rank(per_stack, rank) * f64::from(stacks), false);
                     }
                     cast_arcanes.per_kill = Some((by_rank(per_stack, rank), *max_stacks, stacks));
-                    admissions.push(Admission {
-                        from: a.id.clone(),
-                        text: "the stacks it opens with; each kill in a fight adds one to what the action list casts after it".into(),
-                        kind: AdmissionKind::OutOfScope,
-                    });
                 }
                 FrameEffect::Arcane(ArcaneRule::StrengthAfterOperatorAbility(r)) => {
                     cast_arcanes.after_operator_ability += by_rank(r, rank);
-                    admissions.push(Admission {
-                        from: a.id.clone(),
-                        text: "paid to a cast in the simulator's action list, after an Operator ability".into(),
-                        kind: AdmissionKind::OutOfScope,
-                    });
                 }
                 FrameEffect::Arcane(ArcaneRule::InfiniteAmmoOnPistolWeakpointKill { chance, duration }) => {
                     hit_arcanes.pistol_ammo = Some((ranked_hit_value(*chance, rank), *duration));
@@ -589,8 +552,6 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                             trigger: *trigger,
                             grant: *grant,
                             per_stack: by_rank(per_stack, rank),
-                            // ONE STACK THAT A NEW TRIGGER REFRESHES: the card
-                            // states a bonus and a duration, never a count.
                             max_stacks: 1,
                             duration: *duration,
                             chance: *chance,
@@ -603,19 +564,9 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                             precombat: false,
                         },
                     });
-                    admissions.push(Admission {
-                        from: a.id.clone(),
-                        text: format!("paid to a {slot} weapon in its fight"),
-                        kind: AdmissionKind::OutOfScope,
-                    });
                 }
                 FrameEffect::Arcane(ArcaneRule::StrengthPerCastStack { per_stack, max_stacks }) => {
                     cast_arcanes.per_cast_stack = Some((by_rank(per_stack, rank), *max_stacks));
-                    admissions.push(Admission {
-                        from: a.id.clone(),
-                        text: "paid to the casts in the simulator's action list".into(),
-                        kind: AdmissionKind::OutOfScope,
-                    });
                 }
             }
         }
@@ -634,11 +585,15 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
         let v = if pick.tauforged { o.tauforged } else { o.value };
         match shard_stat(&o.id) {
             Some((s, flat)) => add(s, &from, v, flat),
-            None => admissions.push(Admission {
-                from,
-                text: o.text.clone(),
-                kind: AdmissionKind::OutOfScope,
-            }),
+            None => {
+                if let Some(reason) = o.at(pick.tauforged).unmodelled_reason() {
+                    admissions.push(Admission {
+                        from,
+                        text: reason,
+                        kind: AdmissionKind::Unmodelled,
+                    });
+                }
+            }
         }
     }
 
@@ -675,7 +630,7 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                     FrameEffect::KnockdownRecovery(v) => knockdown_recovery_bonus += *v,
                     FrameEffect::StaggerRecovery(v) => stagger_recovery_bonus += *v,
                     FrameEffect::BitingFrost { .. } | FrameEffect::TekCollateral(_) | FrameEffect::ChromaticBlade { .. } => {}
-                    FrameEffect::Unmodelled(_) | FrameEffect::OutOfScope(_) => {}
+                    FrameEffect::Unmodelled(_) => {}
                     FrameEffect::Arcane(_) => unreachable!("refused on a node at load"),
                 }
             }

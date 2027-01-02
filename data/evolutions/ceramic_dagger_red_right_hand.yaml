@@ -10,7 +10,7 @@ selection: choose_one
 effects:
   # "Applies to the first attack from quickswap melee" (notes cell): a swing
   # out of a drawn gun, and this arena's melee is drawn.
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "On First Attack With Primary Equipped: Increase Base Critical Damage Multiplier by +2x."
     reason: no_holster
 

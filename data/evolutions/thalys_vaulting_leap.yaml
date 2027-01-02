@@ -8,7 +8,7 @@ description: "+100% Jump and Double Jump Height"
 selection: choose_one
 
 effects:
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "+100% Jump and Double Jump Height"
     reason: no_movement
 

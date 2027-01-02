@@ -11,7 +11,7 @@ fn equipped(weapon: &str, id: &str) -> ModDef {
 fn grounded_proton_jet_counts_toward_the_set_without_crit() {
     let base = WeaponBase::from_data("braton", false, &[]);
     let jet = equipped("braton", "proton_jet");
-    assert!(jet.out_of_scope);
+    assert!(jet.unmodeled);
     let t = crate::data::tenno::default_tenno();
     let bare = resolve_for(&base, &[], StackPolicy::Emergent, t);
     let fitted = resolve_for(&base, &[&jet], StackPolicy::Emergent, t);

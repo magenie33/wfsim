@@ -81,11 +81,8 @@ def evolutions():
         # and the engine's the same number.
         inert = [k for k in re.findall(r"^\s*- kind: (unmodeled_\w+|unmodelled_\w+)", t, re.M)
                  if not k.startswith("unmodelled_stacks_up_to")]
-        # …AND THE OTHER ADMISSION, counted apart. `out_of_scope` also adds
-        # nothing, so leaving it out of both columns would have made this report
-        # quietly under-state what a weapon does not do — the exact failure the
-        # report exists to prevent. It is not in `inert` either, because that
-        # column is the WORK LIST and nothing on this one is work.
+        # Unmodelled clauses declared with an explicit `reason:` (all non-implemented
+        # clauses are unified under `kind: unmodelled`).
         scope = re.findall(r"^\s*reason: (\w+)$", t, re.M)
         out.setdefault(w.group(1), []).append(
             (p.stem, tier.group(1) if tier else "?", inert, scope))

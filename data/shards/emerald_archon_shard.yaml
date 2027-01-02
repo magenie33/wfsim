@@ -19,7 +19,7 @@ effects:
     tauforged: 0.45
   - id: toxin_health_steal
     text: "Health recovered per Toxin Status tick"
-    kind: out_of_scope
+    kind: unmodelled
     applies_to: nobody shoots back
     value: 2
     unit: flat

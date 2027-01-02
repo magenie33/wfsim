@@ -197,11 +197,10 @@ fn mods_json(p: &[ModDef]) -> Vec<Value> {
                 // own text, so an "out of scope" line that only lived in the
                 // model description was never rendered — the mod looked like
                 // it worked and did nothing.
-                "not_modeled": m.unmodeled && m.effects.is_empty(),
-                "lower_ranks_unmodelled": wfsim_engine::data::mods::lower_ranks_unmodelled(m.id),
-                "out_of_scope": m.out_of_scope
+                "not_modeled": m.unmodeled
                     && m.stance.is_none()
                     && m.effects.iter().all(|e| matches!(e, ModEffect::Indirect(..))),
+                "lower_ranks_unmodelled": wfsim_engine::data::mods::lower_ranks_unmodelled(m.id),
                 // ...and the PARTLY modelled case, which neither flag above can
                 // say: Winds of Purity lands its Purity radial and does not
                 // model its life steal, so calling the whole card unmodelled
@@ -784,9 +783,6 @@ pub fn meta_json() -> Value {
                                 // a clause that cannot pay out in a
                                 // single-target fight, carrying the class that
                                 // says why (docs/UNMODELLED.md). The mods have
-                                // had this split since 2026-08-05; the
-                                // evolutions said "not modelled yet" for both.
-                                "out_of_scope": e.out_of_scope_effects(),
                                 // Clauses where the effect works and its own card
                                 // misstates it.
                                 "misprints": e.misprints(),
@@ -938,7 +934,6 @@ pub fn meta_json() -> Value {
             // the app offer the same set — `data::arcanes::pool_for_weapon` is
             // the engine's own answer and this is it speaking.
             "equip_classes": a.equip_classes,
-            "out_of_scope": a.has_out_of_scope(),
             // WHICH SEATS IT FITS. Almost always the one directory it is filed
             // under, and a LIST because a Kitgun arcane fits both: a Kitgun is
             // one weapon with a roster entry per slot, so a primary Tombfinger
@@ -1012,7 +1007,7 @@ pub fn meta_json() -> Value {
                 "unit": o.unit,
                 // WHETHER IT PAYS ANYTHING HERE, and the ENGINE answers —
                 // three of these are in scope, transcribed correctly, and still
-                // not applied, so `OutOfScope` alone would have offered them as
+                // not applied, so `Unmodelled` alone would have offered them as
                 // working. A socket that quietly does nothing is worse than one
                 // that says so.
                 "modelled": o.at(false).unmodelled_reason().is_none(),

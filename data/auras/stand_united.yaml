@@ -8,7 +8,7 @@ internal_name: /Lotus/Upgrades/Mods/Aura/FairyQuest/FairyQuestThornsAuraMod
 description: "Squad receives +25% Armor"
 
 effects:
-  - kind: out_of_scope
+  - kind: unmodelled
     applies_to: a squad effect, and nothing in this Warframe's own panel
 
 source:

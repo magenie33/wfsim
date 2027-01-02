@@ -89,8 +89,6 @@ attack:
     crit_multiplier: 3.5
     status_chance: 0.50
 
-unmodeled:
-- Lifted's crowd control is not modelled; its 1 s status is, and Condition Overload counts it.
 
 source:
   url: https://wiki.warframe.com/w/Mausolon

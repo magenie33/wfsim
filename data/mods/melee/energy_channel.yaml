@@ -11,7 +11,7 @@ description: "Converts 200% of Energy used to up to 200 Bonus Damage on next Mel
 # Rank 0: Converts 50% of Energy used to up to 50 Bonus Damage on next Melee Attack.
 effects:
   # bonus damage from Warframe energy spent - this arena runs one weapon and casts nothing
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Energy_Channel

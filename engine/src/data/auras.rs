@@ -37,8 +37,7 @@ pub enum AuraEffect {
     MarkedDamage(f64),
     /// Coaction Drift: it multiplies the OTHER auras and does nothing itself.
     AuraStrength(f64),
-    /// NOTHING A FIGHT READS: every effect is `out_of_scope`. The Warframe
-    /// builder still seats it and says why; the fight's roster leaves it out.
+    /// Every effect is unmodelled in a weapon fight; the Warframe builder seats it and discloses why.
     None,
 }
 
@@ -94,8 +93,8 @@ pub struct AuraDef {
     pub internal_name: Option<String>,
     pub set: Option<String>,
     pub description: crate::prose::Prose,
-    /// Each `out_of_scope` effect's own reason, in card order.
-    pub out_of_scope: Vec<String>,
+    /// Each unmodelled effect's reason, in card order.
+    pub unmodelled: Vec<String>,
     /// Shields granted per energy spent casting, at max rank (Brief Respite).
     pub energy_to_shield: Option<f64>,
     /// Does running it four-handed multiply it? Corrosive Projection's page:
@@ -149,7 +148,7 @@ fn parse_effect(e: &RawEffect) -> AuraEffect {
         "weapon_status_chance_bonus" => AuraEffect::WeaponStatusChance(e.rank_max),
         "marked_damage_bonus" => AuraEffect::MarkedDamage(e.rank_max),
         "aura_strength_bonus" => AuraEffect::AuraStrength(e.rank_max),
-        "out_of_scope" => AuraEffect::None,
+        "unmodelled" => AuraEffect::None,
         // A WARFRAME effect the builder's shield-gate card reads; no fight does.
         "energy_to_shield" => AuraEffect::None,
         other => panic!("unknown aura effect kind: {other}"),
@@ -187,10 +186,10 @@ pub fn all() -> &'static [AuraDef] {
                     internal_name: r.internal_name,
                     set: r.set,
                     description: r.description.unwrap_or_default(),
-                    out_of_scope: r
+                    unmodelled: r
                         .effects
                         .iter()
-                        .filter(|x| x.kind == "out_of_scope")
+                        .filter(|x| x.kind == "unmodelled")
                         .map(|x| x.applies_to.clone().unwrap_or_default())
                         .collect(),
                     energy_to_shield: r

@@ -46,7 +46,6 @@ impl ArcaneDef {
                 | ArcEffect::PaxSeeker(scale)
                 | ArcEffect::Residual { scale, .. }
                 | ArcEffect::Unmodeled { scale, .. }
-                | ArcEffect::OutOfScope { scale, .. }
                 // Multiplier kinds ("xX"): stored as the bonus — fill_x's
                 // xX rule renders the +1.
                 | ArcEffect::Debilitate(scale)

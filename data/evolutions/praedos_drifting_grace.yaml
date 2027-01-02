@@ -10,7 +10,7 @@ selection: choose_one
 effects:
   # AN EDGE, NOT A GAP — see docs/UNMODELLED.md. This arena has no traversal,
   # and no amount of work on evolutions will change that.
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "+20% Sprint Speed, +20% Slide"
     reason: no_movement
 

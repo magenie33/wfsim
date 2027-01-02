@@ -36,7 +36,7 @@ effects:
     tauforged: 225
   - id: health_regen
     text: "Health per second Regenerated"
-    kind: out_of_scope
+    kind: unmodelled
     applies_to: nobody shoots back
     value: 5
     unit: flat

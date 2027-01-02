@@ -16,20 +16,14 @@ use super::*;
 /// a charged form's cadence IS its draw, so that was DPS being discarded.
 #[test]
 fn no_mod_loads_with_nothing() {
-    // …UNLESS IT SAYS SO. `unmodeled` and `out_of_scope` are flags rather
-    // than effects, so a card whose ENTIRE content is one of them loads
-    // with an empty list — and that is the honest state rather than the
-    // fault this test is about, which is an effect being silently dropped.
-    //
-    // MELEE IS WHERE THAT FIRST HAPPENED. Its exilus pool is
-    // eleven cards and every one of them is either Tennokai (a window this
-    // engine does not model) or blocking and movement (which this arena has
-    // neither of), so eleven mods equip, pay nothing, and each says which of
-    // the two it is on its own card.
+    // …UNLESS IT SAYS SO. `unmodeled` is a flag rather than an effect, so a
+    // card whose entire content is unmodelled loads with an empty list — and
+    // that is the honest state rather than the fault this test is about, which
+    // is an effect being silently dropped.
     let mut empty: Vec<&str> = Vec::new();
     for class in classes() {
         for m in class_pool(class) {
-            if m.effects.is_empty() && m.stance.is_none() && !m.unmodeled && !m.out_of_scope {
+            if m.effects.is_empty() && m.stance.is_none() && !m.unmodeled {
                 empty.push(m.id);
             }
         }

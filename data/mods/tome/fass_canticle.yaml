@@ -35,7 +35,7 @@ effects:
   - kind: ally_buff
     rank0: -0.07
     rankMax: -0.28
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Tome_Mods

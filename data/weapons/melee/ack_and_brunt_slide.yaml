@@ -7,7 +7,7 @@ form: slide
 transform_group: ack_and_brunt
 co_behavior: additive_with_base_damage
 unmodeled:
-- reason: melee_aerial_out_of_scope
+- reason: melee_aerial_unmodelled
   what: aerial Spectral Axe
 
 attack:

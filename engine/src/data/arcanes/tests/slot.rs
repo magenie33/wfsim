@@ -41,6 +41,8 @@ fn an_arcane_that_does_nothing_with_an_effect_says_so() {
     }
     found.sort();
     let expected = [
+        // Freeze on roll is not modelled yet while the frozen-target multiplier is.
+        "melee_careen :: unmodelled effect",
         // A MELEE combo counter, on a gun arcane: the bonus is real and it
         // acts on something no weapon in this roster has.
         "primary_dexterity :: combo duration bonus",

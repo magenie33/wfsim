@@ -15,7 +15,7 @@
 // The other half is the ADMISSION. Twenty of the twenty-seven shard effects pay
 // nothing in this arena, and three of those are real weapon-damage quantities
 // the engine has no bucket narrow enough for — so "modelled" cannot be read off
-// `OutOfScope` and the page must print the ENGINE's own answer. A socket that
+// `Unmodelled` alone and the page must print the ENGINE's own answer. A socket that
 // quietly does nothing is worse than one that says so.
 
 import { openApp } from "./cdp.mjs";

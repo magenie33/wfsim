@@ -113,9 +113,6 @@ function renderHomeBench() {
   const pctOf = (s) => (maxScore > 0 && s > 0 ? Math.max(8, Math.round((s / maxScore) * 100)) : 0);
   const metric = metricLabel(metricOf((cur.scenario || {}).metric));
   const scoreText = (r) => (r.shown != null ? String(r.shown) : r.score.toFixed(2));
-  const gapMark = (w) => (w.unmodeled || []).length
-    ? ` <span class="bgap" title="${escHtml(tr("this weapon has unmodelled mechanics — see the limits below") + ": " + gapsOf(w).map(trGap).join(" · "))}">◈</span>`
-    : "";
 
   const rulers = homeBenchRulers();
   const rulerSelect = rulers.length > 1
@@ -148,7 +145,7 @@ function renderHomeBench() {
         </div>
         <div class="hb-stage">${imgTag(IMG(e.w.image), "hb-art")}</div>
         <div class="hb-foot">
-          <div class="pod-name">${escHtml(weaponEntryName(e.w))}${gapMark(e.w)}</div>
+          <div class="pod-name">${escHtml(weaponEntryName(e.w))}</div>
           <div class="hb-score-row">
             <span class="hb-score">${escHtml(scoreText(e.row))}</span>
             <span class="hb-unit">${escHtml(metric)}</span>
@@ -167,7 +164,7 @@ function renderHomeBench() {
         <span class="hrank">${String(idx).padStart(2, "0")}</span>
         <span class="hart">${imgTag(IMG(e.w.image), "")}</span>
         <div class="hmain">
-          <div class="hname">${escHtml(weaponEntryName(e.w))}${gapMark(e.w)}</div>
+          <div class="hname">${escHtml(weaponEntryName(e.w))}</div>
           <div class="hmeta"><span class="hot-bar" aria-hidden="true"><i style="width:${pctOf(e.row.score)}%"></i></span><span class="hsub">${escHtml(tags.join(" · "))}</span></div>
         </div>
         <span class="hb-row-score"><b>${escHtml(scoreText(e.row))}</b><small>${escHtml(metric)}</small></span>

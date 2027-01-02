@@ -8,7 +8,7 @@ internal_name: /Lotus/Upgrades/Mods/Aura/PlayerEnemyRadarAuraMod
 description: "Highlights enemies on the Minimap\nSquad receives +30 Enemy Radar"
 
 effects:
-  - kind: out_of_scope
+  - kind: unmodelled
     applies_to: a squad effect, and nothing in this Warframe's own panel
 
 source:

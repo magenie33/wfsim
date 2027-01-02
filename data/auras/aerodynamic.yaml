@@ -8,7 +8,7 @@ internal_name: /Lotus/Upgrades/Mods/Aura/WarframeAuraVerticalityMod
 description: "Squad takes 24% reduced damage while airborne, gains +6s Aim Glide and +12s Wall Latch"
 
 effects:
-  - kind: out_of_scope
+  - kind: unmodelled
     applies_to: a squad effect, and nothing in this Warframe's own panel
 
 source:

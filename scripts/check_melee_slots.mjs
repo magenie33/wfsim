@@ -193,7 +193,7 @@ const exilus = await evaluate(`(() => {
     // A card is SILENT when it neither computes anything nor admits anything.
     silent: pool
       .filter((m) => !(m.effects || []).length
-        && !m.not_modeled && !m.out_of_scope
+        && !m.not_modeled
         && !(m.unmodeled_effects || []).length)
       .map((m) => m.id),
     // …and how the eleven actually split, so a change in the ratio is visible

@@ -31,8 +31,6 @@ pub enum FrameEffect {
     ChromaticBlade { status_chance: Vec<f64>, weapon_group: String },
     /// A line of the card this panel does not compute, verbatim.
     Unmodelled(String),
-    /// A line that cannot pay out in a Warframe's own panel, and why.
-    OutOfScope(String),
     /// An ARCANE's rule that asks more than a stat bucket can answer; refused
     /// on any other card at load.
     Arcane(ArcaneRule),
@@ -113,9 +111,8 @@ pub(super) struct RawEffect {
 pub(super) fn effect(path: &str, e: &RawEffect) -> FrameEffect {
     match e.kind.as_str() {
         "unmodelled" => FrameEffect::Unmodelled(
-            e.text.clone().unwrap_or_else(|| panic!("{path}: an unmodelled line carries its text")),
+            e.text.clone().or_else(|| e.applies_to.clone()).unwrap_or_else(|| panic!("{path}: an unmodelled line carries its text")),
         ),
-        "out_of_scope" => FrameEffect::OutOfScope(e.applies_to.clone().unwrap_or_default()),
         "knockdown_resistance" => FrameEffect::KnockdownResistance(e.rank_max),
         "knockdown_recovery" => FrameEffect::KnockdownRecovery(e.rank_max),
         "stagger_recovery" => FrameEffect::StaggerRecovery(e.rank_max),
@@ -291,13 +288,12 @@ pub(super) struct RawMod {
 }
 
 pub(super) fn aura_card(a: &crate::data::auras::AuraDef) -> WarframeMod {
-    let mut effects = Vec::new();
-    // WHAT THE FIGHT READS IS NOT THIS PANEL'S: Corrosive Projection strips
-    // armour off a target, and a Warframe's own numbers do not move for it.
-    if a.effect != AuraEffect::None {
-        effects.push(FrameEffect::OutOfScope("the simulator's fight reads this one".into()));
-    }
-    effects.extend(a.out_of_scope.iter().cloned().map(FrameEffect::OutOfScope));
+    let effects: Vec<FrameEffect> = a
+        .unmodelled
+        .iter()
+        .cloned()
+        .map(FrameEffect::Unmodelled)
+        .collect();
     WarframeMod {
         id: a.id.clone(),
         name: a.name.clone(),

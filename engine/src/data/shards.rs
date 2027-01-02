@@ -13,7 +13,7 @@
 //! EVERY EFFECT IS LISTED, INCLUDING THE ONES THAT PAY NOTHING HERE. A shard
 //! left out of the data reads exactly like one that does nothing, and the
 //! reader cannot tell those apart — which is the rule `docs/UNMODELLED.md` is
-//! built on. `OutOfScope` is a value, not an omission.
+//! built on. `Unmodelled` is a value, not an omission.
 //!
 //! [`Tenno`]: crate::data::tenno::Tenno
 
@@ -53,11 +53,8 @@ pub enum ShardEffect {
     /// Crit chance earned per kill on a target carrying a status. A stacking
     /// buff, which the engine has the shape for and this does not yet build.
     CritOnStatusKill(f64, String),
-    /// Real, and about a layer this simulator does not have. It carries the
-    /// entry's OWN reason: five of these are five different admissions
-    /// ("no melee in this arena", "nobody shoots back", "pickups"), and a
-    /// single fixed sentence for all of them says none of the five.
-    OutOfScope(String),
+    /// Effect not modelled yet, carrying the entry's own reason.
+    Unmodelled(String),
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -166,26 +163,19 @@ fn kind_fn(kind: &str) -> fn(f64, Option<&str>) -> ShardEffect {
         "casting_speed" => |_, _| ShardEffect::WielderStat("casting_speed".into()),
         "wf_health" => |_, _| ShardEffect::WielderStat("health".into()),
         "wf_shield" => |_, _| ShardEffect::WielderStat("shield".into()),
-        // NAMED, not silent: a real effect about a layer this simulator does
-        // not have, and saying which layer is the whole value of listing it.
-        "ability_damage" => |_, _| ShardEffect::OutOfScope(
+        "ability_damage" => |_, _| ShardEffect::Unmodelled(
             "Ability Damage — no ability deals damage in this fight, and the card excludes Exalted weapons".into()),
-        "out_of_scope" => |_, a| ShardEffect::OutOfScope(
-            a.unwrap_or("not a weapon-damage quantity").into()),
+        "unmodelled" => |_, a| ShardEffect::Unmodelled(
+            a.unwrap_or("not modelled yet").into()),
         other => panic!("unknown shard effect kind: {other}"),
     }
 }
 
 impl ShardEffect {
-    /// WHY THIS PAYS NOTHING HERE, or `None` when it does pay.
-    ///
-    /// `OutOfScope` alone could not answer this: an effect can be a real
-    /// weapon-damage quantity, transcribed correctly, and STILL not applied. A
-    /// rule stated and not applied reads, to anyone auditing, as a rule being
-    /// applied.
+    /// Why this pays nothing yet, or `None` when it is modelled.
     pub fn unmodelled_reason(&self) -> Option<String> {
         match self {
-            ShardEffect::OutOfScope(w) => Some(w.clone()),
+            ShardEffect::Unmodelled(w) => Some(w.clone()),
             // A stacking buff earned per KILL of a Heat-affected enemy. A fight's
             // kill does not yet say which statuses the body carried, nor whether
             // the killing blow applied Heat, which the card also counts.

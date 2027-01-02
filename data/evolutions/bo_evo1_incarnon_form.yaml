@@ -25,7 +25,7 @@ effects:
   # from: "+50% Heavy Attack Efficiency" — Reflex Coil's bucket.
   - kind: heavy_attack_efficiency
     value: 0.5
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "+20% Sprint Speed, +20% to Bullet Jump"
     reason: no_movement
 

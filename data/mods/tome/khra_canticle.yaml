@@ -27,7 +27,7 @@ effects:
   - kind: orb_drop_chance
     rank0: 0.03
     rankMax: 0.12
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Tome_Mods

@@ -707,7 +707,6 @@ fn faction_bonus_applies_only_vs_matching_target_faction() {
         stance: None,
         exclusive_to: &[],
         unmodeled: false,
-        out_of_scope: false,
         id: "expel_grineer",
         name: "expel_grineer",
         base_drain: 9,

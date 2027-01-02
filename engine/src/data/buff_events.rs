@@ -583,7 +583,6 @@ pub fn arc_effect_clause(
         | RechargeableMagazine { .. }
         | Dauntless { .. }
         | Unmodeled { .. }
-        | OutOfScope { .. }
         | Inert(_)
         | Elsewhere(_) => None,
     }
@@ -738,7 +737,7 @@ pub fn evo_effect_clause(e: &crate::model::EvoEffect) -> Option<TriggerClause> {
         | IncarnonChargeRate(_)
         | UnlocksForm(_)
         | Inert(_)
-        | OutOfScope { .. }
+        | Unmodelled { .. }
         | Qualifier(_) => None,
     }
 }

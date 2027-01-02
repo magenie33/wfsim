@@ -1336,12 +1336,6 @@ pub struct ModDef {
     /// YAML's `clause` for a partially modelled card; the card renders the
     /// unsupported clause alongside its working effects.
     pub unmodeled: bool,
-    /// ...and does it act on something this simulator does not HAVE — Warframe
-    /// energy, enemy behaviour, traversal, reviving? Never a todo: building it
-    /// would not move a damage figure. Told apart from `unmodeled` because
-    /// saying "not modelled" for both makes the model's own edge look like
-    /// unfinished work.
-    pub out_of_scope: bool,
 }
 
 /// Mod card rarity — determines the in-game frame colour (bronze / silver /

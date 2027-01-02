@@ -16,10 +16,10 @@ effects:
   # from: "+100% Melee Damage"
   - kind: base_damage_bonus
     value: 1.0
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "aerial spectral axe"
     reason: no_movement
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "+20% Sprint Speed, +20% to Parkour Velocity"
     reason: no_movement
 

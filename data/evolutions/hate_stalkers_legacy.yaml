@@ -13,7 +13,7 @@ effects:
   # The Despair's Stalker's Vendetta and the Dread's Stalker's Resentment ask
   # the same of the loadout, and the other slots are unspecified
   # (docs/UNMODELLED.md, "THE OTHER SLOTS ARE OCCUPIED").
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "With Dread and Despair equipped: +30 Initial Combo"
     reason: no_holster
 

@@ -48,7 +48,7 @@ effects:
     value: 0.5
   # AN EDGE, NOT A GAP — see docs/UNMODELLED.md. This arena has no traversal,
   # and no amount of work on evolutions will change that.
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "+10% Sprint Speed, +10% Bullet Jump"
     reason: no_movement
 

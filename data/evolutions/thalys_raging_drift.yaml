@@ -12,7 +12,7 @@ effects:
     condition: "sliding"
     grants: fire_rate
     value: 0.8
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "+20% Slide"
     reason: no_movement
 

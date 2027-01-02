@@ -748,10 +748,9 @@ fn primary_plated_round_scales_on_reload_and_clears_on_incarnon() {
 fn tau_impact_death_tether_melee_vortex_exodia_hunt_and_spawn_slot_respawn() {
     use crate::fight::procs::{drain_area_procs, AreaProcs};
 
-    // 1. Melee Vortex and Exodia Hunt arcane definitions resolve cleanly without unmodelled/out_of_scope flags.
+    // 1. Melee Vortex and Exodia Hunt arcane definitions resolve cleanly without unmodelled flags.
     let vortex_def = crate::data::arcanes::for_slot("melee", "melee_vortex").expect("melee_vortex");
-    assert!(!vortex_def.has_out_of_scope(), "Melee Vortex is now modelled");
-    assert!(!vortex_def.has_unmodeled());
+    assert!(!vortex_def.has_unmodeled(), "Melee Vortex is now modelled");
     let vortex_fx = vortex_def.fx(5, StackPolicy::Emergent, &[], default_tenno());
     assert!((vortex_fx.melee_vortex_chance - 0.45).abs() < 1e-9);
     assert!((vortex_fx.melee_vortex_radius_m - 18.0).abs() < 1e-9);
@@ -958,7 +957,7 @@ fn biting_frost_bell_ringer_tek_gravity_and_devastating_mercy_cc_ecosystem() {
     // 2. Bell Ringer (beast_claws): forces knockdown on contact + +1..+4 Impact procs.
     let beast_pool = crate::data::mods::load_class("beast_claws");
     let bell = beast_pool.iter().find(|m| m.id == "bell_ringer").expect("bell_ringer in beast_claws");
-    assert!(!bell.unmodeled && !bell.out_of_scope, "Bell Ringer is fully modelled");
+    assert!(!bell.unmodeled, "Bell Ringer is fully modelled");
     assert!(bell.effects.contains(&crate::model::ModEffect::KnockdownOnContact));
     assert!(bell.effects.contains(&crate::model::ModEffect::AdditionalForcedProcs(DamageType::Impact, 4)));
     let bell_desc = crate::data::mods::desc_info("bell_ringer").expect("bell_ringer desc");
@@ -968,7 +967,7 @@ fn biting_frost_bell_ringer_tek_gravity_and_devastating_mercy_cc_ecosystem() {
     // 3. Tek Gravity (melee): ranked 5m..20m description and 20 m slam pull.
     let melee_pool = crate::data::mods::load_class("melee");
     let tek = melee_pool.iter().find(|m| m.id == "tek_gravity").expect("tek_gravity in melee");
-    assert!(!tek.unmodeled && !tek.out_of_scope, "Tek Gravity is fully modelled");
+    assert!(!tek.unmodeled, "Tek Gravity is fully modelled");
     assert!(tek.effects.contains(&crate::model::ModEffect::SlamPullRadius(20.0)));
     let tek_desc = crate::data::mods::desc_info("tek_gravity").expect("tek_gravity desc");
     assert!(tek_desc.at(0).contains("5m."));
@@ -980,7 +979,7 @@ fn biting_frost_bell_ringer_tek_gravity_and_devastating_mercy_cc_ecosystem() {
         .iter()
         .find(|e| e.id == "thalys_devastating_mercy")
         .expect("thalys_devastating_mercy");
-    assert!(mercy_evo.unmodeled_effects().is_empty() && mercy_evo.out_of_scope_effects().is_empty());
+    assert!(mercy_evo.unmodeled_effects().is_empty());
 
     let foe_no_og = dummy_foe(10_000.0);
     let mut foe_og = dummy_foe(10_000.0);

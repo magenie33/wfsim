@@ -14,15 +14,12 @@ effects:
     Value: 0.141
     FusionPowerStep: 0.0
     FusionPowerCurve: QC_LINEAR
-  # "+45% Revive Speed" — a WARFRAME utility stat, and the reason an Amalgam
-  # mod cannot go on a companion's weapon (see `excludes_weapon`). OUT OF SCOPE
-  # rather than pending, unlike the sprint speed on Amalgam Serration: sprint
-  # has an `IndirectStat` because the 2D world will read it, and there is
-  # nothing to revive in a one-weapon damage arena and no plan for one.
-  - kind: out_of_scope
+  # "+45% Revive Speed" is not modelled yet.
+  - kind: unmodelled
     rank0: 0.075
     rankMax: 0.45
     desc: "+45% Revive Speed"
+    clause: "+45% Revive Speed"
 
 # DE's own incompatibility tags, from the wiki's `Module:Mods/data`
 # (`IncompatibilityTags`). An Amalgam mod grants a WARFRAME stat — here Revive

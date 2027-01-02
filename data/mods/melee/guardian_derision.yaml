@@ -12,7 +12,7 @@ exilus: true
 # Rank 0: Blocking taunts enemies within 6 meters to target you instead of allies. / +5% Combo Count Chance while Blocking
 effects:
   # a blocking taunt and +30% combo count chance WHILE BLOCKING - blocking is not modelled
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Guardian_Derision

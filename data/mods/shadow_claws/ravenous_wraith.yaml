@@ -10,7 +10,7 @@ description: "Rending claw attacks of Exalted Shadow."
 combos: {}
 
 effects:
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Ravenous_Wraith

@@ -10,7 +10,7 @@ description: "Combo Timer pauses when weapon is holstered."
 selection: choose_one
 
 effects:
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "Combo Timer pauses when weapon is holstered"
     reason: no_holster
 

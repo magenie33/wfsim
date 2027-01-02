@@ -20,7 +20,7 @@ effects:
   # the Cestra's, the Dera's and the Stug's really are permanent, and the
   # Vasto's is a permanent base-damage clause beside an on-equip one. A row is
   # transcribed for the entry it names (docs/CATALOGS.md).
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "On equip from Primary: Increase Base Critical Chance by +42% for 4s. Increase Base Critical Damage Multiplier by +1x for 4s"
     reason: no_holster
 

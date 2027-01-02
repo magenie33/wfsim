@@ -28,7 +28,7 @@ effects:
   - kind: puncture_on_heavy_kill
     max_stacks: 30
     value: 0.1
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "+20% Sprint Speed, +20% Parkour Velocity"
     reason: no_movement
 

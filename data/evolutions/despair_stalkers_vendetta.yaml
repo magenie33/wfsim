@@ -42,7 +42,7 @@ effects:
   # transcribing: if a loadout is ever modelled, the bracket is already settled
   # — a UNIQUE multiplicative modifier, applied only to the multishot-generated
   # shots — and nobody has to re-derive it from the card.
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "With Dread and Hate equipped: Multishot consumes ammo directly from Capacity and increases Damage by +100%. +30% Multishot"
     reason: no_holster
 

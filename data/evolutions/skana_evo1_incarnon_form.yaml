@@ -21,7 +21,7 @@ effects:
     value: 1.0
   - kind: stun_radius_on_transform_or_finisher
     value: 10.0
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "+20% Sprint Speed, +20% Parkour Velocity"
     reason: no_movement
 

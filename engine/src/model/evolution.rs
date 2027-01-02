@@ -528,20 +528,8 @@ pub enum EvoEffect {
     PowerShotCritPerHit { per_stack: f64, max_stacks: u32 },
     UnlocksForm(String),
     Inert(String),
-    /// NOT A TODO — AN EDGE. The clause is understood and cannot pay out in
-    /// this simulator, and one of `docs/UNMODELLED.md`'s classes says why.
-    ///
-    /// The mods have had this distinction since 2026-08-05 (`not_modeled` vs
-    /// `out_of_scope`) for a reason the evolutions inherited without the fix:
-    /// printing "not modelled yet" over both is what made the whole app look
-    /// unfinished. A perk waiting on work someone can do and a perk waiting on
-    /// a second body in the arena are different sentences to a player deciding
-    /// what to equip.
-    ///
-    /// It stays OFF the ratchet in `unmodeled_effects` — nothing about this
-    /// engine will ever close it — and ON the page, which is where the
-    /// difference is for.
-    OutOfScope { clause: crate::prose::Prose, reason: Scope },
+    /// An explicitly declared unmodelled evolution clause with its reason class.
+    Unmodelled { clause: crate::prose::Prose, reason: Scope },
     /// A clause that QUALIFIES a neighbouring effect rather than being one —
     /// "Stacks up to 4x" on a card whose stacking bonus is the effect above it.
     ///

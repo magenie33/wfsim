@@ -10,7 +10,7 @@ description: "During a Wall Latch gain +X% Status Chance and Critical Chance."
 
 effects:
   # Wall Latch requires walls, which the arena lacks.
-  - kind: out_of_scope
+  - kind: unmodelled
     card_rank0: 0.30
     card_rankMax: 1.20
 

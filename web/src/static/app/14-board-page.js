@@ -496,15 +496,7 @@ const benchRowHtml = (cur, { w, mode, row }, i) => `
           row ? `&riven=${rowHasRiven(row) ? 1 : 0}` : "&view=library"}`}">
         <span class="brank">${row ? `#${i + 1}` : "—"}</span>
         ${imgTag(IMG(w.image), "bimg")}
-        <span class="bname">${escHtml(weaponEntryName(w))}${
-          // THE BOARD IS WHERE WEAPONS ARE COMPARED, so it is the one place a
-          // weapon with unmodelled parts must not look like one without them.
-          // The mark is the banner's own ◈ and carries the same sentences.
-          (w.unmodeled || []).length
-            ? ` <span class="bgap" title="${escHtml(
-                tr("this weapon has unmodelled mechanics — see the limits below")
-                + ": " + gapsOf(w).map(trGap).join(" · "))}">◈</span>`
-            : ""}</span>
+        <span class="bname">${escHtml(weaponEntryName(w))}</span>
         <span class="bscore">${row
           ? escHtml(row.shown != null ? String(row.shown) : row.score.toFixed(4))
             + (headlessMeasuredRecord(pageSay(), row, false) ? `<small class="bwhen" title="${escHtml(measuredNote())}">${headlessMeasuredRecord(pageSay(), row, false)}</small>` : "")

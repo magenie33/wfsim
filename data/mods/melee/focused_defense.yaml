@@ -11,7 +11,7 @@ exilus: true
 # Rank 0: +5 Parry Angle
 effects:
   # +20 Parry Angle - blocking is not modelled and nobody shoots back
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Focused_Defense

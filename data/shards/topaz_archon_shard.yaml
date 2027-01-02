@@ -12,14 +12,14 @@ colour: topaz
 effects:
   - id: blast_kill_health
     text: "Max Health per Blast kill"
-    kind: out_of_scope
+    kind: unmodelled
     applies_to: nobody shoots back
     value: 1
     unit: flat
     tauforged: 2
   - id: blast_kill_shield
     text: "Shield regenerated per Blast kill"
-    kind: out_of_scope
+    kind: unmodelled
     applies_to: nobody shoots back
     value: 5
     unit: flat

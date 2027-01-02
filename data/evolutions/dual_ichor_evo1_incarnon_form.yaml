@@ -23,7 +23,7 @@ effects:
     status_chance: 0.5
     duration: 7
     first_tick: 0
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "+20% Sprint Speed, +20% to Bullet Jump"
     reason: no_movement
 

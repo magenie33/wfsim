@@ -782,38 +782,23 @@ const evoLines = (o) => {
 // how 5 arcanes and 12 mods carried a knowingly skipped effect in silence.
 // TWO DIFFERENT ADMISSIONS, and saying "not modelled" for both is what made the
 // whole app look unfinished. One is a todo; the other is the edge
-// of what a single-target damage simulator IS.
-/// AN EVOLUTION'S THREE ADMISSIONS, as chips. A player deciding what to equip
-/// needs to know which they are looking at: a todo may be gone next week, an
-/// EDGE is what a single-target damage simulator is.
-///
-/// AND THE THIRD IS NOT A SHORTFALL AT ALL: a clause the GAME does not pay out
-/// (M49). It is the chip whose reader ACTION differs most — the other two say
-/// wait for us, this one says do not pick the perk for that half, because
-/// nobody is going to implement what DE has not shipped.
+// Evolution disclosures as chips: unmodelled clauses and card-text differences.
 const evoGapChips = (o, tag) => {
   const todo = o.unmodeled || [];
-  const edge = o.out_of_scope || [];
   const out = [];
   if (todo.length) {
     out.push(`<${tag} class="exchip unmod" title="${escHtml(
-      (o.fully_unmodeled && !edge.length
+      (o.fully_unmodeled
         ? tr("this perk does nothing in the simulation — the model has no rule for it yet")
         : tr("part of this perk is not modelled — what it does here is less than the card says")
-      ) + ": " + todo.join(", "))}">${
-      escHtml(o.fully_unmodeled && !edge.length ? tr("not modelled yet") : tr("partly modelled"))}</${tag}>`);
+      ) + ": " + todo.map((x) => tr(x)).join(", "))}">${
+      escHtml(o.fully_unmodeled ? tr("not modelled yet") : tr("partly modelled"))}</${tag}>`);
   }
-  if (edge.length) {
-    out.push(`<${tag} class="exchip scope" title="${escHtml(
-      tr("this cannot pay out in a one-target fight — it is an edge of the model, not a gap in it")
-      + ": " + edge.map((x) => tr(x)).join(" · "))}">${escHtml(tr("nothing to earn here"))}</${tag}>`);
-  }
-  // A misprint marks a working effect whose in-game card text is wrong.
   const wrong = o.misprints || [];
   if (wrong.length) {
     out.push(`<${tag} class="exchip misprint" title="${escHtml(
-      tr("this works, and its own card describes it wrongly — the simulation follows the game")
-      + ": " + wrong.map((x) => tr(x)).join(" · "))}">${escHtml(tr("card is wrong"))}</${tag}>`);
+      tr("the simulation matches in-game behaviour, which differs from the card text")
+      + ": " + wrong.map((x) => tr(x)).join(" · "))}">${escHtml(tr("follows the game"))}</${tag}>`);
   }
   return out.length ? " " + out.join(" ") : "";
 };
@@ -825,25 +810,13 @@ const notModeledLines = (o) => {
       tr("real damage the simulator does not compute yet"),
     )}">⊘ ${escHtml(tr("not modelled yet"))}</span>`);
   }
-  // PARTLY modelled: the mod works, and one named effect on it does not. A
-  // third line rather than a third flag, because "not modelled yet" over a card
-  // that lands 1,000 damage a blast is as wrong as saying nothing.
+  // Partly modelled: the card works, and one or more named effects on it are not modelled yet.
   const partial = o.unmodeled_effects || [];
   if (partial.length && !o.not_modeled) {
     out.push(`<span class="unmodeled part" title="${escHtml(
-      // Each line TRANSLATED, not the label only. An arcane's are short derived
-      // tokens with no zh entry and `tr` hands those straight back, so this
-      // costs them nothing — but an ABILITY writes whole sentences here, and
-      // one of them went out raw the first time (the same way the disclosure
-      // banner's paragraph did).
       tr("everything else on this card is modelled; this is not:") + " " +
         partial.map((x) => tr(x)).join(", "),
     )}">⊘ ${escHtml(tr("partly modelled"))}</span>`);
-  }
-  if (o.out_of_scope) {
-    out.push(`<span class="unmodeled oos" title="${escHtml(
-      tr("this acts on something a weapon-damage simulator has none of — Warframe energy, enemy behaviour, movement — so it would change no number here"),
-    )}">◇ ${escHtml(tr("outside the sim"))}</span>`);
   }
   return out;
 };
@@ -1041,15 +1014,10 @@ function collectScopeData() {
       for (const o of tier.options || []) {
         eTotal++;
         const u = (o.unmodeled || []).map(tr);
-        const oos = (o.out_of_scope || []).map((x) => tr(typeof x === "string" ? x : (x.text || x.clause || "")));
-        const isTodo = u.length > 0 || (o.fully_unmodeled && !oos.length);
+        const isTodo = u.length > 0 || !!o.fully_unmodeled;
         if (!isTodo) eClean++;
-        if (isTodo || oos.length) {
-          const lines = [
-            ...u,
-            ...(isTodo && !u.length ? [tr("this perk is not modelled yet")] : []),
-            ...oos,
-          ].filter(Boolean);
+        if (isTodo) {
+          const lines = (u.length ? u : [tr("this perk is not modelled yet")]).filter(Boolean);
           rows.push({
             cat: "evolutions",
             badge: tr("Incarnon"),
@@ -1057,7 +1025,7 @@ function collectScopeData() {
             search: `${w.name || ""} ${w.name_en || ""} ${o.name || ""} ${o.name_en || ""}`.toLowerCase(),
             href: `${weaponPath(w.id)}/builder`,
             external: false,
-            kind: isTodo ? "todo" : "scope",
+            kind: "todo",
             lines,
           });
         }

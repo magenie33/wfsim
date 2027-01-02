@@ -21,7 +21,7 @@ effects:
     value: 1.0
   - kind: radial_on_finisher
     radius_m: 12
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "+20% Sprint Speed, +20% Parkour Velocity"
     reason: no_movement
 

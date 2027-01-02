@@ -31,7 +31,8 @@ impl EvolutionDef {
     /// Empty means every effect is modelled. It is the honest thing for the
     /// UI to show and the honest thing to grep for (如果有
     /// 的东西没做完，得说这个东西未完成 …… 不要隐瞒欺骗自己).
-    pub fn unmodeled_effects(&self) -> Vec<&str> {
+    /// Unparsed / fallback inert evolution clauses (ratcheted to 0).
+    pub fn inert_effects(&self) -> Vec<&str> {
         self.effects
             .iter()
             .filter_map(|e| match e {
@@ -41,18 +42,13 @@ impl EvolutionDef {
             .collect()
     }
 
-    /// The other admission: clauses that CANNOT pay out here, each with the
-    /// class that says why.
-    ///
-    /// Separate from `unmodeled_effects` because the two are different promises
-    /// — one is work someone can do, the other is the edge of what a
-    /// single-target damage simulator is — and because the ratchet must only
-    /// count the first. See [`EvoEffect::OutOfScope`].
-    pub fn out_of_scope_effects(&self) -> Vec<String> {
+    /// All unmodelled evolution clauses (both unparsed inert and declared `unmodelled`).
+    pub fn unmodeled_effects(&self) -> Vec<String> {
         self.effects
             .iter()
             .filter_map(|e| match e {
-                EvoEffect::OutOfScope { clause, reason } => {
+                EvoEffect::Inert(name) => Some(name.clone()),
+                EvoEffect::Unmodelled { clause, reason } => {
                     Some(format!("{} — {}", clause.shown(), reason.why()))
                 }
                 _ => None,
@@ -101,13 +97,7 @@ impl EvolutionDef {
     /// inert is not a weaker choice, it is not a choice — and the tile you pick
     /// from should say so rather than look like its working tier-mates.
     pub fn fully_unmodeled(&self) -> bool {
-        // BOTH admissions count here. The tile asks "is this a choice at all",
-        // and a perk whose every clause is an EDGE is no more of one than a
-        // perk whose every clause is a todo — the difference is why, not
-        // whether.
-        !self.effects.is_empty()
-            && self.unmodeled_effects().len() + self.out_of_scope_effects().len()
-                == self.effects.len()
+        !self.effects.is_empty() && self.unmodeled_effects().len() == self.effects.len()
     }
 
     /// One display line per effect — what the model computes (broken
@@ -497,7 +487,7 @@ impl EvolutionDef {
                 EvoEffect::Inert(what) => {
                     format!("{} (no single-target DPS effect)", what.replace('_', " "))
                 }
-                EvoEffect::OutOfScope { clause, reason } => {
+                EvoEffect::Unmodelled { clause, reason } => {
                     format!("{} — {}", clause.shown(), reason.why())
                 }
                 // Said as what it is — a cap on the line above, not a line of

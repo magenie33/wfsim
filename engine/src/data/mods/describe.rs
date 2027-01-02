@@ -69,15 +69,7 @@ pub(crate) fn effect_spoken_at(e: &Value, hay: &str) -> Option<usize> {
 /// The effect kinds on this mod that the loader DROPPED — what the card must
 /// admit it does not do.
 ///
-/// `effect()` is a `filter_map`, so an effect it cannot build simply vanishes
-/// and the mod loads as one that silently does less than its card says. Two
-/// kinds say so on purpose (`unmodeled`, `out_of_scope`) and the ModDef carries
-/// a flag for each; this covers the third case, a mod that is PARTLY modelled.
-///
-/// DERIVED, never listed: it re-asks `effect()` the same question the loader
-/// asked, so a mod that starts dropping an effect discloses it without anyone
-/// noticing they should come back here (memory: derive triggers, don't list
-/// them).
+/// Derived list of effects on a mod that load without a simulation implementation.
 pub fn unmodeled_effects(id: &str) -> &'static [String] {
     static MAP: OnceLock<std::collections::HashMap<String, Vec<String>>> = OnceLock::new();
     MAP.get_or_init(|| {
@@ -88,13 +80,13 @@ pub fn unmodeled_effects(id: &str) -> &'static [String] {
                 .effects
                 .iter()
                 .filter(|e| effect(&mf.id, e).is_none())
-                .filter_map(|e| e.get("kind").and_then(Value::as_str))
-                // The two that already have their own flag and their own line
-                // on the card.
-                .filter(|k| *k != "unmodelled" && *k != "out_of_scope")
-                // `life_steal_on_own_damage` -> "life steal on own damage": the
-                // kind IS the description, in the vocabulary the yaml chose.
-                .map(|k| k.replace('_', " "))
+                .filter_map(|e| {
+                    let k = e.get("kind").and_then(Value::as_str)?;
+                    if k == "unmodelled" {
+                        return None;
+                    }
+                    Some(k.replace('_', " "))
+                })
                 .collect();
             if !dropped.is_empty() {
                 map.insert(mf.id.clone(), dropped);
@@ -113,7 +105,9 @@ pub fn unmodeled_clauses(id: &str) -> &'static [String] {
         crate::data::files_under("mods/")
             .filter_map(|(path, text)| {
                 let mf: ModFile = serde_norway::from_str(text).ok()?;
-                if !mf.effects.iter().any(|e| effect(&mf.id, e).is_some()) {
+                if !mf.effects.iter().any(|e| {
+                    effect(&mf.id, e).is_some_and(|ef| !matches!(ef, ModEffect::Indirect(..)))
+                }) {
                     return None;
                 }
                 let clauses = mf.effects.iter()

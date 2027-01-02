@@ -532,7 +532,6 @@ fn m(id: &'static str, effects: Vec<ModEffect>) -> ModDef {
         stance: None,
         exclusive_to: &[],
         unmodeled: false,
-        out_of_scope: false,   // a hand-built test mod discloses nothing
         id,
         name: id,
         base_drain: 10,

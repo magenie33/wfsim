@@ -10,7 +10,7 @@ description: "Commands the Desert Wind to deliver radial strikes."
 combos: {}
 
 effects:
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Serene_Storm_(Stance)

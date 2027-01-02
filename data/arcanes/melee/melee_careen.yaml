@@ -15,7 +15,7 @@ effects:
     rank0: 1.25
     rankMax: 2.5
   # …AND THE FREEZE ON A ROLL, which is movement this arena has none of.
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Melee_Careen

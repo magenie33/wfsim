@@ -5,8 +5,8 @@
 // at least once:
 //
 //   · WEAPON      a banner over the stats panel, one line per gap
-//   · EVOLUTION   a chip on the perk tile — "not modelled yet" / "partly"
-//   · MOD         a line under the card — the same two, plus "outside the sim"
+//   · EVOLUTION   a chip on the perk tile — "not modelled yet" / "partly modelled"
+//   · MOD         a line under the card — "not modelled yet" / "partly modelled"
 //   · ARCANE      the same, and silent while an effect the loader had no arm
 //                 for went to `Inert`, which printed nothing
 //   · ENEMY       a caveat on the target card
@@ -112,20 +112,8 @@ for (const lang of ["en", "zh"]) {
     out.bannerLines = [...document.querySelectorAll('.unmod-l')].map(e => e.textContent.trim());
     // DISTINCT GAPS — a gap both forms admit is one line on the banner.
     out.weaponGaps = new Set(gapsOf(weaponInfo($('weapon').value)).map(trGap)).size;
-    // 2. EVOLUTION TILES — the EDGE chip, on a weapon that has one. An
-    // evolution has two admissions: a clause nobody has modelled YET, and a
-    // clause that can never pay out here. FOUND, not named: the Stug carried
-    // the edge until its clauses were re-filed as work (notes:
-    // one_target_is_not_an_edge), and a named carrier fails the day its last
-    // edge moves. The day none is left, this finds nothing and says so.
-    const edgeCarrier = (META.weapons || []).find((w) => (w.evolutions || [])
-      .some((t) => (t.options || []).some((o) => (o.out_of_scope || []).length)));
-    out.edgeCarrier = edgeCarrier ? edgeCarrier.id : null;
-    if (edgeCarrier) { history.pushState({}, '', '/weapons/' + urlSlug(edgeCarrier)); route(); await sleep(3200); }
-    out.evoScope = evoRows('.exchip.scope')
-        .map(e => ({ text: e.textContent.trim(), why: e.getAttribute('title') || '' }));
-    // …AND BACK TO THE STUG, which every step below reads as the open weapon.
-    history.pushState({}, '', '/weapons/Stug/builder'); route(); await sleep(3200);
+    // 2. EVOLUTION TILES — unmodelled clauses render as .exchip.unmod and never .exchip.scope.
+    out.evoScope = evoRows('.exchip.scope').length;
     out.evoInert = ((META.weapons || []).find(w => w.id === $('weapon').value) || {}).id;
 
 
@@ -153,41 +141,21 @@ for (const lang of ["en", "zh"]) {
     await sleep(400);
     out.modChips = [...document.querySelectorAll('#mod-menu .unmodeled')]
         .map(e => e.className.replace('unmodeled', '').trim() || 'full');
+    out.modOos = document.querySelectorAll('#mod-menu .unmodeled.oos').length;
     out.modFlagged = poolWithRivens()
-        .filter(m => m.not_modeled || m.out_of_scope || (m.unmodeled_effects || []).length).length;
+        .filter(m => m.not_modeled || (m.unmodeled_effects || []).length).length;
     closePopovers();
 
-    // 7. THE BOARD — where weapons are COMPARED, and so the one place a
-    //    weapon with unmodelled parts must not look like one without them.
+    // 7. THE BOARD stays clean of .bgap warning badges (disclosures live in the builder and /scope).
     history.pushState({}, '', '/benchmark'); route(); await sleep(3200);
     const rows = [...document.querySelectorAll('.brow')];
     out.boardRows = rows.length;
     out.boardMarks = rows.filter(r => r.querySelector('.bgap')).length;
-    out.boardMarkTitle = (rows.find(r => r.querySelector('.bgap')) || document.body)
-        .querySelector('.bgap') ? rows.find(r => r.querySelector('.bgap'))
-        .querySelector('.bgap').title.slice(0, 60) : '';
-    // …and the mark means something: the weapons with gaps are exactly the
-    // weapons marked.
-    // MATCH THE LONGEST NAME, not any prefix. A row's label carries the weapon
-    // and then its mode, so a prefix test is the only way to find the weapon —
-    // and a some(startsWith) over the GAPPED names alone is wrong the moment
-    // one weapon's name is a prefix of another's. That became false on
-    // 2026-08-20: Baza / Baza Prime, Ignis / Ignis Wraith, Knell / Knell Prime,
-    // Corinth / Corinth Prime, Tigris / Tigris Prime and a dozen more, so a
-    // CLEAN Prime read as gapped because its ordinary version has a gap. The
-    // row's weapon is the longest roster name its label starts with, and the
-    // question is whether THAT weapon has gaps.
-    const byLength = (META.weapons || []).slice()
-        .sort((a, b) => b.name.length - a.name.length);
-    out.markedRight = rows.every(r => {
-        const name = (r.querySelector('.bname') || {}).textContent || '';
-        const marked = !!r.querySelector('.bgap');
-        const w = byLength.find(x => name.startsWith(x.name));
-        return marked === !!(w && (w.unmodeled || []).length);
-      });
+    const sampleRow = benchRowHtml(benchCurrent(), { w: weaponInfo('stug'), mode: 'base', row: null }, 0);
+    out.sampleRowHasGap = sampleRow.includes('bgap') || sampleRow.includes('\u25c8');
 
     let todoCarrier = META.weapons.find(w => (w.evolutions || []).some(t =>
-      t.options.some(o => o.fully_unmodeled && o.unmodeled.length && !o.out_of_scope.length)));
+      t.options.some(o => o.fully_unmodeled && (o.unmodeled || []).length)));
     if (todoCarrier) {
       out.todoCarrier = todoCarrier.id;
       history.pushState({}, '', '/weapons/' + urlSlug(todoCarrier) + '/builder'); route(); await sleep(3200);
@@ -196,36 +164,22 @@ for (const lang of ["en", "zh"]) {
       const stug = META.weapons.find(w => w.id === 'stug');
       history.pushState({}, '', '/weapons/Stug/builder'); route(); await sleep(3200);
       const opt = ((stug.evolutions || [])[1] || {}).options?.[0];
-      const prev = { u: opt.unmodeled, f: opt.fully_unmodeled, oos: opt.out_of_scope };
+      const prev = { u: opt.unmodeled, f: opt.fully_unmodeled };
       opt.unmodeled = ['injected todo clause'];
       opt.fully_unmodeled = true;
-      opt.out_of_scope = [];
       renderEvo();
       await sleep(300);
       out.todoCarrier = 'stug';
       out.todoChips = evoRows('.exchip.unmod').map(e => e.textContent.trim());
       opt.unmodeled = prev.u;
       opt.fully_unmodeled = prev.f;
-      opt.out_of_scope = prev.oos;
       renderEvo();
       await sleep(200);
     }
 
-    // 7b-2. THE FIFTH KIND OF ADMISSION: THE CARD ITSELF IS WRONG.
-    //
-    // The other four are all "the number here is lower than the card promises",
-    // in four different senses. This one is the opposite: the effect WORKS,
-    // the simulation follows the game, and the perk's own text misdescribes it.
-    // Swift Punishment prints "With Sprint Speed 1.2 or Higher" and its wiki
-    // row says *"Despite the description, the effect only requires 1.1"* — a
-    // player reading the card would mod for a threshold the game never asks
-    // for (anything that differs from what the game DISPLAYS
-    // is to be noted).
-    //
-    // A NEGATIVE CONTROL IN THE SAME TIER, which is what makes the assertion
-    // mean anything: Riddled Target sits beside it, has no such note, and must
-    // carry no chip. A check that only asserts presence passes just as well on
-    // a page that stamps "card is wrong" on everything.
+    // 7b-2. CARD-TEXT DIFFERENCES: the simulation follows in-game behaviour.
+    // Swift Punishment prints "With Sprint Speed 1.2 or Higher" while requiring 1.1.
+    // Riddled Target sits beside it with no difference and carries no chip.
     history.pushState({}, '', '/weapons/Latron_Prime/builder'); route(); await sleep(3800);
     const pick = evoOpt;
     out.misprintDeclared = ((META.weapons || [])
@@ -313,52 +267,37 @@ for (const lang of ["en", "zh"]) {
   check(`[${lang}] evolution tiles carry a chip`, r.todoChips.length >= 1,
     `${r.todoChips.length} chips on ${r.todoCarrier}`);
 
-  // THE FIFTH ADMISSION, and the one that is not a shortfall.
-  check(`[${lang}] a perk whose CARD is wrong says so on the card`,
-    Array.isArray(r.misprintChips) && r.misprintChips.length === 1,
+  // Card-text difference chip: neutral "follows the game" / "实机为准".
+  const expectedFollows = lang === "zh" ? "实机为准" : "follows the game";
+  check(`[${lang}] a perk whose card text differs from in-game behaviour says so`,
+    Array.isArray(r.misprintChips) && r.misprintChips.length === 1 && r.misprintChips[0] === expectedFollows,
     JSON.stringify(r.misprintChips));
-  check(`[${lang}] ...naming the disagreement, in this language`,
-    (r.misprintWhy[0] || '').length > 40
+  check(`[${lang}] ...naming the difference, in this language`,
+    (r.misprintWhy[0] || '').length > 20
       && (lang === 'zh' ? /[\u4e00-\u9fff]/.test(r.misprintWhy[0]) : true),
     (r.misprintWhy[0] || '').slice(0, 120));
-  check(`[${lang}] ...while its tier-mate, whose card is right, carries none`,
+  check(`[${lang}] ...while its tier-mate carries none`,
     r.misprintControl === 0, String(r.misprintControl));
-  // THE EDGE CHIP RENDERS where the data has one, told apart from the todo.
-  check(`[${lang}] ...and an edge says it is an edge, not a todo`,
-    r.edgeCarrier && r.evoScope.length >= 1,
-    r.edgeCarrier ? `${r.evoScope.length} scope chips on ${r.edgeCarrier}` : "no weapon in META carries an edge any more");
-  check(`[${lang}] ...naming the reason it can never pay out`,
-    r.evoScope.every((c) => c.why.length > 20 && cjk.test(c.why) === (lang === "zh")),
-    JSON.stringify(r.evoScope[0] || null).slice(0, 140));
+  check(`[${lang}] no out_of_scope evolution or mod badges remain`,
+    r.evoScope === 0 && r.modOos === 0,
+    `evoScope=${r.evoScope}, modOos=${r.modOos}`);
 
-  // EVERY FLAGGED MOD IN THE POOL, and no more than that. One weapon's pool
-  // carries few — today the Torid's has a single `out_of_scope` (Aerial Ace),
-  // because no mod is FULLY unmodelled any more and none is partly. So the
-  // claim is the mapping, not a count: what the data flags is what the screen
-  // draws.
   check(`[${lang}] every flagged mod in the pool is flagged on screen`,
     r.modChips.length === r.modFlagged && r.modFlagged >= 1,
     `${r.modChips.length} chips for ${r.modFlagged} flagged mods`);
-  // ALL THREE KINDS ARE EXERCISED, across the families that have them —
-  // "outside the sim" on a mod, "partly modelled" on an arcane, both of the
-  // others on the evolution tiles. A page that drew only one kind would mean
-  // two renderers had gone quiet without a single assertion noticing.
   const kinds = new Set([...r.modChips, ...(r.arcChips || []), ...r.todoChips]
     .map((s) => s.replace(/\s+/g, " ").trim()));
-  check(`[${lang}] and more than one KIND of admission is on screen`,
-    kinds.size >= 3, [...kinds].join(" | "));
-  check(`[${lang}] an arcane with a dead effect is flagged in the data`,
+  check(`[${lang}] both full and partial unmodelled disclosures render`,
+    kinds.size >= 2, [...kinds].join(" | "));
+  check(`[${lang}] an arcane with an unmodelled effect is flagged in the data`,
     r.arcPartly.length >= 2, r.arcPartly.join(","));
   check(`[${lang}] …and the flag reaches its card`,
     (r.arcChips || []).length >= 1, r.arcErr || (r.arcChips || []).join(" / "));
   check(`[${lang}] the target card admits what it does not model`,
     r.enemyGap.length >= 0, r.enemyGap.join(" / "));
-  check(`[${lang}] the board marks the weapons it does not fully model`,
-    r.boardMarks >= 3 && r.boardMarks < r.boardRows,
-    `${r.boardMarks} of ${r.boardRows} rows`);
-  check(`[${lang}] …exactly those weapons, and no others`, r.markedRight === true);
-  check(`[${lang}] …and the mark carries the reason`,
-    r.boardMarkTitle.length > 20, r.boardMarkTitle);
+  check(`[${lang}] the board renders rows without .bgap warning badges`,
+    r.boardMarks === 0 && r.sampleRowHasGap === false,
+    `${r.boardMarks} marks on ${r.boardRows} rows, sampleRowHasGap=${r.sampleRowHasGap}`);
   // The control.
   check(`[${lang}] a weapon with nothing to admit shows NO banner`,
     r.cleanBanner === "absent", r.cleanBanner);

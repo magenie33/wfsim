@@ -11,7 +11,7 @@ description: "Increase range of aerial melee attacks by +2m."
 # Rank 0: Increase range of aerial melee attacks by +0.5m.
 effects:
   # +2m range on AERIAL melee attacks - this arena has no vertical axis
-  - kind: out_of_scope
+  - kind: unmodelled
 
 set: motus
 

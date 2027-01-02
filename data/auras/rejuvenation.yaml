@@ -8,7 +8,7 @@ internal_name: /Lotus/Upgrades/Mods/Aura/PlayerHealthRegenAuraMod
 description: "Squad receives +3 Health Regen/s"
 
 effects:
-  - kind: out_of_scope
+  - kind: unmodelled
     applies_to: a squad effect, and nothing in this Warframe's own panel
 
 source:

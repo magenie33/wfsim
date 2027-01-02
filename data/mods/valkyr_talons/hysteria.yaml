@@ -17,7 +17,7 @@ description: "Valkyr's claws, unleashed by Hysteria."
 combos: {}
 
 effects:
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Hysteria_(Stance)

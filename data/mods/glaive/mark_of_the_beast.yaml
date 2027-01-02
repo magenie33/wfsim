@@ -12,7 +12,7 @@ description: "On 6 Melee Kills within 6s:\n+120% Status and Critical Chance for 
 
 effects:
   # a buff on the SECONDARY weapon - this arena fires the glaive alone
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Mark_of_the_Beast

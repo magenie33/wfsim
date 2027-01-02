@@ -320,7 +320,6 @@ pub(super) fn effect(v: &Value, max_rank: u32) -> Option<ArcEffect> {
             interval: f(v, "interval")?, status: f(v, "status")?,
         },
         "unmodelled" => ArcEffect::Unmodeled { scale: scale(v, max_rank) },
-        "out_of_scope" => ArcEffect::OutOfScope { scale: scale(v, max_rank) },
         other => return inert(other),
     })
 }

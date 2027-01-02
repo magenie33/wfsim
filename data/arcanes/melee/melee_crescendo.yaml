@@ -13,7 +13,7 @@ effects:
   # +6 Initial Combo per FINISHER KILL, for the rest of the mission. A
   # finisher is an animation this arena has no concept of, so the counter
   # never opens.
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Melee_Crescendo

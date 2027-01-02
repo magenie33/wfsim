@@ -605,7 +605,6 @@ function wfSourceName(from) {
 
 const WF_ADMIT = {
   unmodelled: ["⊘", "not computed by this panel yet"],
-  out_of_scope: ["◇", "cannot change a number in a Warframe's own panel"],
   inert: ["⚠", "seated, and paying nothing in this build"],
 };
 

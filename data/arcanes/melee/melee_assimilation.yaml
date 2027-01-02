@@ -10,7 +10,7 @@ effects:
   # +150% heavy attack damage ON THE PLAYER'S SHIELD BREAKING. Nothing
   # damages the Tenno in this arena, so the trigger never fires — and the
   # shield restore beside it has nothing to restore.
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Melee_Assimilation

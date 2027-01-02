@@ -288,7 +288,7 @@ function headlessWarmStarts(meta, weaponId, leader, opts = {}) {
   const legalSet = new Set();
   for (const p of w.mod_pools || []) {
     for (const m of (meta.mod_pools || {})[p] || []) {
-      if (m.not_modeled || m.out_of_scope) continue;
+      if (m.not_modeled) continue;
       if (allowedIds && !allowedIds.has(m.id)) continue;
       if (exMods.has(m.id) || legalSet.has(m.id)) continue;
       legalSet.add(m.id);

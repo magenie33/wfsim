@@ -13,7 +13,7 @@ excludes_weapon: [no_finisher, sentinel_weapon]
 # Rank 0: +15% Finisher Damage
 effects:
   # +60% Finisher Damage - a finisher is an animation this arena has no concept of
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Finishing_Touch

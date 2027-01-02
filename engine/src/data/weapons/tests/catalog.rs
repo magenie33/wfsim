@@ -813,7 +813,6 @@ fn an_archgun_charge_answers_to_charge_rate_and_its_interval_to_fire_rate() {
         stance: None,
             exclusive_to: &[],
             unmodeled: false,
-        out_of_scope: false,
             id: "t",
             name: "t",
             base_drain: 0,

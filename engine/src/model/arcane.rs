@@ -142,20 +142,8 @@ pub enum ArcEffect {
     HeavyCritPerInput { scale: Scale, max_stacks: u32 },
     /// `kind: unmodeled` — an effect whose payload is OUT OF THE SIM'S WORLD
     /// (Warframe armor/energy, enemy behaviour, a mechanic still to be built).
-    /// No sim payload, but it OWNS a description `X`: its per-rank value still
-    /// has to render, or the config page shows a literal "X". The yaml `note`
-    /// is what the panel says instead of a computed line.
-    /// An effect the sim does not compute, and WHY IT DOES NOT is two very
-    /// different answers:
-    ///
-    /// - `Unmodeled` — real damage we have not built yet. A todo.
-    /// - `OutOfScope` — it acts on something this simulator does not have:
-    ///   Warframe energy, enemy behaviour, traversal, reviving. Never a todo,
-    ///   because building it would not move a single damage figure.
-    ///
-    /// Telling a player "not modelled" for both makes the whole app look
-    /// unfinished when four of the seven cases are the model's own edge.
-    /// Neither carries text: the explanation belongs in a YAML comment.
+    /// An effect the sim does not compute yet, while still owning a
+    /// description `X` so per-rank card values render cleanly.
     /// Primary Debilitate: on a damage instance landing a COMBINED status that
     /// brings the target TO [`DEBILITATE_STACKS`] — this stack counted, so at
     /// nine the shot that makes it ten fires (M34) — a chance to also inflict
@@ -187,7 +175,6 @@ pub enum ArcEffect {
         duration: Scale,
     },
     Unmodeled { scale: Scale },
-    OutOfScope { scale: Scale },
     /// No single-target sim payload and NO description number of its own
     /// (recoil, combo duration, overguard-on-damage: the description states
     /// those literally). Kept so the arcane loads.

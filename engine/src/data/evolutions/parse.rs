@@ -487,14 +487,11 @@ pub(super) fn effect(v: &Value) -> Option<EvoEffect> {
         // only on builds that carry a multishot mod, so a wrong default is a
         // number that looks right on a bare weapon and is wrong on every real
         // build.
-        // AN EDGE, DECLARED. The clause is transcribed as written and the
-        // reason is one of UNMODELLED.md's classes — so the page can say "this
-        // cannot pay out here, and here is why" instead of "not modelled yet".
-        "out_of_scope" => {
+        "unmodelled" => {
             let Some(reason) = v.get("reason").and_then(Value::as_str).and_then(Scope::parse) else {
-                return Some(EvoEffect::Inert("out_of_scope without a known `reason:`".into()));
+                return Some(EvoEffect::Inert("unmodelled without a known `reason:`".into()));
             };
-            EvoEffect::OutOfScope {
+            EvoEffect::Unmodelled {
                 clause: crate::prose::Prose::read(v, "clause").unwrap_or_else(|| "(no clause)".into()),
                 reason,
             }

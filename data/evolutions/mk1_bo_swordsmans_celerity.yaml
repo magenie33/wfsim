@@ -8,7 +8,7 @@ description: "+20% Movement Speed"
 selection: choose_one
 
 effects:
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "+20% Movement Speed"
     reason: no_movement
 

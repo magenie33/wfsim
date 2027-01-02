@@ -10,7 +10,7 @@ description: "Aerial sword strikes while in Razorwing."
 combos: {}
 
 effects:
-  - kind: out_of_scope
+  - kind: unmodelled
 
 source:
   url: https://wiki.warframe.com/w/Razorwing

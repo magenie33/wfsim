@@ -133,9 +133,7 @@ impl EvolutionDef {
                 | EvoEffect::SlamRadiusBonus(_)
                 | EvoEffect::HeavyWindUpSpeed(_)
                 | EvoEffect::ProcConversion { .. } => None,
-                // No card: nothing to configure about a payout that cannot
-                // happen. The disclosure line is what this perk gets.
-                EvoEffect::OutOfScope { .. } => None,
+                EvoEffect::Unmodelled { .. } => None,
                 EvoEffect::StackingDamageOnPlainHit { max_stacks, duration, .. } => Some(EvoBuffCard {
                     id: "on_plain_hit_damage",
                     max_stacks: *max_stacks,

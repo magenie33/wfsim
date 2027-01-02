@@ -42,7 +42,7 @@ effects:
     tauforged: 0.375
   - id: orb_conversion
     text: "Health pickups give Energy and vice versa"
-    kind: out_of_scope
+    kind: unmodelled
     applies_to: pickups
     value: 0.2
     unit: pct

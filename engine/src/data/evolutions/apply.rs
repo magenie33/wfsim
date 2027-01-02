@@ -46,9 +46,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                 // NOTHING TO APPLY. The form it unlocks is a separate weapon
                 // entry with its own stats, so applying anything here would
                 // count them twice.
-                EvoEffect::UnlocksForm(_) => {}
-                // …and nothing to apply for an EDGE either, by definition.
-                EvoEffect::OutOfScope { .. } => {}
+                EvoEffect::UnlocksForm(_) | EvoEffect::Unmodelled { .. } => {}
                 // EACH PERK DECIDES ITS OWN CONTRIBUTION to the CO base,
                 // which is the whole point of holding an absolute: two perks on
                 // one build may disagree and there is no single ratio that

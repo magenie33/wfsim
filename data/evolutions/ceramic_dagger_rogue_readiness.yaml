@@ -9,7 +9,7 @@ selection: choose_one
 
 effects:
   # It reloads the other two weapons, and this arena swings one.
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "On Kill: 40% chance for Instantly Reload Primary and Secondary weapons."
     reason: no_holster
 

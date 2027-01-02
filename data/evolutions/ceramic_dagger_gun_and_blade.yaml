@@ -11,7 +11,7 @@ effects:
   - kind: flat_base_damage
     value: 100.0
   # A primary's kill needs a second weapon, and this arena swings one.
-  - kind: out_of_scope
+  - kind: unmodelled
     clause: "On Primary Kill: +1 Initial Combo. Stacks up to 100x."
     reason: no_holster
 
