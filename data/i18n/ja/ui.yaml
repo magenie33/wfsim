@@ -4368,6 +4368,16 @@ ui:
   "follows the game": "実機準拠"
   "the simulation matches in-game behaviour, which differs from the card text": "シミュレーターはゲーム内の実際の挙動に従って計算します（カード表記と異なります）"
   "unmodelled effect": "未モデル化の効果"
+  "Alternative firing modes are recorded for reference; their runtime availability and complete attack sequences are not simulated. Only the declared entry modes are used.": "代替射撃モードは参考として記録されています。実行時の利用可否や完全な攻撃シーケンスはシミュレートされず、宣言された入口モードのみが使用されます。"
+  "Orb strikes and the final explosion retain their measured damage. Launch scaling, chain attenuation, target selection, meter and animation timing remain unverified and do not replace the deployed orb sequence.": "オーブのヒットと最終爆発は実測ダメージを保持します。発射スケーリング、連鎖減衰、対象選択、ゲージ、アニメーションのタイミングは未検証であり、展開済みオーブのシーケンスを置き換えません。"
+  "Attached damage, fuse and explosion use separate component profiles. Unspecified base status, tick initialization, stack overflow and bounce rules retain the declared measured or approximated conventions.": "付着ダメージ・信管・爆発は個別のコンポーネント設定を使用します。未指定の基礎状態異常・ティック初期化・スタック超過・バウンド規則は宣言された実測または近似規約に従います。"
+  "Configured 3D projectile forms apply their declared fan or charge endpoints. Custom beam patterns and unselected firing variants use the declared approximation.": "設定済みの3D投射物形態は宣言された扇状またはチャージ終点を適用します。カスタムビーム形状や未選択の射撃派生は宣言された近似を使用します。"
+  "Unverified projectile callback timing, scaling and secondary effects are not simulated.": "未検証の投射物コールバックのタイミング、スケーリング、二次効果はシミュレートされません。"
+  "Special attack components retain their declared sequence and modifier rules where selectors, intrinsic multipliers or secondary effects are unverified.": "セレクタ・固有倍率・二次効果が未検証の特殊攻撃コンポーネントは、宣言されたシーケンスと修正規則を保持します。"
+  "The orb bounces off walls and the floor, and there are neither here: it drifts on at {speed} m/s, leaves a standing target behind after about three seconds, lands {open_field} of its {total} strikes and detonates out of reach. In a room it stays near its target, worth about {worth} more damage. Every number for this form reads low.": "オーブは壁や床で跳ね返りますが、ここには壁も床もありません。{speed} m/s で進み続け、約3秒で静止目標から離れ、全{total}回のうち{open_field}回しか命中せず範囲外で爆発します。室内では目標付近にとどまり約{worth}高いダメージになるため、この形態の数値は全般に低く表示されます。"
+  "Aerial and aim-glide attacks ({what}) are not modelled yet.": "空中およびエイムグライド攻撃（{what}）はまだモデル化されていません。"
+  "Attachment is resolved per body part; separate nearby patches on one part are not modelled (M127).": "付着は部位ごとに解決されます。同一部位上の近接する別々の付着領域はまだモデル化されていません（M127）。"
+  "Unmeasured: spawn-time projectile quantities beyond one full blob are capped here; the emitter's handling of the remainder is not traced (M109).": "未実測：フルブロブ1個分を超える生成時の投射物数はここで上限化されており、余剰分のエミッター挙動は未追跡です（M109）。"
 effect_phrases:
   - ["Up to ([0-9]+) targets", "最大 $1 体"]
   - ["([0-9.]+)×([0-9.]+) m tendrils \\(([0-9.]+)°\\)", "$1×$2m 触手 ($3°)"]

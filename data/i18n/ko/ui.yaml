@@ -4368,6 +4368,16 @@ ui:
   "follows the game": "실제 동작 기준"
   "the simulation matches in-game behaviour, which differs from the card text": "시뮬레이터는 카드 설명과 다른 게임 내 실제 동작을 기준으로 계산합니다"
   "unmodelled effect": "아직 모델링되지 않은 효과"
+  "Alternative firing modes are recorded for reference; their runtime availability and complete attack sequences are not simulated. Only the declared entry modes are used.": "보조 발사 모드는 참고용으로 기록되며 런타임 가용성과 전체 공격 시퀀스는 시뮬레이션되지 않습니다. 선언된 진입 모드만 사용됩니다."
+  "Orb strikes and the final explosion retain their measured damage. Launch scaling, chain attenuation, target selection, meter and animation timing remain unverified and do not replace the deployed orb sequence.": "오브 타격과 최종 폭발은 실측 피해를 유지합니다. 발사 스케일링, 연쇄 감쇠, 대상 선택, 게이지 및 애니메이션 타이밍은 미검증이며 배치된 오브 시퀀스를 대체하지 않습니다."
+  "Attached damage, fuse and explosion use separate component profiles. Unspecified base status, tick initialization, stack overflow and bounce rules retain the declared measured or approximated conventions.": "부착 피해, 신관 및 폭발은 별도의 구성 프로필을 사용합니다. 명시되지 않은 기본 상태이상, 틱 초기화, 중첩 초과 및 바운스 규칙은 선언된 실측 또는 근사 규약을 유지합니다."
+  "Configured 3D projectile forms apply their declared fan or charge endpoints. Custom beam patterns and unselected firing variants use the declared approximation.": "구성된 3D 투사체 형태는 선언된 부채꼴 또는 차지 종점을 적용합니다. 사용자 지정 빔 패턴과 선택되지 않은 발사 변형은 선언된 근사를 사용합니다."
+  "Unverified projectile callback timing, scaling and secondary effects are not simulated.": "검증되지 않은 투사체 콜백 타이밍, 스케일링 및 부가 효과는 시뮬레이션되지 않습니다."
+  "Special attack components retain their declared sequence and modifier rules where selectors, intrinsic multipliers or secondary effects are unverified.": "선택기, 고유 배율 또는 부가 효과가 검증되지 않은 특수 공격 구성 요소는 선언된 시퀀스와 보정 규칙을 유지합니다."
+  "The orb bounces off walls and the floor, and there are neither here: it drifts on at {speed} m/s, leaves a standing target behind after about three seconds, lands {open_field} of its {total} strikes and detonates out of reach. In a room it stays near its target, worth about {worth} more damage. Every number for this form reads low.": "오브는 벽과 바닥에 튕기지만 이곳에는 둘 다 없습니다. {speed} m/s로 계속 이동해 약 3초 후 정지한 대상을 벗어나며, 총 {total}회 중 {open_field}회만 적중하고 사거리 밖에서 폭발합니다. 실내에서는 대상 근처에 머물러 약 {worth} 더 높은 피해를 주므로 이 형태의 모든 수치는 낮게 표시됩니다."
+  "Aerial and aim-glide attacks ({what}) are not modelled yet.": "공중 및 에임 글라이드 공격({what})은 아직 모델링되지 않았습니다."
+  "Attachment is resolved per body part; separate nearby patches on one part are not modelled (M127).": "부착은 신체 부위 단위로 계산되며, 같은 부위 위의 인접한 개별 부착 영역은 아직 모델링되지 않았습니다(M127)."
+  "Unmeasured: spawn-time projectile quantities beyond one full blob are capped here; the emitter's handling of the remainder is not traced (M109).": "미실측: 완전한 덩어리 1개를 초과하는 생성 시 투사체 수량은 여기서 상한 처리되며, 나머지에 대한 방출기 처리는 추적되지 않았습니다(M109)."
 effect_phrases:
   - ["Up to ([0-9]+) targets", "최대 $1개 대상"]
   - ["([0-9.]+)×([0-9.]+) m tendrils \\(([0-9.]+)°\\)", "촉수 $1개 × $2m ($3°)"]

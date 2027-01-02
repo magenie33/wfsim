@@ -4221,6 +4221,16 @@ ui:
   "follows the game": "實機為準"
   "the simulation matches in-game behaviour, which differs from the card text": "模擬器按遊戲實際行為計算，與卡面描述存在差異"
   "unmodelled effect": "尚未建模的效果"
+  "Alternative firing modes are recorded for reference; their runtime availability and complete attack sequences are not simulated. Only the declared entry modes are used.": "次要射擊模式僅記錄作參考；其執行期可用性與完整攻擊序列尚未模擬，僅使用宣告的入口模式。"
+  "Orb strikes and the final explosion retain their measured damage. Launch scaling, chain attenuation, target selection, meter and animation timing remain unverified and do not replace the deployed orb sequence.": "球體命中與終爆保留實測傷害；發射縮放、連鎖衰減、選敵、計量條與動畫時序尚未驗證，不替代已部署球體序列。"
+  "Attached damage, fuse and explosion use separate component profiles. Unspecified base status, tick initialization, stack overflow and bounce rules retain the declared measured or approximated conventions.": "附著傷害、引信與爆炸使用各自獨立的分段配置；未明確的基礎觸發、跳傷初始化、疊層溢出與彈跳規則保留已宣告的實測或近似約定。"
+  "Configured 3D projectile forms apply their declared fan or charge endpoints. Custom beam patterns and unselected firing variants use the declared approximation.": "已配置的 3D 投射物形態按宣告的扇形或蓄力端點結算；自訂光束形態與未選射擊變體使用已宣告的近似。"
+  "Unverified projectile callback timing, scaling and secondary effects are not simulated.": "尚未驗證的投射物回呼時序、縮放與次生效果暫未模擬。"
+  "Special attack components retain their declared sequence and modifier rules where selectors, intrinsic multipliers or secondary effects are unverified.": "特殊攻擊分段在選擇器、固有倍率或次生效果尚未驗證時保留已宣告的序列與修正規則。"
+  "The orb bounces off walls and the floor, and there are neither here: it drifts on at {speed} m/s, leaves a standing target behind after about three seconds, lands {open_field} of its {total} strikes and detonates out of reach. In a room it stays near its target, worth about {worth} more damage. Every number for this form reads low.": "球體在實機中會撞牆和地面反彈，而此處既無牆也無地面：它以 {speed} m/s 持續漂移，約 3 秒後脫離站立目標，{total} 次打擊中僅命中 {open_field} 次並在範圍外引爆。室內實戰它會貼近目標，傷害大約高出 {worth}。該形態所有數值均偏低。"
+  "Aerial and aim-glide attacks ({what}) are not modelled yet.": "空中與瞄準滑翔攻擊（{what}）尚未建模。"
+  "Attachment is resolved per body part; separate nearby patches on one part are not modelled (M127).": "附著按身體部位結算；同一部位上彼此鄰近的獨立液滴區域尚未建模（M127）。"
+  "Unmeasured: spawn-time projectile quantities beyond one full blob are capped here; the emitter's handling of the remainder is not traced (M109).": "未實測：超過單顆滿體液滴的生成投射物數量在此封頂；發射器對餘量的處理尚未追蹤（M109）。"
 effect_phrases:
   - ["Up to ([0-9]+) targets", "最多 $1 目標"]
   - ["([0-9.]+)×([0-9.]+) m tendrils \\(([0-9.]+)°\\)", "$1×$2m 觸鬚 ($3°)"]
