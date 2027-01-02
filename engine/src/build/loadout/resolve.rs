@@ -127,7 +127,7 @@ pub fn resolve_for(
     } else {
         None
     };
-    let summon_strength = tenno.summon_strength.unwrap_or(tenno.ability_strength);
+    let summon_strength = tenno.exalted_strength(base.summoned_by.or(base.exalted.then_some(base.weapon_id)));
     let strength = if base.exalted && exalted_additive_mult.is_none() { summon_strength } else { 1.0 };
     // THE FIGHT'S FLAT BASE DAMAGE (the Extra stats grid), in the same order
     // a gated add takes: on the base after strength, each half saying whether

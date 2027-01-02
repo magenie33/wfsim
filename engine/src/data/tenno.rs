@@ -137,6 +137,14 @@ pub struct Tenno {
     /// scales it (`WeaponBase::exalted`).
     #[serde(default = "full_strength")]
     pub ability_strength: f64,
+    /// Per-ability-slot additive Ability Strength bonuses (slots 1..=4, 0-indexed),
+    /// e.g. Precision Intensify (+0.90 in index 3 for the 4th ability slot).
+    #[serde(default)]
+    pub ability_slot_strength_bonus: [f64; 4],
+    /// Equipped ability id per slot `(ability_id, slot_1_to_4)` on the linked
+    /// Warframe build (including Helminth infusions).
+    #[serde(default)]
+    pub ability_slots: Vec<(String, u8)>,
     /// …AND ITS ABILITY DURATION, the same way. An augment's own seconds are
     /// scaled by it: *"The duration increase per enemy killed is affected by
     /// Ability Duration"* (W`Eternal_War`).
@@ -266,6 +274,46 @@ impl SquadEffects {
 }
 
 impl Tenno {
+    /// Effective Ability Strength for a 1-indexed ability slot (`1..=4`), or
+    /// global [`Self::ability_strength`] when `slot` is `None` or out of range.
+    pub fn ability_strength_for_slot(&self, slot: Option<u8>) -> f64 {
+        let bonus = slot
+            .and_then(|s| s.checked_sub(1))
+            .and_then(|i| self.ability_slot_strength_bonus.get(i as usize))
+            .copied()
+            .unwrap_or(0.0);
+        self.ability_strength + bonus
+    }
+
+    /// Additive per-slot Ability Strength bonus for an ability id (matching
+    /// both native ids and `<id>_helminth` fight buff ids).
+    pub fn ability_slot_bonus(&self, ability_id: &str) -> f64 {
+        let base_id = ability_id.strip_suffix("_helminth").unwrap_or(ability_id);
+        self.ability_slots
+            .iter()
+            .find(|(id, _)| id == base_id)
+            .and_then(|(_, slot)| slot.checked_sub(1))
+            .and_then(|i| self.ability_slot_strength_bonus.get(i as usize))
+            .copied()
+            .unwrap_or(0.0)
+    }
+
+    /// Effective Ability Strength for a specific ability id (global + any slot
+    /// bonus for the slot carrying that ability on this wielder).
+    pub fn ability_strength_for_ability(&self, ability_id: &str) -> f64 {
+        self.ability_strength + self.ability_slot_bonus(ability_id)
+    }
+
+    /// Effective summoning Ability Strength for an Exalted weapon: uses the
+    /// snapshotted [`Self::summon_strength`] when a fight has run its summoning
+    /// cast, otherwise global strength plus any slot bonus for the summoning
+    /// ability.
+    pub fn exalted_strength(&self, summoned_by: Option<&str>) -> f64 {
+        self.summon_strength.unwrap_or_else(|| {
+            summoned_by.map_or(self.ability_strength, |id| self.ability_strength_for_ability(id))
+        })
+    }
+
     /// Fold the picks into effects. `class` is the weapon's own class, because
     /// the Amp family pays ONE class and nothing to any other.
     pub fn squad(&self, class: &str) -> SquadEffects {

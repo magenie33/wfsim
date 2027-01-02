@@ -222,7 +222,7 @@ impl ArcRuntime {
             .and_then(crate::data::warframes::ability)
         {
             let stat = |id: &str| card.stats.iter().find(|s| s.id == id).map_or(0., |s| s.value);
-            let damage = stat("beam_damage") * params.tenno.summon_strength.unwrap_or(params.tenno.ability_strength);
+            let damage = stat("beam_damage") * params.tenno.exalted_strength(params.summoned_by);
             let part = ResolvedLingering {
                 damage: DamageVector::new().with(DamageType::Tau, damage),
                 modified_base: damage,

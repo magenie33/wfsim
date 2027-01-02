@@ -580,3 +580,74 @@ fn chromatic_blade_activates_emissive_element_only_while_carried() {
     bad.options.insert(EMISSIVE_ELEMENT_OPTION.into(), "radiation".into());
     assert!(!resolve(&bad).unwrap().refused.is_empty());
 }
+
+#[test]
+fn precision_intensify_applies_only_to_fourth_ability_including_helminth() {
+    let pi = mod_by_id("precision_intensify").expect("Precision Intensify");
+    assert_eq!(pi.card_at(0), vec!["+15% Ability Strength for your 4th Ability"]);
+    assert_eq!(pi.card_at(5), vec!["+90% Ability Strength for your 4th Ability"]);
+
+    // Precision Intensify alone: global 100%, slots 1-3 100%, slot 4 190%.
+    let bare = Build { frame: "valkyr".into(), ..Build::default() };
+    let r_bare = resolve(&bare).unwrap();
+    let b_pi = Build {
+        frame: "valkyr".into(),
+        mods: vec![SlotPick { id: "precision_intensify".into(), rank: None, stacks: None }],
+        ..Build::default()
+    };
+    let r_pi = resolve(&b_pi).unwrap();
+    assert!(r_pi.refused.is_empty());
+    assert!(!r_pi.admissions.iter().any(|a| a.from == "precision_intensify"));
+    assert!(close(r_pi.stat(FrameStat::AbilityStrength).value, 1.0));
+    for slot in 1..=3 {
+        assert!(close(r_pi.ability_strength_for_slot(slot), 1.0), "slot {slot}");
+    }
+    assert!(close(r_pi.ability_strength_for_slot(4), 1.9));
+    // Slot 2 (Warcry) strength-scaled stat is unchanged; slot 4 (Hysteria) scales by 1.9x.
+    let stat_val = |r: &Resolved, slot_idx: usize, id: &str| {
+        r.abilities[slot_idx].lines.iter().find(|l| l.stat.id == id).map(|l| l.value).unwrap()
+    };
+    assert!(close(stat_val(&r_pi, 1, "attack_speed_bonus"), stat_val(&r_bare, 1, "attack_speed_bonus")));
+    let s4_bare = r_bare.abilities[3].lines.iter().find(|l| l.stat.scales_with == Scaling::Strength).unwrap();
+    let s4_pi = r_pi.abilities[3].lines.iter().find(|l| l.stat.id == s4_bare.stat.id).unwrap();
+    assert!(close(s4_pi.value, s4_bare.base * 1.9));
+
+    // Precision Intensify + Power Drift (+15% global): global 115%, slots 1-3 115%, slot 4 205%.
+    let mut b_pd = b_pi.clone();
+    b_pd.exilus = Some(SlotPick { id: "power_drift".into(), rank: None, stacks: None });
+    let r_pd = resolve(&b_pd).unwrap();
+    assert!(r_pd.refused.is_empty());
+    assert!(close(r_pd.stat(FrameStat::AbilityStrength).value, 1.15));
+    for slot in 1..=3 {
+        assert!(close(r_pd.ability_strength_for_slot(slot), 1.15), "slot {slot}");
+    }
+    assert!(close(r_pd.ability_strength_for_slot(4), 2.05));
+
+    // Rank 0 scales linearly (+15%).
+    let b_r0 = Build {
+        frame: "valkyr".into(),
+        mods: vec![SlotPick { id: "precision_intensify".into(), rank: Some(0), stacks: None }],
+        ..Build::default()
+    };
+    assert!(close(resolve(&b_r0).unwrap().ability_strength_for_slot(4), 1.15));
+
+    // Helminth ability infused into slot 4 receives +90%; in slot 1 receives +0%.
+    let b_excal = Build {
+        frame: "excalibur".into(),
+        mods: vec![SlotPick { id: "precision_intensify".into(), rank: None, stacks: None }],
+        helminth: Some(HelminthPick { slot: 4, ability: "warcry".into() }),
+        ..Build::default()
+    };
+    let r_h4 = resolve(&b_excal).unwrap();
+    assert!(r_h4.refused.is_empty());
+    let wc4 = r_h4.abilities[3].lines.iter().find(|l| l.stat.id == "attack_speed_bonus").unwrap();
+    assert!(close(wc4.base, 0.3));
+    assert!(close(wc4.value, 0.3 * 1.9));
+
+    let mut b_h1 = b_excal.clone();
+    b_h1.helminth = Some(HelminthPick { slot: 1, ability: "warcry".into() });
+    let r_h1 = resolve(&b_h1).unwrap();
+    assert!(r_h1.refused.is_empty());
+    let wc1 = r_h1.abilities[0].lines.iter().find(|l| l.stat.id == "attack_speed_bonus").unwrap();
+    assert!(close(wc1.value, 0.3 * 1.0));
+}

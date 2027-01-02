@@ -9,8 +9,9 @@ internal_name: /Lotus/Upgrades/Mods/Warframe/AvatarAbilityFourStrengthMod
 description: "+90% Ability Strength for your 4th Ability"
 
 effects:
-  - kind: unmodelled
-    text: "+90% Ability Strength for your 4th Ability"
+  - kind: ability_strength_for_slot
+    slot: 4
+    rankMax: 0.90
 
 source:
   url: https://wiki.warframe.com/w/Precision_Intensify

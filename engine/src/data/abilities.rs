@@ -625,13 +625,44 @@ pub struct Caster<'a> {
     pub casting_speed_bonus: f64,
     /// Augment mod ids the frame seats (`Resolved::augments`).
     pub augments: &'a [&'a str],
+    /// Per-slot additive Ability Strength bonuses (slots 1..=4, 0-indexed).
+    pub slot_strength_bonus: [f64; 4],
+    /// Equipped ability id per slot `(ability_id, slot_1_to_4)` on the frame.
+    pub ability_slots: &'a [(String, u8)],
 }
 
 impl Default for Caster<'_> {
     /// THE FRAME NOBODY NAMED: every stat at 100% and no card, which is what
     /// the board is scored under.
     fn default() -> Self {
-        Self { strength: 1.0, duration: 1.0, efficiency: 1.0, casting_speed_bonus: 0.0, augments: &[] }
+        Self {
+            strength: 1.0,
+            duration: 1.0,
+            efficiency: 1.0,
+            casting_speed_bonus: 0.0,
+            augments: &[],
+            slot_strength_bonus: [0.0; 4],
+            ability_slots: &[],
+        }
+    }
+}
+
+impl Caster<'_> {
+    /// Additive per-slot Ability Strength bonus for an ability id (matching
+    /// both native ids and `<id>_helminth` fight buff ids).
+    pub fn slot_bonus_for(&self, ability_id: &str) -> f64 {
+        let base_id = ability_id.strip_suffix("_helminth").unwrap_or(ability_id);
+        self.ability_slots
+            .iter()
+            .find(|(id, _)| id == base_id)
+            .and_then(|(_, slot)| slot.checked_sub(1))
+            .and_then(|i| self.slot_strength_bonus.get(i as usize))
+            .copied()
+            .unwrap_or(0.0)
+    }
+
+    pub fn strength_for(&self, ability_id: &str) -> f64 {
+        self.strength + self.slot_bonus_for(ability_id)
     }
 }
 
@@ -641,8 +672,8 @@ pub fn resolve(
     weapon_class: &str,
     weapon_slot: &str,
 ) -> Vec<ActiveAbility> {
-    let (strength, duration, efficiency, casting_speed_bonus, augments) =
-        (by.strength, by.duration, by.efficiency, by.casting_speed_bonus, by.augments);
+    let (duration, efficiency, casting_speed_bonus, augments) =
+        (by.duration, by.efficiency, by.casting_speed_bonus, by.augments);
     let mut best: Vec<(&'static str, f64, ActiveAbility)> = Vec::new();
     for p in picks {
         let Some(def) = get(p.id) else { continue };
@@ -654,7 +685,7 @@ pub fn resolve(
         {
             continue;
         }
-        let pick_strength = p.strength.unwrap_or(strength);
+        let pick_strength = p.strength.unwrap_or_else(|| by.strength_for(def.id));
         // THE STRENGTH KNOB, applied once per effect and skipped entirely by an
         // ability whose card carries no Strength icon. `value` (the headline)
         // still decides the family contest below, so a buff that ignores

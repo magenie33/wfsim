@@ -252,6 +252,8 @@ pub struct Resolved {
     pub biting_frost: Option<(f64, f64)>,
     /// `Chromatic Blade` rank-scaled status chance multiplier before Ability Strength.
     pub chromatic_blade_status: Option<f64>,
+    /// Per-ability-slot additive Ability Strength bonuses (slots 1..=4, 0-indexed).
+    pub ability_slot_strength_bonus: [f64; 4],
     /// Semantic build options activated by this loadout's seated cards/abilities.
     pub active_options: Vec<ActiveOption>,
 }
@@ -263,6 +265,18 @@ pub(super) fn by_rank(ladder: &[f64], rank: u32) -> f64 {
 impl Resolved {
     pub fn stat(&self, s: FrameStat) -> &StatLine {
         self.stats.iter().find(|l| l.stat == s).expect("every stat is resolved")
+    }
+
+    /// Effective Ability Strength for a 1-indexed ability slot (`1..=4`),
+    /// combining global Ability Strength with any slot-specific bonus.
+    pub fn ability_strength_for_slot(&self, slot: u8) -> f64 {
+        let global = self.stat(FrameStat::AbilityStrength).value;
+        let bonus = slot
+            .checked_sub(1)
+            .and_then(|i| self.ability_slot_strength_bonus.get(i as usize))
+            .copied()
+            .unwrap_or(0.0);
+        global + bonus
     }
 
     pub fn active_option(&self, kind: BuildOptionKind) -> Option<&ActiveOption> {
@@ -423,6 +437,7 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
     let mut biting_frost: Option<(f64, f64)> = None;
     let mut tek_collateral = 0.0f64;
     let mut chromatic_blade_status: Option<f64> = None;
+    let mut ability_slot_strength_bonus = [0.0f64; 4];
     let mut activated: BTreeMap<BuildOptionKind, (Vec<String>, Vec<String>)> = BTreeMap::new();
     let mut activate_option = |kind: BuildOptionKind, source: &str, weapon_group: Option<&str>| {
         let entry = activated.entry(kind).or_default();
@@ -448,6 +463,11 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
         for e in &m.effects {
             match e {
                 FrameEffect::Bonus(s, v) => add(*s, &m.id, at_rank(*v, *rank, m.max_rank) * (1.0 + set_share), false),
+                FrameEffect::AbilityStrengthForSlot { slot, rank_max } => {
+                    if let Some(sb) = ability_slot_strength_bonus.get_mut((*slot as usize).wrapping_sub(1)) {
+                        *sb += at_rank(*rank_max, *rank, m.max_rank) * (1.0 + set_share);
+                    }
+                }
                 FrameEffect::Flat(s, v) => add(*s, &m.id, *v, true),
                 FrameEffect::ShieldMultiplier(r) => shield_times.push((m.id.clone(), by_rank(r, *rank))),
                 FrameEffect::ShieldGateSeconds(r) => gate_fixed = Some((m.id.clone(), by_rank(r, *rank))),
@@ -504,6 +524,11 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
         for e in &a.effects {
             match e {
                 FrameEffect::Bonus(s, v) => add(*s, &a.id, at_rank(*v, rank, a.max_rank), false),
+                FrameEffect::AbilityStrengthForSlot { slot, rank_max } => {
+                    if let Some(sb) = ability_slot_strength_bonus.get_mut((*slot as usize).wrapping_sub(1)) {
+                        *sb += at_rank(*rank_max, rank, a.max_rank);
+                    }
+                }
                 FrameEffect::Flat(s, v) => add(*s, &a.id, *v, true),
                 FrameEffect::ShieldMultiplier(r) => shield_times.push((a.id.clone(), by_rank(r, rank))),
                 FrameEffect::ShieldGateSeconds(r) => gate_fixed = Some((a.id.clone(), by_rank(r, rank))),
@@ -621,6 +646,11 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
             for e in &n.effects {
                 match e {
                     FrameEffect::Bonus(st, v) => add(*st, &from, *v, false),
+                    FrameEffect::AbilityStrengthForSlot { slot, rank_max } => {
+                        if let Some(sb) = ability_slot_strength_bonus.get_mut((*slot as usize).wrapping_sub(1)) {
+                            *sb += *rank_max;
+                        }
+                    }
                     FrameEffect::Flat(st, v) => add(*st, &from, *v, true),
                     FrameEffect::ShieldMultiplier(r) => shield_times.push((from.clone(), by_rank(r, 99))),
                     FrameEffect::ShieldGateSeconds(r) => gate_fixed = Some((from.clone(), by_rank(r, 99))),
@@ -702,6 +732,11 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
     let abilities: Vec<ResolvedAbility> = loadout
         .iter()
         .map(|&(slot, a, helminth)| {
+            let slot_strength = strength
+                + ability_slot_strength_bonus
+                    .get((slot as usize).wrapping_sub(1))
+                    .copied()
+                    .unwrap_or(0.0);
             let channel_replaced = a.replaces_channel_augment.as_ref()
                 .is_some_and(|id| seated.iter().any(|(m, _)| &m.id == id));
             let lines: Vec<AbilityLine> = a
@@ -711,7 +746,7 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                 .map(|st| {
                     let base = if helminth { st.helminth_value.unwrap_or(st.value) } else { st.value };
                     let mut value = match st.scales_with {
-                        Scaling::Strength => base * strength,
+                        Scaling::Strength => base * slot_strength,
                         Scaling::Duration => base * duration,
                         Scaling::Range => base * range,
                         Scaling::ChannelDrain => base * drain_multiplier,
@@ -921,6 +956,7 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
         stagger_recovery_bonus,
         biting_frost,
         chromatic_blade_status,
+        ability_slot_strength_bonus,
         active_options,
     })
 }

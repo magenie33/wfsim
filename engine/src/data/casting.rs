@@ -123,6 +123,10 @@ pub struct FrameSpec {
     pub rules: Vec<(Action, When)>,
     /// The frame's own Ability Strength, before anything the fight earns.
     pub strength: f64,
+    /// Per-slot additive Ability Strength bonuses (slots 1..=4, 0-indexed).
+    pub slot_strength_bonus: [f64; 4],
+    /// Equipped ability id per slot `(ability_id, slot_1_to_4)` on the frame.
+    pub ability_slots: Vec<(String, u8)>,
     pub duration: f64,
     pub efficiency: f64,
     pub casting_speed_bonus: f64,
@@ -145,6 +149,19 @@ pub struct FrameSpec {
 }
 
 impl FrameSpec {
+    /// Additive per-slot Ability Strength bonus for an ability id (matching
+    /// both native ids and `<id>_helminth` fight buff ids).
+    pub fn slot_bonus_for(&self, ability_id: &str) -> f64 {
+        let base_id = ability_id.strip_suffix("_helminth").unwrap_or(ability_id);
+        self.ability_slots
+            .iter()
+            .find(|(id, _)| id == base_id)
+            .and_then(|(_, slot)| slot.checked_sub(1))
+            .and_then(|i| self.slot_strength_bonus.get(i as usize))
+            .copied()
+            .unwrap_or(0.0)
+    }
+
     /// Attach Operator artifact arcane and arena target count to a `FrameSpec`.
     pub fn with_operator_context(mut self, artifact_arcane: Option<&str>, enemies_in_arena: u32) -> Self {
         self.artifact_arcane = artifact_arcane.map(str::to_string);
@@ -247,7 +264,11 @@ const ACTS_PER_CALL: usize = 16;
 impl FrameRuntime {
     pub fn new(spec: Arc<FrameSpec>, live: Arc<Mutex<Vec<ActiveAbility>>>) -> Self {
         let n = spec.rules.len();
-        let summon = Summon { at_seconds: f64::NEG_INFINITY, strength: spec.strength };
+        let summon_strength = spec
+            .summoned_by
+            .as_deref()
+            .map_or(spec.strength, |id| spec.strength + spec.slot_bonus_for(id));
+        let summon = Summon { at_seconds: f64::NEG_INFINITY, strength: summon_strength };
         FrameRuntime {
             spec,
             live,
@@ -470,7 +491,7 @@ impl FrameRuntime {
                 // in would throw away a window for nothing.
                 let stronger = matches!(when, When::StrengthGain)
                     && self.stacks_full(ability, kills)
-                    && self.strength_now(t, kills) + self.vigor + self.weapon_strength + self.ramp_bonus(ability) > snapshot + 1e-9;
+                    && self.strength_now(t, kills) + self.spec.slot_bonus_for(ability) + self.vigor + self.weapon_strength + self.ramp_bonus(ability) > snapshot + 1e-9;
                 kept(remains) || stronger
             }
             _ => false,
@@ -636,7 +657,8 @@ impl FrameRuntime {
                     0.0
                 };
                 let extra = self.spend_cast_bonus(&ability) + page_bonus;
-                self.summon = Summon { at_seconds: t, strength: self.strength_now(t, kills) + extra };
+                let slot_bonus = self.spec.slot_bonus_for(&ability);
+                self.summon = Summon { at_seconds: t, strength: self.strength_now(t, kills) + slot_bonus + extra };
                 if let Some(def) = crate::data::warframes::ability(&ability).filter(|a| a.cost_type.is_none()) {
                     self.energy_spent.push((t, def.energy_cost * (2. - self.spec.efficiency).max(0.25)));
                 }
@@ -673,7 +695,7 @@ impl FrameRuntime {
         };
         let strength = pick
             .strength
-            .unwrap_or_else(|| self.strength_now(t, kills))
+            .unwrap_or_else(|| self.strength_now(t, kills) + spec.slot_bonus_for(id))
             + self.spend_cast_bonus(id)
             + page_bonus;
         let duration = spec.duration + page_bonus;
@@ -688,6 +710,8 @@ impl FrameRuntime {
             efficiency: spec.efficiency,
             casting_speed_bonus: casting_speed,
             augments: &augments,
+            slot_strength_bonus: [0.0; 4],
+            ability_slots: &[],
         };
         let one = AbilityPick { id: def.id, duration_seconds: Some(window), element: pick.element.as_deref(), strength: None };
         let Some(mut cast) = abilities::resolve(&[one], &caster, spec.weapon_class, spec.weapon_slot).into_iter().next()
@@ -778,6 +802,8 @@ pub fn spec(
     FrameSpec {
         rules: apl.0.iter().filter(|r| r.action.is_planned()).map(|r| (r.action.clone(), r.when.clone())).collect(),
         strength: caster.strength,
+        slot_strength_bonus: caster.slot_strength_bonus,
+        ability_slots: caster.ability_slots.to_vec(),
         duration: caster.duration,
         efficiency: caster.efficiency,
         casting_speed_bonus: caster.casting_speed_bonus,

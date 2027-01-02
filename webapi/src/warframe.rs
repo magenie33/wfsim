@@ -275,6 +275,7 @@ pub fn warframe_panel_json(v: &Value) -> Value {
             "slot": x.slot,
             "id": x.ability.id,
             "helminth": x.helminth,
+            "ability_strength": r.ability_strength_for_slot(x.slot),
             "ability_resource": x.resource,
             "cast_declaration": x.cast_declaration,
             "base_energy_cost": x.base_energy_cost,

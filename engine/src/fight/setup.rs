@@ -1705,6 +1705,8 @@ impl FightParams {
             efficiency: tenno.ability_efficiency,
             casting_speed_bonus: tenno.casting_speed_bonus,
             augments: &seated,
+            slot_strength_bonus: tenno.ability_slot_strength_bonus,
+            ability_slots: &tenno.ability_slots,
         };
         let assumed = if panel.ability_strength_bonus > 0.0 || panel.ability_duration_bonus > 0.0 {
             crate::data::abilities::resolve(&picks, &caster, panel.class, panel.slot)

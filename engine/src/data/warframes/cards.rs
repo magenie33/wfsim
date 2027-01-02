@@ -10,6 +10,9 @@ pub(super) fn ranked_hit_value(base: f32, rank: u32) -> f32 {
 pub enum FrameEffect {
     /// A percentage bonus at MAX rank, additive with every other source of it.
     Bonus(FrameStat, f64),
+    /// Per-ability-slot Ability Strength bonus at MAX rank (`Precision Intensify`:
+    /// `slot = 4`, `rank_max = 0.90`).
+    AbilityStrengthForSlot { slot: u8, rank_max: f64 },
     /// A flat amount added after the multiplier (`<stat>_flat`, `value:`).
     Flat(FrameStat, f64),
     /// "x0.20 Max Shield Capacity": a multiplier on the finished shields, per rank.
@@ -75,6 +78,13 @@ pub(super) struct SourceFile {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub(super) enum RawSlot {
+    Index(u8),
+    Name(String),
+}
+
+#[derive(Debug, Deserialize)]
 pub(super) struct RawEffect {
     pub(super) kind: String,
     #[serde(rename = "rankMax", default)]
@@ -97,7 +107,7 @@ pub(super) struct RawEffect {
     #[serde(default)]
     pub(super) max_stacks: u32,
     #[serde(default)]
-    pub(super) slot: Option<String>,
+    pub(super) slot: Option<RawSlot>,
     #[serde(default)]
     pub(super) trigger: Option<String>,
     #[serde(default)]
@@ -113,6 +123,13 @@ pub(super) fn effect(path: &str, e: &RawEffect) -> FrameEffect {
         "unmodelled" => FrameEffect::Unmodelled(
             e.text.clone().or_else(|| e.applies_to.clone()).unwrap_or_else(|| panic!("{path}: an unmodelled line carries its text")),
         ),
+        "ability_strength_for_slot" => {
+            let slot = match e.slot {
+                Some(RawSlot::Index(s @ 1..=4)) => s,
+                _ => panic!("{path}: `ability_strength_for_slot` requires `slot` in 1..=4"),
+            };
+            FrameEffect::AbilityStrengthForSlot { slot, rank_max: e.rank_max }
+        }
         "knockdown_resistance" => FrameEffect::KnockdownResistance(e.rank_max),
         "knockdown_recovery" => FrameEffect::KnockdownRecovery(e.rank_max),
         "stagger_recovery" => FrameEffect::StaggerRecovery(e.rank_max),
@@ -183,11 +200,15 @@ pub(super) fn effect(path: &str, e: &RawEffect) -> FrameEffect {
             let word = |w: &Option<String>, what: &str| {
                 w.clone().unwrap_or_else(|| panic!("{path}: a `weapon_buff` names its `{what}`"))
             };
+            let slot = match &e.slot {
+                Some(RawSlot::Name(s)) => s.clone(),
+                _ => panic!("{path}: a `weapon_buff` names its `slot`"),
+            };
             assert!(!e.ranks.is_empty(), "{path}: `weapon_buff` carries its `ranks`");
             let trigger = word(&e.trigger, "trigger");
             let grants = word(&e.grants, "grants");
             FrameEffect::Arcane(ArcaneRule::WeaponBuff {
-                slot: word(&e.slot, "slot"),
+                slot,
                 trigger: crate::model::BuffTrigger::from_id(&trigger)
                     .unwrap_or_else(|| panic!("{path}: unknown trigger `{trigger}`")),
                 grant: crate::model::BuffGrant::from_id(&grants)

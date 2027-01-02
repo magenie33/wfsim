@@ -138,6 +138,8 @@ pub(crate) fn wielder_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::
     // the gun: an EXALTED weapon is summoned by the Warframe behind the
     // companion too, and its damage is that ability's.
     t.ability_strength = r.stat(wf::FrameStat::AbilityStrength).value;
+    t.ability_slot_strength_bonus = r.ability_slot_strength_bonus;
+    t.ability_slots = r.abilities.iter().map(|a| (a.ability.id.clone(), a.slot)).collect();
     t.ability_duration = r.stat(wf::FrameStat::AbilityDuration).value;
     t.ability_range = r.stat(wf::FrameStat::AbilityRange).value;
     t.augments = r.augments.iter().map(|a| (*a).to_string()).collect();
@@ -339,7 +341,10 @@ pub(crate) fn tenno_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::te
     // until a fight types one. Same field the ability buffs read, because there
     // is one such number and a fight that disagreed with its own wielder about
     // it would scale Roar by one strength and the claws by another.
-    t.ability_strength = get_f64(v, "ability_strength", t.ability_strength).clamp(0.0, 10.0);
+    if let Some(ov) = v.get("ability_strength").and_then(Value::as_f64) {
+        t.ability_strength = ov.clamp(0.0, 10.0);
+        t.ability_slot_strength_bonus = [0.0; 4];
+    }
     t
 }
 
@@ -590,5 +595,121 @@ mod wielder_tests {
         let has_radial = |p: &Value| p["forms"][0]["parts"].as_array().unwrap().iter().any(|x| x["id"] == "radial");
         assert!(fr(&p20) > fr(&p35) * 3.0, "2.0x={} vs 3.5x={}", fr(&p20), fr(&p35));
         assert!(has_radial(&p35) && !has_radial(&p20) && !has_radial(&phip));
+    }
+
+    #[test]
+    fn precision_intensify_scales_slot_four_exalted_and_helminth_only() {
+        let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
+        // 1. Excalibur's Exalted Blade (slot 4) receives +90% on panel, summon snapshot, and sim.
+        let eb_base = json!({
+            "weapon": "exalted_blade",
+            "wielder": {"frame": "excalibur", "mods": []},
+            "mods": [],
+        });
+        let eb_pi = json!({
+            "weapon": "exalted_blade",
+            "wielder": {"frame": "excalibur", "mods": [{"id": "precision_intensify"}]},
+            "mods": [],
+        });
+        let eb_pi_pd = json!({
+            "weapon": "exalted_blade",
+            "wielder": {
+                "frame": "excalibur",
+                "mods": [{"id": "precision_intensify"}],
+                "exilus": {"id": "power_drift"},
+            },
+            "mods": [],
+        });
+        let panel_base_dmg = |req: &Value| -> f64 {
+            let p = panel_json(req);
+            p["forms"][0]["parts"][0]["stats"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|s| s["key"] == "base_damage")
+                .unwrap()["final"]
+                .as_str()
+                .unwrap()
+                .replace(',', "")
+                .parse::<f64>()
+                .unwrap()
+        };
+        let d_base = panel_base_dmg(&eb_base);
+        let d_pi = panel_base_dmg(&eb_pi);
+        let d_pi_pd = panel_base_dmg(&eb_pi_pd);
+        assert!(near(d_base, 250.0), "base: {d_base}");
+        assert!(near(d_pi, 475.0), "panel with Precision Intensify: {d_pi}");
+        assert!((d_pi_pd - 512.5).abs() <= 0.5, "panel with Power Drift (rounded): {d_pi_pd}");
+        let exact_pi_pd = wfsim_engine::build::loadout::resolve_for(
+            &wfsim_engine::model::WeaponBase::from_data("exalted_blade", false, &[]),
+            &[],
+            wfsim_engine::model::StackPolicy::AssumedMax,
+            &tenno_from(&eb_pi_pd, weapon("exalted_blade")),
+        );
+        assert!(near(exact_pi_pd.modified_base, 250.0 * 2.05));
+
+        let f_pi = crate::fight::parse_fight(&eb_pi).expect("fight");
+        assert!(near(f_pi.arena.tenno.ability_strength, 1.0));
+        assert!(near(f_pi.arena.tenno.summon_strength.unwrap(), 1.9));
+
+        let mut sim_base = eb_base.clone();
+        sim_base["runs"] = json!(4);
+        let mut sim_pi = eb_pi.clone();
+        sim_pi["runs"] = json!(4);
+        let r_base = simulate_json(&sim_base);
+        let r_pi = simulate_json(&sim_pi);
+        assert!(near(r_pi["frame"]["ability_strength"].as_f64().unwrap(), 1.0));
+        assert!(near(r_pi["frame"]["summon_strength"].as_f64().unwrap(), 1.9));
+        assert!(r_pi["score"].as_f64().unwrap() > r_base["score"].as_f64().unwrap() * 1.5);
+
+        // 2. Explicit typed ability_strength override replaces slot-4 strength cleanly.
+        let mut eb_override = eb_pi.clone();
+        eb_override["ability_strength"] = json!(2.5);
+        let f_ov = crate::fight::parse_fight(&eb_override).expect("override fight");
+        assert!(near(f_ov.arena.tenno.ability_strength, 2.5));
+        assert!(near(f_ov.arena.tenno.summon_strength.unwrap(), 2.5));
+
+        // 3. Hildryn's Balefire Charger (slot 1) receives +0% from Precision Intensify.
+        let bf_base = json!({
+            "weapon": "balefire_charger",
+            "wielder": {"frame": "hildryn", "mods": []},
+            "mods": [],
+        });
+        let bf_pi = json!({
+            "weapon": "balefire_charger",
+            "wielder": {"frame": "hildryn", "mods": [{"id": "precision_intensify"}]},
+            "mods": [],
+        });
+        assert!(near(panel_base_dmg(&bf_pi), panel_base_dmg(&bf_base)));
+        let f_bf = crate::fight::parse_fight(&bf_pi).expect("balefire fight");
+        assert!(near(f_bf.arena.tenno.summon_strength.unwrap(), 1.0));
+
+        // 4. Helminth Roar in slot 4 scales with 190% in weapon fights; slot 1 stays 100%.
+        let roar_val = |slot: u8| -> f64 {
+            let req = json!({
+                "weapon": "braton_prime",
+                "wielder": {
+                    "frame": "valkyr",
+                    "mods": [{"id": "precision_intensify"}],
+                    "helminth": {"slot": slot, "ability": "roar"},
+                },
+                "abilities": [{"id": "roar_helminth", "secs": null}],
+            });
+            let f = crate::fight::parse_fight(&req).expect("roar fight");
+            f.arena.abilities.iter().find(|a| a.id == "roar_helminth").unwrap().snapshot_strength
+        };
+        assert!(near(roar_val(4), 1.9));
+        assert!(near(roar_val(1), 1.0));
+
+        // 5. Warframe panel exposes global 1.0 and slot-4 1.9.
+        let wf = crate::warframe::warframe_panel_json(&json!({
+            "frame": "excalibur",
+            "mods": [{"id": "precision_intensify"}],
+        }));
+        let global = wf["stats"].as_array().unwrap().iter().find(|s| s["id"] == "ability_strength").unwrap()["value"].as_f64().unwrap();
+        assert!(near(global, 1.0));
+        let abs = wf["abilities"].as_array().unwrap();
+        assert!(near(abs[0]["ability_strength"].as_f64().unwrap(), 1.0));
+        assert!(near(abs[3]["ability_strength"].as_f64().unwrap(), 1.9));
     }
 }

@@ -51,6 +51,11 @@ fn card_lines(effects: &[FrameEffect], description: &str, rank: u32, max_rank: u
                 let pct = (at_rank(*v, rank, max_rank) * 1000.0).round() / 10.0;
                 format!("{}{}% {}", if pct >= 0.0 { "+" } else { "" }, pct, s.label())
             }
+            FrameEffect::AbilityStrengthForSlot { slot, rank_max } => {
+                let pct = (at_rank(*rank_max, rank, max_rank) * 1000.0).round() / 10.0;
+                let ord = match slot { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => "4th" };
+                format!("{}{}% Ability Strength for your {ord} Ability", if pct >= 0.0 { "+" } else { "" }, pct)
+            }
             FrameEffect::KnockdownResistance(v) => {
                 let pct = (at_rank(*v, rank, max_rank) * 1000.0).round() / 10.0;
                 format!("+{pct}% Chance to Resist Knockdown")
