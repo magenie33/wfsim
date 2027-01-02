@@ -13,7 +13,7 @@ const REPO_ROOT = path.resolve(
   "..",
 );
 const DEFAULT_RELEASE_URL = process.env.RELEASE_URL || "https://wfsim.app/release.json";
-const DEFAULT_PKG_BASE_URL = process.env.WFSIM_PKG_BASE_URL || "https://cdn.wfsim.app/pkg";
+const DEFAULT_PKG_BASE_URL = process.env.WFSIM_PKG_BASE_URL || new URL("/pkg", DEFAULT_RELEASE_URL).href;
 const DEFAULT_CACHE_DIR = path.join(os.tmpdir(), "wfsim-order-validator");
 const SAFE_FILE = /^[A-Za-z0-9._-]+$/;
 const FETCH_MS = 20_000;
