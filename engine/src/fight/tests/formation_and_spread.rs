@@ -1095,9 +1095,9 @@ fn auras_and_shards_reach_the_damage() {
     // ONE Corrosive Projection is -18% armour; FOUR is -72%, which the
     // aura's own page states as the squad maximum.
     let mut solo = neutral.clone();
-    solo.auras = vec![AuraPick { id: "corrosive_projection".into(), count: 1 }];
+    solo.auras = vec![AuraPick::new("corrosive_projection", 1)];
     let mut squad = neutral.clone();
-    squad.auras = vec![AuraPick { id: "corrosive_projection".into(), count: 4 }];
+    squad.auras = vec![AuraPick::new("corrosive_projection", 4)];
     let (one, four) = (dmg(solo), dmg(squad));
     assert!(one > plain, "one projection helps: {plain:.0} -> {one:.0}");
     assert!(four > one, "four help more: {one:.0} -> {four:.0}");

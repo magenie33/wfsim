@@ -577,9 +577,7 @@ fn m8_steel_corrupted_crewman_shield_break_uses_measured_maxima_and_client_coeff
         let mut arena = crate::arena::Arena::training(10.0);
         arena.target = spec.target_params(level, true, false, TargetMode::InfiniteHealth).unwrap();
         if disruption {
-            arena.tenno.auras = vec![crate::data::auras::AuraPick {
-                id: "shield_disruption".into(), count: 1,
-            }];
+            arena.tenno.auras = vec![crate::data::auras::AuraPick::new("shield_disruption", 1)];
         }
         arena.others.push(crate::formation::FoeSpec {
             id: "neighbor".into(), params: arena.target.clone(),

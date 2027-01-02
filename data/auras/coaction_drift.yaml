@@ -2,8 +2,10 @@
 #
 # see notes: auras_are_warframe_file
 #
-# +15% AURA STRENGTH — it multiplies the other auras rather than doing
-# anything itself, which is why it is its own kind.
+# +15% AURA STRENGTH AND +15% AURA EFFECTIVENESS — Aura Strength amplifies the
+# carrier's own aura across the squad (including enemy-affecting auras such as
+# Corrosive Projection), while Aura Effectiveness amplifies all player-affecting
+# auras received by the wearer (never enemy-only auras).
 id: coaction_drift
 name: Coaction Drift
 polarity: naramon
@@ -18,6 +20,8 @@ squad_stacking: true
 
 effects:
   - kind: aura_strength_bonus
+    rankMax: 0.15
+  - kind: aura_effectiveness_bonus
     rankMax: 0.15
 
 source:

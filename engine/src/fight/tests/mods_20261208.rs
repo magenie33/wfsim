@@ -365,20 +365,22 @@ fn puncture_stack_cap_mercy_weakpoint_point_attraction_and_shivering_contagion()
 
 #[test]
 fn elemental_focus_aura_and_six_new_arcanes_execute_exact_mechanics() {
-    // 1. Elemental Focus Aura: +12% status chance x squad count (1..4) x Coaction Drift (1.15).
+    // 1. Elemental Focus Aura: +12% status chance x squad count (1..4); with 1 Coaction Drift
+    // on the active player, 1 copy gains +15% Aura Strength (1.15 + 3 = 4.15) and all 4 receive
+    // +15% Aura Effectiveness: 0.12 * 4.15 * 1.15 = 0.5727.
     let braton = WeaponBase::from_data("braton_prime", false, &[]);
     let mut t1 = default_tenno().clone();
-    t1.auras = vec![AuraPick { id: "elemental_focus".into(), count: 1 }];
+    t1.auras = vec![AuraPick::new("elemental_focus", 1)];
     let mut t4 = default_tenno().clone();
     t4.auras = vec![
-        AuraPick { id: "elemental_focus".into(), count: 4 },
-        AuraPick { id: "coaction_drift".into(), count: 1 },
+        AuraPick::new("elemental_focus", 4),
+        AuraPick::new("coaction_drift", 1),
     ];
     let bare = resolve_for(&braton, &[], StackPolicy::Emergent, default_tenno());
     let p1 = resolve_for(&braton, &[], StackPolicy::Emergent, &t1);
     let p4 = resolve_for(&braton, &[], StackPolicy::Emergent, &t4);
     assert!((p1.status_chance - bare.status_chance * 1.12).abs() < 1e-6);
-    assert!((p4.status_chance - bare.status_chance * (1.0 + 0.48 * 1.15)).abs() < 1e-6);
+    assert!((p4.status_chance - bare.status_chance * (1.0 + 0.12 * 4.15 * 1.15)).abs() < 1e-6);
 
     // 2. Secondary Dauntless: +36 flat ADD_BASE damage while Wielder.overguard >= 18, draining 18 per hit.
     let dauntless = crate::data::arcanes::for_slot("secondary", "secondary_dauntless")

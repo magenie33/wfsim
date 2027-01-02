@@ -169,8 +169,23 @@ pub(crate) fn wielder_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::
     }
     // FIVE SOCKETS, and a sixth is a typo rather than a build.
     t.shards = build.shards.iter().take(5).cloned().collect();
-    if let Some(a) = build.aura.as_ref().filter(|a| wfsim_engine::data::auras::by_id(&a.id).is_some()) {
-        t.auras.push(wfsim_engine::data::auras::AuraPick { id: a.id.clone(), count: 1 });
+    if let Some(a) = build.aura.as_ref().filter(|a| wfsim_engine::data::auras::by_id(&a.id).is_some_and(|d| !d.exilus)) {
+        t.auras.push(wfsim_engine::data::auras::AuraPick {
+            id: a.id.clone(),
+            count: 1,
+            rank: a.rank,
+            self_equipped: true,
+        });
+    }
+    if let Some(ex) = build.exilus.as_ref().filter(|ex| wfsim_engine::data::auras::by_id(&ex.id).is_some_and(|d| d.exilus)) {
+        if !t.auras.iter().any(|w| w.id == ex.id) {
+            t.auras.push(wfsim_engine::data::auras::AuraPick {
+                id: ex.id.clone(),
+                count: 1,
+                rank: ex.rank,
+                self_equipped: true,
+            });
+        }
     }
     t
 }
@@ -281,7 +296,9 @@ pub(crate) fn tenno_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::te
     // BOARD. An aura the wielder already wears is not counted twice.
     if let Some(a) = v.get("auras").and_then(Value::as_array) {
         for p in a.iter().filter_map(|x| serde_json::from_value::<wfsim_engine::data::auras::AuraPick>(x.clone()).ok()) {
-            if !t.auras.iter().any(|w| w.id == p.id) {
+            if let Some(existing) = t.auras.iter_mut().find(|w| w.id == p.id) {
+                existing.count = existing.count.max(p.count.clamp(1, 4));
+            } else {
                 t.auras.push(p);
             }
         }
@@ -749,5 +766,117 @@ mod wielder_tests {
         let pb_none = wfsim_engine::build::loadout::resolve_for(&braton, &[], wfsim_engine::model::StackPolicy::AssumedMax, &tb_none);
         let pb_sc = wfsim_engine::build::loadout::resolve_for(&braton, &[], wfsim_engine::model::StackPolicy::AssumedMax, &tb_sc);
         assert!(near(pb_sc.modified_base, pb_none.modified_base));
+    }
+
+    #[test]
+    fn coaction_drift_exilus_wires_dedups_scales_rank_and_splits_effectiveness() {
+        let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
+        let praedos = weapon("praedos");
+        let base = wfsim_engine::model::WeaponBase::from_data("praedos", false, &[]);
+
+        // 1. Wielder Exilus Coaction Drift wires into Tenno and boosts Steel Charge by 1.15^2 = 79.35%.
+        let t_ex = tenno_from(
+            &json!({
+                "wielder": {
+                    "frame": "excalibur",
+                    "aura": {"id": "steel_charge"},
+                    "exilus": {"id": "coaction_drift"},
+                },
+            }),
+            praedos,
+        );
+        assert!(near(t_ex.aura_damage_bonus(base.class, base.mod_pools), 0.60 * 1.15 * 1.15));
+
+        // 2. Non-max rank Exilus Coaction Drift (rank 2 -> +7.5% strength & effectiveness).
+        let t_r2 = tenno_from(
+            &json!({
+                "wielder": {
+                    "frame": "excalibur",
+                    "aura": {"id": "steel_charge"},
+                    "exilus": {"id": "coaction_drift", "rank": 2},
+                },
+            }),
+            praedos,
+        );
+        assert!(near(t_r2.aura_damage_bonus(base.class, base.mod_pools), 0.60 * 1.075 * 1.075));
+
+        // 3. Dedup with squad auras: count 1 does not double-count; count 4 upgrades count to 4 once.
+        let t_dedup1 = tenno_from(
+            &json!({
+                "wielder": {
+                    "frame": "excalibur",
+                    "aura": {"id": "steel_charge"},
+                    "exilus": {"id": "coaction_drift"},
+                },
+                "auras": [
+                    {"id": "steel_charge", "count": 1},
+                    {"id": "coaction_drift", "count": 1},
+                ],
+            }),
+            praedos,
+        );
+        assert_eq!(t_dedup1.auras.iter().filter(|a| a.id == "coaction_drift").count(), 1);
+        assert_eq!(t_dedup1.auras.iter().filter(|a| a.id == "steel_charge").count(), 1);
+        assert!(near(t_dedup1.aura_damage_bonus(base.class, base.mod_pools), 0.7935));
+
+        let t_dedup4 = tenno_from(
+            &json!({
+                "wielder": {
+                    "frame": "excalibur",
+                    "aura": {"id": "steel_charge"},
+                    "exilus": {"id": "coaction_drift"},
+                },
+                "auras": [
+                    {"id": "steel_charge", "count": 4},
+                    {"id": "coaction_drift", "count": 4},
+                ],
+            }),
+            praedos,
+        );
+        assert_eq!(t_dedup4.auras.iter().filter(|a| a.id == "coaction_drift").count(), 1);
+        assert_eq!(t_dedup4.auras.iter().filter(|a| a.id == "steel_charge").count(), 1);
+        assert!(near(t_dedup4.aura_damage_bonus(base.class, base.mod_pools), 3.174));
+
+        // 4. Enemy-only Corrosive Projection with Exilus Coaction Drift: -20.7% (Aura Strength only).
+        let t_cp = tenno_from(
+            &json!({
+                "wielder": {
+                    "frame": "excalibur",
+                    "aura": {"id": "corrosive_projection"},
+                    "exilus": {"id": "coaction_drift"},
+                },
+            }),
+            weapon("braton_prime"),
+        );
+        assert!(near(t_cp.squad("rifle").enemy_armor_multiplier, -0.207));
+
+        // 5. Exalted weapon reads Coaction Drift from wielder.exilus on /api/panel and parse_fight.
+        let eb_req = json!({
+            "weapon": "exalted_blade",
+            "wielder": {
+                "frame": "excalibur",
+                "aura": {"id": "steel_charge"},
+                "exilus": {"id": "coaction_drift"},
+            },
+            "mods": [],
+        });
+        let eb_base = wfsim_engine::model::WeaponBase::from_data("exalted_blade", false, &[]);
+        let eb_tenno = tenno_from(&eb_req, weapon("exalted_blade"));
+        let eb_panel = wfsim_engine::build::loadout::resolve_for(
+            &eb_base,
+            &[],
+            wfsim_engine::model::StackPolicy::AssumedMax,
+            &eb_tenno,
+        );
+        assert!(near(eb_panel.modified_base, 250.0 * (1.0 + 0.7935)));
+
+        // 6. Warframe panel seats Coaction Drift in Exilus cleanly with zero refusals and unchanged frame stats.
+        let wf_bare = crate::warframe::warframe_panel_json(&json!({"frame": "excalibur"}));
+        let wf_cd = crate::warframe::warframe_panel_json(&json!({
+            "frame": "excalibur",
+            "exilus": {"id": "coaction_drift"},
+        }));
+        assert!(wf_cd["refused"].as_array().unwrap().is_empty());
+        assert_eq!(wf_cd["stats"], wf_bare["stats"]);
     }
 }

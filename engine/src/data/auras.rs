@@ -41,8 +41,12 @@ pub enum AuraEffect {
     MeleeComboDuration(f64),
     /// Mecha Empowered — multiplicative damage multiplier on marked targets (`+150%` = `2.5x`).
     MarkedDamage(f64),
-    /// Coaction Drift: it multiplies the OTHER auras and does nothing itself.
+    /// Coaction Drift: increases the potency of the carrier's aura on everyone
+    /// in the squad (including enemy-affecting auras).
     AuraStrength(f64),
+    /// Coaction Drift: increases the potency of all player-affecting auras
+    /// received by the wearer (never enemy-only auras).
+    AuraEffectiveness(f64),
     /// Every effect is unmodelled in a weapon fight; the Warframe builder seats it and discloses why.
     None,
 }
@@ -133,6 +137,14 @@ impl AuraDef {
             _ => false,
         }
     }
+
+    /// Scale a max-rank value linearly to `rank` (`None` = max rank).
+    pub fn scale_rank(&self, max_value: f64, rank: Option<u32>) -> f64 {
+        match rank {
+            Some(r) => crate::data::warframes::at_rank(max_value, r, self.max_rank),
+            None => max_value,
+        }
+    }
 }
 
 /// THE PICK: which aura, at what rank, and how many of the squad run it.
@@ -143,10 +155,27 @@ pub struct AuraPick {
     /// ignores this.
     #[serde(default = "one")]
     pub count: u32,
+    /// Rank of this copy (`0..=max_rank`); `None` = max rank.
+    #[serde(default)]
+    pub rank: Option<u32>,
+    /// Whether the active player personally carries a copy of this card
+    /// (controls Coaction Drift's personal Aura Effectiveness bonus).
+    #[serde(default = "yes")]
+    pub self_equipped: bool,
+}
+
+impl AuraPick {
+    pub fn new(id: impl Into<String>, count: u32) -> Self {
+        Self { id: id.into(), count, rank: None, self_equipped: true }
+    }
 }
 
 fn one() -> u32 {
     1
+}
+
+fn yes() -> bool {
+    true
 }
 
 fn parse_effect(e: &RawEffect) -> AuraEffect {
@@ -160,6 +189,7 @@ fn parse_effect(e: &RawEffect) -> AuraEffect {
         "melee_combo_duration_bonus" => AuraEffect::MeleeComboDuration(e.rank_max),
         "marked_damage_bonus" => AuraEffect::MarkedDamage(e.rank_max),
         "aura_strength_bonus" => AuraEffect::AuraStrength(e.rank_max),
+        "aura_effectiveness_bonus" => AuraEffect::AuraEffectiveness(e.rank_max),
         "unmodelled" => AuraEffect::None,
         // A WARFRAME effect the builder's shield-gate card reads; no fight does.
         "energy_to_shield" => AuraEffect::None,
@@ -276,5 +306,12 @@ mod tests {
         );
         assert_eq!(sm.requires_pool.as_deref(), Some("melee"));
         assert!(sm.squad_stacking && in_fight(sm));
+
+        let cd = by_id("coaction_drift").expect("Coaction Drift");
+        assert_eq!(
+            cd.effects,
+            vec![AuraEffect::AuraStrength(0.15), AuraEffect::AuraEffectiveness(0.15)]
+        );
+        assert!(cd.exilus && cd.squad_stacking && in_fight(cd));
     }
 }

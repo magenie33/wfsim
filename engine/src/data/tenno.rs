@@ -314,40 +314,122 @@ impl Tenno {
         })
     }
 
+    /// Resolve squad Coaction Drift state: `(per_copy_aura_strength_desc_up_to_4, self_aura_effectiveness)`.
+    fn coaction_drift(&self) -> (Vec<f64>, f64) {
+        use crate::data::auras::AuraEffect;
+        let mut carrier_strengths: Vec<f64> = Vec::new();
+        let mut self_effectiveness: f64 = 0.0;
+        for pick in &self.auras {
+            let Some(d) = crate::data::auras::by_id(&pick.id) else { continue };
+            let copies = if d.squad_stacking { pick.count.clamp(1, 4) } else { 1 };
+            for &ef in &d.effects {
+                match ef {
+                    AuraEffect::AuraStrength(v) => {
+                        let s = d.scale_rank(v, pick.rank);
+                        for _ in 0..copies {
+                            carrier_strengths.push(s);
+                        }
+                    }
+                    AuraEffect::AuraEffectiveness(v) if pick.self_equipped => {
+                        self_effectiveness = self_effectiveness.max(d.scale_rank(v, pick.rank));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        carrier_strengths.sort_by(|a, b| b.total_cmp(a));
+        carrier_strengths.truncate(4);
+        (carrier_strengths, self_effectiveness)
+    }
+
+    /// Total multiplier for `copies` (1..=4) of one aura given squad Coaction
+    /// Drift carriers.
+    ///
+    /// Each Coaction Drift carrier boosts one aura copy by `(1 + s)` Aura
+    /// Strength (`boosted = min(copies, carriers.len())`). Player-affecting
+    /// auras (`player_affected == true`) are additionally multiplied by
+    /// `(1 + self_effectiveness)` Aura Effectiveness; enemy/group-only auras receive Aura
+    /// Strength only, never Aura Effectiveness.
+    fn aura_copies_factor(
+        carrier_strengths: &[f64],
+        self_effectiveness: f64,
+        copies: usize,
+        player_affected: bool,
+    ) -> f64 {
+        let boosted = copies.min(carrier_strengths.len());
+        let strength_sum: f64 = carrier_strengths[..boosted]
+            .iter()
+            .map(|s| 1.0 + s)
+            .sum::<f64>()
+            + (copies - boosted) as f64;
+        if player_affected {
+            strength_sum * (1.0 + self_effectiveness)
+        } else {
+            strength_sum
+        }
+    }
+
+    fn sum_player_aura(
+        &self,
+        class: &str,
+        pools: &[&str],
+        extract: fn(crate::data::auras::AuraEffect) -> Option<f64>,
+    ) -> f64 {
+        let (carriers, self_effectiveness) = self.coaction_drift();
+        self.auras
+            .iter()
+            .filter_map(|pick| {
+                let d = crate::data::auras::by_id(&pick.id)?;
+                if !d.pays(class, pools) {
+                    return None;
+                }
+                let copies = if d.squad_stacking { pick.count.clamp(1, 4) as usize } else { 1 };
+                let factor = Self::aura_copies_factor(&carriers, self_effectiveness, copies, true);
+                let sum: f64 = d
+                    .effects
+                    .iter()
+                    .filter_map(|&e| extract(e).map(|v| d.scale_rank(v, pick.rank) * factor))
+                    .sum();
+                Some(sum)
+            })
+            .sum()
+    }
+
     /// Fold the picks into effects. `class` is the weapon's own class, because
     /// the Amp family pays ONE class and nothing to any other.
     pub fn squad(&self, class: &str) -> SquadEffects {
         use crate::data::auras::AuraEffect;
         use crate::data::shards::ShardEffect;
         let mut out = SquadEffects::default();
-        // COACTION DRIFT FIRST: it multiplies the other auras and does nothing
-        // itself, so it has to be known before any of them is added.
-        let strength = 1.0
-            + self
-                .auras
-                .iter()
-                .filter_map(|p| crate::data::auras::by_id(&p.id))
-                .filter_map(|d| match d.effect {
-                    AuraEffect::AuraStrength(v) => Some(v),
-                    _ => None,
-                })
-                .sum::<f64>();
+        let (carriers, self_effectiveness) = self.coaction_drift();
         for pick in &self.auras {
             let Some(d) = crate::data::auras::by_id(&pick.id) else { continue };
             // A SQUAD-STACKING AURA IS ADDITIVE WITH ITSELF, 1 to 4; one that is
             // not ignores the count rather than multiplying by it.
-            let n = if d.squad_stacking { pick.count.clamp(1, 4) as f64 } else { 1.0 };
-            match d.effect {
-                AuraEffect::EnemyArmor(v) => out.enemy_armor_multiplier += v * n * strength,
-                AuraEffect::EnemyShield(v) => out.enemy_shield_multiplier += v * n * strength,
-                AuraEffect::WeaponDamage(_)
-                | AuraEffect::WeaponStatusChance(_)
-                | AuraEffect::InitialCombo(_)
-                | AuraEffect::HeavyWindUpSpeed(_)
-                | AuraEffect::MeleeComboDuration(_) => {}
-                AuraEffect::MarkedDamage(v) => out.marked_damage_bonus += v * n * strength,
-                AuraEffect::AuraStrength(_) => {}
-                AuraEffect::None => {}
+            let copies = if d.squad_stacking { pick.count.clamp(1, 4) as usize } else { 1 };
+            for &ef in &d.effects {
+                match ef {
+                    AuraEffect::EnemyArmor(v) => {
+                        out.enemy_armor_multiplier +=
+                            d.scale_rank(v, pick.rank) * Self::aura_copies_factor(&carriers, self_effectiveness, copies, false);
+                    }
+                    AuraEffect::EnemyShield(v) => {
+                        out.enemy_shield_multiplier +=
+                            d.scale_rank(v, pick.rank) * Self::aura_copies_factor(&carriers, self_effectiveness, copies, false);
+                    }
+                    AuraEffect::MarkedDamage(v) => {
+                        out.marked_damage_bonus +=
+                            d.scale_rank(v, pick.rank) * Self::aura_copies_factor(&carriers, self_effectiveness, copies, true);
+                    }
+                    AuraEffect::WeaponDamage(_)
+                    | AuraEffect::WeaponStatusChance(_)
+                    | AuraEffect::InitialCombo(_)
+                    | AuraEffect::HeavyWindUpSpeed(_)
+                    | AuraEffect::MeleeComboDuration(_)
+                    | AuraEffect::AuraStrength(_)
+                    | AuraEffect::AuraEffectiveness(_)
+                    | AuraEffect::None => {}
+                }
             }
         }
         for pick in &self.shards {
@@ -478,173 +560,42 @@ impl Tenno {
     /// The base-damage bonus the AMP family and Steel Charge grant a weapon of `class`,
     /// which lands in the base-damage mod bucket (additive with Serration / Pressure Point).
     pub fn aura_damage_bonus(&self, class: &str, pools: &[&str]) -> f64 {
-        use crate::data::auras::AuraEffect;
-        let strength = 1.0
-            + self
-                .auras
-                .iter()
-                .filter_map(|p| crate::data::auras::by_id(&p.id))
-                .flat_map(|d| d.effects.iter())
-                .filter_map(|e| match *e {
-                    AuraEffect::AuraStrength(v) => Some(v),
-                    _ => None,
-                })
-                .sum::<f64>();
-        self.auras
-            .iter()
-            .filter_map(|p| {
-                let d = crate::data::auras::by_id(&p.id)?;
-                if !d.pays(class, pools) {
-                    return None;
-                }
-                let n = if d.squad_stacking { p.count.clamp(1, 4) as f64 } else { 1.0 };
-                let sum: f64 = d
-                    .effects
-                    .iter()
-                    .filter_map(|e| match *e {
-                        AuraEffect::WeaponDamage(v) => Some(v * n),
-                        _ => None,
-                    })
-                    .sum();
-                Some(sum)
-            })
-            .sum::<f64>()
-            * strength
+        self.sum_player_aura(class, pools, |e| match e {
+            crate::data::auras::AuraEffect::WeaponDamage(v) => Some(v),
+            _ => None,
+        })
     }
 
     /// Flat initial melee combo granted by squad auras (Ready Steel).
     pub fn aura_initial_combo_bonus(&self, class: &str, pools: &[&str]) -> f64 {
-        use crate::data::auras::AuraEffect;
-        let strength = 1.0
-            + self
-                .auras
-                .iter()
-                .filter_map(|p| crate::data::auras::by_id(&p.id))
-                .flat_map(|d| d.effects.iter())
-                .filter_map(|e| match *e {
-                    AuraEffect::AuraStrength(v) => Some(v),
-                    _ => None,
-                })
-                .sum::<f64>();
-        self.auras
-            .iter()
-            .filter_map(|p| {
-                let d = crate::data::auras::by_id(&p.id)?;
-                if !d.pays(class, pools) {
-                    return None;
-                }
-                let n = if d.squad_stacking { p.count.clamp(1, 4) as f64 } else { 1.0 };
-                let sum: f64 = d
-                    .effects
-                    .iter()
-                    .filter_map(|e| match *e {
-                        AuraEffect::InitialCombo(v) => Some(v * n),
-                        _ => None,
-                    })
-                    .sum();
-                Some(sum)
-            })
-            .sum::<f64>()
-            * strength
+        self.sum_player_aura(class, pools, |e| match e {
+            crate::data::auras::AuraEffect::InitialCombo(v) => Some(v),
+            _ => None,
+        })
     }
 
     /// Additive heavy attack wind-up speed granted by squad auras (Swift Momentum).
     pub fn aura_heavy_windup_speed_bonus(&self, class: &str, pools: &[&str]) -> f64 {
-        use crate::data::auras::AuraEffect;
-        let strength = 1.0
-            + self
-                .auras
-                .iter()
-                .filter_map(|p| crate::data::auras::by_id(&p.id))
-                .flat_map(|d| d.effects.iter())
-                .filter_map(|e| match *e {
-                    AuraEffect::AuraStrength(v) => Some(v),
-                    _ => None,
-                })
-                .sum::<f64>();
-        self.auras
-            .iter()
-            .filter_map(|p| {
-                let d = crate::data::auras::by_id(&p.id)?;
-                if !d.pays(class, pools) {
-                    return None;
-                }
-                let n = if d.squad_stacking { p.count.clamp(1, 4) as f64 } else { 1.0 };
-                let sum: f64 = d
-                    .effects
-                    .iter()
-                    .filter_map(|e| match *e {
-                        AuraEffect::HeavyWindUpSpeed(v) => Some(v * n),
-                        _ => None,
-                    })
-                    .sum();
-                Some(sum)
-            })
-            .sum::<f64>()
-            * strength
+        self.sum_player_aura(class, pools, |e| match e {
+            crate::data::auras::AuraEffect::HeavyWindUpSpeed(v) => Some(v),
+            _ => None,
+        })
     }
 
     /// Flat seconds added to melee combo duration by squad auras (Swift Momentum).
     pub fn aura_melee_combo_duration_bonus(&self, class: &str, pools: &[&str]) -> f64 {
-        use crate::data::auras::AuraEffect;
-        let strength = 1.0
-            + self
-                .auras
-                .iter()
-                .filter_map(|p| crate::data::auras::by_id(&p.id))
-                .flat_map(|d| d.effects.iter())
-                .filter_map(|e| match *e {
-                    AuraEffect::AuraStrength(v) => Some(v),
-                    _ => None,
-                })
-                .sum::<f64>();
-        self.auras
-            .iter()
-            .filter_map(|p| {
-                let d = crate::data::auras::by_id(&p.id)?;
-                if !d.pays(class, pools) {
-                    return None;
-                }
-                let n = if d.squad_stacking { p.count.clamp(1, 4) as f64 } else { 1.0 };
-                let sum: f64 = d
-                    .effects
-                    .iter()
-                    .filter_map(|e| match *e {
-                        AuraEffect::MeleeComboDuration(v) => Some(v * n),
-                        _ => None,
-                    })
-                    .sum();
-                Some(sum)
-            })
-            .sum::<f64>()
-            * strength
+        self.sum_player_aura(class, pools, |e| match e {
+            crate::data::auras::AuraEffect::MeleeComboDuration(v) => Some(v),
+            _ => None,
+        })
     }
 
     /// The relative weapon status-chance bonus granted by squad auras (Elemental Focus).
     pub fn aura_status_chance_bonus(&self, class: &str, pools: &[&str]) -> f64 {
-        use crate::data::auras::AuraEffect;
-        let strength = 1.0
-            + self
-                .auras
-                .iter()
-                .filter_map(|p| crate::data::auras::by_id(&p.id))
-                .filter_map(|d| match d.effect {
-                    AuraEffect::AuraStrength(v) => Some(v),
-                    _ => None,
-                })
-                .sum::<f64>();
-        self.auras
-            .iter()
-            .filter_map(|p| {
-                let d = crate::data::auras::by_id(&p.id)?;
-                let n = if d.squad_stacking { p.count.clamp(1, 4) as f64 } else { 1.0 };
-                match d.effect {
-                    AuraEffect::WeaponStatusChance(v) if d.pays(class, pools) => Some(v * n),
-                    _ => None,
-                }
-            })
-            .sum::<f64>()
-            * strength
+        self.sum_player_aura(class, pools, |e| match e {
+            crate::data::auras::AuraEffect::WeaponStatusChance(v) => Some(v),
+            _ => None,
+        })
     }
 }
 
@@ -1154,34 +1105,87 @@ mod tests {
             assert_eq!(bonus(&t, w), 0.0, "{w}: no aura, no bonus");
         }
 
-        t.auras = vec![AuraPick { id: "rifle_amp".into(), count: 1 }];
+        t.auras = vec![AuraPick::new("rifle_amp", 1)];
         assert_eq!(bonus(&t, "braton_prime"), 0.27, "a rifle is the obvious one");
         assert_eq!(bonus(&t, "cernos_prime"), 0.27, "a BOW draws the rifle pool and is paid");
         assert_eq!(bonus(&t, "rubico_prime"), 0.27, "so does a sniper");
         assert_eq!(bonus(&t, "boar_prime"), 0.0, "a shotgun is NOT paid by Rifle Amp");
         assert_eq!(bonus(&t, "lex_prime"), 0.0, "nor a pistol");
 
-        t.auras = vec![AuraPick { id: "dead_eye".into(), count: 1 }];
+        t.auras = vec![AuraPick::new("dead_eye", 1)];
         assert_eq!(bonus(&t, "rubico_prime"), 0.525, "Dead Eye pays an actual sniper");
         assert_eq!(bonus(&t, "cernos_prime"), 0.0,
             "…and NOT a bow, which draws sniper ammo and is named as excluded");
         assert_eq!(bonus(&t, "braton_prime"), 0.0, "nor an assault rifle");
 
-        t.auras = vec![AuraPick { id: "shotgun_amp".into(), count: 1 }];
+        t.auras = vec![AuraPick::new("shotgun_amp", 1)];
         assert_eq!(bonus(&t, "boar_prime"), 0.18, "the shotgun amp is the SMALLER number");
         assert_eq!(bonus(&t, "braton_prime"), 0.0);
 
-        t.auras = vec![AuraPick { id: "pistol_amp".into(), count: 1 }];
+        t.auras = vec![AuraPick::new("pistol_amp", 1)];
         assert_eq!(bonus(&t, "lex_prime"), 0.27);
         assert_eq!(bonus(&t, "braton_prime"), 0.0);
 
-        // COACTION DRIFT MULTIPLIES THE OTHERS AND DOES NOTHING ITSELF — so it
-        // is worth zero alone and +15% of whatever it is carried with.
-        t.auras = vec![AuraPick { id: "coaction_drift".into(), count: 1 }];
+        // COACTION DRIFT MULTIPLIES THE OTHERS AND DOES NOTHING ITSELF — it
+        // grants +15% Aura Strength AND +15% Aura Effectiveness on player-affecting
+        // auras when carried by the player (1.15 * 1.15), or +15% Aura Strength
+        // alone when only a teammate carries it.
+        t.auras = vec![AuraPick::new("coaction_drift", 1)];
         assert_eq!(bonus(&t, "braton_prime"), 0.0, "it grants no damage of its own");
-        t.auras.push(AuraPick { id: "rifle_amp".into(), count: 1 });
+        t.auras.push(AuraPick::new("rifle_amp", 1));
+        assert!((bonus(&t, "braton_prime") - 0.27 * 1.15 * 1.15).abs() < 1e-9,
+            "…and lifts the amp by Aura Strength and Aura Effectiveness");
+        t.auras[0].self_equipped = false;
         assert!((bonus(&t, "braton_prime") - 0.27 * 1.15).abs() < 1e-9,
-            "…and lifts the amp it is carried with");
+            "teammate-only Coaction Drift grants Aura Strength without self Effectiveness");
+    }
+
+    #[test]
+    fn coaction_drift_splits_aura_strength_and_effectiveness_across_squad_counts() {
+        use crate::data::auras::AuraPick;
+        let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
+
+        // Enemy-only auras (Corrosive Projection, Shield Disruption): Aura Strength ONLY.
+        let mut t = default_tenno().clone();
+        t.auras = vec![AuraPick::new("corrosive_projection", 1), AuraPick::new("coaction_drift", 1)];
+        assert!(near(t.squad("rifle").enemy_armor_multiplier, -0.207));
+
+        t.auras = vec![AuraPick::new("corrosive_projection", 4), AuraPick::new("coaction_drift", 1)];
+        assert!(near(t.squad("rifle").enemy_armor_multiplier, -0.747));
+
+        t.auras = vec![AuraPick::new("corrosive_projection", 4), AuraPick::new("coaction_drift", 4)];
+        assert!(near(t.squad("rifle").enemy_armor_multiplier, -0.828));
+
+        t.auras = vec![AuraPick::new("shield_disruption", 1), AuraPick::new("coaction_drift", 1)];
+        assert!(near(t.squad("rifle").enemy_shield_multiplier, -0.207));
+
+        // Player-affecting auras (Steel Charge, Ready Steel, Swift Momentum):
+        // boosted carriers get (1 + s) and the wearer multiplies all copies by (1 + self_eff).
+        let praedos = crate::model::WeaponBase::from_data("praedos", false, &[]);
+        t.auras = vec![AuraPick::new("steel_charge", 1), AuraPick::new("coaction_drift", 1)];
+        assert!(near(t.aura_damage_bonus(praedos.class, praedos.mod_pools), 0.7935));
+
+        t.auras = vec![AuraPick::new("steel_charge", 4), AuraPick::new("coaction_drift", 1)];
+        assert!(near(t.aura_damage_bonus(praedos.class, praedos.mod_pools), 2.8635));
+
+        t.auras = vec![AuraPick::new("steel_charge", 4), AuraPick::new("coaction_drift", 4)];
+        assert!(near(t.aura_damage_bonus(praedos.class, praedos.mod_pools), 3.174));
+
+        // Teammate carries Steel Charge + Coaction Drift; active player has no Coaction Drift.
+        let mut cd_mate = AuraPick::new("coaction_drift", 1);
+        cd_mate.self_equipped = false;
+        t.auras = vec![AuraPick::new("steel_charge", 1), cd_mate];
+        assert!(near(t.aura_damage_bonus(praedos.class, praedos.mod_pools), 0.69));
+
+        // Ready Steel & Swift Momentum with 1 Coaction Drift on self.
+        t.auras = vec![
+            AuraPick::new("ready_steel", 1),
+            AuraPick::new("swift_momentum", 1),
+            AuraPick::new("coaction_drift", 1),
+        ];
+        assert!(near(t.aura_initial_combo_bonus(praedos.class, praedos.mod_pools), 24.0 * 1.15 * 1.15));
+        assert!(near(t.aura_heavy_windup_speed_bonus(praedos.class, praedos.mod_pools), 0.30 * 1.15 * 1.15));
+        assert!(near(t.aura_melee_combo_duration_bonus(praedos.class, praedos.mod_pools), 6.0 * 1.15 * 1.15));
     }
 
     #[test]
@@ -1201,7 +1205,7 @@ mod tests {
         ];
         let gun_ids = ["braton_prime", "boar_prime", "lex_prime", "balefire_charger"];
 
-        t.auras = vec![AuraPick { id: "steel_charge".into(), count: 1 }];
+        t.auras = vec![AuraPick::new("steel_charge", 1)];
         for w in melee_ids {
             let b = crate::model::WeaponBase::from_data(w, false, &[]);
             assert!((t.aura_damage_bonus(b.class, b.mod_pools) - 0.60).abs() < 1e-9, "{w}");
@@ -1212,7 +1216,7 @@ mod tests {
         }
 
         // 4 copies of Steel Charge in squad stack additively to +240%.
-        t.auras = vec![AuraPick { id: "steel_charge".into(), count: 4 }];
+        t.auras = vec![AuraPick::new("steel_charge", 4)];
         let eb = crate::model::WeaponBase::from_data("exalted_blade", false, &[]);
         assert!((t.aura_damage_bonus(eb.class, eb.mod_pools) - 2.40).abs() < 1e-9);
 
@@ -1221,8 +1225,8 @@ mod tests {
         let praedos = crate::model::WeaponBase::from_data("praedos", false, &[]);
         let bare = crate::build::loadout::resolve_for(&praedos, &[], crate::model::StackPolicy::AssumedMax, default_tenno());
         t.auras = vec![
-            AuraPick { id: "ready_steel".into(), count: 1 },
-            AuraPick { id: "swift_momentum".into(), count: 1 },
+            AuraPick::new("ready_steel", 1),
+            AuraPick::new("swift_momentum", 1),
         ];
         let with_auras = crate::build::loadout::resolve_for(&praedos, &[], crate::model::StackPolicy::AssumedMax, &t);
         assert!((with_auras.initial_combo - bare.initial_combo - 24.0).abs() < 1e-9);
