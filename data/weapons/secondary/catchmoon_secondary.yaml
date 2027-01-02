@@ -48,6 +48,7 @@ headshot_multiplier: 1.0
 co_behavior: independent
 
 attack:
+  ignore_headshot_bonus: true
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from
   spread:
@@ -75,8 +76,8 @@ attack:
   forced_impact_range: { within_m: 9, scales_with_projectile_speed: true }
   damage: { heat: 184, impact: 106 }
 
-unmodeled:
-- Eclipse's damage buff does not reach this chamber in game (wiki, Bugs); here a buff reaches every weapon, so with Eclipse up the number reads high.
+bespoke:
+  excluded_final_damage_family: eclipse
 
 source:
   url: https://wiki.warframe.com/w/Catchmoon

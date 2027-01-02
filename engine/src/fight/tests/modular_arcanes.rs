@@ -528,6 +528,7 @@ fn primary_kitguns_client_assembly_seeker_battery_and_residual_offset_hold() {
         assert!((min_dmg - 10.0).abs() < 1e-6, "{weapon_id} brash min_dmg={min_dmg}");
         assert!(base.ignore_headshot_bonus, "{weapon_id} must ignore headshot bonus");
     }
+    assert!(base_panel("catchmoon_secondary", false).ignore_headshot_bonus);
     // 5. Tombfinger primary charged (90 m/s) vs quick (180 m/s) speeds.
     let tf_charged = base_panel("tombfinger_primary", false);
     let tf_quick = base_panel("tombfinger_primary_quick", false);
