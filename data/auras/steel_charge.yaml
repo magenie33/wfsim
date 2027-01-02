@@ -6,10 +6,12 @@ base_drain: 4
 max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Aura/PlayerMeleeAuraMod
 description: "Squad receives +60% Melee Damage"
+squad_stacking: true
 
 effects:
-  - kind: unmodelled
-    applies_to: a squad effect, and nothing in this Warframe's own panel
+  - kind: weapon_damage_bonus
+    rankMax: 0.60
+    requires_pool: melee
 
 source:
   url: https://wiki.warframe.com/w/Steel_Charge

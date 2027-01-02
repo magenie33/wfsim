@@ -33,6 +33,12 @@ pub enum AuraEffect {
     WeaponDamage(f64),
     /// Elemental Focus — additive weapon status-chance bonus across the squad.
     WeaponStatusChance(f64),
+    /// Ready Steel — flat initial melee combo across the squad.
+    InitialCombo(f64),
+    /// Swift Momentum — additive melee heavy attack wind-up speed across the squad.
+    HeavyWindUpSpeed(f64),
+    /// Swift Momentum — flat seconds added to melee combo duration across the squad.
+    MeleeComboDuration(f64),
     /// Mecha Empowered — multiplicative damage multiplier on marked targets (`+150%` = `2.5x`).
     MarkedDamage(f64),
     /// Coaction Drift: it multiplies the OTHER auras and does nothing itself.
@@ -101,6 +107,9 @@ pub struct AuraDef {
     /// *"reducing enemy armor up to 72% with a 4-player squad"*.
     pub squad_stacking: bool,
     pub effect: AuraEffect,
+    /// All fight-relevant effects on this aura (preserving multi-effect cards
+    /// such as Swift Momentum and Coaction Drift).
+    pub effects: Vec<AuraEffect>,
     /// WHAT IT PAYS, and the family does not agree on the question. Three of
     /// the four amps match a MOD POOL — Rifle Amp "also affects bows, sniper
     /// rifles and launchers" and not shotguns, which is the `rifle` pool
@@ -146,6 +155,9 @@ fn parse_effect(e: &RawEffect) -> AuraEffect {
         "enemy_shield_multiplier" => AuraEffect::EnemyShield(e.rank_max),
         "weapon_damage_bonus" => AuraEffect::WeaponDamage(e.rank_max),
         "weapon_status_chance_bonus" => AuraEffect::WeaponStatusChance(e.rank_max),
+        "initial_combo" => AuraEffect::InitialCombo(e.rank_max),
+        "heavy_windup_speed_bonus" => AuraEffect::HeavyWindUpSpeed(e.rank_max),
+        "melee_combo_duration_bonus" => AuraEffect::MeleeComboDuration(e.rank_max),
         "marked_damage_bonus" => AuraEffect::MarkedDamage(e.rank_max),
         "aura_strength_bonus" => AuraEffect::AuraStrength(e.rank_max),
         "unmodelled" => AuraEffect::None,
@@ -199,6 +211,7 @@ pub fn all() -> &'static [AuraDef] {
                         .map(|x| x.rank_max),
                     squad_stacking: r.squad_stacking,
                     effect: at.map(|i| effects[i]).unwrap_or(AuraEffect::None),
+                    effects: effects.into_iter().filter(|x| *x != AuraEffect::None).collect(),
                     requires_pool: e.requires_pool.clone(),
                     requires_class: e.requires_class.clone(),
                 }
@@ -237,13 +250,31 @@ mod tests {
         // any pool — bows draw sniper ammo and are not paid.
         assert_eq!(by_id("dead_eye").unwrap().requires_class.as_deref(), Some("sniper"));
         assert_eq!(by_id("rifle_amp").unwrap().requires_pool.as_deref(), Some("rifle"));
-        for id in ["rifle_amp", "pistol_amp", "shotgun_amp", "dead_eye"] {
+        for id in ["rifle_amp", "pistol_amp", "shotgun_amp", "dead_eye", "steel_charge"] {
             let d = by_id(id).unwrap_or_else(|| panic!("{id}"));
             assert!(
                 d.requires_pool.is_some() || d.requires_class.is_some(),
                 "{id} must name what it pays — an amp with neither pays everything"
             );
             assert!(matches!(d.effect, AuraEffect::WeaponDamage(_)));
+            assert!(in_fight(d), "{id} must be available in fight squad picker");
         }
+        let sc = by_id("steel_charge").expect("Steel Charge");
+        assert_eq!(sc.effect, AuraEffect::WeaponDamage(0.60));
+        assert_eq!(sc.requires_pool.as_deref(), Some("melee"));
+        assert!(sc.squad_stacking);
+
+        let rs = by_id("ready_steel").expect("Ready Steel");
+        assert_eq!(rs.effect, AuraEffect::InitialCombo(24.0));
+        assert_eq!(rs.requires_pool.as_deref(), Some("melee"));
+        assert!(rs.squad_stacking && in_fight(rs));
+
+        let sm = by_id("swift_momentum").expect("Swift Momentum");
+        assert_eq!(
+            sm.effects,
+            vec![AuraEffect::HeavyWindUpSpeed(0.30), AuraEffect::MeleeComboDuration(6.0)]
+        );
+        assert_eq!(sm.requires_pool.as_deref(), Some("melee"));
+        assert!(sm.squad_stacking && in_fight(sm));
     }
 }

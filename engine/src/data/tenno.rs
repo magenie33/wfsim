@@ -340,7 +340,11 @@ impl Tenno {
             match d.effect {
                 AuraEffect::EnemyArmor(v) => out.enemy_armor_multiplier += v * n * strength,
                 AuraEffect::EnemyShield(v) => out.enemy_shield_multiplier += v * n * strength,
-                AuraEffect::WeaponDamage(_) | AuraEffect::WeaponStatusChance(_) => {}
+                AuraEffect::WeaponDamage(_)
+                | AuraEffect::WeaponStatusChance(_)
+                | AuraEffect::InitialCombo(_)
+                | AuraEffect::HeavyWindUpSpeed(_)
+                | AuraEffect::MeleeComboDuration(_) => {}
                 AuraEffect::MarkedDamage(v) => out.marked_damage_bonus += v * n * strength,
                 AuraEffect::AuraStrength(_) => {}
                 AuraEffect::None => {}
@@ -471,8 +475,8 @@ impl Tenno {
         out
     }
 
-    /// The base-damage bonus the AMP family grants a weapon of `class`, which
-    /// is the one aura effect that lands in a mod bucket.
+    /// The base-damage bonus the AMP family and Steel Charge grant a weapon of `class`,
+    /// which lands in the base-damage mod bucket (additive with Serration / Pressure Point).
     pub fn aura_damage_bonus(&self, class: &str, pools: &[&str]) -> f64 {
         use crate::data::auras::AuraEffect;
         let strength = 1.0
@@ -480,20 +484,137 @@ impl Tenno {
                 .auras
                 .iter()
                 .filter_map(|p| crate::data::auras::by_id(&p.id))
-                .filter_map(|d| match d.effect {
+                .flat_map(|d| d.effects.iter())
+                .filter_map(|e| match *e {
                     AuraEffect::AuraStrength(v) => Some(v),
                     _ => None,
                 })
                 .sum::<f64>();
         self.auras
             .iter()
-            .filter_map(|p| crate::data::auras::by_id(&p.id))
-            .filter_map(|d| match d.effect {
-                // `pays` IS THE GATE, and it asks two different questions: a
-                // POOL for the three amps that follow mod compatibility, a
-                // CLASS for Dead Eye, which is narrower than any pool.
-                AuraEffect::WeaponDamage(v) if d.pays(class, pools) => Some(v),
-                _ => None,
+            .filter_map(|p| {
+                let d = crate::data::auras::by_id(&p.id)?;
+                if !d.pays(class, pools) {
+                    return None;
+                }
+                let n = if d.squad_stacking { p.count.clamp(1, 4) as f64 } else { 1.0 };
+                let sum: f64 = d
+                    .effects
+                    .iter()
+                    .filter_map(|e| match *e {
+                        AuraEffect::WeaponDamage(v) => Some(v * n),
+                        _ => None,
+                    })
+                    .sum();
+                Some(sum)
+            })
+            .sum::<f64>()
+            * strength
+    }
+
+    /// Flat initial melee combo granted by squad auras (Ready Steel).
+    pub fn aura_initial_combo_bonus(&self, class: &str, pools: &[&str]) -> f64 {
+        use crate::data::auras::AuraEffect;
+        let strength = 1.0
+            + self
+                .auras
+                .iter()
+                .filter_map(|p| crate::data::auras::by_id(&p.id))
+                .flat_map(|d| d.effects.iter())
+                .filter_map(|e| match *e {
+                    AuraEffect::AuraStrength(v) => Some(v),
+                    _ => None,
+                })
+                .sum::<f64>();
+        self.auras
+            .iter()
+            .filter_map(|p| {
+                let d = crate::data::auras::by_id(&p.id)?;
+                if !d.pays(class, pools) {
+                    return None;
+                }
+                let n = if d.squad_stacking { p.count.clamp(1, 4) as f64 } else { 1.0 };
+                let sum: f64 = d
+                    .effects
+                    .iter()
+                    .filter_map(|e| match *e {
+                        AuraEffect::InitialCombo(v) => Some(v * n),
+                        _ => None,
+                    })
+                    .sum();
+                Some(sum)
+            })
+            .sum::<f64>()
+            * strength
+    }
+
+    /// Additive heavy attack wind-up speed granted by squad auras (Swift Momentum).
+    pub fn aura_heavy_windup_speed_bonus(&self, class: &str, pools: &[&str]) -> f64 {
+        use crate::data::auras::AuraEffect;
+        let strength = 1.0
+            + self
+                .auras
+                .iter()
+                .filter_map(|p| crate::data::auras::by_id(&p.id))
+                .flat_map(|d| d.effects.iter())
+                .filter_map(|e| match *e {
+                    AuraEffect::AuraStrength(v) => Some(v),
+                    _ => None,
+                })
+                .sum::<f64>();
+        self.auras
+            .iter()
+            .filter_map(|p| {
+                let d = crate::data::auras::by_id(&p.id)?;
+                if !d.pays(class, pools) {
+                    return None;
+                }
+                let n = if d.squad_stacking { p.count.clamp(1, 4) as f64 } else { 1.0 };
+                let sum: f64 = d
+                    .effects
+                    .iter()
+                    .filter_map(|e| match *e {
+                        AuraEffect::HeavyWindUpSpeed(v) => Some(v * n),
+                        _ => None,
+                    })
+                    .sum();
+                Some(sum)
+            })
+            .sum::<f64>()
+            * strength
+    }
+
+    /// Flat seconds added to melee combo duration by squad auras (Swift Momentum).
+    pub fn aura_melee_combo_duration_bonus(&self, class: &str, pools: &[&str]) -> f64 {
+        use crate::data::auras::AuraEffect;
+        let strength = 1.0
+            + self
+                .auras
+                .iter()
+                .filter_map(|p| crate::data::auras::by_id(&p.id))
+                .flat_map(|d| d.effects.iter())
+                .filter_map(|e| match *e {
+                    AuraEffect::AuraStrength(v) => Some(v),
+                    _ => None,
+                })
+                .sum::<f64>();
+        self.auras
+            .iter()
+            .filter_map(|p| {
+                let d = crate::data::auras::by_id(&p.id)?;
+                if !d.pays(class, pools) {
+                    return None;
+                }
+                let n = if d.squad_stacking { p.count.clamp(1, 4) as f64 } else { 1.0 };
+                let sum: f64 = d
+                    .effects
+                    .iter()
+                    .filter_map(|e| match *e {
+                        AuraEffect::MeleeComboDuration(v) => Some(v * n),
+                        _ => None,
+                    })
+                    .sum();
+                Some(sum)
             })
             .sum::<f64>()
             * strength
@@ -1061,6 +1182,58 @@ mod tests {
         t.auras.push(AuraPick { id: "rifle_amp".into(), count: 1 });
         assert!((bonus(&t, "braton_prime") - 0.27 * 1.15).abs() < 1e-9,
             "…and lifts the amp it is carried with");
+    }
+
+    #[test]
+    fn melee_auras_pay_melee_and_exalted_melee_only() {
+        use crate::data::auras::AuraPick;
+        let mut t = default_tenno().clone();
+        let melee_ids = [
+            "praedos",
+            "glaive_prime",
+            "exalted_blade",
+            "valkyr_talons",
+            "desert_wind",
+            "iron_staff",
+            "shadow_claws",
+            "diwata",
+            "garuda_talons",
+        ];
+        let gun_ids = ["braton_prime", "boar_prime", "lex_prime", "balefire_charger"];
+
+        t.auras = vec![AuraPick { id: "steel_charge".into(), count: 1 }];
+        for w in melee_ids {
+            let b = crate::model::WeaponBase::from_data(w, false, &[]);
+            assert!((t.aura_damage_bonus(b.class, b.mod_pools) - 0.60).abs() < 1e-9, "{w}");
+        }
+        for w in gun_ids {
+            let b = crate::model::WeaponBase::from_data(w, false, &[]);
+            assert_eq!(t.aura_damage_bonus(b.class, b.mod_pools), 0.0, "{w}");
+        }
+
+        // 4 copies of Steel Charge in squad stack additively to +240%.
+        t.auras = vec![AuraPick { id: "steel_charge".into(), count: 4 }];
+        let eb = crate::model::WeaponBase::from_data("exalted_blade", false, &[]);
+        assert!((t.aura_damage_bonus(eb.class, eb.mod_pools) - 2.40).abs() < 1e-9);
+
+        // Ready Steel (+24 Initial Combo solo, +96 four-stack) and Swift Momentum
+        // (+30% Heavy Windup, +6s Combo Duration solo) apply cleanly through resolve_for.
+        let praedos = crate::model::WeaponBase::from_data("praedos", false, &[]);
+        let bare = crate::build::loadout::resolve_for(&praedos, &[], crate::model::StackPolicy::AssumedMax, default_tenno());
+        t.auras = vec![
+            AuraPick { id: "ready_steel".into(), count: 1 },
+            AuraPick { id: "swift_momentum".into(), count: 1 },
+        ];
+        let with_auras = crate::build::loadout::resolve_for(&praedos, &[], crate::model::StackPolicy::AssumedMax, &t);
+        assert!((with_auras.initial_combo - bare.initial_combo - 24.0).abs() < 1e-9);
+        assert!((with_auras.combo_duration_seconds - bare.combo_duration_seconds - 6.0).abs() < 1e-9);
+        assert!((with_auras.windup_bonus - bare.windup_bonus - 0.30).abs() < 1e-9);
+
+        // Firearms ignore Ready Steel and Swift Momentum.
+        let braton = crate::model::WeaponBase::from_data("braton_prime", false, &[]);
+        assert_eq!(t.aura_initial_combo_bonus(braton.class, braton.mod_pools), 0.0);
+        assert_eq!(t.aura_heavy_windup_speed_bonus(braton.class, braton.mod_pools), 0.0);
+        assert_eq!(t.aura_melee_combo_duration_bonus(braton.class, braton.mod_pools), 0.0);
     }
 
     /// AN ARCHON SHARD LANDS IN THE BUCKET A MOD OF THAT STAT FEEDS, and only

@@ -6,10 +6,12 @@ base_drain: 2
 max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Aura/PlayerMeleeStartingComboAuraMod
 description: "Squad begins the mission with +24 Initial Combo"
+squad_stacking: true
 
 effects:
-  - kind: unmodelled
-    applies_to: a squad effect, and nothing in this Warframe's own panel
+  - kind: initial_combo
+    rankMax: 24
+    requires_pool: melee
 
 source:
   url: https://wiki.warframe.com/w/Ready_Steel

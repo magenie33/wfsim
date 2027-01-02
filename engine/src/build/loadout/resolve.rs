@@ -369,8 +369,9 @@ pub fn resolve_for(
     let mut cc_heavy_again = 0.0f64;
     let mut sc_per_combo = 0.0f64;
     // AN EVOLUTION'S COMBO TERMS JOIN THE MODS' BUCKETS, the same sums.
-    let mut combo_duration_add = base.evo_melee_combo_duration;
-    let mut initial_combo = 0.0f64;
+    let mut combo_duration_add =
+        base.evo_melee_combo_duration + tenno.aura_melee_combo_duration_bonus(base.class, base.mod_pools);
+    let mut initial_combo = tenno.aura_initial_combo_bonus(base.class, base.mod_pools);
     let mut heavy_efficiency = base.evo_heavy_attack_efficiency + gate(GatedGrant::HeavyAttackEfficiency);
     let mut combo_duration_mult = 1.0f64;
     let use_air_combo = (tenno.state.airborne || tenno.state.aim_gliding)
@@ -401,7 +402,7 @@ pub fn resolve_for(
     let mut ground_finisher_damage = base.evo_finisher_damage + gate(GatedGrant::GroundFinisherDamage);
     let mut heavy_shock_fraction = 0.0;
     let mut status_chance_on_lifted = 0.0f64;
-    let mut windup_speed = 0.0f64;
+    let mut windup_speed = tenno.aura_heavy_windup_speed_bonus(base.class, base.mod_pools);
     // TENNOKAI: off until a card says otherwise, and every knob a sum.
     let mut tk = Tennokai::default();
     // Seconds a mod adds to the sniper combo's decay window (Harkonar Scope).

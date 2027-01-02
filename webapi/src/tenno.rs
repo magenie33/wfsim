@@ -712,4 +712,42 @@ mod wielder_tests {
         assert!(near(abs[0]["ability_strength"].as_f64().unwrap(), 1.0));
         assert!(near(abs[3]["ability_strength"].as_f64().unwrap(), 1.9));
     }
+
+    #[test]
+    fn steel_charge_stacks_additively_with_pressure_point_and_appears_in_meta() {
+        let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
+        let meta = crate::meta::meta_json();
+        let aura_ids: Vec<&str> = meta["auras"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|a| a["id"].as_str())
+            .collect();
+        for id in ["steel_charge", "ready_steel", "swift_momentum"] {
+            assert!(aura_ids.contains(&id), "{id} missing from /api/meta auras");
+        }
+
+        // Steel Charge (+60%) stacks additively with Primed Pressure Point (+165%):
+        // 1 + 1.65 + 0.60 = 3.25 vs 1 + 1.65 = 2.65.
+        let praedos = wfsim_engine::model::WeaponBase::from_data("praedos", false, &[]);
+        let pool = wfsim_engine::data::mods::pool_for_weapon("praedos");
+        let ppp = pool.iter().find(|m| m.id == "primed_pressure_point").unwrap();
+        let t_none = tenno_from(&json!({}), weapon("praedos"));
+        let t_sc = tenno_from(&json!({"wielder": {"frame": "excalibur", "aura": {"id": "steel_charge"}}}), weapon("praedos"));
+        let t_sc4 = tenno_from(&json!({"auras": [{"id": "steel_charge", "count": 4}]}), weapon("praedos"));
+
+        let p_none = wfsim_engine::build::loadout::resolve_for(&praedos, &[ppp], wfsim_engine::model::StackPolicy::AssumedMax, &t_none);
+        let p_sc = wfsim_engine::build::loadout::resolve_for(&praedos, &[ppp], wfsim_engine::model::StackPolicy::AssumedMax, &t_sc);
+        let p_sc4 = wfsim_engine::build::loadout::resolve_for(&praedos, &[ppp], wfsim_engine::model::StackPolicy::AssumedMax, &t_sc4);
+        assert!(near(p_sc.modified_base / p_none.modified_base, 3.25 / 2.65));
+        assert!(near(p_sc4.modified_base / p_none.modified_base, 5.05 / 2.65));
+
+        // Does not affect firearms.
+        let braton = wfsim_engine::model::WeaponBase::from_data("braton_prime", false, &[]);
+        let tb_none = tenno_from(&json!({}), weapon("braton_prime"));
+        let tb_sc = tenno_from(&json!({"auras": [{"id": "steel_charge", "count": 4}]}), weapon("braton_prime"));
+        let pb_none = wfsim_engine::build::loadout::resolve_for(&braton, &[], wfsim_engine::model::StackPolicy::AssumedMax, &tb_none);
+        let pb_sc = wfsim_engine::build::loadout::resolve_for(&braton, &[], wfsim_engine::model::StackPolicy::AssumedMax, &tb_sc);
+        assert!(near(pb_sc.modified_base, pb_none.modified_base));
+    }
 }
