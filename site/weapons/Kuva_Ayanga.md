@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · Standard conditions · 4-player health · 180 s · KPM | base | 1.3990 | Primed Polar Magazine, Primed Venomous Clip, Primed Combustion Rounds, Primed Dual Rounds, Primed Rubedo-Lined Barrel, Automatic Trigger, Primed Ammo Chain, Hollowed Bullets, Primary Crux, Secondary Enervate | 2026-10-25 15:13 UTC · 3194962a0af7 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 5.0965 | Primed Polar Magazine, Primed Venomous Clip, Primed Combustion Rounds, Primed Dual Rounds, Primed Rubedo-Lined Barrel, Automatic Trigger, Primed Ammo Chain, Hollowed Bullets, Primary Crux, Secondary Enervate | 2026-10-25 15:13 UTC · 3194962a0af7 |
 
-## Not modelled here
-
-- The self-stagger from its own explosion at close range is not modelled; it deals the firer no damage.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Kuva_Ayanga

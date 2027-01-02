@@ -21,7 +21,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 ## Not modelled here
 
-- Knockback and ragdoll displacement are unmodeled. The explosion forces Impact, which can trigger Hemorrhage.
 - Projectiles bounce off surfaces (wiki); there are no walls here.
 
 ## In WFSim

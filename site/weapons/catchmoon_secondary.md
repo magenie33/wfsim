@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · Standard conditions · 4-player health · 180 s · KPM | base | 0.3643 | Frostbite, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Hornet Strike, Galvanized Shot, Lethal Torrent, Pistol Elementalist, Lethal Momentum, Pax Charge, Secondary Enervate | 2026-10-26 21:44 UTC · 14c617506965 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · Standard conditions · 180 s · KPM | base | 0.8908 | Frostbite, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Hornet Strike, Galvanized Shot, Lethal Torrent, Pistol Elementalist, Lethal Momentum, Pax Charge, Secondary Enervate | 2026-10-26 21:44 UTC · 14c617506965 |
 
-## Not modelled here
-
-- Eclipse's damage buff does not reach this chamber in game (wiki, Bugs); here a buff reaches every weapon, so with Eclipse up the number reads high.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/catchmoon_secondary
