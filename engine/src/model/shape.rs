@@ -577,6 +577,8 @@ pub enum BeamSpreadMode {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct SpreadRuntime {
+    /// Buff identity and flat degrees per active stack.
+    pub stacked_spread: Option<(&'static str, f64)>,
     pub timing: Option<SpreadTiming>,
     pub inverse: bool,
     pub fan: Option<SpreadFan>,

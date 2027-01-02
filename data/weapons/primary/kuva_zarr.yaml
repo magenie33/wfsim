@@ -12,7 +12,7 @@ form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 transform_group: kuva_zarr
 mod_pools: [primary, rifle, assault_rifle]   # assault_rifle takes launchers (M106)
-compatibility_tags: [aoe]
+compatibility_tags: [aoe, projectile, assault_ammo]
 mastery_rank: 15
 # RANK 40 after 5 polarizations — 80 capacity (docs/INVESTMENT.md).
 max_rank: 40
@@ -84,8 +84,7 @@ attack:
     extra_hit_reads: even   # see notes: extra_hit_reads
     radius_m: 7.0
     falloff_start_m: 0.0
-    # Linear 0.0-7.0 m, 100% -> 30%.
-    falloff_reduction: 0.7
+    falloff_exponent: 0.7
     crit_chance: 0.25
     crit_multiplier: 2.5
     status_chance: 0.31
@@ -95,11 +94,6 @@ attack:
   # THREE BOMBLETS — "then splits into 3 smaller bomblets that rain down on the
   # point of impact". Module attacks 3 and 4, which carry the shell's own crit
   # and status.
-  #
-  # THE BOMBLET'S FALLOFF IS THE PAGE'S: "Explosion and bomblets have linear
-  # Damage Falloff from 100% to 30% from central impact", which names the
-  # bomblets. The module's attack 4 says `Reduction = 0.1` — barely any falloff
-  # at all — and loses: page before module (docs/DATA_SOURCES.md).
   cluster:
     count: 3
     damage: { impact: 15.0 }
@@ -112,13 +106,14 @@ attack:
       damage: { blast: 50.0 }
       radius_m: 3.0
       falloff_start_m: 0.0
-      falloff_reduction: 0.7
+      falloff_exponent: 0.1
       crit_chance: 0.25
       crit_multiplier: 2.5
       status_chance: 0.31
 
 bespoke:
   cluster_flight:
+    cluster_direction: [0.0, 0.5, 1.0]
     speed: 8.0
     lifetime: 2.0
     lifetime_variance: 0.25

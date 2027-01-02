@@ -1,5 +1,6 @@
 id: afentis_prime
 name: Afentis Prime
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 # THE AFENTIS WITH A 5.5-METRE BLAST rather than three.
@@ -70,7 +71,7 @@ attack:
     extra_hit_reads: { impact: 0, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
     radius_m: 5.5
     falloff_start_m: 0.0
-    falloff_reduction: 0.5
+    falloff_exponent: 0.5
     crit_chance: 0.26
     crit_multiplier: 2.6
     status_chance: 0.3

@@ -1,5 +1,6 @@
 id: reconifex
 name: Reconifex
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # A TWO-HUNDRED-ROUND BELT WITH A FIVE-SECOND RELOAD, and an ACTIVE RELOAD that

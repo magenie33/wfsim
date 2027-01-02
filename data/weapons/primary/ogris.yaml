@@ -9,7 +9,7 @@ class: launcher
 form: charged
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags PROJECTILE, AOE, SINGLESHOT; assault_rifle takes launchers (M106)
-compatibility_tags: [aoe]
+compatibility_tags: [aoe, projectile]
 mastery_rank: 9
 max_rank: 30
 
@@ -67,7 +67,7 @@ attack:
     extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
     radius_m: 7.1
     falloff_start_m: 0.0
-    falloff_reduction: 0.8
+    falloff_exponent: 0.8
     crit_chance: 0.05
     crit_multiplier: 2.0
     status_chance: 0.35

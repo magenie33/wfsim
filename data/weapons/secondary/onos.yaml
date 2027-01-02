@@ -34,8 +34,7 @@ ammo_pickup: 40
 magazine: 20
 reload_seconds: 2
 
-# see notes: no_co_catalog_row
-co_behavior: additive_with_base_damage
+co_behavior: independent
 
 attack:
   extra_hit_reads: { impact: 0.3, slash: 0, puncture: 0.7 }   # see notes: extra_hit_reads

@@ -1,5 +1,6 @@
 id: paracyst
 name: Paracyst
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 # AN INFESTED BURST RIFLE with a HARPOON in its alternate fire that reels the

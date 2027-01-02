@@ -1,5 +1,6 @@
 id: purgator_1
 name: Purgator 1
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 class: launcher

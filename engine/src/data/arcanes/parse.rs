@@ -99,8 +99,6 @@ pub(super) fn effect(v: &Value, max_rank: u32) -> Option<ArcEffect> {
                 "weakpoint_hit" if grants == "final_damage" => {
                     return Some(ArcEffect::WeakpointNextShotDamage(scale(v, max_rank)))
                 }
-                // NOTHING HERE SWAPS, so the stack count is the card's and it
-                // never times out: the file states no duration for it to have.
                 "swap_consume_combo" => {
                     return Some(ArcEffect::Buff {
                         trigger: ArcTrigger::ComboSwap,
@@ -111,8 +109,8 @@ pub(super) fn effect(v: &Value, max_rank: u32) -> Option<ArcEffect> {
                         },
                         scale: scale(v, max_rank),
                         max_stacks: u(v, "max_stacks"),
-                        duration: crate::model::NO_TIMEOUT,
-                        all_drop: false,
+                        duration: f(v, "duration").unwrap_or(crate::model::NO_TIMEOUT),
+                        all_drop: true,
                         one_per_instance: false,
                         max_distance_m: None,
                     })
@@ -265,7 +263,11 @@ pub(super) fn effect(v: &Value, max_rank: u32) -> Option<ArcEffect> {
                 other => return inert(&format!("tenno stat {other}")),
             },
             above: f(v, "above").unwrap_or(0.0),
-            per_unit: f(v, "per_unit")?,
+            per_unit: Scale {
+                rank0: f(v, "per_unit_rank0"),
+                rank_max: f(v, "per_unit")?,
+                ranks: None,
+            },
             min_energy_pct: f(v, "min_energy_pct").unwrap_or(0.0),
             grant: match s(v, "grants")? {
                 "base_damage" => ArcGrant::BaseDamage,

@@ -1,5 +1,6 @@
 id: hema
 name: Hema
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 class: rifle

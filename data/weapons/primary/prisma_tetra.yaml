@@ -1,5 +1,6 @@
 id: prisma_tetra
 name: Prisma Tetra
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 # THE PRISMA IS THE TETRA, SCALED. Every stat is higher and not one mechanic is

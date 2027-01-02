@@ -18,20 +18,7 @@ noise: silent               # the throw is SILENT where the primary fire is ALAR
 # 40 rounds belong to the primary-fire entry.
 magazine: 1
 
-# CONDITION OVERLOAD — MULTIPLYING, and this entry is the one the catalog
-# names. Verbatim, both rows of the pair:
-#
-#   Weapon        | Attack Name | Projectile Type | Attack Unmodded Damage
-#                 | Actual CO Damage Bonus at +100% | CO Damage Bonus Relative
-#                 To Base Damage | Math/Behavior Type
-#   Scourge       | Throw       | Projectile      | 150 | 150 | 100% | Multiplying
-#   Scourge Prime | Throw       | Projectile      | 200 | 200 | 100% | Multiplying
-#
-# `Multiplying` is the free-standing bracket — × (1 + co × types) — rather than
-# a term in the base-damage bucket, so Serration does not dilute it. The
-# Unmodded Damage cell is this entry's own 150 (105 + 22.5 + 22.5), which is
-# what makes it the throw's row and not the explosion's.
-co_behavior: independent
+co_behavior: additive_with_base_damage
 
 # Source/runtime limits are shared in scourge_inputs.
 
@@ -95,7 +82,7 @@ attack:
     damage: { corrosive: 55 }
     radius_m: 7.0
     falloff_start_m: 0.0
-    falloff_reduction: 0.6    # wiki module `Attacks[3].Falloff`: 100% -> 40%
+    falloff_exponent: 0.6
     forced_procs: [impact]
     crit_chance: 0.04
     crit_multiplier: 2.0

@@ -98,7 +98,8 @@ blast:
   forms:
    base:
     radius_m: 1.9
-    falloff_to: 0.70
+    falloff_to: 0.0
+    falloff_exponent: 0.30
     # Each grip adds its flat damage independently to contact and blast.
     splash_share_of: radiation
     splash_amount: { gibber: 17, haymaker: 89, lovetap: 65, ramble: 29, ulnaris: 49 }

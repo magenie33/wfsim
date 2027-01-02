@@ -69,7 +69,7 @@ attack:
     extra_hit_reads: even   # see notes: extra_hit_reads
     radius_m: 3.6
     falloff_start_m: 0.0
-    falloff_reduction: 0.4
+    falloff_exponent: 0.4
     takes_multishot: true
     takes_blast_radius_mods: true
     damage: { blast: 250 }   # total 250

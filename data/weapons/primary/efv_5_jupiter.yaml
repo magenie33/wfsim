@@ -1,5 +1,6 @@
 id: efv_5_jupiter
 name: EFV-5 Jupiter
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # A 1999 ASSAULT RIFLE WITH A SHOTGUN IN ITS ALTERNATE FIRE: a one-second charge

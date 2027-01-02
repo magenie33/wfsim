@@ -8,7 +8,7 @@ default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 # ARM-CANNON is a chassis, not a mod class. Same three pools a rifle gets.
 class: rifle
 mod_pools: [primary, rifle]
-compatibility_tags: [aoe]
+compatibility_tags: [aoe, projectile, assault_ammo]
 grip_type: RIFLE
 mastery_rank: 13
 max_rank: 30
@@ -194,9 +194,7 @@ attack:
     damage: { electricity: 87.0 }
     radius_m: 6.6
     falloff_start_m: 0.0
-    # "linear Damage Falloff from 100% to 40% from central impact"; the module's
-    # Reduction is 0.6, the share removed.
-    falloff_reduction: 0.6      # 87 at the centre -> 34.8 (40%) at 6.6 m
+    falloff_exponent: 0.6
     crit_chance: 0.25
     crit_multiplier: 2.1
     status_chance: 0.29

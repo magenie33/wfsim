@@ -1,5 +1,6 @@
 id: supra_vandal
 name: Supra Vandal
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 # THE SUPRA'S SHOT OUT OF THREE HUNDRED ROUNDS, and a spool that starts four

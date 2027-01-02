@@ -286,7 +286,9 @@ pub fn resolve_for(
     // multiplying, which is the shape every other shared stat here has.
     let mut rl = base.evo_reload_bonus + fb.reload_speed;
     // Magazine-capacity and status-duration additive buckets.
-    let (mut mag, mut sdur) = (fb.magazine, fb.status_duration + base.evo_status_duration_bonus);
+    let mut mag = fb.magazine + base.evo_magazine_capacity_bonus;
+    let mut sdur = fb.status_duration + base.evo_status_duration_bonus;
+    let mut stacked_spread: Option<(&'static str, f64)> = None;
     // Sentient Surge's three, carried to the sim rather than spent here: all
     // three depend on fight state (how many tendrils are up, whether anything
     // died) that the panel cannot know.
@@ -564,7 +566,17 @@ pub fn resolve_for(
                     if weapons.is_empty()
                         || weapons.iter().any(|&w| w == base.weapon_id || w == base.group_id)
                     {
-                        added_spread += degrees;
+                        let owner = m.effects.iter().find_map(|effect| match effect {
+                            ModEffect::GrantsStackingBuff(b) => Some(b.id),
+                            _ => None,
+                        });
+                        if let Some(id) = owner {
+                            let entry = stacked_spread.get_or_insert((id, 0.0));
+                            assert_eq!(entry.0, id, "multiple independent spread buffs");
+                            entry.1 += degrees;
+                        } else {
+                            added_spread += degrees;
+                        }
                     }
                 }
                 ModEffect::GrantsStackingBuff(mut b) => {
@@ -1912,7 +1924,7 @@ pub fn resolve_for(
                 co_from_direct_hit: false,
                 co_direct_target_only: false,
                 delay_max_seconds: None,
-                falloff_exponent: None,
+                falloff_exponent: (falloff_reduction > 0.0 && falloff_reduction < 1.0).then_some(falloff_reduction as f32),
                 delay_seconds: 0.0,
                 base_vector: bv,
                 base_crit_chance: crit_chance,
@@ -2182,6 +2194,7 @@ pub fn resolve_for(
             radius_m: if base.bespoke.as_ref().is_some_and(|b| b.turret_disc.is_some()) { f.radius_m } else { f.radius_m * (1.0 + br) } + if f.melee_scaling.is_some_and(|s| s.radius_from_melee_range) { melee_range_add + base.evo_melee_range_m } else { 0.0 },
             falloff_start_m: f.falloff_start_m * (1.0 + br),
             falloff_reduction: f.falloff_reduction,
+            falloff_exponent: None,
             stacking: f.stacking,
             takes_condition_overload: f.takes_condition_overload,
             co_behavior: None,
@@ -2202,7 +2215,7 @@ pub fn resolve_for(
                 co_from_direct_hit: false,
                 co_direct_target_only: false,
                 delay_max_seconds: None,
-                falloff_exponent: None,
+                falloff_exponent: (falloff > 0.0 && falloff < 1.0).then_some(falloff as f32),
                 delay_seconds: 0.0,
                 base_vector: DamageVector::new().with(DamageType::Magnetic, dmg),
                 base_crit_chance: bcc,
@@ -2252,13 +2265,14 @@ pub fn resolve_for(
             spontaneous_impact.damage = spontaneous_impact.damage.scale(mult);
             spontaneous_impact.modified_base *= mult;
         }
+        // LotusBlackHole::DealDamageTick (0x004ac990) queries proc and elemental upgrades without crit upgrades.
         let vortex = a_lingering(&LingeringBase {
             co_from_parent: false,
             melee_scaling: None,
             base_vector: DamageVector::new().with(DamageType::Magnetic, spec.vortex_damage),
-            base_crit_chance: bcc,
-            base_crit_damage: bcd,
-            base_status_chance: bsc,
+            base_crit_chance: if ss_seen { bcc } else { 0.0 },
+            base_crit_damage: if ss_seen { bcd } else { 1.0 },
+            base_status_chance: if ss_seen { bsc } else { 0.30 },
             tick_rate: 1.0 / spec.vortex_interval_seconds.max(1e-6),
             duration_seconds: spec.merged_life_seconds,
             first_tick_delay_seconds: spec.vortex_interval_seconds,
@@ -2269,7 +2283,7 @@ pub fn resolve_for(
             stacking: FieldStacking::Stack,
             takes_condition_overload: false,
             elemental_mods_apply: true,
-            can_crit: true,
+            can_crit: ss_seen,
             status_mods_apply: true,
             takes_compression: base.compression.is_some(),
         });
@@ -2459,7 +2473,7 @@ pub fn resolve_for(
 
     // Accuracy scales the base envelope before flat spread additions.
     let effective_base_spread = base.spread.or_else(|| {
-        (added_spread > 0.0 && !base.form.is_melee()).then_some(crate::model::SpreadSpec {
+        ((added_spread > 0.0 || stacked_spread.is_some()) && !base.form.is_melee()).then_some(crate::model::SpreadSpec {
             min_deg: 0.0,
             max_deg: 0.0,
             sampling: Some(crate::model::SpreadSampling {
@@ -2483,7 +2497,10 @@ pub fn resolve_for(
             base: Spread { min_deg: min, max_deg: max, sampling: s.sampling },
             accuracy_bonus: bonus,
             added_spread,
-            runtime: base.spread_runtime[usize::from(!tenno.state.aiming)],
+            runtime: crate::model::SpreadRuntime {
+                stacked_spread,
+                ..base.spread_runtime[usize::from(!tenno.state.aiming)]
+            },
         }
     });
     let spread = spread_scaling.map(|s| s.resolved(0.0));

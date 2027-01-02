@@ -1,5 +1,6 @@
 id: quartakk
 name: Quartakk
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # FOUR BARRELS FIRED AT ONCE. The module gives a burst of 4 with a delay of

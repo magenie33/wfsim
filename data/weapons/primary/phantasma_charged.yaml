@@ -98,20 +98,11 @@ attack:
     damage: { radiation: 73.0 }
     radius_m: 4.8
     falloff_start_m: 0.0
-    # "linear Damage Falloff from 100% to 50% from central impact" — half, not
-    # to zero. Inert single-target: the bomb detonates ON the target, so the
-    # epicentre distance is zero.
-    falloff_reduction: 0.5
+    falloff_exponent: 0.5
     crit_chance: 0.03
     crit_multiplier: 1.5
     status_chance: 0.37
 
-  # THE FIVE CLUSTER BOMBLETS — "which then releases 5 seeking projectiles",
-  # module attacks 4 and 5. They land where the bomb landed, which is what a
-  # player sees: the bomb goes off on the target and the bomblets come down on
-  # it. NO FALLOFF on their explosion — the module gives attack 5 a `Range = 2`
-  # and NO `Falloff` block, where attack 3 (the bomb's own) carries
-  # `Falloff = { EndRange = 4.8, Reduction = 0.5, StartRange = 0 }`.
   cluster:
     count: 5
     # The contact hit, per bomblet.
@@ -124,10 +115,23 @@ attack:
     radial:
       damage: { radiation: 18.0 }
       radius_m: 2.0
+      falloff_exponent: 0.5
       crit_chance: 0.03
       crit_multiplier: 1.5
       status_chance: 0.37
       forced_procs: [impact]
+
+bespoke:
+  cluster_flight:
+    cluster_direction: [0.02, 0.05, 0.0]
+    speed: 6.0
+    lifetime: 2.9
+    lifetime_variance: 0.7
+    # ClusterDirection has vertical 0.05 and horizontal magnitude 0.02.
+    vertical: 2.5
+    arc_deg: 100.0
+    shift_deg: 15.0
+    gravity_multiplier: 0.0
 
 source:
   url: https://wiki.warframe.com/w/Phantasma

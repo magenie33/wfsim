@@ -1,5 +1,6 @@
 id: supra
 name: Supra
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 # A HUNDRED AND EIGHTY ROUNDS AT 12.5 A SECOND — once it gets there. It starts

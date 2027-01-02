@@ -1,5 +1,6 @@
 id: dera_vandal
 name: Dera Vandal
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 class: rifle

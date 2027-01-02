@@ -84,7 +84,7 @@ attack:
     damage: { viral: 143 }
     radius_m: 7.0
     falloff_start_m: 0.0
-    falloff_reduction: 0.5
+    falloff_exponent: 0.5
     crit_chance: 0.03
     crit_multiplier: 3.5
     status_chance: 0.57

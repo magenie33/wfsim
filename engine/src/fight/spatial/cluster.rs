@@ -4,6 +4,52 @@
 use super::*;
 use crate::rules::geometry::Vec3;
 
+use crate::rules::geometry::rotation::{cross, euler_to_quaternion};
+use crate::rules::math::Portable;
+
+/// Unit quaternion rotation via two cross products.
+#[wfsim_gas_macro::metered]
+fn rotate([x, y, z, w]: [f32; 4], v: [f32; 3]) -> [f32; 3] {
+    let axis = [x, y, z];
+    let t = cross(axis, v).map(|a| 2. * a);
+    let c = cross(axis, t);
+    std::array::from_fn(|i| v[i] + w * t[i] + c[i])
+}
+
+/// Q98 P3 OnImpact and Die reflect the velocity and align local +Z to it.
+/// An antiparallel reference uses a half turn around Y.
+#[wfsim_gas_macro::metered]
+fn launch_axis(incoming: Vec3, normal: Vec3, local: [f64; 3]) -> [f32; 3] {
+    let reference = if normal.length() > 0.01 {
+        let n = normal.normalized().unwrap_or(normal);
+        incoming.along(n, -2. * incoming.dot(n))
+    } else {
+        incoming
+    };
+    let [x, y, z] = reference.normalized().unwrap_or(Vec3([0., 0., 1.])).0;
+    let norm = libm::sqrt(x * x + y * y + (1. + z) * (1. + z));
+    let q = if norm > 1e-9 {
+        [-y, x, 0., 1. + z].map(|a| (a / norm) as f32)
+    } else {
+        [0., 1., 0., 0.]
+    };
+    rotate(q, local.map(|a| a as f32))
+}
+
+/// Q98 P3 0x0157d4e0 uses a polar Gaussian pair bounded at three sigma.
+#[wfsim_gas_macro::metered]
+fn cone_angles(rng: &mut Rng, shift: f64, arc: f64) -> [f32; 2] {
+    loop {
+        let x = 2. * rng.next_f64() - 1.;
+        let y = 2. * rng.next_f64() - 1.;
+        let r = x * x + y * y;
+        if r > 0. && r < 1. {
+            let scale = libm::sqrt(-2. * r.ln_portable() / r);
+            return [x, y].map(|v| (shift + (v * scale).clamp(-3., 3.) * (arc / 3.)) as f32);
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 #[wfsim_gas_macro::metered]
 pub(super) fn launch(
@@ -13,6 +59,7 @@ pub(super) fn launch(
     point: Vec3,
     host: Option<usize>,
     incoming: Vec3,
+    normal: Vec3,
     eligible: &[bool],
     start: f64,
     instance: u32,
@@ -26,6 +73,10 @@ pub(super) fn launch(
     if let Some(body) = host {
         targets[body] = false;
     }
+    let cone = spec.cluster_direction.map(|local| {
+        let shift = (2. * rng.next_f64() - 1.) * spec.shift_deg;
+        (launch_axis(incoming, normal, local), shift)
+    });
     let base = libm::atan2(-incoming.0[0], -incoming.0[2]);
     let slots = if spec.arc_deg >= 360. {
         count
@@ -34,14 +85,22 @@ pub(super) fn launch(
     }
     .max(1);
     for i in 0..count {
-        let angle = base
-            + (spec.shift_deg + spec.arc_deg * (f64::from(i) / f64::from(slots) - 0.5))
-                .to_radians();
-        let (x, z) = libm::sincos(angle);
         let mut child = scene.launch_flight(false, 0., 0., eligible, None);
         child.entity = Some("cluster");
         child.muzzle = point;
-        child.direction = Vec3([x, spec.vertical, z]).normalized().unwrap_or(incoming);
+        child.direction = if let Some((axis, shift)) = cone {
+            let [pitch, yaw] = cone_angles(rng, shift, spec.arc_deg);
+            let q = euler_to_quaternion([yaw, pitch, 0.]);
+            Vec3(rotate(q, axis).map(f64::from))
+                .normalized()
+                .unwrap_or(incoming)
+        } else {
+            let angle = base
+                + (spec.shift_deg + spec.arc_deg * (f64::from(i) / f64::from(slots) - 0.5))
+                    .to_radians();
+            let (x, z) = libm::sincos(angle);
+            Vec3([x, spec.vertical, z]).normalized().unwrap_or(incoming)
+        };
         let life = spec.lifetime
             + if spec.lifetime_variance > 0. {
                 (rng.next_f64() * 2. - 1.) * spec.lifetime_variance
@@ -149,6 +208,8 @@ impl SpatialArrival {
             hit.point,
             Some(hit.body),
             direction,
+            // The contact packet has no proxy normal. Approximate normal incidence.
+            Vec3(direction.0.map(|v| -v)),
             &eligible,
             self.t,
             self.spatial.instance,
@@ -168,5 +229,36 @@ impl SpatialArrival {
                 queue.push_spatial(child);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn local_forward_follows_reflection_and_preserves_up_at_half_turn() {
+        let forward = Vec3([0., 0., 1.]);
+        assert_eq!(launch_axis(forward, Vec3([0.; 3]), forward.0), [0., 0., 1.]);
+        assert_eq!(launch_axis(forward, forward, [0., 0.5, 1.]), [0., 0.5, -1.]);
+        let axis = launch_axis(forward, Vec3([1., 0., -1.]), forward.0);
+        assert!((axis[0] - 1.).abs() < 1e-6 && axis[2].abs() < 1e-6);
+    }
+
+    #[test]
+    fn gaussian_angles_share_shift_but_vary_independently() {
+        let mut rng = Rng::new(17);
+        let mut sum = [0.; 2];
+        let mut product = 0.;
+        for _ in 0..4096 {
+            let angles = cone_angles(&mut rng, 10., 25.);
+            for (i, a) in angles.into_iter().enumerate() {
+                assert!((-15. ..=35.).contains(&a));
+                sum[i] += a - 10.;
+            }
+            product += (angles[0] - 10.) * (angles[1] - 10.);
+        }
+        assert!(sum.iter().all(|s| s.abs() / 4096. < 0.6));
+        assert!(product.abs() / 4096. < 5.);
     }
 }

@@ -1,5 +1,6 @@
 id: deth_machine_rifle
 name: Deth Machine Rifle
+compatibility_tags: [assault_ammo]
 # see notes: sentinel_weapon_own_equipment
 slot: sentinel
 weapon_type: primary

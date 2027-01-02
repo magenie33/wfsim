@@ -1,5 +1,6 @@
 id: grinlok
 name: Grinlok
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # A LEVER-ACTION RIFLE AT 187 DAMAGE A SHOT AND 1.67 A SECOND, with a 35% status

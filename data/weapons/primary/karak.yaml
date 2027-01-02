@@ -1,5 +1,6 @@
 id: karak
 name: Karak
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # THE MASTERY RANK 1 GRINEER RIFLE. Twenty-nine damage a shot at 11.67 a second,

@@ -86,8 +86,7 @@ attack:
     extra_hit_reads: even   # see notes: extra_hit_reads
     radius_m: 8.3
     falloff_start_m: 0.0
-    # "100% - 10%" over 8.3 m, so nine tenths is lost at the edge.
-    falloff_reduction: 0.9
+    falloff_exponent: 0.9
     crit_chance: 0.35
     crit_multiplier: 2.1
     status_chance: 0.21
@@ -97,9 +96,7 @@ attack:
 
   # THREE BOMBLETS — "then splits into 3 smaller bomblets that rain down on the
   # point of impact which explode in a 3.5 meter radius". Module attacks 3 and
-  # 4, and this is the ONE cluster page that states the two falloffs separately
-  # — "Explosion has linear Damage Falloff from 100% to 10%" and "Bomblets have
-  # linear damage falloff from 100% to 50%" — both matching the module exactly.
+  # 4.
   cluster:
     count: 3
     damage: { impact: 49.0 }
@@ -110,7 +107,7 @@ attack:
       damage: { blast: 57.0 }
       radius_m: 3.5
       falloff_start_m: 0.0
-      falloff_reduction: 0.5
+      falloff_exponent: 0.5
       crit_chance: 0.35
       crit_multiplier: 2.1
       status_chance: 0.21
@@ -118,6 +115,7 @@ attack:
 bespoke:
   airborne_detonation: true
   cluster_flight:
+    cluster_direction: [0.0, 1.0, 0.0]
     speed: 10.0
     lifetime: 2.0
     lifetime_variance: 0.25

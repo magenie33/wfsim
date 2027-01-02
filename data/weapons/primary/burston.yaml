@@ -1,5 +1,6 @@
 id: burston
 name: Burston
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # The Burston Prime's base variant, and the second half of the roster's first

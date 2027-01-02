@@ -1,5 +1,6 @@
 id: boltor_prime_incarnon
 name: Boltor Prime (Incarnon Form)
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 class: rifle

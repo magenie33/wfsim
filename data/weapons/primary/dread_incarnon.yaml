@@ -1,5 +1,6 @@
 id: dread_incarnon
 name: Dread (Incarnon Form)
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 class: bow

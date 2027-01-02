@@ -1,5 +1,6 @@
 id: tiberon
 name: Tiberon
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # A THREE-ROUND BURST AT 44 A ROUND, 26% crit and a 2.4x multiplier. The Prime

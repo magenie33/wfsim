@@ -1,5 +1,6 @@
 id: kuva_karak
 name: Kuva Karak
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # THE ADVERSARY BASELINE. An ordinary auto-rifle carrying the one axis nothing

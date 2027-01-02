@@ -10,7 +10,7 @@ class: launcher
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 mod_pools: [primary, rifle, assault_rifle]   # assault_rifle takes launchers (M106)
-compatibility_tags: [aoe]
+compatibility_tags: [aoe, projectile]
 mastery_rank: 13
 # RANK 40 after 5 polarizations — 80 capacity (docs/INVESTMENT.md).
 max_rank: 40
@@ -77,8 +77,7 @@ attack:
     extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
     radius_m: 7.0
     falloff_start_m: 0.0
-    # "100% to 30% over 7m".
-    falloff_reduction: 0.7
+    falloff_exponent: 0.7
     crit_chance: 0.3
     crit_multiplier: 2.5
     status_chance: 0.17

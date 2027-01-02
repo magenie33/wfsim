@@ -1,5 +1,6 @@
 id: vulklok
 name: Vulklok
+compatibility_tags: [projectile]
 # see notes: sentinel_weapon_own_equipment
 slot: sentinel
 weapon_type: primary

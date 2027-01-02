@@ -260,6 +260,7 @@ impl EvolutionDef {
                     "+{:.0}% BASE status chance (status mods multiply it)",
                     v * 100.0
                 ),
+                EvoEffect::MagazineCapacityBonus(v) => format!("+{:.0}% magazine capacity", v * 100.0),
                 EvoEffect::FlatBaseMagazine(v) => {
                     format!("+{v:.0} base magazine (magazine mods multiply it)")
                 }

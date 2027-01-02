@@ -387,9 +387,6 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
             })
         }
         // DEGREES, not an accuracy fraction — see `ModEffect::AddedSpread`.
-        // `max_stacks` multiplies it, the same assumed-max reading a `kind:
-        // buff` with an indirect grant already takes: a build carrying this
-        // mod is played at its cap.
         "added_spread" => {
             let weapons: &'static [&'static str] = match v.get("weapons").and_then(Value::as_sequence) {
                 Some(seq) => Box::leak(
@@ -402,7 +399,7 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
                 None => &[],
             };
             ModEffect::AddedSpread {
-                degrees: max("rankMax") * f64::from(u(v, "max_stacks").max(1)),
+                degrees: max("rankMax"),
                 weapons,
             }
         }

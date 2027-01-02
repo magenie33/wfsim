@@ -1,5 +1,6 @@
 id: tiberon_prime
 name: Tiberon Prime
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # THREE TRIGGERS ON ONE RIFLE, cycled with Alternate Fire — burst, semi-auto and

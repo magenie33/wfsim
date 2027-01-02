@@ -9,15 +9,9 @@ description: "+50% Magazine Capacity"
 selection: choose_one
 
 effects:
-  # 30 -> 45 rounds. It is the BASE, so magazine mods multiply the new value.
-  # The wiki states this one as a PERCENTAGE where the adapters state theirs as
-  # a flat count (Extended Volley's "+21"); 50% of the base 30 is 15, and the
-  # flat form is what the loader takes.
-  #
-  # The loader drops it on a charge-backed form, so the Incarnon form's
-  # 408-round pool is untouched - that pool is charges, not a magazine.
-  - kind: flat_base_magazine
-    value: 15
+  # WEAPON_CLIP_MAX / STACKING_MULTIPLY shares the magazine mod bucket.
+  - kind: magazine_capacity_bonus
+    value: 0.50
 
 source:
   url: https://wiki.warframe.com/w/Phenmor

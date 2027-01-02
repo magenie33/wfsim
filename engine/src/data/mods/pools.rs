@@ -455,7 +455,9 @@ fn build_pool(weapon_id: &str, evolutions: &[&str]) -> Vec<&'static ModDef> {
             None => true,
             Some("continuous") => continuous,
             Some("semi_auto") => semi_auto,
-            Some("beam") => weapon.compatibility_tags.iter().any(|t| t == "beam"),
+            Some(tag @ ("beam" | "projectile" | "assault_ammo")) => {
+                weapon.compatibility_tags.iter().any(|t| t == tag)
+            }
             // An unknown requirement hides the mod rather than ignoring the
             // restriction — a mod offered where it cannot go is the worse bug.
             Some(_) => false,
@@ -497,4 +499,24 @@ fn build_pool(weapon_id: &str, evolutions: &[&str]) -> Vec<&'static ModDef> {
 /// and Laetum's pool).
 pub fn pistol_pool() -> Vec<ModDef> {
     class_pool("pistol")
+}
+
+#[test]
+fn projectile_ammo_and_aim_tags_gate_the_equipped_pool() {
+    let has = |weapon: &str, card: &str| pool_for_weapon(weapon).iter().any(|m| m.id == card);
+    assert!(has("boltor", "terminal_velocity"));
+    assert!(!has("braton", "terminal_velocity"));
+    assert!(has("braton", "tactical_reload"));
+    assert!(!has("acceltra", "tactical_reload"));
+    for card in ["rifle_ammo_mutation", "primed_rifle_ammo_mutation"] {
+        assert!(has("acceltra", card));
+        assert!(!has("ogris", card));
+    }
+    for card in [
+        "spry_sights", "hydraulic_crosshairs", "pressurized_magazine",
+        "sharpened_bullets", "targeting_subsystem", "embedded_catalyzer",
+    ] {
+        assert!(has("lex", card));
+        assert!(!has("glory_on_high", card));
+    }
 }

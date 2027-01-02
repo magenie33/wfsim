@@ -38,18 +38,31 @@ fn split_flights_reaches_the_panel_as_a_live_stacking_buff() {
         "\"Stacks expire all at once after 2 seconds without a hit\""
     );
 
-    // THE PENALTY IS DEGREES OF CONE, outside the accuracy bucket — "Added
-    // spread is not affected by bonuses that increase accuracy". The Paris
-    // Prime's aimed deviation is 0, so the whole of what this mod costs
-    // shows up as widening from nothing rather than as a divided cone.
     let bare = resolve(&base, &[], StackPolicy::Emergent);
-    let (b0, s0) = (bare.spread.expect("a bow has a cone"), panel.spread.unwrap());
-    assert!(
-        (s0.min_deg - b0.min_deg - 7.2).abs() < 1e-6,
-        "+1.8 degrees a stack at four stacks: {} -> {}",
-        b0.min_deg, s0.min_deg
-    );
-    assert!((s0.max_deg - b0.max_deg - 7.2).abs() < 1e-6);
+    assert_eq!(panel.spread, bare.spread);
+    let (buff_id, degrees) = panel.spread_scaling.unwrap().runtime.stacked_spread.unwrap();
+    assert_eq!(buff_id, b.id);
+    assert!((degrees - 1.8).abs() < 1e-6);
+}
+
+#[test]
+fn spread_and_multishot_share_the_ranked_duration() {
+    use crate::build::loadout::resolve;
+    use crate::data::mods::{at_rank, desc_info, ranked_id};
+    use crate::model::{StackPolicy, WeaponBase};
+
+    let base = WeaponBase::from_data("cernos_prime", true, &[]);
+    let desc = desc_info("split_flights").unwrap();
+    for rank in 0..5 {
+        let card = at_rank(&ranked_id("split_flights", rank, 5)).unwrap();
+        let panel = resolve(&base, &[&card], StackPolicy::Emergent);
+        let (id, degrees) = panel.spread_scaling.unwrap().runtime.stacked_spread.unwrap();
+        let buff = panel.stacking_buffs.iter().find(|b| b.id == id).unwrap();
+        let duration = 0.333 + (2.0 - 0.333) * f64::from(rank) / 5.0;
+        assert!((buff.duration - duration).abs() < 1e-9);
+        assert!((degrees - 0.4 * f64::from(rank + 1)).abs() < 1e-6);
+    }
+    assert!(desc.at(5).contains("for 2s. Stacks up to 4x"));
 }
 
 /// …AND ONLY A BOW CAN HOLD IT. The `bow` pool existed as a NAME on nine

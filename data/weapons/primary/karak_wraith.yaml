@@ -1,5 +1,6 @@
 id: karak_wraith
 name: Karak Wraith
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # The plain auto-rifle baseline: MR7, no gimmick, the shape most players learn

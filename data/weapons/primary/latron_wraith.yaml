@@ -1,5 +1,6 @@
 id: latron_wraith
 name: Latron Wraith
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 class: rifle

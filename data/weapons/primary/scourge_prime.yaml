@@ -1,5 +1,6 @@
 id: scourge_prime
 name: Scourge Prime
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 class: rifle
@@ -92,7 +93,7 @@ attack:
     damage: { corrosive: 60 }
     radius_m: 1.7
     falloff_start_m: 0.0
-    falloff_reduction: 0.3    # wiki module `Attacks[1].Falloff`: 100% -> 70%
+    falloff_exponent: 0.3
     crit_chance: 0.10
     crit_multiplier: 2.0
     status_chance: 0.30

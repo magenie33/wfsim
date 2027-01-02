@@ -1,5 +1,6 @@
 id: battacor
 name: Battacor
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 # A CORPUS BURST RIFLE whose secondary fire charges a hit-scan beam with a 3.4 m

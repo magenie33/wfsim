@@ -1,5 +1,6 @@
 id: miter_incarnon
 name: Miter (Incarnon Form)
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 class: rifle
@@ -72,7 +73,7 @@ attack:
     damage: { heat: 80 }   # total 80
     radius_m: 3
     falloff_start_m: 0
-    falloff_reduction: 0.2
+    falloff_exponent: 0.2
     crit_chance: 0.2
     crit_multiplier: 3.3
     status_chance: 0.56

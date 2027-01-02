@@ -1438,8 +1438,8 @@ fn negative_accuracy_mods_apply_flat_weapon_overrides_and_fork_3d_beams() {
     assert!((resolved_min("atomos", &["magnum_force"], true) - 15.7).abs() < 1e-4);
     assert!(resolved_min("boar_prime", &["vicious_spread"], false) > 0.0);
     assert!((resolved_min("phantasma_prime", &["vicious_spread"], true) - 30.0).abs() < 2.0);
-    assert!((resolved_min("dread", &["split_flights"], true) - 7.2).abs() < 1e-4);
-    assert!((resolved_min("cernos_prime", &["split_flights"], true) - 9.6).abs() < 1e-4);
+    assert!((resolved_min("dread", &["split_flights"], true) - resolved_min("dread", &[], true)).abs() < 1e-4);
+    assert!((resolved_min("cernos_prime", &["split_flights"], true) - resolved_min("cernos_prime", &[], true)).abs() < 1e-4);
 
     // Boar Incarnon [0, 0] remains strictly 0.0 deg under Vicious Spread.
     let mut boar_inc = request("boar_prime", 1, false);

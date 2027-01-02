@@ -1,5 +1,6 @@
 id: prisma_gorgon
 name: Prisma Gorgon
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 class: rifle

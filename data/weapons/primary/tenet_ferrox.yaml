@@ -1,5 +1,6 @@
 id: tenet_ferrox
 name: Tenet Ferrox
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 # THE FIRST CHARGE-TRIGGER WEAPON WITH A FULLY AUTOMATIC FIRING FUNCTION, by the
@@ -121,9 +122,7 @@ attack:
     co_from_direct_hit: true
     radius_m: 4.0
     falloff_start_m: 0.0
-    # "Explosion has linear Damage Falloff from 100% to 70% from central
-    # impact" — three tenths removed at the rim.
-    falloff_reduction: 0.3
+    falloff_exponent: 0.3
     crit_chance: 0.34
     crit_multiplier: 3
     status_chance: 0.26

@@ -454,6 +454,7 @@ fn remote_damage_precedes_reload_completion() {
                 explosion.crit_chance = 0.;
                 explosion.status_chance = 0.;
                 explosion.falloff_reduction = 0.;
+                explosion.falloff_exponent = None;
             }
             let r = run_once(&p, &mut Rng::new(7));
             if id == "cantare" {

@@ -1,5 +1,6 @@
 id: fulmin
 name: Fulmin
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 # A BATTERY RIFLE WITH TWO COMPLETELY DIFFERENT GUNS IN IT. Full auto is a

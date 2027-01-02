@@ -1,5 +1,6 @@
 id: thornbak
 name: Thornbak
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # A FOUR-ROUND BURST WITH EQUAL PHYSICAL DAMAGE and no mastery requirement at

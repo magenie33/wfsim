@@ -246,6 +246,7 @@ pub(super) fn effect(v: &Value) -> Option<EvoEffect> {
         },
         "ammo_reserve_set" => EvoEffect::AmmoMaxSet(f(v, "value").unwrap_or(0.0)),
         "flat_base_ammo_max" => EvoEffect::FlatBaseAmmoMax(f(v, "value").unwrap_or(0.0)),
+        "magazine_capacity_bonus" => EvoEffect::MagazineCapacityBonus(f(v, "value")?),
         "flat_base_magazine" => EvoEffect::FlatBaseMagazine(f(v, "value").unwrap_or(0.0)),
         "field_duration_on_empty_reload" => {
             EvoEffect::FieldDurationOnEmptyReload(f(v, "value").unwrap_or(1.0))

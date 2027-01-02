@@ -1,5 +1,6 @@
 id: steflos
 name: Steflos
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 class: shotgun

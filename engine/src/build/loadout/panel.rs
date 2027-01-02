@@ -108,6 +108,7 @@ pub struct ResolvedLingering {
     pub radius_m: f64,
     pub falloff_start_m: f64,
     pub falloff_reduction: f64,
+    pub falloff_exponent: Option<f32>,
     pub stacking: FieldStacking,
     /// See [`LingeringBase::takes_condition_overload`] — CO on an AoE part is
     /// the exception, not the default.
@@ -154,7 +155,11 @@ impl ResolvedLingering {
         if span <= 0.0 {
             return 1.0;
         }
-        (1.0 - self.falloff_reduction * ((d - self.falloff_start_m) / span)).max(0.0)
+        let progress = (d - self.falloff_start_m) / span;
+        match self.falloff_exponent {
+            Some(power) => f64::from(crate::rules::math::powf_f32(1.0 - progress as f32, power)),
+            None => (1.0 - self.falloff_reduction * progress).max(0.0),
+        }
     }
 }
 

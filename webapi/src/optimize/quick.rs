@@ -1918,7 +1918,7 @@ mod tests {
                 "hellfire",
                 "stormbringer",
                 "infected_clip",
-                "terminal_velocity",
+                "vigilante_supplies",
             ],
         );
         let forms = [WeaponBase::from_data("braton", false, &[])];
@@ -2021,7 +2021,7 @@ mod tests {
         check(&open, &four, true, false);
 
         ctx.required = vec![0];
-        let final_required = ["terminal_velocity".to_owned()];
+        let final_required = ["vigilante_supplies".to_owned()];
         ctx.final_required = &final_required;
         check(&ctx, &ranked, true, false);
         check(

@@ -101,8 +101,7 @@ attack:
   # ONE grenade, where the Coda throws three.
   #
   # "Initial hit and explosion apply status separately", so the contact and the
-  # blast are two instances. The blast falls off "from 100% to 50% from central
-  # impact", takes no headshot, and its "Radius is not affected by Fulmination".
+  # blast are two instances. Fulmination does not affect the blast radius.
     ramp:
       rise_seconds: 0.6
       cooldown_delay_seconds: 0.8
@@ -129,7 +128,7 @@ attack:
         crit_multiplier: 2.9
         status_chance: 0.59
         falloff_start_m: 0.0
-        falloff_reduction: 0.5
+        falloff_exponent: 0.5
     partial:
       damage: { impact: 11 }
       crit_chance: 0.11
@@ -143,7 +142,7 @@ attack:
         crit_multiplier: 2.9
         status_chance: 0.43
         falloff_start_m: 0.0
-        falloff_reduction: 0.5
+        falloff_exponent: 0.5
 
 # THE RAMP IS THE ENGINE'S OWN DEFAULT — "Damage ramps up from 20% to 100% over
 # 0.6 seconds when firing. After firing stops for 0.8 seconds, the damage decays

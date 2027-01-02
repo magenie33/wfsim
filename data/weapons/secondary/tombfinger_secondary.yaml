@@ -78,10 +78,8 @@ attack:
     blast_kind: contact
     # "Can benefit from Fulmination (Primed)" — the SECONDARY radius bucket.
     takes_blast_radius_mods: true
-    # "Linear damage falloff from 100% to 70% from central impact": full damage
-    # at the centre, 30% removed at the rim.
     falloff_start_m: 0.0
-    falloff_reduction: 0.30
+    falloff_exponent: 0.30
     # "The status chance remains the same for both the direct hit and the
     # explosion" — so it inherits, and is deliberately not restated.
 

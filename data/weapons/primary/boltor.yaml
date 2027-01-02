@@ -1,5 +1,6 @@
 id: boltor
 name: Boltor
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 class: rifle

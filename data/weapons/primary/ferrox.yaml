@@ -1,5 +1,6 @@
 id: ferrox
 name: Ferrox
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 # THE SPEARGUN THE TENET VERSION IS BUILT ON, and the pair the Primary
@@ -97,7 +98,7 @@ attack:
     co_from_direct_hit: true
     radius_m: 3.6
     falloff_start_m: 0.0
-    falloff_reduction: 0.4
+    falloff_exponent: 0.4
     crit_chance: 0.32
     crit_multiplier: 2.8
     status_chance: 0.10

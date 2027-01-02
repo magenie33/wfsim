@@ -70,7 +70,7 @@ pub enum ArcEffect {
     TennoScaled {
         stat: TennoStat,
         above: f64,
-        per_unit: f64,
+        per_unit: Scale,
         min_energy_pct: f64,
         grant: ArcGrant,
         cap: Scale,

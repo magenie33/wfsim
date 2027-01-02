@@ -180,6 +180,7 @@ pub(super) fn profile(id: &str) -> Option<Profile> {
             let extra_spread = attack.extra_spread.map(RawExtraSpread::into_model);
             let beam_mode = attack.beam_mode.map(RawBeamSpreadMode::into_model);
             let runtime = [attack.aimed, attack.hip].map(|t_idx| SpreadRuntime {
+                stacked_spread: None,
                 timing: t_idx.map(|i| timings[i]),
                 inverse: attack.inverse,
                 fan: attack.fan,

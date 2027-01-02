@@ -1,5 +1,6 @@
 id: sybaris_prime
 name: Sybaris Prime
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 class: rifle

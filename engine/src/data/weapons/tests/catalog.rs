@@ -335,8 +335,6 @@ fn the_only_condition_overload_anomalies_are_the_ones_the_catalog_names() {
         // the explosion beside it.
         ("scourge", "independent", 1.0),
         ("scourge_prime", "independent", 1.0),
-        ("scourge_thrown", "independent", 1.0),
-        ("scourge_prime_thrown", "independent", 1.0),
         // THE ARCH-GUNS. Four rows in the catalog reach the roster, and
         // three of the four are about telling near-identical entries apart:
         //   Grattler       | Normal attack | Projectile | 100% | Multiplying
@@ -506,6 +504,15 @@ fn the_only_condition_overload_anomalies_are_the_ones_the_catalog_names() {
         ("trumna_prime_grenade", "independent", 1.0),     // [trumna_grenade]
         // Daikyu's primary behavior omits mProjectileType and falls back to DefaultBaseDamage 10 / 700.
         ("daikyu", "additive_with_base_damage", 10.0 / 700.0),
+        // Direct projectile hits with DealDamageThroughImpactBehavior == 0 take multiplicative GunCO.
+        ("gammacor_incarnon", "independent", 1.0),
+        ("gorgon_incarnon", "independent", 1.0),
+        ("gorgon_wraith_incarnon", "independent", 1.0),
+        ("onos", "independent", 1.0),
+        ("prisma_gorgon_incarnon", "independent", 1.0),
+        ("synoid_gammacor_incarnon", "independent", 1.0),
+        ("zakti", "independent", 1.0),
+        ("zakti_prime", "independent", 1.0),
     ];
 
     let mut unexpected = Vec::new();

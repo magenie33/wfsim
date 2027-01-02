@@ -1,5 +1,6 @@
 id: veldt
 name: Veldt
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 # A TENNO REVOLVER RIFLE AT 90 A SHOT, mostly Slash, on a projectile rather than

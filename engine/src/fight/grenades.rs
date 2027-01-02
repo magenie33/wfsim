@@ -333,6 +333,7 @@ pub(super) fn lingering_of(
         radius_m: r.radius_m,
         falloff_start_m: r.falloff_start_m,
         falloff_reduction: r.falloff_reduction,
+        falloff_exponent: r.falloff_exponent,
         stacking: crate::model::FieldStacking::Stack,
         takes_condition_overload: co.is_some(),
         co_behavior: co,

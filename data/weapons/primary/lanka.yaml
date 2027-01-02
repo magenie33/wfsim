@@ -1,5 +1,6 @@
 id: lanka
 name: Lanka
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 class: sniper

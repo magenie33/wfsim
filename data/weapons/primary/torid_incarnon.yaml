@@ -1,5 +1,6 @@
 id: torid_incarnon
 name: Torid (Incarnon Form)
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 class: launcher

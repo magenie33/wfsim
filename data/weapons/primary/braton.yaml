@@ -1,5 +1,6 @@
 id: braton
 name: Braton
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # wiki module `Class: Rifle`, so the same three pools every assault rifle here draws.

@@ -35,8 +35,9 @@ effects:
 # active deals Electricity damage with a forced ordinary Electricity proc.
 on_shield_or_overguard_break:
   forced_proc: tesla_chain
-  # Raw packet source before status scaling, not total DoT damage. M8 binds
-  # the effective child declaration and float32/integer preparation.
+  # Each stack contributes 0.0005 of maximum Shields and 0.005 of maximum
+  # Overguard. The fractions below describe Overguard only. The engine
+  # truncates the combined source before status scaling.
   per_stack_fraction_of_max_pool: 0.005
   cap_fraction_of_max_pool: 0.05
   # M8/M100: the breaking weapon supplies the ordinary Electricity

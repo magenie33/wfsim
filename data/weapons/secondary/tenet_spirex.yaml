@@ -96,9 +96,7 @@ attack:
     damage: { heat: 80 }
     radius_m: 2.0
     falloff_start_m: 0.0
-    # "Explosion has linear Damage Falloff from 100% to 80% from central
-    # impact" — a fifth removed at the rim, the gentlest in the roster.
-    falloff_reduction: 0.2
+    falloff_exponent: 0.2
     crit_chance: 0.26
     crit_multiplier: 2.4
     status_chance: 0.40

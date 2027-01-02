@@ -4,6 +4,19 @@ use crate::model::{BeamSpreadMode, Spread, SpreadScaling, SpreadTiming};
 use crate::rules::math::Portable;
 use crate::rules::rng::Rng;
 
+/// Flat degrees follow the buff clock outside the accuracy and recovery channels.
+#[wfsim_gas_macro::metered]
+pub(super) fn stack_degrees(
+    buffs: &[crate::model::StackingBuff],
+    stacks: &mut [super::LiveStacks],
+    id: &str,
+    degrees: f64,
+    now: f64,
+) -> f64 {
+    buffs.iter().zip(stacks).find(|(b, _)| b.id == id && b.per_stack != 0.0)
+        .map_or(0.0, |(b, state)| degrees * f64::from(state.current(now, b.duration)))
+}
+
 #[derive(Default)]
 pub(super) struct SpreadState {
     active: Option<*const super::FightParams>,
@@ -371,6 +384,29 @@ impl BeamSpreadState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spread_uses_the_live_hit_pile_and_drops_with_it() {
+        use crate::build::loadout::resolve;
+        use crate::model::{StackPolicy, WeaponBase};
+
+        let pool = crate::data::mods::class_pool("bow");
+        let card = pool.iter().find(|m| m.id == "split_flights").unwrap();
+        for (weapon, full) in [("paris_prime", 7.2), ("cernos_prime", 9.6)] {
+            let base = WeaponBase::from_data(weapon, true, &[]);
+            let panel = resolve(&base, &[card], StackPolicy::Emergent);
+            let (id, degrees) = panel.spread_scaling.unwrap().runtime.stacked_spread.unwrap();
+            let b = panel.stacking_buffs.iter().find(|b| b.id == id).unwrap();
+            let mut stacks = [super::super::LiveStacks::seed_all_at_once(0, b.max_stacks, b.duration)];
+            let buffs = std::slice::from_ref(b);
+            for count in 0..=4 {
+                let delta = stack_degrees(buffs, &mut stacks, id, degrees, 0.0);
+                assert!((delta - full * f64::from(count) / 4.0).abs() < 1e-6);
+                stacks[0].bump(0.0, b.duration, b.max_stacks);
+            }
+            assert_eq!(stack_degrees(buffs, &mut stacks, id, degrees, 2.0), 0.0);
+        }
+    }
 
     #[test]
     fn coda_bubonico_disk_matches_the_native_first_sample() {

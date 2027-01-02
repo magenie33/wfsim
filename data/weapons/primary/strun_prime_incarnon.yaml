@@ -65,7 +65,7 @@ attack:
     damage: { slash: 100, puncture: 40, blast: 60 }   # total 200
     radius_m: 4
     falloff_start_m: 0
-    falloff_reduction: 0.2
+    falloff_exponent: 0.2
     # Guaranteed IMPACT on the explosion (wiki module).
     forced_procs: [impact]
     crit_chance: 0.48

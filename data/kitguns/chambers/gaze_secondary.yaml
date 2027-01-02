@@ -78,7 +78,7 @@ magazine:
   superhighest: 49
 
 # see notes: pax_charge_recharge_rate
-recharge_per_second: 50
+recharge_per_second: 25
 
 source:
   url: https://wiki.warframe.com/w/Gaze

@@ -6,7 +6,7 @@ fn laetum_incarnon_carries_its_radial_part() {
     let r = b.radial.as_ref().expect("laetum_incarnon declares a radial part");
     assert_eq!(r.base_vector.total(), 300.0, "300 Radiation");
     assert_eq!(r.radius_m, 2.0);
-    assert_eq!(r.falloff_reduction, 0.2);
+    assert_eq!(r.falloff_exponent, Some(0.2));
     // The direct part is pure Impact 100.
     assert_eq!(b.base_vector.total(), 100.0);
 }

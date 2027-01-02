@@ -769,7 +769,7 @@ fn an_explosions_falloff_is_read_from_its_epicentre() {
     let refs: Vec<&crate::model::ModDef> = Vec::new();
     let panel = crate::build::loadout::resolve(&base, &refs, crate::model::StackPolicy::Emergent);
     assert!(
-        panel.radial.as_ref().is_some_and(|r| r.falloff_reduction > 0.0),
+        panel.radial.as_ref().is_some_and(|r| r.falloff_reduction > 0.0 || r.falloff_exponent.is_some_and(|p| p > 0.0)),
         "the fixture must be a weapon whose explosion falls off"
     );
     // TWO BODIES BEHIND THE TARGET, one close to the blast and one at its

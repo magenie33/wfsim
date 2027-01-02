@@ -260,6 +260,7 @@ fn settle_area_field_tick(
     seat: Seat,
     w: &mut CardWindows,
     area: &crate::build::loadout::ResolvedLingering,
+    can_crit: bool,
     centre: OrbCentre,
     at: f64,
     ctx: &FieldCtx,
@@ -274,8 +275,12 @@ fn settle_area_field_tick(
     bodies: &mut [Body],
 ) {
     let mut live_ctx = *ctx;
-    live_ctx.flat_crit = bar.total_contributions().flat_crit_chance
-        + crate::data::abilities::flat_crit_at(&params.abilities_now(), at);
+    live_ctx.flat_crit = if can_crit {
+        bar.total_contributions().flat_crit_chance
+            + crate::data::abilities::flat_crit_at(&params.abilities_now(), at)
+    } else {
+        0.0
+    };
     live_ctx.direct_hit = false;
     live_ctx.weakpoint_direct = false;
     live_ctx.critical_head_direct = false;
@@ -566,19 +571,35 @@ pub(super) fn tick_interactive_orbs(
                 let interval = orb.parts.spec.vortex_interval_seconds.max(1e-3);
                 bespoke.simulor_orbs[i].next_vortex_tick += interval;
                 if let (OrbCentre::Spatial(center), Some(scene)) = (orb.at, params.scene_3d.as_deref()) {
-                    let pull_r = (orb.parts.spec.vortex_radius_m * 2.0).max(orb.parts.spec.vortex_radius_m);
+                    // LotusBlackHole::Pull (0x00b13490) uses SpacePullDescriptor linear attenuation.
+                    let (accel, stop) = if orb.expires_silently { (1.5, 1.5) } else { (6.0, 0.5) };
                     for (b, foe) in bodies.iter_mut().enumerate() {
-                        if foe.state.phase == Phase::Physical
-                            && super::displacement::distance(foe, scene, b, center, next_event) <= pull_r
-                        {
-                            super::displacement::attract(foe, scene, b, center, 6.0, next_event);
+                        if foe.state.phase != Phase::Physical {
+                            continue;
                         }
+                        let live = scene.root(b).along(super::displacement::live_offset(foe, next_event), 1.0);
+                        let gap = center.minus(live);
+                        let distance = gap.length();
+                        if distance > orb.parts.spec.vortex_radius_m || distance <= stop {
+                            continue;
+                        }
+                        let horizontal = Vec3([gap.0[0], 0.0, gap.0[2]]);
+                        let planar = horizontal.length();
+                        if planar <= stop {
+                            continue;
+                        }
+                        let atten = 1.0 / (1.0 + 0.05 * distance);
+                        let step = (0.5 * accel * atten * interval * interval).min(planar - stop);
+                        // attract moves horizontally at constant speed and stops 0.5 m short of its target.
+                        let target = live.along(horizontal, (step + 0.5) / planar);
+                        super::displacement::attract(foe, scene, b, target, step / interval, next_event);
                     }
                 }
                 settle_area_field_tick(
                     seat,
                     w,
                     &orb.parts.vortex,
+                    orb.expires_silently,
                     orb.at,
                     next_event,
                     ctx,
@@ -635,6 +656,7 @@ pub(super) fn tick_interactive_orbs(
                     seat,
                     w,
                     &orb.parts.contact,
+                    true,
                     orb.at,
                     next_event,
                     ctx,
@@ -758,6 +780,42 @@ pub(super) fn land_simulor_shot(
     }
     let spec = parts.spec;
     for _ in 0..n_pellets {
+        // RMSB::OnProjectileSpawned (0x015d94f0) reserves the incoming slot before collision.
+        let live_count = bespoke
+            .simulor_orbs
+            .iter()
+            .filter(|o| !o.expires_silently)
+            .count();
+        if live_count >= spec.max_live_orbs as usize {
+            if let Some(old_pos) = bespoke
+                .simulor_orbs
+                .iter()
+                .position(|o| !o.expires_silently)
+            {
+                let old = bespoke.simulor_orbs.remove(old_pos);
+                let det_idx = (old.stacks.clamp(1, 4) - 1) as usize;
+                settle_area_radial(
+                    seat,
+                    w,
+                    &old.parts.detonate[det_idx],
+                    old.at,
+                    old.compression,
+                    at,
+                    ctx,
+                    bar,
+                    enervate,
+                    gal,
+                    arc,
+                    params,
+                    active,
+                    r,
+                    rec,
+                    d,
+                    bodies,
+                    crate::record::Origin::Orb,
+                );
+            }
+        }
         if let Some(idx) = bespoke
             .simulor_orbs
             .iter()
@@ -798,41 +856,6 @@ pub(super) fn land_simulor_shot(
                 bespoke.simulor_orbs[idx].next_vortex_tick = at + spec.vortex_interval_seconds;
             }
         } else {
-            let live_count = bespoke
-                .simulor_orbs
-                .iter()
-                .filter(|o| !o.expires_silently)
-                .count();
-            if live_count >= spec.max_live_orbs as usize {
-                if let Some(old_pos) = bespoke
-                    .simulor_orbs
-                    .iter()
-                    .position(|o| !o.expires_silently)
-                {
-                    let old = bespoke.simulor_orbs.remove(old_pos);
-                    let det_idx = (old.stacks.clamp(1, 4) - 1) as usize;
-                    settle_area_radial(
-                        seat,
-                        w,
-                        &old.parts.detonate[det_idx],
-                        old.at,
-                        old.compression,
-                        at,
-                        ctx,
-                        bar,
-                        enervate,
-                        gal,
-                        arc,
-                        params,
-                        active,
-                        r,
-                        rec,
-                        d,
-                        bodies,
-                        crate::record::Origin::Orb,
-                    );
-                }
-            }
             bespoke.simulor_orbs.push(LiveSimulorOrb {
                 group,
                 stacks: 1,

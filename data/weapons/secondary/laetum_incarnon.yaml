@@ -108,17 +108,12 @@ attack:
   punch_through_m: 0.0
   punch_through_mods: false
   damage: { impact: 100.0 }
-  # The radial (AoE) part — rules in MECHANICS §7: own crit/status stats,
-  # 1x body-part multiplier (an explosion never headshots and never
-  # charges the weakpoint gauge), no Condition Overload, linear falloff
-  # to (1 - reduction) at the radius edge. Self-stagger only, never
-  # self-damage.
   radial:
     extra_hit_reads: even   # see notes: extra_hit_reads
     damage: { radiation: 300.0 }
     radius_m: 2.0
     falloff_start_m: 0.0
-    falloff_reduction: 0.2      # 300 at the centre -> 240 (80%) at 2 m
+    falloff_exponent: 0.2
     crit_chance: 0.22
     crit_multiplier: 2.2
     status_chance: 0.22
@@ -127,8 +122,5 @@ attack:
 
 source:
   url: https://wiki.warframe.com/w/Laetum
-  # note: Stats from the wiki page and the module's Attacks[], which lists
-  # the explosion as a separate "Auto Radial Attack" with falloff {start 0,
-  # end 2, reduction 0.2}.
 
 # see notes: secondary_calibration

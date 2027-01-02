@@ -15,6 +15,7 @@
 # is admitted below rather than invented.
 id: tombfinger_primary
 name: Tombfinger
+compatibility_tags: [projectile]
 wiki_name: Tombfinger
 slot: primary
 weapon_type: primary
@@ -98,9 +99,8 @@ attack:
     blast_kind: contact
     # "All explosions can benefit from Firestorm (Primed)".
     takes_blast_radius_mods: true
-    # "100% to 30% from central impact on fully charged shots."
     falloff_start_m: 0.0
-    falloff_reduction: 0.70
+    falloff_exponent: 0.70
     # "Initial hit and explosion apply status separately" — two rolls, and the
     # chance is the direct part's, so it is deliberately not restated.
 

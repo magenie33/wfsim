@@ -2319,6 +2319,7 @@ pub(super) fn settle_procs(
                         arc.body_kill(owner, params, active, at, body_index, target.at, debuffs);
                         let allow_acid = debuffs.allows_corpse_explosion_from_status(DamageType::Blast);
                         debuffs.on_death(at, owner, params.acid_shells.filter(|_| allow_acid), foe);
+                        return;
                     } else if contacted {
                         // THE ONE STATUS PAYLOAD THAT TRIGGERS AN EXTRA HIT, and
                         // only Xata's Whisper's.
@@ -2405,6 +2406,7 @@ pub(super) fn settle_procs(
                 arc.body_kill(owner, params, active, at, body_index, target.at, debuffs);
                 let allow_acid = !debuffs.in_corpse_explosion_extra_hit;
                 debuffs.on_death(at, owner, params.acid_shells.filter(|_| allow_acid), foe);
+                return;
             }
         }
     }

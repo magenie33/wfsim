@@ -1,5 +1,6 @@
 id: dex_sybaris_incarnon
 name: Dex Sybaris (Incarnon Form)
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 class: rifle

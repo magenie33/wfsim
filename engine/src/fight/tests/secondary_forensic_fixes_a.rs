@@ -111,7 +111,7 @@ fn primary_blast_curve_survives_all_secondary_grips() {
         for t in [0., 0.25, 0.5, 0.75, 1.] {
             assert!((blast.falloff_at(t * blast.radius_m) - (1.0_f64 - t).sqrt()).abs() < 1e-6);
         }
-        assert_eq!(p.cluster.unwrap().blast.falloff_exponent, None);
+        assert_eq!(p.cluster.unwrap().blast.falloff_exponent, Some(0.2));
     }
 }
 

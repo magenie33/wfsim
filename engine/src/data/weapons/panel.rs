@@ -1012,6 +1012,7 @@ fn panel_for_spec(
         spectral_dagger_rules: None,
         evo_combo_count_on_status_hit: None,
         evo_status_duration_bonus: 0.0,
+        evo_magazine_capacity_bonus: 0.0,
         evo_initial_combo: 0.0,
         evo_melee_combo_duration: 0.0,
         evo_combo_count_chance: 0.0,

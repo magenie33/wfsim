@@ -90,11 +90,11 @@ attack:
       damage: { toxin: 33 }
       crit_chance: 0.0
       crit_multiplier: 1.0
-      status_chance: 0.0
+      status_chance: 0.10
       radius_m: 1.9
       takes_blast_radius_mods: true
       falloff_start_m: 0.0
-      falloff_reduction: 0.20
+      falloff_exponent: 0.20
 
 source:
   url: https://wiki.warframe.com/w/Sporelacer

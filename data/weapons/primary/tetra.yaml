@@ -1,5 +1,6 @@
 id: tetra
 name: Tetra
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 # ONE ATTACK, AND THAT IS THE FINDING. The Tenet Tetra's magazine-eating grenade

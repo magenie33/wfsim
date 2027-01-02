@@ -9,7 +9,7 @@ class: rifle
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags ASSAULT_AMMO, AOE, PROJECTILE
-compatibility_tags: [aoe]
+compatibility_tags: [aoe, projectile, assault_ammo]
 mastery_rank: 5
 max_rank: 30
 
@@ -72,7 +72,7 @@ attack:
     extra_hit_reads: even   # see notes: extra_hit_reads
     radius_m: 5.0
     falloff_start_m: 0.0
-    falloff_reduction: 0.6
+    falloff_exponent: 0.6
     crit_chance: 0.12
     crit_multiplier: 2.0
     status_chance: 0.3
@@ -90,7 +90,7 @@ bespoke:
     merge_magnetic_damage: [120.0, 140.0, 160.0]
     merge_max_radius_m: 7.0
     merge_falloff_reduction: 0.6
-    vortex_damage: 50.0
+    vortex_damage: 200.0
     vortex_interval_seconds: 0.25
     vortex_radius_m: 6.0
     detonate_damage: 200.0

@@ -117,9 +117,8 @@ blast:
     base:
       direct_base: { impact: 21, puncture: 19, radiation: 18 }
       radius_m: 1.7
-      # 100% at the centre to 75% at the rim — a shallow falloff, because the
-      # radius is small.
-      falloff_to: 0.75
+      falloff_to: 0.0
+      falloff_exponent: 0.25
       damage:
         brash: { radiation: 30 }
         palmaris: { radiation: 35 }
@@ -130,7 +129,8 @@ blast:
     # times the radius, and a much steeper falloff.
     charged:
       radius_m: 6.2
-      falloff_to: 0.30
+      falloff_to: 0.0
+      falloff_exponent: 0.70
       damage:
         brash: { radiation: 412 }
         palmaris: { radiation: 417 }

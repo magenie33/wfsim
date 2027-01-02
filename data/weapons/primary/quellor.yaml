@@ -1,5 +1,6 @@
 id: quellor
 name: Quellor
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 # THREE HUNDRED ROUNDS AT A 38% STATUS CHANCE, with half a metre of punch

@@ -9,7 +9,7 @@ form: charged
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 transform_group: opticor
 mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags ASSAULT_AMMO, AOE, SINGLESHOT
-compatibility_tags: [aoe]
+compatibility_tags: [aoe, assault_ammo]
 mastery_rank: 14
 max_rank: 30
 
@@ -72,7 +72,7 @@ attack:
   radial:
     radius_m: 6.0
     falloff_start_m: 0.0
-    falloff_reduction: 0.6
+    falloff_exponent: 0.6
     crit_chance: 0.2
     crit_multiplier: 2.5
     status_chance: 0.2

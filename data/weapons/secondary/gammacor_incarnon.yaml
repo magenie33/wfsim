@@ -34,8 +34,7 @@ bespoke:
 pseudo_reload:
   magazine: 15
 
-# see notes: no_co_catalog_row
-co_behavior: additive_with_base_damage
+co_behavior: independent
 
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
@@ -62,7 +61,7 @@ attack:
     damage: { cold: 660 }   # total 660
     radius_m: 5
     falloff_start_m: 0
-    falloff_reduction: 0.3
+    falloff_exponent: 0.3
     # Guaranteed COLD on the explosion (wiki module).
     forced_procs: [cold]
     crit_chance: 0.14

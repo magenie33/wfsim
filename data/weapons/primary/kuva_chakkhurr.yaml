@@ -11,7 +11,7 @@ class: rifle
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 mod_pools: [primary, rifle]
-compatibility_tags: [aoe]
+compatibility_tags: [aoe, projectile]
 mastery_rank: 15
 # RANK 40 after 5 polarizations — 80 capacity (docs/INVESTMENT.md).
 max_rank: 40
@@ -90,8 +90,7 @@ attack:
     extra_hit_reads: { impact: 0.37, slash: 0.34, puncture: 0.29 }   # see notes: extra_hit_reads
     radius_m: 2.9
     falloff_start_m: 0.0
-    # Linear 0.0-2.9 m, 100% -> 70%.
-    falloff_reduction: 0.3
+    falloff_exponent: 0.3
     crit_chance: 0.5
     crit_multiplier: 2.3
     status_chance: 0.27

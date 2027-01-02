@@ -112,7 +112,7 @@ attack:
         cold: 5.0
       radius_m: 6.7
       falloff_start_m: 0
-      falloff_reduction: 0.7
+      falloff_exponent: 0.7
       forced_procs: [cold]
       crit_chance: 0.3
       crit_multiplier: 2.5

@@ -1,5 +1,6 @@
 id: higasa
 name: Higasa
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 # A GUNBRELLA. Five-round bursts of Puncture, and an alternate fire that spends

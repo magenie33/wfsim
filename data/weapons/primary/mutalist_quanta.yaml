@@ -1,5 +1,6 @@
 id: mutalist_quanta
 name: Mutalist Quanta
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 # AN INFESTED ENERGY RIFLE whose alternate fire lays an ORB that explodes. The

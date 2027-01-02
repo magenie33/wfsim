@@ -1,5 +1,6 @@
 id: buzlok
 name: Buzlok
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 # A HOMING RIFLE WHOSE ALTERNATE FIRE IS A TRACER: three Puncture damage,

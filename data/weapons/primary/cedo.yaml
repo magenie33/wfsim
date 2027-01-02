@@ -1,5 +1,6 @@
 id: cedo
 name: Cedo
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 # A SHOTGUN THAT THROWS A GLAIVE. The primary fire is a hit-scan spread; the

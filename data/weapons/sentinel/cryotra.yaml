@@ -1,5 +1,6 @@
 id: cryotra
 name: Cryotra
+compatibility_tags: [projectile]
 # see notes: sentinel_weapon_own_equipment
 slot: sentinel
 lacks_semi_auto_tag: true

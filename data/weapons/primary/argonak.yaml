@@ -1,5 +1,6 @@
 id: argonak
 name: Argonak
+compatibility_tags: [assault_ammo]
 slot: primary
 lacks_semi_auto_tag: true
 weapon_type: primary

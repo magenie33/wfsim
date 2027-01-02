@@ -10,6 +10,7 @@ max_rank: 3
 exilus: true
 internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/PassiveReloadMod
 description: "+X% Magazine Reloaded/s when Holstered"
+excludes_weapon: [aoe]
 
 effects:
   # HOLSTERED reload. The sim fires one weapon for the whole engagement and

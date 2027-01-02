@@ -1,5 +1,6 @@
 id: stradavar_prime
 name: Stradavar Prime
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # THE STRADAVAR WITH A 2.6x MULTIPLIER on full auto and a semi-auto that costs

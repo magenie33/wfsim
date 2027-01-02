@@ -41,7 +41,7 @@ attack:
     extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
     radius_m: 3.0
     falloff_start_m: 0.0
-    falloff_reduction: 0.8
+    falloff_exponent: 0.8
     crit_chance: 0.27
     crit_multiplier: 2.1
     status_chance: 0.33

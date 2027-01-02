@@ -642,3 +642,44 @@ impl ArcRuntime {
         }
     }
 }
+
+#[cfg(test)]
+mod rank_and_expiry {
+    use super::ArcState;
+    use crate::data::{arcanes::for_slot, tenno::default_tenno};
+    use crate::model::{NO_TIMEOUT, StackPolicy};
+
+    #[test]
+    fn combo_swap_expires_both_grants_together_unless_locked() {
+        let card = for_slot("secondary", "secondary_outburst").unwrap();
+        let fx = card.fx(5, StackPolicy::Emergent, &[], default_tenno());
+        assert_eq!(fx.buffs.len(), 2);
+        for mut spec in fx.buffs {
+            assert_eq!(spec.initial_stacks, 0);
+            assert_eq!(spec.duration, 30.0);
+            let mut state = ArcState { stacks: 12, expiry: spec.duration, last_instance: 0 };
+            assert_eq!(state.current(&spec, 29.99), 12);
+            assert_eq!(state.current(&spec, 30.0), 0);
+            spec.duration = NO_TIMEOUT;
+            state.stacks = 12;
+            state.expiry = spec.duration;
+            assert_eq!(state.current(&spec, 60.0), 12);
+        }
+    }
+
+    #[test]
+    fn armor_bonus_scales_both_slope_and_cap_with_rank() {
+        let card = for_slot("primary", "primary_bulwark").unwrap();
+        let mut frame = default_tenno().clone();
+        for rank in 0..=5 {
+            let slope = 0.005 + 0.001 * f64::from(rank);
+            for armor in [1000.0, 1100.0, 1500.0, 1600.0] {
+                frame.armor = armor;
+                let fx = card.fx(rank, StackPolicy::Emergent, &[], &frame);
+                let rule = &fx.wielder_scaling[0];
+                assert!((rule.per_unit - slope).abs() < 1e-12);
+                assert!((rule.initial_bonus - slope * (armor - 1000.0).min(500.0)).abs() < 1e-12);
+            }
+        }
+    }
+}

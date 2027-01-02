@@ -9,7 +9,7 @@ form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 transform_group: basmu
 mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags ASSAULT_AMMO, PROJECTILE, AOE, BATTERY
-compatibility_tags: [aoe]
+compatibility_tags: [aoe, projectile, assault_ammo]
 mastery_rank: 11
 max_rank: 30
 
@@ -78,7 +78,7 @@ attack:
     extra_hit_reads: { impact: 0.35, slash: 0.3, puncture: 0.35 }   # see notes: extra_hit_reads
     radius_m: 1.7
     falloff_start_m: 0.0
-    falloff_reduction: 0.2
+    falloff_exponent: 0.2
     crit_chance: 0.15
     crit_multiplier: 2.0
     status_chance: 0.29

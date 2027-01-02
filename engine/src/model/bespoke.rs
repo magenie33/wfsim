@@ -575,6 +575,9 @@ fn default_cluster_gravity() -> f64 { 1.0 }
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClusterFlight {
+    /// Local emission axis for reflected Gaussian cones (Q98 P3).
+    #[serde(default)]
+    pub cluster_direction: Option<[f64; 3]>,
     pub speed: f64,
     pub lifetime: f64,
     pub vertical: f64,

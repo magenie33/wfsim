@@ -1,5 +1,6 @@
 id: felarx_incarnon
 name: Felarx (Incarnon Form)
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 class: shotgun

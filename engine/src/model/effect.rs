@@ -369,6 +369,7 @@ pub enum ModEffect {
     /// instead of adding AND be clawed back by exactly the mods the wiki says
     /// cannot touch it. Applied here, after the divisor, both halves come out
     /// right and the number stays in the unit the source published it in.
+    /// Degrees per live stack when the card grants a stacking buff, otherwise flat.
     AddedSpread {
         degrees: f64,
         weapons: &'static [&'static str],

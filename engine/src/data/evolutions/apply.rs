@@ -341,6 +341,11 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                 // the 170-round gauge as well — "Does not apply to Incarnon
                 // Form's Magazine" (wiki), and that magazine is outside the
                 // ammo system entirely.
+                EvoEffect::MagazineCapacityBonus(v) => {
+                    if base.gauge_form.is_none() {
+                        base.evo_magazine_capacity_bonus += v;
+                    }
+                }
                 EvoEffect::FlatBaseMagazine(v) => {
                     if base.gauge_form.is_none() {
                         base.magazine_size += v;
@@ -709,4 +714,19 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
         // two that disagree, which is the case a single ratio could not state.
         base.add_flat_base_damage(flat, flat_into_co);
     }
+}
+
+#[test]
+fn magazine_percentage_adds_to_mods_and_skips_charge_pools() {
+    use crate::build::loadout::resolve;
+    use crate::model::StackPolicy;
+    let perk = ["phenmor_retributions_vessel"];
+    let pool = crate::data::mods::class_pool("rifle");
+    let warp = pool.iter().find(|m| m.id == "magazine_warp").unwrap();
+    let base = WeaponBase::from_data("phenmor", true, &perk);
+    let inc = WeaponBase::from_data("phenmor_incarnon", true, &perk);
+    assert_eq!(base.magazine_size, 30.0);
+    assert_eq!(resolve(&base, &[], StackPolicy::Emergent).magazine_size, 45.0);
+    assert_eq!(resolve(&base, &[warp], StackPolicy::Emergent).magazine_size, 54.0);
+    assert_eq!(resolve(&inc, &[warp], StackPolicy::Emergent).magazine_size, 408.0);
 }

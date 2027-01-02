@@ -236,6 +236,7 @@ impl EvolutionDef {
                 | EvoEffect::FlatBaseCritChance(_)
                 | EvoEffect::FlatBaseMultishot(_)
                 | EvoEffect::FlatBaseStatusChance(_)
+                | EvoEffect::MagazineCapacityBonus(_)
                 | EvoEffect::FlatBaseMagazine(_)
                 | EvoEffect::FieldDurationOnEmptyReload(_)
                 | EvoEffect::MultishotBeyondRange { .. }

@@ -162,12 +162,14 @@ pub(super) fn before_the_shot(
                     + arc.total(&params.arcane.buffs, ArcGrant::ReloadSpeed, t)
                     + live_reload_speed(params, params, *rs_armed, buff_stacks, t);
                 let delay = raw_delay / crate::rules::sim::reload_divisor(1.0 + bucket + add);
-                if last_shot_t.is_finite() && b.regen_per_second > 0.0 && idle > delay {
-                    let gained = (idle - delay) * b.regen_per_second;
+                let regen_start = (last_shot_t + delay).max(ammo.battery_synced_at);
+                if last_shot_t.is_finite() && b.regen_per_second > 0.0 && idle > delay && t > regen_start {
+                    let gained = (t - regen_start) * b.regen_per_second;
                     let total = ammo.battery_credit + gained;
                     let whole = total.floor();
                     ammo.loaded = (ammo.loaded + whole).min(ammo.cap);
                     ammo.battery_credit = if ammo.loaded >= ammo.cap - 1e-9 { 0.0 } else { total - whole };
+                    ammo.battery_synced_at = t;
                 }
             }
         }

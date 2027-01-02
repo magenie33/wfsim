@@ -1,5 +1,6 @@
 id: tenora
 name: Tenora
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # A 150-ROUND SPOOLING RIFLE with a charged alternate that spends TEN rounds on

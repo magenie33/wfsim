@@ -9,7 +9,7 @@ form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 transform_group: panthera_prime
 mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags PROJECTILE, ASSAULT_AMMO, BEAM
-compatibility_tags: [beam]
+compatibility_tags: [beam, projectile, assault_ammo]
 mastery_rank: 14
 max_rank: 30
 
@@ -70,7 +70,7 @@ attack:
     extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
     radius_m: 1.6
     falloff_start_m: 0.0
-    falloff_reduction: 0.2
+    falloff_exponent: 0.2
     crit_chance: 0.18
     crit_multiplier: 2.0
     status_chance: 0.3

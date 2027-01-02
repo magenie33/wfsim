@@ -1,5 +1,6 @@
 id: gorgon_incarnon
 name: Gorgon (Incarnon Form)
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 class: rifle
@@ -31,8 +32,7 @@ gauge_form:
 pseudo_reload:
   magazine: 20
 
-# see notes: no_co_catalog_row
-co_behavior: additive_with_base_damage
+co_behavior: independent
 
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
@@ -68,7 +68,7 @@ attack:
     damage: { heat: 725 }
     radius_m: 5
     falloff_start_m: 0
-    falloff_reduction: 0.1
+    falloff_exponent: 0.1
     # Guaranteed HEAT on the explosion (wiki module).
     forced_procs: [heat]
     crit_chance: 0.21

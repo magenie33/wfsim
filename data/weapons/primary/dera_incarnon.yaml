@@ -1,5 +1,6 @@
 id: dera_incarnon
 name: Dera (Incarnon Form)
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 class: rifle

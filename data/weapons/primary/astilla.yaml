@@ -1,5 +1,6 @@
 id: astilla
 name: Astilla
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 # A SHOTGUN THAT FIRES ONE SLUG. Seventy Impact with a guaranteed proc, and then
@@ -76,7 +77,7 @@ attack:
     extra_hit_reads: { impact: 0, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
     radius_m: 2.4
     falloff_start_m: 0.0
-    falloff_reduction: 0.3
+    falloff_exponent: 0.3
     crit_chance: 0.17
     crit_multiplier: 1.9
     status_chance: 0.33

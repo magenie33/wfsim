@@ -203,6 +203,7 @@ impl ArcaneDef {
                     // The gate first, then the value, then the rank's cap.
                     let (grant, bonus) = match e {
                         ArcEffect::TennoScaled { stat, above, per_unit, min_energy_pct, grant, cap } => {
+                            let per_unit = per_unit.at(rank, self.max_rank);
                             let amount = if tenno.state.energy_pct + 1e-12 < *min_energy_pct { 0.0 } else {
                                 (per_unit * (stat.of(tenno) - above).max(0.0)).min(cap.at(rank, self.max_rank))
                             };
@@ -210,7 +211,7 @@ impl ArcaneDef {
                                 stat: *stat,
                                 grant: *grant,
                                 above: *above,
-                                per_unit: *per_unit,
+                                per_unit,
                                 min_energy_pct: *min_energy_pct,
                                 cap: cap.at(rank, self.max_rank),
                                 initial_bonus: amount,
@@ -579,7 +580,7 @@ impl ArcaneDef {
                     };
                     out.push(format!(
                         "{} {what} per point of {of}{past}, up to {}{gate}",
-                        pct(*per_unit),
+                        pct(at(per_unit)),
                         pct(at(cap))
                     ));
                 }

@@ -1,5 +1,6 @@
 id: prisma_grinlok
 name: Prisma Grinlok
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # A SEMI-AUTO rifle. The roster's rifles are otherwise full-auto, and the

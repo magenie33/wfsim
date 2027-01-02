@@ -1,5 +1,6 @@
 id: dera_vandal_incarnon
 name: Dera Vandal (Incarnon Form)
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 class: rifle

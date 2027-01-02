@@ -158,6 +158,7 @@ impl ArcRuntime {
                 modified_base: active.damage.total(),
                 radius_m: 6.,
                 falloff_reduction: 1.,
+                falloff_exponent: None,
                 tick_rate: 1.,
                 ..Default::default()
             };
@@ -191,6 +192,7 @@ impl ArcRuntime {
             tick_rate: 1. / rule.interval,
             excludes_live_base_damage: true,
             falloff_reduction: if rule.element == DamageType::Heat { 0.9 } else { 0. },
+            falloff_exponent: None,
             ..Default::default()
         };
         self.pending_fields.push(field(
@@ -536,6 +538,7 @@ impl ArcRuntime {
                 damage: DamageVector::new().with(DamageType::Viral, total),
                 radius_m: 8.,
                 falloff_reduction: 0.8,
+                falloff_exponent: None,
                 ..part
             };
             let mut burst = field(owner, target, impact, blast, Attack::Contagion);
@@ -573,6 +576,7 @@ impl ArcRuntime {
                 modified_base: 72.,
                 radius_m: 8.,
                 falloff_reduction: 1.,
+                falloff_exponent: None,
                 tick_rate: 1.,
                 excludes_live_base_damage: true,
                 ..Default::default()

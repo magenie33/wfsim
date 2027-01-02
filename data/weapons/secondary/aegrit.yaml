@@ -65,7 +65,7 @@ attack:
     extra_hit_reads: even   # see notes: extra_hit_reads
     radius_m: 9.0
     falloff_start_m: 0.0
-    falloff_reduction: 0.7
+    falloff_exponent: 0.7
     crit_chance: 0.37
     crit_multiplier: 1.9
     status_chance: 0.19

@@ -7,6 +7,7 @@ max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Pistol/Event/CritChanceWhileAimingPistolMod
 description: "On Weak Point Hit:\n+X% Critical Chance when Aiming for Xs"
 # see notes: exalted_mods_reenabled
+excludes_weapon: [no_aim]
 
 effects:
   - kind: buff

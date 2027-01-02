@@ -1,5 +1,6 @@
 id: exergis
 name: Exergis
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 # ONE SHELL IN THE CHAMBER AND 1620 DAMAGE IN IT — three pellets of 540 across

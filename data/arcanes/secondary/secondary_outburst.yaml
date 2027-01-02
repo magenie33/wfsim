@@ -11,10 +11,7 @@ effects:
   # Both bonuses are ADDITIVE with their buckets (Pistol Gambit / Target
   # Cracker).
   #
-  # THE COUNT IS THE CARD'S. This arena holds one weapon and never swaps, so
-  # the stacks are the multiplier the player sets — 0 by default, which is what
-  # every ruler runs — and they are held for the whole engagement: the card's
-  # 30 s is not applied, and no `duration` is stated for it.
+  # Unlocked combo stacks share the swap window.
   - kind: buff
     trigger: swap_consume_combo
     grants: crit_chance
@@ -22,6 +19,7 @@ effects:
     rankMax: 0.2
     ranks: [0.05, 0.07, 0.09, 0.12, 0.16, 0.2]   # NON-LINEAR (wiki: "Bonus per Combo")
     max_stacks: 13
+    duration: 30.0
   - kind: buff
     trigger: swap_consume_combo
     grants: crit_damage
@@ -29,6 +27,7 @@ effects:
     rankMax: 0.2
     ranks: [0.05, 0.07, 0.09, 0.12, 0.16, 0.2]   # NON-LINEAR (wiki: "Bonus per Combo")
     max_stacks: 13
+    duration: 30.0
 
 source:
   url: https://wiki.warframe.com/w/Secondary_Outburst

@@ -1,5 +1,6 @@
 id: phenmor
 name: Phenmor
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 lacks_semi_auto_tag: true
 weapon_type: primary

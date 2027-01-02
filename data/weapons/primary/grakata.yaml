@@ -1,5 +1,6 @@
 id: grakata
 name: Grakata
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # TWENTY ROUNDS A SECOND AT ELEVEN DAMAGE A SHOT — the Grineer answer to volume,

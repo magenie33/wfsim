@@ -230,7 +230,9 @@ pub fn desc_info(id: &str) -> Option<&'static ModDescInfo> {
                         })
                     }
                     XKind::Duration => {
-                        if ei.is_none() {
+                        if ei.is_none() || ei.is_some_and(|i| {
+                            mf.effects[i].get("kind").and_then(Value::as_str) == Some("added_spread")
+                        }) {
                             ei = seek(0, &|e| dur(e).is_some());
                         }
                         // SECONDS THAT ARE THE VALUE — Body Count's "+Xs Combo

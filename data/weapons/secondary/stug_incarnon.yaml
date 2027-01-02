@@ -86,8 +86,7 @@ attack:
       damage: { corrosive: 200 }   # total 200
       radius_m: 0.3
       falloff_start_m: 0
-      # Blob explosion falloff.
-      falloff_reduction: 0.3
+      falloff_exponent: 0.3
       crit_chance: 0.15
       crit_multiplier: 2
       status_chance: 0.2

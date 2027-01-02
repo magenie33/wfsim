@@ -10,7 +10,7 @@ class: launcher
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags PROJECTILE, AOE — a launcher takes rifle mods; assault_rifle takes launchers (M106)
-compatibility_tags: [aoe]
+compatibility_tags: [aoe, projectile]
 mastery_rank: 16
 # see notes: rank_40_30_polarizing
 max_rank: 40
@@ -104,9 +104,7 @@ attack:
     damage: { cold: 640 }
     radius_m: 8.0
     falloff_start_m: 0.0
-    # "Explosion has linear Damage Falloff from 100% to 20% from central
-    # impact" — four fifths removed at the rim, the steepest in this batch.
-    falloff_reduction: 0.8
+    falloff_exponent: 0.8
     crit_chance: 0.28
     crit_multiplier: 2.6
     status_chance: 0.24

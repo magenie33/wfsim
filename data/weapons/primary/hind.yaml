@@ -1,5 +1,6 @@
 id: hind
 name: Hind
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # THE ORDINARY HIND: a five-round burst and a semi-auto, cycled with Alternate

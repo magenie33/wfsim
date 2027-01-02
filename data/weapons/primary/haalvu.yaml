@@ -1,5 +1,6 @@
 id: haalvu
 name: Haalvu
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 # A SENTIENT MINIGUN FIRING TAU. Thirteen rounds a second out of a 150-round

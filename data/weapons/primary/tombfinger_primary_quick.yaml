@@ -36,7 +36,7 @@ attack:
     blast_kind: contact
     takes_blast_radius_mods: true
     falloff_start_m: 0.0
-    falloff_reduction: 0.25
+    falloff_exponent: 0.25
 
 source:
   url: https://wiki.warframe.com/w/Tombfinger

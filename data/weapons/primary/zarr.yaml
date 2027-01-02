@@ -10,7 +10,7 @@ form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 transform_group: zarr
 mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags ASSAULT_AMMO, PROJECTILE, AOE, SINGLESHOT; assault_rifle takes launchers (M106)
-compatibility_tags: [aoe, semi_auto]
+compatibility_tags: [aoe, semi_auto, projectile, assault_ammo]
 mastery_rank: 7
 max_rank: 30
 
@@ -65,7 +65,7 @@ attack:
     extra_hit_reads: even   # see notes: extra_hit_reads
     radius_m: 4.9
     falloff_start_m: 0.0
-    falloff_reduction: 0.5
+    falloff_exponent: 0.5
     crit_chance: 0.17
     crit_multiplier: 2.5
     status_chance: 0.29
@@ -76,13 +76,6 @@ attack:
   # point of impact", each "dealing 50 Blast damage within a small radius".
   # Module attacks 3 and 4, which carry their OWN crit and status rather than
   # the shell's.
-  #
-  # THE BOMBLET'S FALLOFF IS THE PAGE'S: "Explosion and bomblets have linear
-  # Damage Falloff from 100% to 50% from central impact", which names the
-  # bomblets rather than sweeping them in — the same sentence the Phantasma's
-  # page writes of its explosion ALONE, where the bomblets then have none. The
-  # module's attack 4 says `Reduction = 0.9` and loses: page before module
-  # (docs/DATA_SOURCES.md).
   cluster:
     count: 6
     damage: { impact: 15.0 }
@@ -95,13 +88,14 @@ attack:
       damage: { blast: 50.0 }
       radius_m: 3.0
       falloff_start_m: 0.0
-      falloff_reduction: 0.5
+      falloff_exponent: 0.9
       crit_chance: 0.15
       crit_multiplier: 2.0
       status_chance: 0.1
 
 bespoke:
   cluster_flight:
+    cluster_direction: [0.0, 0.5, 1.0]
     speed: 8.0
     lifetime: 2.0
     lifetime_variance: 0.25

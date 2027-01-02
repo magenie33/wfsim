@@ -1,5 +1,6 @@
 id: phenmor_incarnon
 name: Phenmor (Incarnon Form)
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 class: rifle

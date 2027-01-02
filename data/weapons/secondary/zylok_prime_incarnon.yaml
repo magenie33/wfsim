@@ -67,7 +67,7 @@ attack:
     damage: { heat: 700 }   # total 700
     radius_m: 6
     falloff_start_m: 0
-    falloff_reduction: 0.6
+    falloff_exponent: 0.6
     crit_chance: 0.26
     crit_multiplier: 2.4
     status_chance: 0.4

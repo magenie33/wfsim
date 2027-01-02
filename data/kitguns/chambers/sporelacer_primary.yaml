@@ -88,7 +88,8 @@ blast:
   forms:
     base:
       radius_m: 2.1
-      falloff_to: 0.80
+      falloff_to: 0.0
+      falloff_exponent: 0.20
       # THE WHOLE TOXIN IS THE EXPLOSION: the module's `Normal Attack` deals
       # Impact and its `Explosion` Toxin, and the CO catalog's Tremor row reads
       # 127 for the Normal Attack — Tremor's Impact exactly.

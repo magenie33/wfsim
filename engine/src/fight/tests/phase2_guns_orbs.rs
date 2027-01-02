@@ -227,7 +227,7 @@ fn cluster_bomblet_co_applies_unclamped_fraction_on_contact_only() {
 #[test]
 fn simulor_orb_merges_activates_vortex_detonates_and_supports_spontaneous_singularity() {
     // 4 Simulor shots over 2.1 s in vortex mode:
-    // Merges at S=2 (120), S=3 (140), S=4 (160) = 420 + 4 vortex ticks x 50 = 200 -> 620 total!
+    // Merges at S=2 (120), S=3 (140), S=4 (160) = 420 + 4 vortex ticks x 200 = 800 -> 1220 total!
     let mut p = build_weapon_fight("simulor", &[], &[], 2.1);
     strip_crit(&mut p);
     p.magazine_size = 4.0;
@@ -242,10 +242,10 @@ fn simulor_orb_merges_activates_vortex_detonates_and_supports_spontaneous_singul
         sp.vortex.base_status_chance = 0.0;
     }
     let res = run_once(&p, &mut Rng::new(7));
-    let expected = 120.0 + 140.0 + 160.0 + 4.0 * 50.0;
+    let expected = 120.0 + 140.0 + 160.0 + 4.0 * 200.0;
     assert!(
         (res.effective_damage() - expected).abs() < 1.0,
-        "Simulor 3 merges (420) + 4 vortex ticks (200) = 620, got {}",
+        "Simulor 3 merges (420) + 4 vortex ticks (800) = 1220, got {}",
         res.effective_damage()
     );
 

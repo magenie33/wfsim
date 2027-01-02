@@ -519,6 +519,7 @@ pub(super) fn open<'a>(
         owed_shells: 0,
         loaded: params.magazine_size,
         battery_credit: 0.0,
+        battery_synced_at: f64::NEG_INFINITY,
         reserve: params.reserve_ammo,
         instant_reload_now: false,
         grenade_thrown_at: None,

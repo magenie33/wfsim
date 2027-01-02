@@ -1,5 +1,6 @@
 id: kuva_quartakk
 name: Kuva Quartakk
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # TWO MODES CHOSEN BY AIMING, not by a trigger: full-auto from the hip, four

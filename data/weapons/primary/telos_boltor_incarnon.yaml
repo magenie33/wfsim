@@ -1,5 +1,6 @@
 id: telos_boltor_incarnon
 name: Telos Boltor (Incarnon Form)
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 class: rifle

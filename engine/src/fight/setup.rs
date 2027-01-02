@@ -1797,6 +1797,7 @@ impl FightParams {
             spread,
             spread_scaling: scaled_spread.filter(|s| {
                 (arena.scene_3d.is_some() && s.runtime != crate::model::SpreadRuntime::default())
+                    || s.runtime.stacked_spread.is_some()
                     || s.runtime.charge_attenuation.is_some()
                     || live_accuracy
             }),
@@ -1892,6 +1893,7 @@ impl FightParams {
                 radius_m: f64::INFINITY,
                 falloff_start_m: f64::INFINITY,
                 falloff_reduction: 0.0,
+                falloff_exponent: None,
                 stacking: crate::model::FieldStacking::Stack,
                 takes_condition_overload: false,
                 co_behavior: None,
@@ -1920,6 +1922,7 @@ impl FightParams {
                 radius_m: r.radius_m,
                 falloff_start_m: r.falloff_start_m,
                 falloff_reduction: r.falloff_reduction,
+                falloff_exponent: r.falloff_exponent,
                 stacking: crate::model::FieldStacking::Stack,
                 takes_condition_overload: r.takes_condition_overload,
                 co_behavior: None,
@@ -1962,6 +1965,7 @@ impl FightParams {
                     radius_m: if strike { f64::INFINITY } else { r.radius_m },
                     falloff_start_m: if strike { f64::INFINITY } else { r.falloff_start_m },
                     falloff_reduction: if strike { 0.0 } else { r.falloff_reduction },
+                    falloff_exponent: if strike { None } else { r.falloff_exponent },
                     stacking: crate::model::FieldStacking::Stack,
                     takes_condition_overload: r.takes_condition_overload,
                     // *"Condition Overload effects are multiplicative to sources
@@ -2182,6 +2186,7 @@ impl FightParams {
                     radius_m: tb.radius_m,
                     falloff_start_m: 0.0,
                     falloff_reduction: 0.0,
+                    falloff_exponent: None,
                     stacking: crate::model::FieldStacking::Stack,
                     takes_condition_overload: false,
                     co_behavior: None,

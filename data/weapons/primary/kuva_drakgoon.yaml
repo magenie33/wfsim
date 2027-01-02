@@ -1,5 +1,6 @@
 id: kuva_drakgoon
 name: Kuva Drakgoon
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 # A CHARGE SHOTGUN. Uncharged it throws a 60-80 degree wall of shrapnel; drawn,

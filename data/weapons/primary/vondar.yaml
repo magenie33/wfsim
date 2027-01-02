@@ -1,5 +1,6 @@
 id: vondar
 name: Vondar
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 class: shotgun

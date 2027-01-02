@@ -1,5 +1,6 @@
 id: ambassador
 name: Ambassador
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # AN AUTOMATIC RIFLE WITH A CHARGED SNIPER SHOT IN IT. The automatic fire is

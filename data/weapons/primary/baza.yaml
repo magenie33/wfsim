@@ -1,5 +1,6 @@
 id: baza
 name: Baza
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # THE ORDINARY BAZA. Same damage per shot as the Prime and the same 16.67 rounds

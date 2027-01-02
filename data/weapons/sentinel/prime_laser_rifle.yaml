@@ -1,5 +1,6 @@
 id: prime_laser_rifle
 name: Prime Laser Rifle
+compatibility_tags: [projectile, assault_ammo]
 # see notes: sentinel_weapon_own_equipment
 slot: sentinel
 weapon_type: primary

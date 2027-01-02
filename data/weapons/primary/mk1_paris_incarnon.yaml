@@ -1,5 +1,6 @@
 id: mk1_paris_incarnon
 name: MK1-Paris (Incarnon Form)
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 class: bow

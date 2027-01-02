@@ -1492,6 +1492,7 @@ pub struct WeaponBase {
     pub evo_combo_count_on_status_hit: Option<(crate::rules::damage::DamageType, f64)>,
     /// Status DURATION from an evolution, into the bucket the mods feed.
     pub evo_status_duration_bonus: f64,
+    pub evo_magazine_capacity_bonus: f64,
     /// A relative change to Follow Through, from an evolution.
     pub evo_follow_through_bonus: f64,
     /// A relative change to a slam's radius, from an evolution.

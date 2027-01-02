@@ -227,6 +227,7 @@ pub(super) fn magazine_refilled(
     }
     ammo.rounds_this_mag = 0;
     ammo.battery_credit = 0.0;
+    ammo.battery_synced_at = f64::NEG_INFINITY;
     // HOW MANY TIMES THE MAGAZINE HAS BEEN FULL AGAIN. Counted here
     // rather than derived from `r.reloads` and `r.transforms`, because
     // those two miss the fourth site: the Incarnon EXIT refills the
@@ -1337,11 +1338,16 @@ pub fn run_once_traced(
                                 let mut pulse_t: Option<f64> = None;
                                 for queued in me.in_flight.iter_mut() {
                                     if let Arrival::Spatial(other) = queued {
-                                        if other.spatial.child.is_some() || !other.same_shot(arrival) || other.spatial.instance != inst {
+                                        if other.spatial.child.is_some()
+                                            || !other.same_shot(arrival)
+                                            || other.spatial.instance != inst
+                                            || other.spatial.ray != arrival.spatial.ray
+                                        {
                                             continue;
                                         }
                                         if hit_changed && other.spatial.contact > old_contact {
                                             other.spatial.miss = true;
+                                            other.spatial.requeried = true;
                                             continue;
                                         }
                                         if !other.radial_only || other.spatial.contact != old_contact {
@@ -1358,12 +1364,13 @@ pub fn run_once_traced(
                                             active.radial
                                         };
                                         if let (Some((det_pt, hit_body, det_tr)), Some(rad)) = (new_det, blast_spec) {
+                                            other.spatial.impact.point = det_pt;
+                                            other.spatial.impact.exit = det_pt;
+                                            other.spatial.impact.travel = det_tr;
                                             let dist = live_scene.distance_to_body(det_pt, ob);
                                             if dist <= rad.radius_m && rad.falloff_at(dist) > 0.0 {
                                                 let (proxy, part) = live_scene.nearest_proxy_to(det_pt, ob);
-                                                other.spatial.impact.point = det_pt;
-                                                other.spatial.impact.exit = det_pt;
-                                                other.spatial.impact.travel = det_tr;
+                                                other.spatial.miss = false;
                                                 other.spatial.impact.radial_distance = dist;
                                                 other.spatial.impact.proxy = proxy;
                                                 other.spatial.impact.part = part;
@@ -1377,6 +1384,7 @@ pub fn run_once_traced(
                                             }
                                         } else {
                                             other.spatial.miss = true;
+                                            other.spatial.requeried = true;
                                         }
                                     }
                                 }
@@ -1462,26 +1470,31 @@ pub fn run_once_traced(
                             }
                         }
                     }
-                } else if arrival.radial_only && !arrival.spatial.miss {
-                    let h = &mut arrival.spatial.impact;
-                    let b = &bodies[h.body];
-                    let off = super::displacement::live_offset(b, arrival_t);
-                    let pose = super::displacement::active_pose(b, arrival_t);
+                } else if arrival.radial_only {
                     let blast_spec = if arrival.spatial.impact_pulse {
                         active.impact_radial
+                    } else if matches!(arrival.spatial.child, Some(super::spatial::ChildPacket::Blast)) {
+                        active.cluster.map(|c| c.blast)
                     } else {
                         active.radial
                     };
-                    if off != arrival.spatial.launched_offset || pose != arrival.spatial.launched_pose {
-                        if let Some(base_scene) = me.params.scene_3d.as_deref() {
-                            let (dist, proxy, part) = base_scene
-                                .distance_and_nearest_proxy_posed(h.point, h.body, off, pose);
-                            if blast_spec.is_some_and(|rad| dist >= rad.radius_m || rad.falloff_at(dist) <= 0.0) {
-                                arrival.spatial.miss = true;
-                            } else {
-                                h.radial_distance = dist;
-                                h.proxy = proxy;
-                                h.part = part;
+                    let was_miss = arrival.spatial.miss;
+                    if !was_miss {
+                        let h = &mut arrival.spatial.impact;
+                        let b = &bodies[h.body];
+                        let off = super::displacement::live_offset(b, arrival_t);
+                        let pose = super::displacement::active_pose(b, arrival_t);
+                        if off != arrival.spatial.launched_offset || pose != arrival.spatial.launched_pose {
+                            if let Some(base_scene) = me.params.scene_3d.as_deref() {
+                                let (dist, proxy, part) = base_scene
+                                    .distance_and_nearest_proxy_posed(h.point, h.body, off, pose);
+                                if blast_spec.is_some_and(|rad| dist >= rad.radius_m || rad.falloff_at(dist) <= 0.0) {
+                                    arrival.spatial.miss = true;
+                                } else {
+                                    h.radial_distance = dist;
+                                    h.proxy = proxy;
+                                    h.part = part;
+                                }
                             }
                         }
                     }
@@ -1491,7 +1504,6 @@ pub fn run_once_traced(
                         && arrival.spatial.dissolving_blast.is_none()
                         && !arrival.spatial.lightning
                         && !arrival.spatial.remote_detonation
-                        && bodies.iter().any(|b| b.debuffs.displacement.is_some())
                     {
                         if let (Some(rad), Some(base_scene)) = (
                             blast_spec.filter(|r| {
@@ -1508,7 +1520,9 @@ pub fn run_once_traced(
                             let inst = arrival.spatial.instance;
                             let cont = arrival.spatial.contact;
                             let mut seen = vec![false; bodies.len()];
-                            seen[arrival.spatial.impact.body] = true;
+                            if !was_miss {
+                                seen[arrival.spatial.impact.body] = true;
+                            }
                             for queued in me.in_flight.iter_mut() {
                                 if let Arrival::Spatial(other) = queued {
                                     if other.radial_only
@@ -1517,9 +1531,12 @@ pub fn run_once_traced(
                                         && other.same_shot(arrival)
                                         && other.spatial.instance == inst
                                         && other.spatial.contact == cont
+                                        && other.spatial.ray == arrival.spatial.ray
                                     {
                                         other.spatial.requeried = true;
-                                        seen[other.spatial.impact.body] = true;
+                                        if !other.spatial.miss {
+                                            seen[other.spatial.impact.body] = true;
+                                        }
                                     }
                                 }
                             }
@@ -1528,6 +1545,11 @@ pub fn run_once_traced(
                                 if seen[ob]
                                     || body.fallen
                                     || body.state.phase != crate::fight::target_state::Phase::Physical
+                                    || base_scene
+                                        .input()
+                                        .ballistic_target_velocities_mps
+                                        .get(ob)
+                                        .is_some_and(|v| v.0[0] != 0.0 || v.0[1] != 0.0 || v.0[2] != 0.0)
                                 {
                                     continue;
                                 }
@@ -2843,6 +2865,13 @@ pub fn run_once_traced(
                 ),
                 _ => resolved,
             };
+            if let Some((id, degrees)) = scaling.runtime.stacked_spread {
+                let extra = super::accuracy::stack_degrees(
+                    &active.stacking_buffs, &mut me.buff_stacks, id, degrees, t,
+                );
+                resolved.min_deg += extra;
+                resolved.max_deg += extra;
+            }
             if me.params.scene_3d.is_none() {
                 if let Some(scale) = scaling.runtime.charge_attenuation {
                     resolved.min_deg *= f64::from(scale);

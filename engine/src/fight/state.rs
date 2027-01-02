@@ -472,6 +472,8 @@ pub(super) struct Ammo {
     pub(super) loaded: f64,
     /// Unmaterialized fractional battery recharge credit in [0, 1).
     pub(super) battery_credit: f64,
+    /// Latest clock timestamp already credited toward battery recharge.
+    pub(super) battery_synced_at: f64,
     pub(super) reserve_bonus: f64,
     pub(super) reserve: f64,
     /// Deadly Efficiency's window. Opens at reload COMPLETION — `t` is already

@@ -1,5 +1,6 @@
 id: fulmin_prime
 name: Fulmin Prime
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 # THE FULMIN AT AN EIGHTY-ROUND BATTERY AND 34% CRIT on the automatic mode, with

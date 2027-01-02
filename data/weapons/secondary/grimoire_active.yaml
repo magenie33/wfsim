@@ -175,17 +175,12 @@ attack:
     # — crit, status, your damage mods — is ordinary. `chain_range_m` above is
     # the half that does not move; this is the half that was never diluted.
     chain_damage_per_hop: 1.0
-  # THE FINAL EXPLOSION — rules in MECHANICS §7. "Explosion has linear Damage
-  # Falloff from 100% to 20% from central impact", over the same six metres the
-  # strikes reach, and Fulmination (Primed) enlarges it. It goes off when the
-  # fuse runs out, six seconds after the throw; this engine settles a radial AT
-  # the impact, which moves it earlier by the fuse and is stated in
-  # `unmodeled:` below.
+  # Fulmination scales the final blast radius.
   radial:
     extra_hit_reads: { impact: 0.43, slash: 0.47, puncture: 0.1 }   # see notes: extra_hit_reads
     radius_m: 6.0
     falloff_start_m: 0.0
-    falloff_reduction: 0.8
+    falloff_exponent: 0.8
     crit_chance: 0.2
     crit_multiplier: 2.0
     status_chance: 0.26

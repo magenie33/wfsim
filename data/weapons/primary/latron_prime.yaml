@@ -1,5 +1,6 @@
 id: latron_prime
 name: Latron Prime
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 class: rifle

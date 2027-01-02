@@ -3085,17 +3085,28 @@ fn form_section(
                     dist(rr.radius_m - shown_radius))),
                 "sources": rsrc("radius") }),
         ];
-        // Falloff: full damage inside `start`, then linear down to
-        // (1 − reduction) at the rim. Stated as what the rim actually
-        // takes, which is the number a reader can act on.
+        let (falloff_final, falloff_note) = if let Some(exp) = rr.falloff_exponent {
+            (
+                format!("0% at {} m", dist(shown_radius)),
+                if rr.falloff_start_m > 0.0 {
+                    format!("full damage within {} m, then (1 − t)^{exp:.2}", dist(rr.falloff_start_m))
+                } else {
+                    format!("(1 − d/R)^{exp:.2} from the epicentre; a directly-hit enemy takes 100%")
+                },
+            )
+        } else {
+            (
+                format!("{}% at {} m", dist((1.0 - rr.falloff_reduction) * 100.0), dist(shown_radius)),
+                if rr.falloff_start_m > 0.0 {
+                    format!("full damage within {} m, then linear", dist(rr.falloff_start_m))
+                } else {
+                    "linear from the epicentre; a directly-hit enemy takes 100%".to_string()
+                },
+            )
+        };
         rows.push(json!({ "key": "falloff", "label": "Damage Falloff", "base": "—",
-            "final": format!("{}% at {} m", dist((1.0 - rr.falloff_reduction) * 100.0),
-                dist(shown_radius)),
-            "note": if rr.falloff_start_m > 0.0 {
-                format!("full damage within {} m, then linear", dist(rr.falloff_start_m))
-            } else {
-                "linear from the epicentre; a directly-hit enemy takes 100%".to_string()
-            },
+            "final": falloff_final,
+            "note": falloff_note,
             "sources": json!([]) }));
         rows.extend(crate::panel_traits::radial_part_mechanic_rows(wspec(base.weapon_id)));
         // CONDITION OVERLOAD, stated on the explosion ITSELF — because the

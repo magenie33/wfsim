@@ -119,6 +119,8 @@ pub enum EvoEffect {
     SpectralDaggerFlatBaseDamage(f64),
     /// STATUS DURATION into the bucket the mods feed (Alchemy of War's +25%).
     StatusDurationBonus(f64),
+    /// WEAPON_CLIP_MAX with STACKING_MULTIPLY.
+    MagazineCapacityBonus(f64),
     /// METRES OF MELEE REACH (Orokin Reach's `+1.4 Range`).
     MeleeRange(f64),
     /// THE WINDOW A MELEE INCARNON IS ON FOR, and what opens it — *"Reach 6x

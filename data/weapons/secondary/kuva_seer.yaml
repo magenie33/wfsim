@@ -82,8 +82,7 @@ attack:
     extra_hit_reads: even   # see notes: extra_hit_reads
     radius_m: 2.3
     falloff_start_m: 0.0
-    # Linear 0.0-2.3 m, 100% -> 70%, so 30% is lost at the edge.
-    falloff_reduction: 0.3
+    falloff_exponent: 0.3
     crit_chance: 0.21
     crit_multiplier: 1.9
     status_chance: 0.33

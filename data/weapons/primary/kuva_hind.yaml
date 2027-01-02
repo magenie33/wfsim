@@ -1,5 +1,6 @@
 id: kuva_hind
 name: Kuva Hind
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # THREE TRIGGERS ON ONE GUN, cycled with Alternate Fire: "three togglable

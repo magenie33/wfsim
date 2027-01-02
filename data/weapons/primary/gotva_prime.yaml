@@ -1,5 +1,6 @@
 id: gotva_prime
 name: Gotva Prime
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # THE FIRST ASSAULT RIFLE IN THE ROSTER. Class "Rifle" on the wiki, which is

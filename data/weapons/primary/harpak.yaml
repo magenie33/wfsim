@@ -1,5 +1,6 @@
 id: harpak
 name: Harpak
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 # A THREE-ROUND HARPOON BURST, and an alternate fire that throws ONE harpoon with

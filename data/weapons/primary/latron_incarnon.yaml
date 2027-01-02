@@ -1,5 +1,6 @@
 id: latron_incarnon
 name: Latron (Incarnon Form)
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 class: rifle
@@ -105,10 +106,7 @@ attack:
     damage: { puncture: 40.0, heat: 40.0 }   # total 80
     radius_m: 4.0
     falloff_start_m: 0.0
-    # "80% damage falloff from center impact" — the module's own reduction is
-    # 0.2, i.e. 100% at the centre falling to 80% at 4 m. NOT READ
-    # single-target: the projectile detonates ON the target.
-    falloff_reduction: 0.2
+    falloff_exponent: 0.2
     crit_chance: 0.32
     crit_multiplier: 3.0
     status_chance: 0.24

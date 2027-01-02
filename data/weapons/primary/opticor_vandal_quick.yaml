@@ -48,7 +48,7 @@ attack:
   radial:
     radius_m: 4.6
     falloff_start_m: 0.0
-    falloff_reduction: 0.6
+    falloff_exponent: 0.6
     crit_chance: 0.24
     crit_multiplier: 2.6
     status_chance: 0.3

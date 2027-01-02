@@ -369,7 +369,8 @@ pub(super) fn charge_magazine_cycle(
                 + arc.total(&params.arcane.buffs, ArcGrant::ReloadSpeed, *t)
                 + live_reload_speed(params, params, *rs_armed, buff_stacks, *t);
             let delay = b.delay_partial_seconds / crate::rules::sim::reload_divisor(1.0 + params.reload_bonus + add);
-            let full = from + delay + (ammo.cap - (ammo.loaded + ammo.battery_credit)).max(0.0) / b.regen_per_second.max(1e-9);
+            let regen_from = (from + delay).max(ammo.battery_synced_at);
+            let full = regen_from + (ammo.cap - (ammo.loaded + ammo.battery_credit)).max(0.0) / b.regen_per_second.max(1e-9);
             let wait = (full - *t).max(0.0);
             r.downtime_seconds += wait;
             *t += wait;

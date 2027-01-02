@@ -1,5 +1,6 @@
 id: tenora_prime
 name: Tenora Prime
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # THE TENORA AT 200 ROUNDS AND A 30% CRIT CHANCE, with the charged shot raised

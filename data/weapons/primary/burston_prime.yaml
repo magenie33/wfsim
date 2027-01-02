@@ -1,5 +1,6 @@
 id: burston_prime
 name: Burston Prime
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # THE ROSTER'S FIRST BURST WEAPON, and the reason `attack.burst` exists. A

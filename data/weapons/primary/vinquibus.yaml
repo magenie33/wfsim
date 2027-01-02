@@ -1,5 +1,6 @@
 id: vinquibus
 name: Vinquibus
+compatibility_tags: [assault_ammo]
 slot: primary
 paired_melee: vinquibus_melee
 weapon_type: primary

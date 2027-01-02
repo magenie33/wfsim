@@ -698,6 +698,7 @@ pub fn evo_effect_clause(e: &crate::model::EvoEffect) -> Option<TriggerClause> {
         | HeavyAttackEfficiency(_)
         | ComboCountOnSlamHit(_)
         | SpectralDaggerFlatBaseDamage(_)
+        | MagazineCapacityBonus(_)
         | StatusDurationBonus(_)
         | MeleeRange(_)
         | IncarnonWindow { .. }

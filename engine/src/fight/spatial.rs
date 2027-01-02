@@ -100,12 +100,37 @@ pub(super) struct HomingPass {
     pub spec: crate::model::HomingReturnSpec,
 }
 
+/// Q98 P3 FindBounceTarget (0x0117d9ac) minimizes a signed quotient.
+#[wfsim_gas_macro::metered]
+fn glaive_score(distance: f64, dot: f64, visited: bool, others: usize) -> Option<f64> {
+    if dot.abs() < 1e-6 { return None; }
+    let penalties = others + usize::from(visited);
+    Some((distance + 20.0 * penalties as f64) / dot)
+}
+
+/// Q98 P3 Glaive::Return and UpdateFlight damp velocity before accelerating
+/// to the modded speed cap. The catch sphere and recall timeout bound the trip.
+#[wfsim_gas_macro::metered]
+fn return_seconds(distance: f64, speed: f64, accel: f64) -> f64 {
+    let remaining = (distance - 6.0).max(0.0);
+    let v0 = 0.2 * speed;
+    let ramp = (speed - v0) / accel;
+    let ramp_distance = 0.5 * (v0 + speed) * ramp;
+    if remaining <= ramp_distance {
+        (libm::sqrt(v0 * v0 + 2.0 * accel * remaining) - v0) / accel
+    } else {
+        ramp + (remaining - ramp_distance) / speed
+    }
+    .min(2.0)
+}
+
 #[derive(Clone)]
 pub(super) struct ReturningBounce {
     pub seek: Option<crate::rules::geometry::ballistics::BounceSeek>,
     pub launched_at: f64,
     pub remaining_bounces: u32,
     pub speed_mps: f64,
+    pub return_accel: f64,
     pub range_m: f64,
     pub chance: f64,
     pub headshot_chance: f64,
@@ -350,7 +375,7 @@ impl SpatialArrival {
                 follows: self.spatial.follows,
                 contact: self.spatial.contact,
                 splash,
-                unattached: false,
+                unattached: self.spatial.unattached,
                 child: None,
                 impact_pulse,
                 dissolving_blast: None,
@@ -365,7 +390,7 @@ impl SpatialArrival {
                 forced_radial_proc: None,
                 remote_detonation: false,
                 defer_lingering_seconds: 0.0,
-                refresh_orb_gen: None,
+                refresh_orb_gen: self.spatial.refresh_orb_gen,
                 lightning: false,
                 beam: None,
                 redirected: self.spatial.redirected,
@@ -449,7 +474,7 @@ impl SpatialArrival {
 
     /// Advance a returning bouncing projectile by one live hop (`Glaive::StepAndSmartBounce`,
     /// `0x1412486ab`), or begin its return flight to the wielder when bounces exhaust,
-    /// `AutoRecallTimer` (3.0 s) elapses, or no live unvisited target remains in seek range.
+    /// `AutoRecallTimer` (3.0 s) elapses, or no eligible target remains in seek range.
     #[allow(clippy::too_many_arguments)]
     #[wfsim_gas_macro::metered]
     pub(super) fn advance_returning_bounce(
@@ -462,8 +487,6 @@ impl SpatialArrival {
         queue: &mut super::landing_queue::LandingQueue,
     ) -> Option<f64> {
         const AUTO_RECALL_SECONDS: f64 = 3.0;
-        const CATCH_RADIUS_M: f64 = 6.0;
-        const MAX_RETURN_SECONDS: f64 = 2.0;
 
         let mut bounce = self.spatial.returning_bounce.take()?;
         let cur_point = self.spatial.impact.point;
@@ -481,9 +504,21 @@ impl SpatialArrival {
         let mut next_target: Option<(usize, crate::rules::geometry::Vec3, f64, crate::rules::geometry::Vec3, u8)> = None;
         if can_bounce {
             let has_cover = !base_scene.input().cover.is_empty();
+            let mut targeted = Vec::new();
+            if bounce.seek.is_none() && bespoke.returning_in_flight > 1 {
+                for event in queue.iter() {
+                    if let super::landing_queue::Arrival::Spatial(other) = event {
+                        if !other.spatial.miss && other.spatial.returning_bounce.as_ref().is_some_and(|b| b.seek.is_none()) {
+                            targeted.push(other.spatial.impact.body);
+                        }
+                    }
+                }
+            }
             let mut best_score = f64::INFINITY;
             for (bi, body) in bodies.iter().enumerate() {
-                if body.state.phase != Phase::Physical || bounce.visited.contains(&bi) {
+                if body.state.phase != Phase::Physical || bi == cur_body
+                    || (bounce.seek.is_some() && bounce.visited.contains(&bi))
+                {
                     continue;
                 }
                 let off = super::displacement::live_offset(body, at);
@@ -498,15 +533,19 @@ impl SpatialArrival {
                 }
                 let delta = anchor.minus(cur_point);
                 let center_dist = delta.length();
-                let dir = delta.normalized().unwrap_or(bounce.last_dir);
-                let cos_theta = dir.dot(bounce.last_dir).clamp(0.25, 1.0);
                 let score = if let Some(rule) = bounce.seek {
                     let Some(score) = crate::rules::geometry::ballistics::bounce_seek_score(
                         cur_point.0.map(|v| v as f32), bounce.last_dir.0.map(|v| v as f32),
                         anchor.0.map(|v| v as f32), rule,
                     ) else { continue };
                     f64::from(score)
-                } else { center_dist / cos_theta };
+                } else {
+                    let Some(dir) = delta.normalized() else { continue };
+                    let others = targeted.iter().filter(|&&body| body == bi).count();
+                    let Some(score) = glaive_score(center_dist, dir.dot(bounce.last_dir),
+                        bounce.visited.contains(&bi), others) else { continue };
+                    score
+                };
                 if score < best_score {
                     best_score = score;
                     next_target = Some((bi, anchor, center_dist, off, pose));
@@ -589,23 +628,8 @@ impl SpatialArrival {
         }
 
         if bounce.seek.is_some() { return None; }
-        // Bounces exhausted or AutoRecallTimer reached -> reverse/damp to 0.2x speed
-        // (`Glaive::Return 0x0056d0c0`, `.rdata -0.2f`) and accelerate back at 100 m/s^2,
-        // unlocking once all discs return (`PlayCatchAnimation` runs concurrently with refire).
-        let player_origin = base_scene.player_origin();
-        let ret_dist = (cur_point.minus(player_origin).length() - CATCH_RADIUS_M).max(0.0);
-        let max_v = bounce.speed_mps.max(1e-9);
-        let v0 = 0.2 * max_v;
-        let accel = 100.0;
-        let t_ramp = (max_v - v0) / accel;
-        let d_ramp = 0.5 * (v0 + max_v) * t_ramp;
-        let ret_dt = if ret_dist <= d_ramp {
-            (-v0 + libm::sqrt(v0 * v0 + 2.0 * accel * ret_dist)) / accel
-        } else {
-            t_ramp + (ret_dist - d_ramp) / max_v
-        }
-        .min(MAX_RETURN_SECONDS);
-        let ret_t = at + ret_dt;
+        let distance = cur_point.minus(base_scene.player_origin()).length();
+        let ret_t = at + return_seconds(distance, bounce.speed_mps, bounce.return_accel);
         bespoke.returning_ready_at = bespoke.returning_ready_at.max(ret_t);
         bespoke.returning_in_flight = bespoke.returning_in_flight.saturating_sub(1);
         if bespoke.returning_in_flight == 0 {
@@ -1827,6 +1851,10 @@ pub(super) fn launch<'p>(
             .filter(|b| cube.is_none() && active.orb.is_none() && b.explode_on_expiry && !b.explode_on_impact && b.max_life_seconds > 0.0)
             .and_then(|b| projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)));
         let spatial_radial = active.radial.filter(|_| active.max_live_projectiles.is_none() && active.simulor_parts.is_none() && !returning && seek.is_none());
+        let delayed_blast = spatial_radial.is_some_and(|r| r.delay_seconds > 0.
+            || r.delay_max_seconds.is_some_and(|d| d > 0.) || active.sticky_grenade_chance > 0.);
+        let mut direct_blast_center = None;
+        let mut surface_centers = Vec::new();
         let terminal_wave = spatial_radial.is_some_and(|r| r.blast_kind == crate::model::BlastKind::Terminal)
             && active.ballistics.is_some_and(|b| b.is_wave_projectile && b.free_avatar_pierce);
         if let Some(radial) = spatial_radial.filter(|_| rebound.is_some()) {
@@ -1884,6 +1912,7 @@ pub(super) fn launch<'p>(
                 if det.body.is_some() {
                     contact_blasts.push(hits);
                 } else {
+                    if delayed_blast { surface_centers.push((det.point, det.travel, det.seconds)); }
                     surface_blasts.extend(hits);
                 }
             }
@@ -1916,6 +1945,7 @@ pub(super) fn launch<'p>(
                         })
                     }).collect();
                     path.radial_impacts.extend_from_slice(&hits);
+                    if delayed_blast { surface_centers.push((point, dist, seconds)); }
                     surface_blasts.extend(hits);
                 }
             }
@@ -1945,6 +1975,7 @@ pub(super) fn launch<'p>(
                 && expiry_only_fuse_m.is_none_or(|fuse_m| hit.travel + 1e-6 >= fuse_m)
             {
                 let det_center = path.blast_center.unwrap_or(hit.point);
+                direct_blast_center = Some(det_center);
                 super::displacement::eval_player_self_stagger(
                     me,
                     active,
@@ -1997,6 +2028,7 @@ pub(super) fn launch<'p>(
                             })
                         }).collect();
                         path.radial_impacts.extend_from_slice(&hits);
+                        if delayed_blast { surface_centers.push((point, fuse_m, seconds)); }
                         surface_blasts.extend(hits);
                     }
                 }
@@ -2024,6 +2056,7 @@ pub(super) fn launch<'p>(
                     })
                 }).collect();
                 path.radial_impacts.extend_from_slice(&hits);
+                if delayed_blast { surface_centers.push((point, travel, seconds)); }
                 surface_blasts.extend(hits);
             }
         }
@@ -2078,7 +2111,13 @@ pub(super) fn launch<'p>(
                                 seconds: flight, travel: center.minus(path.muzzle).length(), material: 0., remaining: 0.,
                                 radial: true, radial_distance: distance }
                         }).collect();
-                    if path.impacts.is_empty() { surface_blasts.clone_from(&candidates); }
+                    if path.impacts.is_empty() {
+                        surface_blasts.clone_from(&candidates);
+                        surface_centers.clear();
+                        surface_centers.push((center, center.minus(path.muzzle).length(), flight));
+                    } else {
+                        direct_blast_center = Some(center);
+                    }
                     path.radial_impacts.clear();
                     path.radial_impacts.append(&mut candidates);
                 }
@@ -2114,6 +2153,8 @@ pub(super) fn launch<'p>(
                 }
             }
         }
+        let return_accel = active.ballistics.map(|b| f64::from(b.accel_mps2))
+            .filter(|&a| a > 0.).unwrap_or_else(|| active.projectile_speed_mps.unwrap_or(60.).max(1e-9));
         if returning && path.impacts.is_empty() {
             let speed = projectile_speed_mps.unwrap_or(60.0).max(1e-9);
             let floor_d = scene
@@ -2122,7 +2163,7 @@ pub(super) fn launch<'p>(
                 .unwrap_or(20.0)
                 .min(100.0);
             let out_dt = (floor_d / speed).min(3.0);
-            let ret_dt = ((floor_d - 6.0).max(0.0) / speed).min(2.0);
+            let ret_dt = return_seconds(out_dt * speed, speed, return_accel);
             me.bespoke.returning_ready_at = me.bespoke.returning_ready_at.max(l.t + out_dt + ret_dt);
         }
         if returning || seek.is_some() || homing_return.is_some() {
@@ -2159,6 +2200,7 @@ pub(super) fn launch<'p>(
                         walls_only: false,
                     });
                     Some(ReturningBounce {
+                        return_accel,
                         launched_at: l.t,
                         seek: seek.map(|s| s.0),
                         remaining_bounces: seek.map_or(rc.bounces, |s| s.1),
@@ -2305,8 +2347,29 @@ pub(super) fn launch<'p>(
                     } else {
                         &[]
                     };
-                    if radial_impacts.is_empty() { continue; }
                     if refresh_orb_gen.is_some() && instance > 0 { continue; }
+                    // A delayed sphere can acquire its first victim after launch.
+                    if radial_impacts.is_empty() {
+                        if !delayed_blast || hit.travel < arming_m { continue; }
+                        let point = if rebound.is_some() || active.radial_on_every_pierced_body {
+                            hit.point
+                        } else if !terminal_wave && contact == blast_contact {
+                            let Some(center) = direct_blast_center else { continue };
+                            center
+                        } else {
+                            continue;
+                        };
+                        let delay = if sticky_delay > 0. { sticky_delay } else { rad.contact_delay(&mut me.d.extra) };
+                        events.push(PendingLanding {
+                            instance, follows, contact, miss: true, radial_only: true,
+                            unattached: hit.remaining > 0., redirected: contact >= reflected_from,
+                            refresh_orb_gen, round_multishot: instance_each,
+                            ..PendingLanding::new(l.t + hit.seconds + delay, crate::scene::Impact {
+                                point, exit: point, radial: true, ..*hit
+                            })
+                        });
+                        continue;
+                    }
                     let delay = if sticky_delay > 0.0 { sticky_delay } else { rad.contact_delay(&mut me.d.extra) };
                     for &impact in radial_impacts {
                         if active.radial_first && impact.body == hit.body {
@@ -2341,7 +2404,14 @@ pub(super) fn launch<'p>(
                 path.detonations
                     .first()
                     .filter(|_| path.impacts.is_empty())
-                    .map(|det| (spec, parts, det.point, det.seconds, path.direction))
+                    .map(|det| {
+                        let normal = if det.expired {
+                            crate::rules::geometry::Vec3([0.; 3])
+                        } else {
+                            scene.projectile_surface(path.muzzle, path.direction).1
+                        };
+                        (spec, parts, det.point, det.seconds, path.direction, normal)
+                    })
             });
         if spatial_radial.is_some()
             || stepped_surface.is_some()
@@ -2399,9 +2469,24 @@ pub(super) fn launch<'p>(
             }
         }
         if let Some(rad) = spatial_radial {
+            // Keep empty detonations out of the recorded hit list. Body zero is
+            // only a valid index for the queue and never claims a recipient.
+            let recipients = surface_blasts.len();
+            for &(point, travel, seconds) in &surface_centers {
+                if !surface_blasts.iter().any(|h| h.point == point && h.seconds == seconds) {
+                    surface_blasts.push(crate::scene::Impact {
+                        body: 0, proxy: 0, part: 0, point, exit: point, seconds, travel,
+                        material: 0., remaining: 0., radial: true, radial_distance: 0.,
+                    });
+                }
+            }
             let delays = (!surface_blasts.is_empty() && rad.delay_max_seconds.is_some()).then(||
                 (0..copies).map(|_| rad.contact_delay(&mut me.d.extra)).collect::<Vec<_>>());
-            for &impact in &surface_blasts {
+            for (index, &impact) in surface_blasts.iter().enumerate() {
+                let contact = if delayed_blast && rebound.is_some() {
+                    path.impacts.len() + surface_centers.iter()
+                        .position(|&(p, _, t)| p == impact.point && t == impact.seconds).unwrap_or(0)
+                } else { 0 };
                 let blast_copies = if refresh_orb_gen.is_some() { 1 } else { copies };
                 for local in 0..blast_copies {
                     let instance = copy_offset + local;
@@ -2410,6 +2495,8 @@ pub(super) fn launch<'p>(
                     events.push(PendingLanding {
                         instance,
                         follows,
+                        contact,
+                        miss: index >= recipients,
                         splash: true,
                         unattached: true,
                         radial_only: true,
@@ -2476,8 +2563,14 @@ pub(super) fn launch<'p>(
             );
         }
         shot_health_orbs(&path, &scene, active, me, l.t, range, entities);
+        // Different native pellets can share a copy index and contact number.
+        // Keep their delayed spheres on separate rays during live retargeting.
+        if me.fixed.has_projectors || delayed_blast {
+            for event in &mut events[ray_start..] {
+                event.ray = iteration as u32;
+            }
+        }
         if me.fixed.has_projectors {
-            for e in &mut events[ray_start..] {e.ray=iteration as u32;}
             for (body,actor) in bodies.iter().enumerate() {
                 let Some(foe)=active.body(body) else{continue};
                 if foe.params.nullifier_radius_m<=0. || actor.state.phase!=Phase::Physical {continue;}
@@ -2499,7 +2592,7 @@ pub(super) fn launch<'p>(
             }
         }
         rec.trace_spatial(l.t, l.shot, round as u32, path);
-        if let Some((spec, parts, point, seconds, dir)) = cluster_det {
+        if let Some((spec, parts, point, seconds, dir, normal)) = cluster_det {
             for local in 0..copies {
                 cluster::launch(
                     &scene,
@@ -2508,6 +2601,7 @@ pub(super) fn launch<'p>(
                     point,
                     None,
                     dir,
+                    normal,
                     &eligible,
                     l.t + seconds,
                     copy_offset + local,
@@ -3139,6 +3233,43 @@ mod enqueue_tests {
     use crate::fight::landing_queue::{tests::landing, Arrival, LandingQueue};
     use crate::rules::geometry::Vec3;
     use crate::scene::Impact;
+
+    #[test]
+    fn glaive_scores_keep_the_sign_and_count_each_other_disc() {
+        assert_eq!(glaive_score(5., 0., false, 0), None);
+        assert_eq!(glaive_score(5., 0.5, true, 2), Some(130.));
+        assert_eq!(glaive_score(5., -0.5, true, 2), Some(-130.));
+        assert!(glaive_score(5., -0.25, true, 0).unwrap() < glaive_score(5., -1., false, 0).unwrap());
+    }
+
+    #[test]
+    fn return_clock_limits_catch_ramp_and_cruise() {
+        for speed in [60., 75.] {
+            assert_eq!(return_seconds(6., speed, speed), 0.);
+            assert!((return_seconds(6. + 0.16 * speed, speed, speed) - 0.4).abs() < 1e-9);
+            assert!((return_seconds(6. + 0.68 * speed, speed, speed) - 1.).abs() < 1e-9);
+            assert_eq!(return_seconds(1000., speed, speed), 2.);
+        }
+    }
+
+    #[test]
+    fn delayed_miss_expands_into_real_recipients_only_once() {
+        let mut queue = LandingQueue::new();
+        let mut h = impact(0);
+        h.point = Vec3([2., 3., 4.]);
+        h.radial = true;
+        enqueue_landings(&mut queue, vec![PendingLanding {
+            miss: true, radial_only: true, unattached: true, refresh_orb_gen: Some(4), ray: 3,
+            ..PendingLanding::new(1.5, h)
+        }], landing(1., 42), None);
+        let Arrival::Spatial(event) = queue.remove(0).unwrap() else { panic!() };
+        assert!(event.spatial.miss && event.radial_only && !event.spatial.requeried);
+        assert_eq!(event.spatial.impact.point, h.point);
+        let extra = event.spawn_radial(event.t, h, true, false, Vec3([0.; 3]), 0);
+        assert!(!extra.spatial.miss && extra.spatial.requeried && extra.spatial.unattached);
+        assert_eq!(extra.spatial.refresh_orb_gen, Some(4));
+        assert_eq!(extra.spatial.ray, 3);
+    }
 
     fn impact(body: usize) -> Impact {
         Impact {

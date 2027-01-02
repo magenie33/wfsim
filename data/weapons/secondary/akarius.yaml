@@ -85,7 +85,7 @@ attack:
     damage: { blast: 419 }   # total 419
     radius_m: 7.2
     falloff_start_m: 0
-    falloff_reduction: 0.7
+    falloff_exponent: 0.7
     crit_chance: 0.06
     crit_multiplier: 1.8
     status_chance: 0.28

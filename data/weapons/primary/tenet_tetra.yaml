@@ -1,5 +1,6 @@
 id: tenet_tetra
 name: Tenet Tetra
+compatibility_tags: [projectile, assault_ammo]
 slot: primary
 weapon_type: primary
 # AN ORDINARY AUTO RIFLE whose alternate fire spends the WHOLE REMAINING MAGAZINE on one 1000-damage grenade

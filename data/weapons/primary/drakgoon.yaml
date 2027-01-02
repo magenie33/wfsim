@@ -1,5 +1,6 @@
 id: drakgoon
 name: Drakgoon
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 # A FLAK CANNON WHOSE CHARGE TIGHTENS THE CONE. The arsenal shows the charged

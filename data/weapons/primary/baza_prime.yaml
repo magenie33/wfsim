@@ -1,5 +1,6 @@
 id: baza_prime
 name: Baza Prime
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # THE FASTEST-FIRING SILENT RIFLE, and the reason its falloff is worth reading:

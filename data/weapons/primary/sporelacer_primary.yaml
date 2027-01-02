@@ -79,9 +79,7 @@ attack:
     radius_calculation: snapshot
   damage: { impact: 21 }
 
-  # THE EXPLOSION: "Shots explode in a 2.1 meter radius on impact with a surface
-  # or enemy", "linear Damage Falloff from 100% to 80% from central impact", and
-  # "Initial hit and explosion apply status separately".
+  # Contact and explosion roll status separately.
   radial:
     extra_hit_reads: even   # see notes: extra_hit_reads
     damage: { toxin: 69 }
@@ -91,7 +89,7 @@ attack:
     # rifle mod), and the page names none.
     takes_blast_radius_mods: true
     falloff_start_m: 0.0
-    falloff_reduction: 0.20
+    falloff_exponent: 0.20
 
 source:
   url: https://wiki.warframe.com/w/Sporelacer

@@ -1,5 +1,6 @@
 id: sybaris_prime_incarnon
 name: Sybaris Prime (Incarnon Form)
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 class: rifle

@@ -7,6 +7,7 @@ max_rank: 5
 exilus: true
 internal_name: /Lotus/Upgrades/Mods/Pistol/Event/AccuracyWhileAimingPistolMod
 description: "On Hit:\n+X% Accuracy when Aiming for Xs"
+excludes_weapon: [no_aim]
 
 effects:
   - kind: stacking_buff

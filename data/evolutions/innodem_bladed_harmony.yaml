@@ -4,12 +4,12 @@ weapon: innodem
 tier: 2
 position_in_tier: 2
 icon: EvolutionAttackSpeed(xWhite).png
-description: "+20% Attack Speed"
+description: "+25% Attack Speed"
 selection: choose_one
 
 effects:
   - kind: fire_rate_bonus
-    value: 0.2
+    value: 0.25
 
 source:
   url: https://wiki.warframe.com/w/Innodem

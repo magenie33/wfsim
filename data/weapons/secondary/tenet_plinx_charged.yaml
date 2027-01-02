@@ -95,9 +95,7 @@ attack:
     damage: { radiation: 1000 }
     radius_m: 6.0
     falloff_start_m: 0.0
-    # "Explosion has linear Damage Falloff from 100% to 60% from central
-    # impact" — two fifths removed at the rim.
-    falloff_reduction: 0.4
+    falloff_exponent: 0.4
     crit_chance: 0.40
     crit_multiplier: 3.0
     status_chance: 0.50

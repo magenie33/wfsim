@@ -1,5 +1,6 @@
 id: paris_prime_incarnon
 name: Paris Prime (Incarnon Form)
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 class: bow

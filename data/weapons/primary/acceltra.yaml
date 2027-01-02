@@ -9,7 +9,7 @@ class: rifle
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags PROJECTILE, AOE, ASSAULT_AMMO
-compatibility_tags: [aoe]
+compatibility_tags: [aoe, projectile, assault_ammo]
 mastery_rank: 8
 max_rank: 30
 
@@ -80,7 +80,7 @@ attack:
     extra_hit_reads: even   # see notes: extra_hit_reads
     radius_m: 4.0
     falloff_start_m: 0.0
-    falloff_reduction: 0.5
+    falloff_exponent: 0.5
     crit_chance: 0.32
     crit_multiplier: 2.8
     status_chance: 0.06

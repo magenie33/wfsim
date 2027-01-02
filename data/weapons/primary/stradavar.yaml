@@ -1,5 +1,6 @@
 id: stradavar
 name: Stradavar
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 # FULL AUTO FOR VOLUME, SEMI-AUTO FOR PUNCTURE. The automatic mode is 28 a shot

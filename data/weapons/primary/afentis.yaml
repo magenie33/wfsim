@@ -1,5 +1,6 @@
 id: afentis
 name: Afentis
+compatibility_tags: [projectile]
 slot: primary
 weapon_type: primary
 # A SPEARGUN WHOSE SPEARS EXPLODE: 100 on impact and 800 Blast in three metres.
@@ -70,7 +71,7 @@ attack:
     extra_hit_reads: { impact: 0, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
     radius_m: 3.0
     falloff_start_m: 0.0
-    falloff_reduction: 0.2
+    falloff_exponent: 0.2
     crit_chance: 0.26
     crit_multiplier: 2.2
     status_chance: 0.24

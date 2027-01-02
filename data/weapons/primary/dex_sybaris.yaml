@@ -1,5 +1,6 @@
 id: dex_sybaris
 name: Dex Sybaris
+compatibility_tags: [assault_ammo]
 slot: primary
 weapon_type: primary
 class: rifle
