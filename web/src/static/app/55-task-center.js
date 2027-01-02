@@ -42,7 +42,7 @@ async function initUserTasks() {
     initOptimizationBuildUploads(userTasks);
     if (userTaskChannel) userTaskChannel.onmessage = (event) => {
       if (event.data.kind === "progress") userTasks.hearProgress(event.data);
-      else userTasks.refresh().then(() => userTasks.wake()).catch(userTaskFailed);
+      else userTasks.hearChange(event.data).then(() => userTasks.wake()).catch(userTaskFailed);
     };
     await userTasks.refresh();
     userTasks.wake();

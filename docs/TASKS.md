@@ -54,13 +54,17 @@ and pending commands/events. Acceptance is acknowledged after its transaction
 commits. Progress is an in-memory observation broadcast between tabs.
 
 Its object stores separate individually keyed tasks (`entity_calculation_tasks`),
-reports (`entity_calculation_reports`), completion records
+reports (`entity_calculation_reports`), weapon-indexed lightweight report
+metadata (`entity_report_meta`), completion records
 (`record_task_completions`) and pending commands (`state_task_commands`).
 `state_task_queue` retains ordering by identity, including completion and command
-order. Build upload payloads, receipts, stream cursors and authorizations have
-separate stores. Upgrades and writes spanning those stores are atomic; a failed
-upgrade retains the original database. Removing task history keeps saved reports
-and pending delivery data.
+order, together with a monotonic revision. State mutations diff against a warm
+snapshot when revisions match, issuing targeted puts and deletes for affected
+records and broadcasting compact deltas across tabs. Build upload payloads,
+receipts, stream cursors and authorizations have separate stores. Upgrades and
+writes spanning those stores are atomic; a failed upgrade retains the original
+database. Removing task history keeps saved reports, their metadata and pending
+delivery data.
 
 Optimization and appraisal show their current phase, completed build evaluations
 and fights, batch counts and elapsed time on the task center and their pages.
@@ -123,9 +127,10 @@ and execution never reads that cache.
 A result is stored before terminal state is committed. Reports open the
 simulator, optimizer or personal Riven Analyst report in another tab in a
 browser, without changing the original editor, and in-app inside single-window
-shells (the desktop client and standalone PWAs). The analysis page and optimizer history read the
-same artifact. A prefix scan of the artifact store keeps those histories
-available after the queue item is removed. Frozen riven references retain the card's submitted rolls, rank and
+shells (the desktop client and standalone PWAs). The analysis page and optimizer history read lightweight weapon-indexed
+metadata from `entity_report_meta` and load full reports from
+`entity_calculation_reports` on demand, keeping those histories available after
+the queue item is removed. Frozen riven references retain the card's submitted rolls, rank and
 polarity even if the owned card is subsequently edited or deleted. Local
 artifacts remain until browser storage is cleared; simulation keeps its existing
 bounded retention. An unavailable record is reported as unavailable.

@@ -200,12 +200,22 @@ function wireTypedRivens() {
 let optimizerHistorySignature = "", optimizerHistoryGeneration = 0;
 async function refreshOptimizerHistory(force = false) {
   if (!META || !document.body.classList.contains("on-optimizer") || !$("optimizer-history-rows")) return;
-  const weapon = presetWeapon(), queue = await initUserTasks();
-  const signature = JSON.stringify([weapon, LANG, queue.view().filter(task => ["optimization", "appraisal"].includes(task.kind) && task.request.weapon === weapon).map(task => [task.id, task.state, task.result_ref])]);
+  const weapon = presetWeapon(), queue = userTasks || await initUserTasks();
+  const rev = typeof queue.historyRevision === "function"
+    ? queue.historyRevision(weapon)
+    : JSON.stringify(queue.view().filter(task => ["optimization", "appraisal"].includes(task.kind) && task.request.weapon === weapon).map(task => [task.id, task.state, task.result_ref]));
+  const signature = `${weapon}|${LANG}|${rev}`;
   if (!force && signature === optimizerHistorySignature) return;
   optimizerHistorySignature = signature;
   const generation = ++optimizerHistoryGeneration;
-  const records = (await queue.store.entries("artifact:")).filter(record => ["optimization", "appraisal"].includes(record.kind) && record.request.weapon === weapon).sort((a, b) => b.at.localeCompare(a.at));
+  const records = typeof queue.store.artifactMetas === "function"
+    ? await queue.store.artifactMetas(weapon, ["optimization", "appraisal"])
+    : (await queue.store.entries("artifact:")).filter(record => ["optimization", "appraisal"].includes(record.kind) && record.request.weapon === weapon).sort((a, b) => b.at.localeCompare(a.at));
   if (generation !== optimizerHistoryGeneration || presetWeapon() !== weapon || !document.body.classList.contains("on-optimizer")) return;
-  $("optimizer-history-rows").innerHTML = records.length ? records.map(record => `<div class="analysis-history-item"><div><b>${escHtml(record.origin.riven_name || record.origin.preset_name || tr("Optimization"))}</b><p class="sim-hint">${escHtml(benchmarkName(record.origin.ruler || record.origin.scenario) || record.origin.scenario_name || "")} · ${escHtml(new Date(record.at).toLocaleString())}</p></div><div class="analysis-actions">${record.kind === "appraisal" ? `<a class="ghost-btn" href="${rivenAnalysisPath(weapon, record.id)}">${escHtml(tr("Riven grade"))}: ${record.result.verdict.grade}/100</a>` : ""}<a class="ghost-btn" href="${analysisOptimizerLink(record)}">${escHtml(tr("View result"))}</a></div></div>`).join("") : `<p class="wb-empty">${escHtml(tr("No saved optimization results yet."))}</p>`;
+  $("optimizer-history-rows").innerHTML = records.length ? records.map(record => {
+    const title = record.riven_name || record.preset_name || record.origin?.riven_name || record.origin?.preset_name || tr("Optimization");
+    const bench = benchmarkName(record.ruler || record.scenario || record.origin?.ruler || record.origin?.scenario) || record.scenario_name || record.origin?.scenario_name || "";
+    const grade = record.grade ?? record.result?.verdict?.grade;
+    return `<div class="analysis-history-item"><div><b>${escHtml(title)}</b><p class="sim-hint">${escHtml(bench)} · ${escHtml(new Date(record.at).toLocaleString())}</p></div><div class="analysis-actions">${record.kind === "appraisal" ? `<a class="ghost-btn" href="${rivenAnalysisPath(weapon, record.id)}">${escHtml(tr("Riven grade"))}: ${grade}/100</a>` : ""}<a class="ghost-btn" href="${analysisOptimizerLink(record)}">${escHtml(tr("View result"))}</a></div></div>`;
+  }).join("") : `<p class="wb-empty">${escHtml(tr("No saved optimization results yet."))}</p>`;
 }

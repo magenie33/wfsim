@@ -76,29 +76,51 @@ try {
     let saved=await BrowserStore.open();
     assert("fixture reads complete their active readonly transaction before close and upgrade",completedBeforeClose && lifecycle.requests===64);
     const blockedName="wfsim-blocked-user-tasks",blocker=await open(blockedName,1,db=>db.createObjectStore("queue"));
-    const blockedCode=code.replace('"wfsim-user-tasks", 2','"'+blockedName+'", 2');
+    const blockedCode=code.replace('"wfsim-user-tasks", 3','"'+blockedName+'", 3');
     let blocked=false;
     try{await new Function(blockedCode+";return UserTaskBrowserStore;")().open();}catch(error){blocked=error.message==="Task storage is unavailable.";}
     assert("a genuinely open legacy connection still rejects the production upgrade as blocked",blocked);
     blocker.close();
-    const drained=await open(blockedName,2);drained.close();
+    const drained=await open(blockedName,3);drained.close();
     assert("tasks, completion events and pending commands survive with their ordering",equal(await saved.read(),state));
     assert("artifacts and upload payloads retain their original content and identity",equal(await saved.value("artifact:report"),artifact)
       && equal((await saved.takeValues("optimization-build-upload:",10))[0].value,upload)
       && (await saved.value("optimization-build-source:stream")).cursor===17 && await saved.value("community-owner")==="owner-secret");
     assert("physical stores separate individual tasks, reports and coordination",(await all(saved.db,"entity_calculation_tasks")).length===2
-      && (await all(saved.db,"entity_calculation_reports")).length===1 && !saved.db.objectStoreNames.contains("queue")
+      && (await all(saved.db,"entity_calculation_reports")).length===1
+      && (await all(saved.db,"entity_report_meta")).length===1
+      && (await saved.artifactMetas("original")).length===1
+      && !saved.db.objectStoreNames.contains("queue")
       && [...saved.db.objectStoreNames].every(name=>/^(entity|record|relation|state)_/.test(name)));
     await saved.putOnce([{key:"optimization-build-upload:explicit:one",marker:"optimization-build-seen:one",value:{changed:true}}]);
     assert("existing delivery deduplication receipts still prevent duplicate uploads",equal((await saved.takeValues("optimization-build-upload:",10))[0].value,upload));
     rejected=false;
     try{await saved.writeValues([{key:"artifact:partial",value:{would:"commit"}},{key:"optimization-build-upload:broken",value:()=>{}}]);}catch{rejected=true;}
-    assert("a failed cross-store write commits none of its valid earlier writes",rejected && await saved.value("artifact:partial")===null);
+    assert("a failed cross-store write commits none of its valid earlier writes",rejected && await saved.value("artifact:partial")===null
+      && (await all(saved.db,"entity_report_meta")).length===1);
     await saved.change(state=>{state.tasks=state.tasks.filter(task=>task.id!=="second");});
     saved.db.close();saved=await BrowserStore.open();
     assert("removing task history and reopening preserves independent reports and delivery",(await saved.read()).tasks.length===1
-      && equal(await saved.value("artifact:report"),artifact) && await saved.countValues("optimization-build-upload:")===1);
+      && equal(await saved.value("artifact:report"),artifact) && (await saved.artifactMetas("original")).length===1
+      && await saved.countValues("optimization-build-upload:")===1);
     saved.db.close();
+
+    const v2Name="wfsim-user-tasks-v2";
+    const v2Artifact={id:"v2-rep",kind:"optimization",at:"2026-01-01T00:00:00.000Z",request:{weapon:"torid"},origin:{preset_name:"Preset"},result:{results:[]}};
+    let v2db=await open(v2Name,2,db=>{
+      for(const name of ["entity_calculation_tasks","record_task_completions","state_task_commands","state_task_queue","entity_calculation_reports","state_task_client_data","state_build_uploads","record_build_deliveries","state_build_streams","state_build_authorizations"]) db.createObjectStore(name);
+    });
+    let v2tx=v2db.transaction(["entity_calculation_reports","state_task_queue"],"readwrite"),v2done=done(v2tx);
+    v2tx.objectStore("entity_calculation_reports").put(v2Artifact,"artifact:v2-rep");
+    v2tx.objectStore("state_task_queue").put({order:[],event_order:[],command_order:[]},"state");
+    await v2done;v2db.close();
+    const V2Store=new Function(code.replace('"wfsim-user-tasks", 3','"'+v2Name+'", 3')+";return UserTaskBrowserStore;")();
+    const upgradedV2=await V2Store.open();
+    const v2Metas=await upgradedV2.artifactMetas("torid",["optimization"]);
+    assert("upgrading from v2 backfills weapon-indexed report metadata atomically",upgradedV2.db.version===3
+      && v2Metas.length===1 && v2Metas[0].id==="v2-rep" && v2Metas[0].preset_name==="Preset"
+      && equal(await upgradedV2.value("artifact:v2-rep"),v2Artifact));
+    upgradedV2.db.close();
 
     const simulation={id:"simulation",at:17,kept:true,r:{score:7,replay:null},engine:"original"};
     db=await open("wfsim",1,db=>db.createObjectStore("results",{keyPath:"id"}));

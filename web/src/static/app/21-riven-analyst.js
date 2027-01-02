@@ -227,9 +227,12 @@ function analysisFrozenState(record) {
   return frozenTaskBuild(verdict.state, { weapon: record.request.weapon,
     rivens: refs.map(id => ({ id: id.slice(RIVEN_PREFIX.length), spec: verdict.riven })) });
 }
-const analysisOptimizerLink = record => `${weaponPath(record.request.weapon)}/optimizer?task-result=${encodeURIComponent(record.id)}`;
+const analysisOptimizerLink = record => `${weaponPath(record.weapon || record.request.weapon)}/optimizer?task-result=${encodeURIComponent(record.id)}`;
 async function analysisArtifacts(weapon) {
-  const queue = await initUserTasks();
+  const queue = userTasks || await initUserTasks();
+  if (typeof queue.store.artifactMetas === "function") {
+    return (await queue.store.artifactMetas(weapon, ["appraisal"])).filter(record => record.has_verdict);
+  }
   return (await queue.store.entries("artifact:")).filter(record => record.kind === "appraisal" && record.request.weapon === weapon && record.result?.verdict)
     .sort((a, b) => b.at.localeCompare(a.at));
 }
@@ -266,10 +269,17 @@ async function refreshRivenAnalysis(redraw = false) {
   const generation = ++rivenAnalysisGeneration;
   const records = await analysisArtifacts(weapon);
   if (generation !== rivenAnalysisGeneration || weapon !== presetWeapon() || !document.body.classList.contains("on-ranalyst")) return;
-  const selected = chosen ? records.find(record => record.id === chosen) || await queue.store.value(`artifact:${chosen}`) : records[0];
+  const selectedId = chosen || records[0]?.id || null;
+  const selected = selectedId ? await queue.store.value(`artifact:${selectedId}`) : null;
   if (generation !== rivenAnalysisGeneration || weapon !== presetWeapon() || !document.body.classList.contains("on-ranalyst")) return;
   const box = $("riven-analysis-history");
-  box.innerHTML = `<h3>${escHtml(tr("Analysis history"))}</h3><p class="sim-hint">${escHtml(tr("Saved in this browser"))}</p>` + (records.length ? `<div class="analysis-table-wrap"><table class="wb-tab"><thead><tr>${["Riven", "Board", "Riven grade", "vs the best riven-free build", "Record"].map(label => `<th>${escHtml(tr(label))}</th>`).join("")}</tr></thead><tbody>${records.map(record => `<tr><td><a href="${rivenAnalysisPath(weapon, record.id)}">${escHtml(record.origin.riven_name || tr("Riven"))}</a></td><td>${escHtml(benchmarkName(record.origin.ruler))}</td><td>${record.result.verdict.grade}/100</td><td>${record.result.verdict.gain == null ? "—" : escHtml(gainPct(record.result.verdict.gain))}</td><td>${escHtml(new Date(record.at).toLocaleString())}</td></tr>`).join("")}</tbody></table></div>` : `<p class="wb-empty">${escHtml(tr("No analyses yet. Choose a saved riven to start."))}</p>`);
+  box.innerHTML = `<h3>${escHtml(tr("Analysis history"))}</h3><p class="sim-hint">${escHtml(tr("Saved in this browser"))}</p>` + (records.length ? `<div class="analysis-table-wrap"><table class="wb-tab"><thead><tr>${["Riven", "Board", "Riven grade", "vs the best riven-free build", "Record"].map(label => `<th>${escHtml(tr(label))}</th>`).join("")}</tr></thead><tbody>${records.map(record => {
+    const rivenName = record.riven_name || record.origin?.riven_name || tr("Riven");
+    const ruler = record.ruler || record.origin?.ruler;
+    const grade = record.grade ?? record.result?.verdict?.grade;
+    const gain = record.gain !== undefined ? record.gain : record.result?.verdict?.gain;
+    return `<tr><td><a href="${rivenAnalysisPath(weapon, record.id)}">${escHtml(rivenName)}</a></td><td>${escHtml(benchmarkName(ruler))}</td><td>${grade}/100</td><td>${gain == null ? "—" : escHtml(gainPct(gain))}</td><td>${escHtml(new Date(record.at).toLocaleString())}</td></tr>`;
+  }).join("")}</tbody></table></div>` : `<p class="wb-empty">${escHtml(tr("No analyses yet. Choose a saved riven to start."))}</p>`);
   if (selected?.kind === "appraisal" && selected.request.weapon === weapon && selected.result?.verdict) renderRivenAnalysisReport(selected);
   else $("riven-analysis-report").innerHTML = chosen ? `<p class="wb-empty">${escHtml(tr("This result is no longer available."))}</p>` : "";
 }

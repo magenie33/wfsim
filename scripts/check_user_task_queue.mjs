@@ -636,4 +636,321 @@ await check("hidden-tab optimization state and progress flush without waiting fo
   flushFrames();
   assert.equal(elements["user-tasks-count"].textContent, "00");
 });
+
+function instrumentedIdb() {
+  const backing = new Map();
+  const indexes = new Map();
+  const storeNames = [
+    "entity_calculation_tasks", "record_task_completions", "state_task_commands",
+    "state_task_queue", "entity_calculation_reports", "entity_report_meta",
+    "state_task_client_data", "state_build_uploads", "record_build_deliveries",
+    "state_build_streams", "state_build_authorizations",
+  ];
+  for (const name of storeNames) backing.set(name, new Map());
+  indexes.set("entity_report_meta", new Map([["weapon", "weapon"]]));
+  const ops = { txCount: 0, clear: {}, getAll: {}, put: {}, delete: {}, get: {}, indexGetAll: {}, indexRowsRead: 0 };
+  const bump = (bucket, key) => { bucket[key] = (bucket[key] || 0) + 1; };
+  const reset = () => {
+    ops.txCount = 0; ops.indexRowsRead = 0;
+    for (const bucket of [ops.clear, ops.getAll, ops.put, ops.delete, ops.get, ops.indexGetAll]) {
+      for (const key of Object.keys(bucket)) delete bucket[key];
+    }
+  };
+  const IDBKeyRange = {
+    only: (value) => ({ kind: "only", value }),
+    bound: (lower, upper) => ({ kind: "bound", lower, upper }),
+  };
+  const matchRange = (key, range) => {
+    if (!range) return true;
+    if (range.kind === "only") return key === range.value;
+    if (range.kind === "bound") return key >= range.lower && key <= range.upper;
+    return true;
+  };
+  const db = {
+    transaction(names) {
+      ops.txCount += 1;
+      const list = Array.isArray(names) ? names : [names];
+      const tx = { aborted: false, error: null, oncomplete: null, onerror: null, onabort: null };
+      let pending = 0, settled = false;
+      const finish = () => {
+        if (settled || pending > 0) return;
+        settled = true;
+        if (tx.aborted) tx.onabort?.();
+        else tx.oncomplete?.();
+      };
+      const schedule = (work) => {
+        pending += 1;
+        const req = { result: undefined, onsuccess: null };
+        queueMicrotask(() => {
+          if (tx.aborted) { pending -= 1; finish(); return; }
+          try {
+            req.result = work();
+            req.onsuccess?.();
+          } catch (error) {
+            tx.error = error;
+            tx.aborted = true;
+          } finally {
+            pending -= 1;
+            queueMicrotask(finish);
+          }
+        });
+        return req;
+      };
+      tx.abort = () => { tx.aborted = true; };
+      tx.objectStore = (name) => {
+        if (!list.includes(name)) throw new Error(`Store ${name} not in transaction`);
+        const map = backing.get(name);
+        return {
+          get: (key) => { bump(ops.get, name); return schedule(() => map.has(key) ? structuredClone(map.get(key)) : undefined); },
+          getAll: (range) => {
+            bump(ops.getAll, name);
+            return schedule(() => [...map.entries()].filter(([k]) => matchRange(k, range)).map(([, v]) => structuredClone(v)));
+          },
+          put: (value, key) => { bump(ops.put, name); return schedule(() => { map.set(key, structuredClone(value)); return key; }); },
+          add: (value, key) => {
+            bump(ops.put, name);
+            return schedule(() => {
+              if (map.has(key)) throw new Error("ConstraintError");
+              map.set(key, structuredClone(value));
+              return key;
+            });
+          },
+          delete: (key) => { bump(ops.delete, name); return schedule(() => { map.delete(key); }); },
+          clear: () => { bump(ops.clear, name); return schedule(() => { map.clear(); }); },
+          index: (indexName) => {
+            const keyPath = indexes.get(name)?.get(indexName);
+            if (!keyPath) throw new Error(`Missing index ${indexName} on ${name}`);
+            return {
+              getAll: (range) => {
+                bump(ops.indexGetAll, `${name}:${indexName}`);
+                return schedule(() => {
+                  const rows = [...map.values()].filter(v => matchRange(v?.[keyPath], range)).map(v => structuredClone(v));
+                  ops.indexRowsRead += rows.length;
+                  return rows;
+                });
+              },
+            };
+          },
+        };
+      };
+      queueMicrotask(finish);
+      return tx;
+    },
+  };
+  return { db, backing, ops, reset, IDBKeyRange };
+}
+
+await check("incremental task persistence avoids clear(), full rewrites, and redundant reads on large history", async () => {
+  const idb = instrumentedIdb();
+  const context = vm.createContext({ crypto: webcrypto, TextEncoder, AbortController, console, IDBKeyRange: idb.IDBKeyRange });
+  vm.runInContext(source + "\nglobalThis.exports = { UserTaskBrowserStore, UserTaskQueue };", context);
+  const { UserTaskBrowserStore, UserTaskQueue } = context.exports;
+
+  // Seed N=520 tasks and N=520 delivered events into backing IndexedDB.
+  const N = 520;
+  const order = [], eventOrder = [];
+  for (let i = 0; i < N; i++) {
+    const id = `task-${String(i).padStart(4, "0")}`;
+    const state = i < 2 ? "queued" : "succeeded";
+    idb.backing.get("entity_calculation_tasks").set(id, {
+      id, kind: "optimization", destination: "local", state, generation: 1, attempt: `att-${i}`,
+      request_schema: 1, request: { weapon: "torid", starts: [] }, origin: { weapon: "torid" },
+      result_ref: state === "succeeded" ? `att-${i}` : null,
+      created_at: "2026-01-01T00:00:00.000Z", updated_at: "2026-01-01T00:00:00.000Z",
+    });
+    order.push(id);
+    const eid = `evt-${String(i).padStart(4, "0")}`;
+    idb.backing.get("record_task_completions").set(eid, { id: eid, task: id, delivered_at: "2026-01-01T00:00:01.000Z" });
+    eventOrder.push(eid);
+  }
+  idb.backing.get("state_task_queue").set("state", { revision: 1, order, event_order: eventOrder, command_order: [] });
+
+  const published = [];
+  const storeA = new UserTaskBrowserStore(idb.db);
+  const storeB = new UserTaskBrowserStore(idb.db);
+  const types = new Map([["optimization", { schema: 1, validate: () => {}, execute: async () => ({}), save: async (t) => t.attempt }]]);
+  const queueA = new UserTaskQueue({ store: storeA, types, engine: "e1", lock: locks(), tabId: "tab-a", publish: (msg) => published.push(msg) });
+  const queueB = new UserTaskQueue({ store: storeB, types, engine: "e1", lock: locks(), tabId: "tab-b" });
+  queueA.wake = () => {}; queueB.wake = () => {};
+  await queueA.refresh();
+  await queueB.refresh();
+  assert.equal(queueA.rows.length, N);
+  assert.equal(queueB.rows.length, N);
+
+  // Single-task transition on warm cache: 0 clear, 0 getAll, 1 task put, 1 order put, 1 tx total (no redundant read).
+  idb.reset();
+  published.length = 0;
+  await queueA.change((state) => {
+    const task = state.tasks.find((row) => row.id === "task-0000");
+    task.state = "running";
+    task.attempt = "att-live";
+  });
+  assert.equal(idb.ops.clear.entity_calculation_tasks || 0, 0, "no clear() on tasks");
+  assert.equal(idb.ops.clear.record_task_completions || 0, 0, "no clear() on events");
+  assert.equal(idb.ops.clear.state_task_commands || 0, 0, "no clear() on commands");
+  assert.equal(idb.ops.getAll.entity_calculation_tasks || 0, 0, "no getAll() on warm cache");
+  assert.equal(idb.ops.getAll.record_task_completions || 0, 0, "no event getAll() on warm cache");
+  assert.equal(idb.ops.put.entity_calculation_tasks || 0, 1, "only 1 changed task written");
+  assert.equal(idb.ops.put.record_task_completions || 0, 0, "no untouched events written");
+  assert.equal(idb.ops.put.state_task_queue || 0, 1, "state_task_queue revision updated");
+  assert.equal(idb.ops.txCount, 1, "queue.change() does not trigger redundant read transaction");
+  assert.equal(queueA.rows.find((row) => row.id === "task-0000").state, "running");
+  assert.equal(published.length, 1);
+  assert.equal(published[0].delta.prevRevision, 1);
+  assert.equal(published[0].delta.revision, 2);
+  assert.equal(published[0].delta.tasks.put.length, 1);
+
+  // Cross-tab BroadcastChannel delta applies in O(delta) with ZERO IDB transactions.
+  idb.reset();
+  await queueB.hearChange(published[0]);
+  assert.equal(idb.ops.txCount, 0, "cross-tab delta needs zero IDB transactions");
+  assert.equal(idb.ops.getAll.entity_calculation_tasks || 0, 0);
+  assert.equal(queueB.rows.find((row) => row.id === "task-0000").state, "running");
+
+  // Refresh when IDB revision is unchanged checks only state_task_queue and skips getAll().
+  idb.reset();
+  await queueB.refresh();
+  assert.equal(idb.ops.get.state_task_queue || 0, 1);
+  assert.equal(idb.ops.getAll.entity_calculation_tasks || 0, 0, "unchanged revision skips getAll()");
+
+  // Reordering queued tasks writes 0 task rows and only updates state_task_queue.
+  await queueA.change((state) => { state.tasks[0].state = "queued"; });
+  await queueB.hearChange(published.at(-1));
+  idb.reset();
+  await queueA.move("task-0001", -1);
+  assert.equal(idb.ops.clear.entity_calculation_tasks || 0, 0);
+  assert.equal(idb.ops.put.entity_calculation_tasks || 0, 0, "reorder writes 0 task records");
+  assert.equal(idb.ops.put.state_task_queue || 0, 1);
+  assert.equal(queueA.rows[0].id, "task-0001");
+
+  // Removing 1 completed task issues 1 delete, 0 clear, 0 task puts.
+  idb.reset();
+  await queueA.remove("task-0010");
+  assert.equal(idb.ops.clear.entity_calculation_tasks || 0, 0);
+  assert.equal(idb.ops.delete.entity_calculation_tasks || 0, 1, "only 1 task deleted");
+  assert.equal(idb.ops.put.entity_calculation_tasks || 0, 0, "no untouched tasks rewritten");
+  assert.equal(idb.backing.get("entity_calculation_tasks").size, N - 1);
+
+  // Stale-cache change on tab B (missed move + remove) still diffs and writes ONLY the 1 modified row.
+  idb.reset();
+  await queueB.change((state) => {
+    state.tasks.find((row) => row.id === "task-0002").read_at = "2026-01-02T00:00:00.000Z";
+  });
+  assert.equal(idb.ops.clear.entity_calculation_tasks || 0, 0, "stale-cache change never calls clear()");
+  assert.equal(idb.ops.put.entity_calculation_tasks || 0, 1, "stale-cache change rewrites only affected task");
+  assert.equal(idb.ops.put.record_task_completions || 0, 0, "stale-cache change never rewrites untouched events");
+  assert.equal(queueB.rows.length, N - 1);
+
+  // Diverged delta on tab A falls back cleanly to refresh() and converges.
+  idb.reset();
+  await queueA.hearChange({ kind: "changed", delta: { prevRevision: 99, revision: 100, tasks: { put: [], del: [] }, events: { put: [], del: [] }, commands: { put: [], del: [] } } });
+  assert.equal(queueA.rows.find((row) => row.id === "task-0002").read_at, "2026-01-02T00:00:00.000Z");
+});
+
+await check("optimizer and analysis history read weapon-indexed metadata without scanning full artifacts", async () => {
+  const idb = instrumentedIdb();
+  const rivenTasksSource = readFileSync(new URL("../web/src/static/app/63-riven-tasks.js", import.meta.url), "utf8");
+  const rivenAnalystSource = readFileSync(new URL("../web/src/static/app/21-riven-analyst.js", import.meta.url), "utf8");
+  const optHistStart = rivenTasksSource.indexOf("let optimizerHistorySignature =");
+  const analystStart = rivenAnalystSource.indexOf("const analysisOptimizerLink =");
+  const analystEnd = rivenAnalystSource.indexOf("async function refreshRivenAnalysis(", analystStart);
+  assert.ok(optHistStart >= 0 && analystStart >= 0 && analystEnd > analystStart);
+
+  const historyBox = { innerHTML: "" };
+  let currentWeapon = "torid";
+  const context = vm.createContext({
+    crypto: webcrypto, TextEncoder, AbortController, console, IDBKeyRange: idb.IDBKeyRange,
+    document: { body: { classList: { contains: (cls) => cls === "on-optimizer" } } },
+    $: (id) => id === "optimizer-history-rows" ? historyBox : null,
+    META: { weapons: [] },
+    LANG: "en",
+    presetWeapon: () => currentWeapon,
+    weaponPath: (w) => `/weapons/${w}`,
+    rivenAnalysisPath: (w, id) => `/weapons/${w}/riven-analyst?analysis-result=${id}`,
+    benchmarkName: (id) => id || "",
+    tr: (s) => s,
+    escHtml: (s) => String(s),
+    userTasks: null,
+    initUserTasks: null,
+  });
+  vm.runInContext(
+    source + "\n"
+    + rivenAnalystSource.slice(analystStart, analystEnd) + "\n"
+    + rivenTasksSource.slice(optHistStart)
+    + "\nglobalThis.exports = { UserTaskBrowserStore, UserTaskQueue, refreshOptimizerHistory, analysisArtifacts };",
+    context,
+  );
+  const { UserTaskBrowserStore, UserTaskQueue, refreshOptimizerHistory, analysisArtifacts } = context.exports;
+  const store = new UserTaskBrowserStore(idb.db);
+  const types = new Map([["optimization", { schema: 1, validate: () => {}, execute: async () => ({}), save: async (t) => t.attempt }]]);
+  const queue = new UserTaskQueue({ store, types, engine: "e1", lock: locks(), tabId: "tab-a" });
+  queue.wake = () => {};
+  context.userTasks = queue;
+  context.initUserTasks = async () => queue;
+
+  // Store 3 artifacts for weapon A ("torid") and 200 bulky artifacts for weapon B ("phenmor").
+  for (let i = 0; i < 200; i++) {
+    await store.value(`artifact:phenmor-${i}`, {
+      id: `phenmor-${i}`, kind: "optimization", at: `2026-01-01T00:${String(i % 60).padStart(2, "0")}:00.000Z`,
+      request: { weapon: "phenmor", starts: [] }, origin: { weapon: "phenmor", preset_name: `Phenmor ${i}` },
+      result: { results: Array.from({ length: 20 }, (_, k) => ({ score: k, blob: "x".repeat(200) })) },
+    });
+  }
+  await store.value("artifact:torid-1", {
+    id: "torid-1", kind: "optimization", at: "2026-01-02T01:00:00.000Z",
+    request: { weapon: "torid", starts: [] }, origin: { weapon: "torid", preset_name: "Torid Opt 1", scenario: "s1" },
+    result: { results: [{ score: 100 }] },
+  });
+  await store.value("artifact:torid-2", {
+    id: "torid-2", kind: "appraisal", at: "2026-01-02T02:00:00.000Z",
+    request: { weapon: "torid", starts: [] }, origin: { weapon: "torid", riven_name: "Torid Riven", ruler: "s1" },
+    result: { verdict: { grade: 88, gain: 0.25 }, search: { results: [] } },
+  });
+  await store.value("artifact:torid-3", {
+    id: "torid-3", kind: "optimization", at: "2026-01-02T03:00:00.000Z",
+    request: { weapon: "torid", starts: [] }, origin: { weapon: "torid", preset_name: "Torid Opt 3", scenario: "s1" },
+    result: { results: [{ score: 120 }] },
+  });
+
+  // Removing a completed task retains both its full artifact and its metadata index row.
+  const task = await queue.create("optimization", { weapon: "torid", starts: [] }, { weapon: "torid" });
+  await queue.change((state) => {
+    const row = state.tasks.find((r) => r.id === task.id);
+    row.state = "succeeded"; row.result_ref = "torid-3";
+  });
+  await queue.remove(task.id);
+  assert.equal((await store.value("artifact:torid-3")).id, "torid-3");
+
+  // Guard against full artifact scans and full queue.view() scans.
+  let viewCalls = 0;
+  const origView = queue.view.bind(queue);
+  queue.view = () => { viewCalls++; return origView(); };
+  store.entries = async () => { throw new Error("Full entries('artifact:') scan must not be called"); };
+
+  idb.reset();
+  await refreshOptimizerHistory(true);
+  assert.equal(viewCalls, 0, "refreshOptimizerHistory uses O(1) revision instead of queue.view()");
+  assert.equal(idb.ops.getAll.entity_calculation_reports || 0, 0, "full artifact payloads are never scanned");
+  assert.equal(idb.ops.indexGetAll["entity_report_meta:weapon"] || 0, 1, "queries entity_report_meta by weapon index");
+  assert.equal(idb.ops.indexRowsRead, 3, "reads only torid's 3 metadata rows, independent of phenmor's 200 artifacts");
+  assert.ok(historyBox.innerHTML.includes("Torid Opt 3"));
+  assert.ok(historyBox.innerHTML.includes("Torid Riven") && historyBox.innerHTML.includes("88/100"));
+  assert.ok(!historyBox.innerHTML.includes("Phenmor"));
+
+  // Repeated refresh with unchanged signature does ZERO IDB transactions and ZERO queue.view() calls.
+  idb.reset();
+  await refreshOptimizerHistory();
+  assert.equal(viewCalls, 0);
+  assert.equal(idb.ops.txCount, 0, "unchanged history signature skips IDB completely");
+
+  // Analysis history also reads only weapon-indexed lightweight metadata.
+  idb.reset();
+  const appraisals = await analysisArtifacts("torid");
+  assert.equal(appraisals.length, 1);
+  assert.equal(appraisals[0].id, "torid-2");
+  assert.equal(appraisals[0].grade, 88);
+  assert.equal(idb.ops.getAll.entity_calculation_reports || 0, 0);
+  assert.equal(idb.ops.indexGetAll["entity_report_meta:weapon"] || 0, 1);
+  assert.equal(idb.ops.indexRowsRead, 3);
+});
 console.log(`\n${passed} user task queue checks passed`);

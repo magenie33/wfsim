@@ -53,14 +53,181 @@ const taskSources = task => task.sources?.length ? task.sources : [{ id: task.id
 const taskIdentityInput = (kind, request, origin) => kind === "appraisal" ? { request, ruler: origin.ruler } : request;
 const taskVerb = kind => kind === "simulation" ? "simulate_report" : kind === "optimization" ? "optimize_report" : kind;
 
+const USER_TASK_COMMITS = new WeakMap();
+const USER_TASK_STATE_STORES = ["tasks", "events", "commands"];
+function artifactMetaRecord(key, record) {
+  if (!record || typeof record !== "object") return null;
+  const weapon = record.request?.weapon || record.origin?.weapon || null;
+  const verdict = record.result?.verdict;
+  return {
+    key,
+    id: record.id ?? key.slice("artifact:".length),
+    kind: record.kind || null,
+    weapon,
+    at: record.at || "",
+    riven_name: record.origin?.riven_name || null,
+    preset_name: record.origin?.preset_name || null,
+    ruler: record.origin?.ruler || null,
+    scenario: record.origin?.scenario || null,
+    scenario_name: record.origin?.scenario_name || null,
+    has_verdict: !!verdict,
+    grade: verdict ? verdict.grade : null,
+    gain: verdict ? (verdict.gain ?? null) : null,
+  };
+}
+function buildTaskSnapshot(state, revision) {
+  const { tasks = [], events = [], commands = [], ...other } = state || {};
+  const toMap = rows => new Map(rows.map(row => {
+    const json = JSON.stringify(row);
+    return [row.id, { row: JSON.parse(json), json }];
+  }));
+  const orders = {
+    order: tasks.map(row => row.id),
+    event_order: events.map(row => row.id),
+    command_order: commands.map(row => row.id),
+  };
+  const otherCopy = taskClone(other);
+  return {
+    revision,
+    maps: { tasks: toMap(tasks), events: toMap(events), commands: toMap(commands) },
+    orders,
+    ordersJson: JSON.stringify(orders),
+    other: otherCopy,
+    otherJson: JSON.stringify(otherCopy),
+  };
+}
+function snapshotToState(snapshot) {
+  const ordered = (map, ids) => {
+    const rows = [], seen = new Set();
+    for (const id of ids) {
+      const entry = map.get(id);
+      if (entry && !seen.has(id)) { seen.add(id); rows.push(JSON.parse(entry.json)); }
+    }
+    for (const [id, entry] of map) if (!seen.has(id)) rows.push(JSON.parse(entry.json));
+    return rows;
+  };
+  return {
+    ...taskClone(snapshot.other),
+    tasks: ordered(snapshot.maps.tasks, snapshot.orders.order),
+    events: ordered(snapshot.maps.events, snapshot.orders.event_order),
+    commands: ordered(snapshot.maps.commands, snapshot.orders.command_order),
+  };
+}
+function diffUserTaskState(prevSnapshot, nextState, baseRevision) {
+  const { tasks = [], events = [], commands = [], ...other } = nextState || {};
+  const collections = { tasks, events, commands };
+  const maps = {}, diff = {};
+  let dataChanged = false;
+  for (const name of USER_TASK_STATE_STORES) {
+    const prevMap = prevSnapshot.maps[name];
+    const nextMap = new Map(), put = [], del = [];
+    for (const row of collections[name]) {
+      const json = JSON.stringify(row), copy = JSON.parse(json);
+      nextMap.set(row.id, { row: copy, json });
+      const prev = prevMap.get(row.id);
+      if (!prev || prev.json !== json) { put.push(copy); dataChanged = true; }
+    }
+    for (const id of prevMap.keys()) if (!nextMap.has(id)) { del.push(id); dataChanged = true; }
+    maps[name] = nextMap;
+    diff[name] = { put, del };
+  }
+  const orders = {
+    order: tasks.map(row => row.id),
+    event_order: events.map(row => row.id),
+    command_order: commands.map(row => row.id),
+  };
+  const ordersJson = JSON.stringify(orders);
+  const otherCopy = taskClone(other);
+  const otherJson = JSON.stringify(otherCopy);
+  const metaChanged = ordersJson !== prevSnapshot.ordersJson || otherJson !== prevSnapshot.otherJson;
+  const changed = dataChanged || metaChanged;
+  const stampRevision = changed || !Number.isInteger(baseRevision);
+  const nextRevision = stampRevision ? (Number.isInteger(baseRevision) ? baseRevision : 0) + 1 : baseRevision;
+  const snapshot = { revision: nextRevision, maps, orders, ordersJson, other: otherCopy, otherJson };
+  const delta = changed ? {
+    prevRevision: Number.isInteger(baseRevision) ? baseRevision : null,
+    revision: nextRevision,
+    tasks: diff.tasks,
+    events: diff.events,
+    commands: diff.commands,
+    ...(JSON.stringify(orders.order) !== JSON.stringify(prevSnapshot.orders.order) ? { order: orders.order } : {}),
+    ...(JSON.stringify(orders.event_order) !== JSON.stringify(prevSnapshot.orders.event_order) ? { event_order: orders.event_order } : {}),
+    ...(JSON.stringify(orders.command_order) !== JSON.stringify(prevSnapshot.orders.command_order) ? { command_order: orders.command_order } : {}),
+    ...(otherJson !== prevSnapshot.otherJson ? { other: otherCopy } : {}),
+  } : null;
+  return { snapshot, diff, changed, stampRevision, nextRevision, delta };
+}
+function applyTaskDelta(cache, delta) {
+  if (!cache || !delta || !Number.isInteger(delta.prevRevision) || !Number.isInteger(delta.revision)) return null;
+  if (cache.revision >= delta.revision) return { unchanged: true, revision: cache.revision };
+  if (cache.revision !== delta.prevRevision) return null;
+  for (const name of USER_TASK_STATE_STORES) {
+    const map = cache.maps[name];
+    for (const id of delta[name]?.del || []) map.delete(id);
+    for (const row of delta[name]?.put || []) {
+      const json = JSON.stringify(row);
+      map.set(row.id, { row: JSON.parse(json), json });
+    }
+  }
+  cache.orders = {
+    order: delta.order ? delta.order.slice() : cache.orders.order,
+    event_order: delta.event_order ? delta.event_order.slice() : cache.orders.event_order,
+    command_order: delta.command_order ? delta.command_order.slice() : cache.orders.command_order,
+  };
+  cache.ordersJson = JSON.stringify(cache.orders);
+  if (delta.other !== undefined) {
+    cache.other = taskClone(delta.other);
+    cache.otherJson = JSON.stringify(cache.other);
+  }
+  cache.revision = delta.revision;
+  return { unchanged: false, revision: cache.revision, state: snapshotToState(cache) };
+}
+
 class UserTaskMemoryStore {
-  constructor() { this.persistent = false; this.state = { tasks: [] }; this.values = new Map(); }
-  async read() { return taskClone(this.state); }
+  constructor() {
+    this.persistent = false;
+    this.state = { tasks: [], events: [], commands: [] };
+    this.snapshot = buildTaskSnapshot(this.state, 0);
+    this.values = new Map();
+    this.artifactMeta = new Map();
+    this.artifactVersion = 0;
+  }
+  _syncArtifactMeta(key, value, remove = false) {
+    if (!key.startsWith("artifact:")) return;
+    if (remove) this.artifactMeta.delete(key);
+    else {
+      const meta = artifactMetaRecord(key, value);
+      if (meta) this.artifactMeta.set(key, meta); else this.artifactMeta.delete(key);
+    }
+    this.artifactVersion += 1;
+  }
+  async read() { return snapshotToState(this.snapshot); }
+  async readIfChanged(sinceRevision = null) {
+    if (sinceRevision !== null && sinceRevision === this.snapshot.revision) {
+      return { changed: false, revision: this.snapshot.revision };
+    }
+    return { changed: true, revision: this.snapshot.revision, state: snapshotToState(this.snapshot) };
+  }
+  applyDelta(delta) {
+    const applied = applyTaskDelta(this.snapshot, delta);
+    if (applied && !applied.unchanged) this.state = snapshotToState(this.snapshot);
+    return applied;
+  }
   async value(key, value) {
-    if (arguments.length > 1) this.values.set(key, taskClone(value));
+    if (arguments.length > 1) {
+      const copy = taskClone(value);
+      this.values.set(key, copy);
+      this._syncArtifactMeta(key, copy);
+    }
     return this.values.has(key) ? taskClone(this.values.get(key)) : null;
   }
   async entries(prefix) { return [...this.values].filter(([key]) => key.startsWith(prefix)).map(([, value]) => taskClone(value)); }
+  async artifactMetas(weapon, kinds = null) {
+    let rows = [...this.artifactMeta.values()].filter(row => weapon == null || row.weapon === weapon);
+    if (kinds?.length) rows = rows.filter(row => kinds.includes(row.kind));
+    rows.sort((a, b) => (b.at || "").localeCompare(a.at || ""));
+    return taskClone(rows);
+  }
   async takeValues(prefix, limit) {
     return [...this.values].filter(([key]) => key.startsWith(prefix)).sort(([a], [b]) => a.localeCompare(b))
       .slice(0, limit).map(([key, value]) => ({ key, value: taskClone(value) }));
@@ -68,24 +235,35 @@ class UserTaskMemoryStore {
   async countValues(prefix) { return [...this.values.keys()].filter(key => key.startsWith(prefix)).length; }
   async putOnce(entries) {
     for (const { key, marker, value } of entries) if (!this.values.has(marker)) {
-      this.values.set(marker, true); this.values.set(key, taskClone(value));
+      const copy = taskClone(value);
+      this.values.set(marker, true); this.values.set(key, copy);
+      this._syncArtifactMeta(key, copy);
     }
   }
   async writeValues(entries) {
     for (const { key, value, remove } of entries) {
-      if (remove) this.values.delete(key); else this.values.set(key, taskClone(value));
+      if (remove) { this.values.delete(key); this._syncArtifactMeta(key, null, true); }
+      else { const copy = taskClone(value); this.values.set(key, copy); this._syncArtifactMeta(key, copy); }
     }
   }
   async change(transform) {
-    const state = taskClone(this.state);
+    const state = snapshotToState(this.snapshot);
     const result = transform(state);
-    this.state = state;
+    const diffed = diffUserTaskState(this.snapshot, state, this.snapshot.revision);
+    this.snapshot = diffed.snapshot;
+    this.state = snapshotToState(this.snapshot);
+    USER_TASK_COMMITS.set(transform, {
+      state: snapshotToState(this.snapshot),
+      revision: diffed.nextRevision,
+      changed: diffed.changed,
+      delta: diffed.delta,
+    });
     return result == null ? result : taskClone(result);
   }
 }
 
 const USER_TASK_STORES = { tasks:"entity_calculation_tasks", events:"record_task_completions", commands:"state_task_commands",
-  order:"state_task_queue", artifacts:"entity_calculation_reports", values:"state_task_client_data",
+  order:"state_task_queue", artifacts:"entity_calculation_reports", artifactMeta:"entity_report_meta", values:"state_task_client_data",
   uploads:"state_build_uploads", deliveries:"record_build_deliveries", streams:"state_build_streams", authorizations:"state_build_authorizations" };
 function userTaskValueStore(key) {
   if (key.startsWith("artifact:")) return USER_TASK_STORES.artifacts;
@@ -101,26 +279,60 @@ function writeUserTaskState(tx,state) {
     for (const row of state[name] || []) store.add(row,row.id);
   }
   const {tasks,events,commands,...other}=state;
-  tx.objectStore(USER_TASK_STORES.order).put({...other,order:tasks.map(task=>task.id),
+  tx.objectStore(USER_TASK_STORES.order).put({...other,revision:1,order:tasks.map(task=>task.id),
     event_order:(events || []).map(event=>event.id),command_order:(commands || []).map(command=>command.id)},"state");
+}
+function writeUserTaskDelta(tx, diffed) {
+  for (const name of USER_TASK_STATE_STORES) {
+    const store = tx.objectStore(USER_TASK_STORES[name]);
+    for (const row of diffed.diff[name].put) store.put(row, row.id);
+    for (const id of diffed.diff[name].del) store.delete(id);
+  }
+  if (diffed.stampRevision) {
+    tx.objectStore(USER_TASK_STORES.order).put({
+      ...diffed.snapshot.other,
+      ...diffed.snapshot.orders,
+      revision: diffed.nextRevision,
+    }, "state");
+  }
 }
 
 class UserTaskBrowserStore {
-  constructor(db) { this.db = db; this.persistent = true; }
+  constructor(db) { this.db = db; this.persistent = true; this.cache = null; this.artifactVersion = 0; }
   static open() {
     return new Promise((resolve, reject) => {
       let request, settled = false;
-      try { request = indexedDB.open("wfsim-user-tasks", 2); } catch (error) { reject(error); return; }
-      request.onupgradeneeded = () => {
+      try { request = indexedDB.open("wfsim-user-tasks", 3); } catch (error) { reject(error); return; }
+      request.onupgradeneeded = (event) => {
         const db=request.result,tx=request.transaction;
         for(const name of Object.values(USER_TASK_STORES)) if(!db.objectStoreNames.contains(name))db.createObjectStore(name);
-        if(!db.objectStoreNames.contains("queue"))return;
+        const metaStore = tx.objectStore(USER_TASK_STORES.artifactMeta);
+        if (!metaStore.indexNames.contains("weapon")) metaStore.createIndex("weapon", "weapon", { unique: false });
+        if(!db.objectStoreNames.contains("queue")) {
+          if (event.oldVersion > 0 && event.oldVersion < 3) {
+            const cursor = tx.objectStore(USER_TASK_STORES.artifacts).openCursor();
+            cursor.onsuccess = () => {
+              const row = cursor.result;
+              if (!row) return;
+              const meta = artifactMetaRecord(row.key, row.value);
+              if (meta) metaStore.put(meta, row.key);
+              row.continue();
+            };
+          }
+          return;
+        }
         const cursor=tx.objectStore("queue").openCursor();
         cursor.onsuccess=()=>{
           const row=cursor.result;
           if(!row){db.deleteObjectStore("queue");return;}
           if(row.key==="state")writeUserTaskState(tx,row.value);
-          else tx.objectStore(userTaskValueStore(row.key)).add(row.value,row.key);
+          else {
+            tx.objectStore(userTaskValueStore(row.key)).add(row.value,row.key);
+            if (row.key.startsWith("artifact:")) {
+              const meta = artifactMetaRecord(row.key, row.value);
+              if (meta) metaStore.put(meta, row.key);
+            }
+          }
           row.continue();
         };
       };
@@ -134,13 +346,78 @@ class UserTaskBrowserStore {
       request.onblocked = () => { settled = true; reject(new Error("Task storage is unavailable.")); };
     });
   }
-  read() { return this.change((state) => state, "readonly"); }
+  _readFull() {
+    return new Promise((resolve, reject) => {
+      const names = [...USER_TASK_STATE_STORES, "order"].map(name => USER_TASK_STORES[name]);
+      const tx = this.db.transaction(names, "readonly");
+      const requests = [...names.slice(0, 3).map(name => tx.objectStore(name).getAll()),
+        tx.objectStore(USER_TASK_STORES.order).get("state")];
+      let remaining = requests.length, out, failure;
+      const ready = () => {
+        if (--remaining) return;
+        try {
+          const [tasks, events, commands, metadata] = requests.map(request => request.result);
+          const { order = [], event_order = [], command_order = [], revision = null, ...other } = metadata || {};
+          const rev = metadata == null ? 0 : Number.isInteger(revision) ? revision : null;
+          const ordered = (rows, ids) => {
+            const positions = new Map(ids.map((id, index) => [id, index]));
+            return rows.sort((a, b) => (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity));
+          };
+          const state = { ...other, tasks: ordered(tasks, order), events: ordered(events, event_order), commands: ordered(commands, command_order) };
+          out = { revision: rev, state, snapshot: rev !== null ? buildTaskSnapshot(state, rev) : null };
+        } catch (error) { failure = error; tx.abort(); }
+      };
+      requests.forEach(request => { request.onsuccess = ready; });
+      tx.oncomplete = () => {
+        if (out.snapshot && (!this.cache || out.snapshot.revision >= this.cache.revision)) this.cache = out.snapshot;
+        resolve({ changed: true, revision: out.revision, state: out.state });
+      };
+      tx.onerror = () => reject(failure || tx.error);
+      tx.onabort = () => reject(failure || tx.error);
+    });
+  }
+  readIfChanged(sinceRevision = null) {
+    if (sinceRevision === null && !this.cache) return this._readFull();
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction(USER_TASK_STORES.order, "readonly");
+      const req = tx.objectStore(USER_TASK_STORES.order).get("state");
+      let meta;
+      req.onsuccess = () => { meta = req.result; };
+      tx.oncomplete = () => {
+        const rev = meta == null ? 0 : Number.isInteger(meta.revision) ? meta.revision : null;
+        if (sinceRevision !== null && rev !== null && sinceRevision === rev) {
+          resolve({ changed: false, revision: rev });
+          return;
+        }
+        if (this.cache && rev !== null && this.cache.revision === rev) {
+          resolve({ changed: true, revision: rev, state: snapshotToState(this.cache) });
+          return;
+        }
+        this._readFull().then(resolve, reject);
+      };
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  }
+  async read() { return (await this.readIfChanged(null)).state; }
+  applyDelta(delta) { return applyTaskDelta(this.cache, delta); }
   value(key, value) {
     const write = arguments.length > 1;
+    const isArtifact = write && key.startsWith("artifact:");
     return new Promise((resolve, reject) => {
-      const name=userTaskValueStore(key),tx = this.db.transaction(name, write ? "readwrite" : "readonly");
+      const name=userTaskValueStore(key);
+      const stores = isArtifact ? [name, USER_TASK_STORES.artifactMeta] : name;
+      const tx = this.db.transaction(stores, write ? "readwrite" : "readonly");
       const request = write ? tx.objectStore(name).put(value, key) : tx.objectStore(name).get(key);
-      tx.oncomplete = () => resolve(write ? value : request.result || null);
+      if (isArtifact) {
+        const meta = artifactMetaRecord(key, value);
+        if (meta) tx.objectStore(USER_TASK_STORES.artifactMeta).put(meta, key);
+        else tx.objectStore(USER_TASK_STORES.artifactMeta).delete(key);
+      }
+      tx.oncomplete = () => {
+        if (isArtifact) this.artifactVersion += 1;
+        resolve(write ? value : request.result || null);
+      };
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
     });
@@ -150,6 +427,21 @@ class UserTaskBrowserStore {
       const name=userTaskValueStore(prefix),tx = this.db.transaction(name, "readonly");
       const request = tx.objectStore(name).getAll(IDBKeyRange.bound(prefix, prefix + "\uffff"));
       tx.oncomplete = () => resolve(request.result);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  }
+  artifactMetas(weapon, kinds = null) {
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction(USER_TASK_STORES.artifactMeta, "readonly");
+      const store = tx.objectStore(USER_TASK_STORES.artifactMeta);
+      const request = weapon != null ? store.index("weapon").getAll(IDBKeyRange.only(weapon)) : store.getAll();
+      tx.oncomplete = () => {
+        let rows = request.result || [];
+        if (kinds?.length) rows = rows.filter(row => kinds.includes(row.kind));
+        rows.sort((a, b) => (b.at || "").localeCompare(a.at || ""));
+        resolve(rows);
+      };
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
     });
@@ -176,58 +468,117 @@ class UserTaskBrowserStore {
   }
   putOnce(entries) {
     return new Promise((resolve, reject) => {
-      const names=[...new Set(entries.flatMap(({key,marker})=>[userTaskValueStore(key),userTaskValueStore(marker)]))];
+      const hasArtifact = entries.some(({ key }) => key.startsWith("artifact:"));
+      const names=[...new Set(entries.flatMap(({key,marker})=>[userTaskValueStore(key),userTaskValueStore(marker)]).concat(hasArtifact ? [USER_TASK_STORES.artifactMeta] : []))];
       if(!names.length){resolve();return;}
       const tx = this.db.transaction(names, "readwrite");
       for (const { key, marker, value } of entries) {
         const store=tx.objectStore(userTaskValueStore(key)),markers=tx.objectStore(userTaskValueStore(marker));
         const request = markers.get(marker);
-        request.onsuccess = () => { if (request.result === undefined) { markers.put(true, marker); store.put(value, key); } };
+        request.onsuccess = () => {
+          if (request.result === undefined) {
+            markers.put(true, marker); store.put(value, key);
+            if (key.startsWith("artifact:")) {
+              const meta = artifactMetaRecord(key, value);
+              if (meta) tx.objectStore(USER_TASK_STORES.artifactMeta).put(meta, key);
+            }
+          }
+        };
       }
-      tx.oncomplete = () => resolve();
+      tx.oncomplete = () => { if (hasArtifact) this.artifactVersion += 1; resolve(); };
       tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
     });
   }
   writeValues(entries) {
     return new Promise((resolve, reject) => {
-      const names=[...new Set(entries.map(({key})=>userTaskValueStore(key)))];
+      const hasArtifact = entries.some(({ key }) => key.startsWith("artifact:"));
+      const names=[...new Set(entries.map(({key})=>userTaskValueStore(key)).concat(hasArtifact ? [USER_TASK_STORES.artifactMeta] : []))];
       if(!names.length){resolve();return;}
       const tx = this.db.transaction(names, "readwrite");
       try {
         for (const { key, value, remove } of entries) {
           const store=tx.objectStore(userTaskValueStore(key));
-          if (remove) store.delete(key); else store.put(value, key);
+          if (remove) {
+            store.delete(key);
+            if (key.startsWith("artifact:")) tx.objectStore(USER_TASK_STORES.artifactMeta).delete(key);
+          } else {
+            store.put(value, key);
+            if (key.startsWith("artifact:")) {
+              const meta = artifactMetaRecord(key, value);
+              if (meta) tx.objectStore(USER_TASK_STORES.artifactMeta).put(meta, key);
+              else tx.objectStore(USER_TASK_STORES.artifactMeta).delete(key);
+            }
+          }
         }
       } catch(error) {tx.abort();reject(error);return;}
-      tx.oncomplete = () => resolve();
+      tx.oncomplete = () => { if (hasArtifact) this.artifactVersion += 1; resolve(); };
       tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
     });
   }
   change(transform, mode = "readwrite") {
+    if (mode === "readonly") {
+      return this.read().then(state => {
+        const value = transform(state);
+        return value == null ? value : taskClone(value);
+      });
+    }
     return new Promise((resolve, reject) => {
-      const names=["tasks","events","commands","order"].map(name=>USER_TASK_STORES[name]);
-      const transaction = this.db.transaction(names, mode);
-      const requests=[...names.slice(0,3).map(name=>transaction.objectStore(name).getAll()),
-        transaction.objectStore(USER_TASK_STORES.order).get("state")];
-      let result, failure;
-      let remaining=requests.length;
-      const ready=()=>{
-        if(--remaining)return;
+      const names = [...USER_TASK_STATE_STORES, "order"].map(name => USER_TASK_STORES[name]);
+      const transaction = this.db.transaction(names, "readwrite");
+      const metaReq = transaction.objectStore(USER_TASK_STORES.order).get("state");
+      let result, failure, committed = null;
+      const runCommit = (baseSnapshot, baseRevision) => {
         try {
-          const [tasks,events,commands,metadata]=requests.map(request=>request.result);
-          const {order=[],event_order=[],command_order=[],...other}=metadata || {};
-          const ordered=(rows,ids)=>{
-            const positions=new Map(ids.map((id,index)=>[id,index]));
-            return rows.sort((a,b)=>(positions.get(a.id)??Infinity)-(positions.get(b.id)??Infinity));
-          };
-          const state={...other,tasks:ordered(tasks,order),events:ordered(events,event_order),commands:ordered(commands,command_order)};
+          const state = snapshotToState(baseSnapshot);
           const value = transform(state);
           result = value == null ? value : taskClone(value);
-          if (mode === "readwrite") writeUserTaskState(transaction,state);
+          const diffed = diffUserTaskState(baseSnapshot, state, baseRevision);
+          writeUserTaskDelta(transaction, diffed);
+          committed = {
+            snapshot: diffed.snapshot,
+            state: snapshotToState(diffed.snapshot),
+            revision: diffed.nextRevision,
+            changed: diffed.changed,
+            delta: diffed.delta,
+          };
         } catch (error) { failure = error; transaction.abort(); }
       };
-      requests.forEach(request=>{request.onsuccess=ready;});
-      transaction.oncomplete = () => resolve(result);
+      metaReq.onsuccess = () => {
+        const metadata = metaReq.result;
+        const currentRev = metadata == null ? 0 : Number.isInteger(metadata.revision) ? metadata.revision : null;
+        if (this.cache && currentRev !== null && this.cache.revision === currentRev) {
+          runCommit(this.cache, currentRev);
+          return;
+        }
+        const requests = names.slice(0, 3).map(name => transaction.objectStore(name).getAll());
+        let remaining = requests.length;
+        const ready = () => {
+          if (--remaining) return;
+          try {
+            const [tasks, events, commands] = requests.map(request => request.result);
+            const { order = [], event_order = [], command_order = [], revision: _rev, ...other } = metadata || {};
+            const ordered = (rows, ids) => {
+              const positions = new Map(ids.map((id, index) => [id, index]));
+              return rows.sort((a, b) => (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity));
+            };
+            const loaded = { ...other, tasks: ordered(tasks, order), events: ordered(events, event_order), commands: ordered(commands, command_order) };
+            runCommit(buildTaskSnapshot(loaded, currentRev), currentRev);
+          } catch (error) { failure = error; transaction.abort(); }
+        };
+        requests.forEach(request => { request.onsuccess = ready; });
+      };
+      transaction.oncomplete = () => {
+        if (committed) {
+          if (!this.cache || committed.snapshot.revision >= this.cache.revision) this.cache = committed.snapshot;
+          USER_TASK_COMMITS.set(transform, {
+            state: committed.state,
+            revision: committed.revision,
+            changed: committed.changed,
+            delta: committed.delta,
+          });
+        }
+        resolve(result);
+      };
       transaction.onerror = () => reject(failure || transaction.error);
       transaction.onabort = () => reject(failure || transaction.error);
     });
@@ -340,6 +691,9 @@ class UserTaskQueue {
     this.draining = new Set();
     this.watchedTabs = new Set();
     this.closedTabs = new Set();
+    this.stateRevision = null;
+    this.fullRefreshVersion = 0;
+    this.weaponResultVersion = new Map();
   }
   // Acquire before publishing the first task. The browser releases the lock on tab teardown.
   holdTab(lifetime = new Promise(() => {})) {
@@ -360,9 +714,8 @@ class UserTaskQueue {
   canRunLocal(task) {
     return task.owner_tab === this.tabId || (this.visible() && (!task.owner_tab || this.closedTabs.has(task.owner_tab)));
   }
-  async refresh() {
-    const state = await this.store.read();
-    this.rows = state.tasks;
+  applyState(state, delta = null) {
+    this.rows = state.tasks || [];
     for (const task of this.rows) {
       if ((task.destination || "local") === "local" && (task.state === "queued" || task.state === "running" || task.handoff))
         this.watchOwner(task.owner_tab);
@@ -381,7 +734,43 @@ class UserTaskQueue {
       this.waiters.delete(task.id);
       listeners.forEach((resolve) => resolve(taskClone(task)));
     }
+    if (delta) {
+      for (const row of delta.tasks?.put || []) {
+        if (["optimization", "appraisal"].includes(row.kind) && row.result_ref && row.request?.weapon) {
+          this.weaponResultVersion.set(row.request.weapon, (this.weaponResultVersion.get(row.request.weapon) || 0) + 1);
+        }
+      }
+    } else {
+      this.fullRefreshVersion += 1;
+    }
     this.changed("state");
+  }
+  historyRevision(weapon) {
+    return `${this.fullRefreshVersion}:${this.weaponResultVersion.get(weapon) || 0}:${this.store.artifactVersion || 0}`;
+  }
+  async refresh() {
+    if (typeof this.store.readIfChanged === "function") {
+      const update = await this.store.readIfChanged(this.stateRevision);
+      if (!update.changed) return;
+      this.stateRevision = update.revision;
+      this.applyState(update.state);
+      return;
+    }
+    const state = await this.store.read();
+    this.applyState(state);
+  }
+  async hearChange(message) {
+    if (message?.delta && typeof this.store.applyDelta === "function") {
+      const applied = this.store.applyDelta(message.delta);
+      if (applied) {
+        if (!applied.unchanged) {
+          this.stateRevision = applied.revision;
+          this.applyState(applied.state, message.delta);
+        }
+        return;
+      }
+    }
+    await this.refresh();
   }
   hasRunningLocal() {
     return this.rows.some((row) => !row.removed_at && row.state === "running" && (row.destination || "local") === "local");
@@ -398,9 +787,26 @@ class UserTaskQueue {
   }
   list() { return taskClone(this.view()); }
   async change(transform) {
-    const result = await this.store.change(transform);
-    await this.refresh();
-    this.publish({ kind: "changed" });
+    let committedState = null;
+    const wrapped = (state) => {
+      const out = transform(state);
+      committedState = state;
+      return out;
+    };
+    const result = await this.store.change(wrapped);
+    const commit = USER_TASK_COMMITS.get(wrapped);
+    if (commit) {
+      if (commit.changed || this.stateRevision !== commit.revision) {
+        if (this.stateRevision === null || commit.revision === null || commit.revision >= this.stateRevision) {
+          this.stateRevision = commit.revision;
+          this.applyState(commit.state, commit.delta);
+        }
+      }
+      if (commit.changed) this.publish(commit.delta ? { kind: "changed", delta: commit.delta } : { kind: "changed" });
+    } else {
+      this.applyState(taskClone(committedState || { tasks: [], events: [], commands: [] }));
+      this.publish({ kind: "changed" });
+    }
     return result;
   }
   async create(kind, request, origin, destination = "local") {
