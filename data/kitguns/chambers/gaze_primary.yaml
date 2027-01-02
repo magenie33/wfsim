@@ -11,8 +11,13 @@
 id: gaze_primary
 name: Gaze
 chamber: gaze
-# https://wiki.warframe.com/w/Pax_Seeker
-seeker: { multiplier: 2, include_grip: true, head: true }
+# Q95 kitgun_chamber_grip_table, direct AttackData and rounded grip adjustments.
+seeker:
+  direct: 33
+  grip_delta: {palmaris: -3, brash: -4, shrewd: -2, steadyslam: 2, tremor: 4}
+  multiplier: 2
+  include_grip: true
+  head: true
 slot: primary
 
 # see notes: stats_are_chambers_own

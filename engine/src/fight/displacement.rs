@@ -94,11 +94,16 @@ pub(super) fn effective_clock(debuffs: &DebuffState, at: f64) -> f64 {
 }
 
 #[wfsim_gas_macro::metered]
-pub(super) fn live_offset(body: &Body, at: f64) -> Vec3 {
-    let clock = effective_clock(&body.debuffs, at);
-    body.debuffs
+pub(super) fn live_offset_debuffs(debuffs: &DebuffState, at: f64) -> Vec3 {
+    let clock = effective_clock(debuffs, at);
+    debuffs
         .displacement
         .map_or(Vec3([0.; 3]), |m| m.offset(clock))
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn live_offset(body: &Body, at: f64) -> Vec3 {
+    live_offset_debuffs(&body.debuffs, at)
 }
 
 #[wfsim_gas_macro::metered]

@@ -130,7 +130,7 @@ fn residual_ranked_damage_and_clocks_are_independent_of_the_gun() {
 fn residual_cap_is_shared_until_expiry() {
     let p = shot("residual_shock", 3, &[]);
     let mut live = ArcRuntime::init(&p);
-    live.residual_kill(Seat(0), &p, 0., 0, p.target_at);
+    live.residual_kill(Seat(0), &p, 0., 0, p.target_at, crate::rules::geometry::Vec3([0.; 3]));
     let mut field = live.pending_fields[0];
     let mut slots = [0.; 2];
     let mut rng = Rng::new(123);
@@ -408,7 +408,7 @@ fn scripted_strike_skips_first_candidate_and_cysts_expire_at_field_end() {
     let center = p.scene_3d.as_ref().unwrap().root(0);
     assert_eq!(modular::shock_target(&p, &g.bodies, center, 0., 10.), Some(2));
     assert_eq!(modular::shock_target(&p, &g.bodies, center, 0., 0.5), Some(0));
-    me.arc.residual_kill(Seat(0), &p, 0., 0, p.target_at);
+    me.arc.residual_kill(Seat(0), &p, 0., 0, p.target_at, crate::rules::geometry::Vec3([0.; 3]));
     let mut entities = Vec::new();
     modular::enqueue(me.arc.pending_fields[0], &mut entities, &mut me.d.extra);
     assert_eq!(entities.len(), 4);
@@ -426,7 +426,7 @@ fn bolts_choose_live_targets_in_roster_order_and_travel_before_damage() {
     p.seeker = build_weapon_fight("gaze_secondary", &[], &[], 1.).seeker;
     crowd(&mut p, &[(0.,5.),(6.,5.),(2.,5.),(30.,5.)]);
     let (g, mut me) = open(&p, Seat::WIELDER, &mut Rng::new(7), &crate::record::Record::off(), &None);
-    me.arc.weapon_kill(Seat(0), &p, 0., 0, p.target_at, true);
+    me.arc.weapon_kill(Seat(0), &p, 0., 0, p.target_at, crate::rules::geometry::Vec3([0.; 3]), true);
     assert_eq!(me.arc.pending_fields.len(), 4);
     for (i, f) in me.arc.pending_fields.iter_mut().enumerate() {
         assert!(!modular::advance_bolt(f, &p, &g.bodies, 0., &mut me.d.extra));
@@ -473,4 +473,75 @@ fn discharge_cycle_pays_recovery_and_lands_a_single_radial_packet_per_recipient(
     assert!(r.sources.radial > 30000., "{:?}", r.sources);
     assert!(r.shots < 5);
     assert_eq!(r.taken.by_body().0[2], 0.);
+}
+
+#[test]
+fn primary_kitguns_client_assembly_seeker_battery_and_residual_offset_hold() {
+    use crate::data::weapons::{assembly, base_panel, base_panel_assembled, kitguns};
+    // 1. All 30 primary (chamber x grip) unmodded Pax Seeker bolt values (Q95).
+    let expected = [
+        ("catchmoon_primary", "catchmoon", [("brash", 110.), ("palmaris", 116.), ("shrewd", 122.), ("steadyslam", 175.), ("tremor", 216.)]),
+        ("tombfinger_primary", "tombfinger", [("brash", 96.), ("palmaris", 101.), ("shrewd", 106.), ("steadyslam", 145.), ("tremor", 174.)]),
+        ("rattleguts_primary", "rattleguts", [("brash", 32.), ("palmaris", 35.), ("shrewd", 35.), ("steadyslam", 65.), ("tremor", 92.)]),
+        ("gaze_primary", "gaze", [("brash", 54.), ("palmaris", 57.), ("shrewd", 60.), ("steadyslam", 72.), ("tremor", 78.)]),
+        ("sporelacer_primary", "sporelacer", [("brash", 21.), ("palmaris", 27.), ("shrewd", 33.), ("steadyslam", 86.), ("tremor", 127.)]),
+        ("vermisplicer_primary", "vermisplicer", [("brash", 62.), ("palmaris", 65.), ("shrewd", 68.), ("steadyslam", 80.), ("tremor", 86.)]),
+    ];
+    let mut rng = Rng::new(7);
+    for (weapon_id, chamber, rows) in expected {
+        for (grip, want) in rows {
+            let asm = assembly::Assembly::Kitgun(kitguns::Assembly {
+                chamber: chamber.into(),
+                grip: grip.into(),
+                loader: "splat".into(),
+            });
+            let base = base_panel_assembled(weapon_id, false, Some(&asm));
+            let rule = base.seeker.expect("primary kitgun has Pax Seeker rule");
+            let got = modular::seeker_damage(rule, 0., 1., &mut rng);
+            assert!((got - want).abs() < 1e-9, "{weapon_id}/{grip}: got {got}, want {want}");
+        }
+    }
+    // 2. Primary grip recoil values match client WEAPON_RECOIL upgrades.
+    for (grip, want) in [("brash", -0.2), ("palmaris", -0.2), ("shrewd", 0.0), ("steadyslam", 0.1), ("tremor", 0.2)] {
+        assert!((kitguns::grip(grip).unwrap().recoil - want).abs() < 1e-9, "{grip}");
+    }
+    // 3. Pax Charge battery recharge rates match client barrel overrides and base classes.
+    for (chamber, want) in [
+        ("catchmoon_primary", 5.),
+        ("sporelacer_primary", 25.),
+        ("vermisplicer_primary", 25.),
+        ("gaze_primary", 50.),
+        ("rattleguts_primary", 50.),
+        ("tombfinger_primary", 50.),
+    ] {
+        assert_eq!(kitguns::chamber(chamber).unwrap().recharge_per_second, Some(want), "{chamber}");
+    }
+    // 4. Catchmoon & Sporelacer direct-hit falloff clamps at 10.0 pre-mod on Brash; Catchmoon ignores headshot bonus.
+    for (weapon_id, chamber) in [("catchmoon_primary", "catchmoon"), ("sporelacer_primary", "sporelacer")] {
+        let asm = assembly::Assembly::Kitgun(kitguns::Assembly {
+            chamber: chamber.into(),
+            grip: "brash".into(),
+            loader: "splat".into(),
+        });
+        let base = base_panel_assembled(weapon_id, false, Some(&asm));
+        let min_dmg = base.base_vector.total() * (1.0 - base.falloff.unwrap().reduction);
+        assert!((min_dmg - 10.0).abs() < 1e-6, "{weapon_id} brash min_dmg={min_dmg}");
+        assert!(base.ignore_headshot_bonus, "{weapon_id} must ignore headshot bonus");
+    }
+    // 5. Tombfinger primary charged (90 m/s) vs quick (180 m/s) speeds.
+    let tf_charged = base_panel("tombfinger_primary", false);
+    let tf_quick = base_panel("tombfinger_primary_quick", false);
+    assert_eq!(tf_charged.projectile_speed_mps, Some(90.));
+    assert_eq!(tf_quick.projectile_speed_mps, Some(180.));
+    assert_eq!(tf_charged.ballistics.unwrap().initial_speed_mps, 90.);
+    assert_eq!(tf_quick.ballistics.unwrap().initial_speed_mps, 180.);
+    // 6. Residual zone spawns at victim's live displaced 3D coordinates.
+    let mut p = shot("residual_shock", 3, &[]);
+    crowd(&mut p, &[(0., 5.), (8., 5.)]);
+    let offset = crate::rules::geometry::Vec3([3.5, 0., -2.0]);
+    let root = p.scene_3d.as_ref().unwrap().root(0);
+    let mut arc = ArcRuntime::init(&p);
+    arc.residual_kill(Seat(0), &p, 0., 0, p.target_at, offset);
+    let center = arc.pending_fields[0].center.unwrap();
+    assert!(center.minus(root.along(offset, 1.)).length() < 1e-9, "{center:?} vs {:?}", root.along(offset, 1.));
 }

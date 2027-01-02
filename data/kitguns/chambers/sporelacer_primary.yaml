@@ -11,6 +11,13 @@ id: sporelacer_primary
 name: Sporelacer
 chamber: sporelacer
 slot: primary
+# Q95 kitgun_chamber_grip_table, direct AttackData and rounded grip adjustments.
+seeker:
+  direct: 45
+  grip_delta: {palmaris: -18, brash: -24, shrewd: -12, steadyslam: 41, tremor: 82}
+  multiplier: 1
+  include_grip: false
+  head: false
 
 # see notes: stats_are_chambers_own
 crit_chance: 0.21
@@ -31,7 +38,8 @@ silent: false
 falloff:
   start_m: 8
   end_m: 16
-  reduction: 0.922
+  reduction: 1.0
+  minimum_damage: 10
 spread:
   min_deg: 12
   max_deg: 22
@@ -88,7 +96,7 @@ blast:
       splash_share: 1.0
 
 # see notes: pax_charge_recharge_rate
-recharge_per_second: 5
+recharge_per_second: 25
 
 source:
   url: https://wiki.warframe.com/w/Sporelacer

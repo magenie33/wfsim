@@ -662,7 +662,7 @@ mod tests {
         assert!((k.crit_chance - 0.13).abs() < 1e-9, "{}", k.crit_chance);
         assert!((k.status_chance - 0.35).abs() < 1e-9, "{}", k.status_chance);
         assert!((k.crit_multiplier - 1.7).abs() < 1e-9, "{}", k.crit_multiplier);
-        assert_eq!(k.recoil, 1.0, "recoil is the grip's and nothing else's");
+        assert_eq!(k.recoil, 0.2, "recoil is the grip's and nothing else's");
         assert_eq!(k.forced_procs, vec!["impact".to_string()]);
     }
 

@@ -128,7 +128,7 @@ fn unguided_bolt_intersects_displaced_prone_proxies_only() {
     b.debuffs.frozen_pose = 2;
     let generation = b.state.generation;
     let mut arc = ArcRuntime::init(&p);
-    arc.weapon_kill(Seat::WIELDER, &p, 0., 0, p.target_at, true);
+    arc.weapon_kill(Seat::WIELDER, &p, 0., 0, p.target_at, Vec3([0.; 3]), true);
     for (i, point) in points.into_iter().enumerate() {
         let mut bolt = arc.pending_fields[0];
         bolt.attached_host = Some((1, generation));

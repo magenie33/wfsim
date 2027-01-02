@@ -11,8 +11,13 @@
 id: catchmoon_primary
 name: Catchmoon
 chamber: catchmoon
-# https://wiki.warframe.com/w/Pax_Seeker
-seeker: { multiplier: 1, include_grip: false, head: false }
+# Q95 kitgun_chamber_grip_table, direct AttackData and rounded grip adjustments.
+seeker:
+  direct: 134
+  grip_delta: {palmaris: -18, brash: -24, shrewd: -12, steadyslam: 41, tremor: 82}
+  multiplier: 1
+  include_grip: false
+  head: false
 slot: primary
 
 # see notes: stats_are_chambers_own
@@ -36,7 +41,8 @@ forced_procs: [impact]
 falloff:
   start_m: 20
   end_m: 40
-  reduction: 0.9416
+  reduction: 1.0
+  minimum_damage: 10
 # see notes: de_s_own_compatibility
 # see notes: kitgun_tag_is_the_other_slots
 tags: ["MODULAR_GUN", "SEMI_AUTO"]

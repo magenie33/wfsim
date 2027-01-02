@@ -8,6 +8,13 @@ id: vermisplicer_primary
 name: Vermisplicer
 chamber: vermisplicer
 slot: primary
+# Q95 kitgun_chamber_grip_table, direct AttackData and rounded grip adjustments.
+seeker:
+  direct: 37
+  grip_delta: {palmaris: -3, brash: -4, shrewd: -2, steadyslam: 2, tremor: 4}
+  multiplier: 2
+  include_grip: true
+  head: true
 
 # see notes: stats_are_chambers_own
 crit_chance: 0.25
@@ -64,7 +71,7 @@ magazine:
   superhighest: 49
 
 # see notes: pax_charge_recharge_rate
-recharge_per_second: 50
+recharge_per_second: 25
 
 source:
   url: https://wiki.warframe.com/w/Vermisplicer

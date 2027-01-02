@@ -59,6 +59,14 @@ fn position(params: &FightParams, index: usize, at: crate::rules::space::Vec2) -
 }
 
 #[wfsim_gas_macro::metered]
+fn position_offset(params: &FightParams, index: usize, at: crate::rules::space::Vec2, offset: Vec3) -> Vec3 {
+    params
+        .scene_3d
+        .as_ref()
+        .map_or(Vec3([at.x, 0., at.y]), |s| s.root(index).along(offset, 1.))
+}
+
+#[wfsim_gas_macro::metered]
 impl ArcRuntime {
     // Q95 AccumulateDmgForAltFire PROTO 7 and 9. The mod supplies a
     // full-bank release action, so ordinary mod search prices the cycle.
@@ -169,6 +177,7 @@ impl ArcRuntime {
         at: f64,
         index: usize,
         point: crate::rules::space::Vec2,
+        offset: Vec3,
     ) {
         let Some(rule) = params.arcane.residual else {
             return;
@@ -186,7 +195,7 @@ impl ArcRuntime {
         };
         self.pending_fields.push(field(
             owner,
-            position(params, index, point),
+            position_offset(params, index, point, offset),
             at,
             part,
             Attack::Residual,
@@ -195,6 +204,7 @@ impl ArcRuntime {
 
     /// OnResidualKillCondition restricts fields to the gun. Companion,
     /// ability and scripted field kills never enter this path.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn weapon_kill(
         &mut self,
         owner: Seat,
@@ -202,6 +212,7 @@ impl ArcRuntime {
         at: f64,
         source: usize,
         point: crate::rules::space::Vec2,
+        offset: Vec3,
         head: bool,
     ) {
         // BryskoRevolverAbility.OnRevolverKill and https://wiki.warframe.com/w/Corecracker
@@ -223,9 +234,9 @@ impl ArcRuntime {
                 ..Default::default()
             };
             let attack = Attack::Oversphere { source, beams: stat("beams_per_sphere") as u32 };
-            self.pending_fields.push(field(owner, position(params, source, point), at, part, attack));
+            self.pending_fields.push(field(owner, position_offset(params, source, point, offset), at, part, attack));
         }
-        self.residual_kill(owner, params, at, source, point);
+        self.residual_kill(owner, params, at, source, point, offset);
         // HeadshotKillClusterProj and https://wiki.warframe.com/w/Pax_Seeker
         if !head || params.arcane.seeker_count == 0 {
             return;
@@ -236,7 +247,7 @@ impl ArcRuntime {
         for ordinal in 0..params.arcane.seeker_count {
             self.pending_fields.push(field(
                 owner,
-                position(params, source, point),
+                position_offset(params, source, point, offset),
                 at,
                 part,
                 Attack::Seeker {

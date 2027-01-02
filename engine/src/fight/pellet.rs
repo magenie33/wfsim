@@ -3746,6 +3746,7 @@ fn pellet_contact(
             gal.bump_on_kill(params, t);
             if !replay {
                 arc.weapon_kill(seat, active, t, body_index, bodies[body_index].state.at,
+                    displacement::live_offset(&bodies[body_index], t),
                     direct && part.is_head && !no_headshot_bonus);
             }
             arc.body_kill(seat, params, active, t, body_index, bodies[body_index].state.at, &bodies[body_index].debuffs);

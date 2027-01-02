@@ -55,6 +55,7 @@ headshot_multiplier: 1.0
 co_behavior: independent
 
 attack:
+  ignore_headshot_bonus: true
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from
   spread:
@@ -76,12 +77,11 @@ attack:
   # "Limited range of 42 meters."
   range_m: 42
   projectile_speed_mps: 100
-  # "linear damage falloff from 100% to 5.84% from 20m to 40m" — the module's
-  # 0.9416 is the share removed.
   falloff:
     start_m: 20
     end_m: 40
-    reduction: 0.9416
+    reduction: 0.9537037037037037
+    points: [{ distance_m: 39.074074074074076, damage_multiplier: 0.046296296296296294 }]
   forced_impact_range: { within_m: 9, scales_with_projectile_speed: true }
   damage: { heat: 126, impact: 90 }
 

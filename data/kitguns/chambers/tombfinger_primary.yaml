@@ -19,8 +19,13 @@
 id: tombfinger_primary
 name: Tombfinger
 chamber: tombfinger
-# https://wiki.warframe.com/w/Pax_Seeker
-seeker: { multiplier: 2, include_grip: false, head: true }
+# Q95 kitgun_chamber_grip_table, direct AttackData and rounded grip adjustments.
+seeker:
+  direct: 58
+  grip_delta: {palmaris: -15, brash: -20, shrewd: -10, steadyslam: 29, tremor: 58}
+  multiplier: 2
+  include_grip: false
+  head: true
 slot: primary
 
 # see notes: stats_are_chambers_own

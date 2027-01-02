@@ -9,8 +9,13 @@
 id: rattleguts_primary
 name: Rattleguts
 chamber: rattleguts
-# https://wiki.warframe.com/w/Pax_Seeker
-seeker: { multiplier: 2, include_grip: true, head: true }
+# Q95 kitgun_chamber_grip_table, direct AttackData and rounded grip adjustments.
+seeker:
+  direct: 19
+  grip_delta: {palmaris: -1.5, brash: -2, shrewd: -1, steadyslam: 9, tremor: 18}
+  multiplier: 2
+  include_grip: true
+  head: true
 slot: primary
 
 # see notes: stats_are_chambers_own
