@@ -95,6 +95,16 @@ impl StanceSlot {
     }
 }
 
+/// A value at `rank` from its max-rank value: `max × (rank + 1) / (max_rank + 1)`.
+///
+/// No page states the rule; it is the one Umbral Vitality's own table fits at
+/// every rank (9% at rank 0, 55% at rank 5, 100% at rank 10), and W`Mod` says
+/// the card rounds what it prints, which is why rank 5 reads 55 and not 54.5.
+#[wfsim_gas_macro::metered]
+pub fn at_rank(max_value: f64, rank: u32, max_rank: u32) -> f64 {
+    max_value * f64::from(rank.min(max_rank) + 1) / f64::from(max_rank + 1)
+}
+
 #[wfsim_gas_macro::metered]
 pub fn slot_drain(base_drain: u32, mod_polarity: Polarity, slot_polarity: Option<Polarity>) -> u32 {
     match slot_polarity {

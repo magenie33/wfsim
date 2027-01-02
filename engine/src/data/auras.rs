@@ -141,7 +141,7 @@ impl AuraDef {
     /// Scale a max-rank value linearly to `rank` (`None` = max rank).
     pub fn scale_rank(&self, max_value: f64, rank: Option<u32>) -> f64 {
         match rank {
-            Some(r) => crate::data::warframes::at_rank(max_value, r, self.max_rank),
+            Some(r) => crate::rules::capacity::at_rank(max_value, r, self.max_rank),
             None => max_value,
         }
     }
