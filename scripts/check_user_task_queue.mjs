@@ -497,4 +497,143 @@ await check("hasRunningLocal detects active local runs without scanning full vie
   assert.equal(queue.hasRunningLocal(),false);
   assert.equal(views,0);
 });
+await check("hidden-tab optimization state and progress flush without waiting for rAF", async () => {
+  const centerSource = readFileSync(new URL("../web/src/static/app/55-task-center.js", import.meta.url), "utf8");
+  const optTaskSource = readFileSync(new URL("../web/src/static/app/57-optimization-tasks.js", import.meta.url), "utf8");
+  const optPresetSource = readFileSync(new URL("../web/src/static/app/80-optimizer-preset.js", import.meta.url), "utf8");
+  const setBtnStart = optPresetSource.indexOf("const pendingOptimizerRuns = new Map();");
+  const setBtnEnd = optPresetSource.indexOf("/// The search this page's controls state.", setBtnStart);
+  const renderOptStart = optTaskSource.indexOf("function editorOptimizationRequest()");
+  const renderOptEnd = optTaskSource.indexOf("async function openOptimizationReport(", renderOptStart);
+  assert.ok(setBtnStart >= 0 && setBtnEnd > setBtnStart);
+  assert.ok(renderOptStart >= 0 && renderOptEnd > renderOptStart);
+
+  const listeners = new Map();
+  let visibility = "visible";
+  const makeEl = (extra = {}) => ({
+    textContent: "", innerHTML: "", disabled: false, hidden: false, value: "",
+    dataset: {}, attrs: new Map(), classes: new Set(),
+    classList: { toggle(name, on) { if (on) this._set.add(name); else this._set.delete(name); }, _set: new Set() },
+    setAttribute(k, v) { this.attrs.set(k, String(v)); },
+    querySelectorAll() { return []; }, querySelector() { return null; },
+    ...extra,
+  });
+  const elements = {
+    "weapon": makeEl({ value: "torid" }),
+    "run-opt": makeEl({ textContent: "Run Optimizer" }),
+    "opt-results": makeEl(),
+    "user-tasks-toggle": makeEl(),
+    "user-tasks-panel": makeEl({ hidden: true }),
+    "user-tasks-count": makeEl(),
+  };
+  const frames = new Map();
+  let nextFrameId = 1, rAFCalls = 0, rAFExecuted = 0, progressRenders = [];
+  const doc = {
+    get visibilityState() { return visibility; },
+    get hidden() { return visibility === "hidden"; },
+    addEventListener(name, fn) { (listeners.get(name) || listeners.set(name, []).get(name)).push(fn); },
+    body: { classList: { contains: () => false } },
+  };
+  const dispatchVisibility = (next) => {
+    visibility = next;
+    for (const fn of listeners.get("visibilitychange") || []) fn();
+  };
+  const flushFrames = () => {
+    const pending = [...frames.entries()];
+    frames.clear();
+    for (const [, cb] of pending) { rAFExecuted++; cb(); }
+  };
+  const ready = deferred(), finish = deferred();
+  let reportProgress = null;
+  const req = { weapon: "torid", starts: [{ fixed: [] }], finalists: 5 };
+  const context = vm.createContext({
+    crypto: webcrypto, TextEncoder, AbortController, console, setTimeout, clearTimeout,
+    document: doc,
+    window: { addEventListener() {} },
+    navigator: {},
+    requestAnimationFrame: (cb) => { rAFCalls++; const id = nextFrameId++; frames.set(id, cb); return id; },
+    cancelAnimationFrame: (id) => { frames.delete(id); },
+    $: (id) => elements[id] || null,
+    META: { weapons: [] },
+    ENGINE_ID: "engine-a",
+    tr: (s) => s,
+    escHtml: (s) => String(s),
+    resultsDb: async () => null,
+    initOptimizationBuildUploads: () => {},
+    presetWeapon: () => "torid",
+    optimizeBody: () => req,
+    nameableOptimizeBody: (b) => b,
+    optimizationKey: (r) => JSON.stringify(r),
+    optimizationReport: null,
+    optJobId: null,
+    optLastStatus: null,
+    renderOptProgress: (st) => { progressRenders.push(st); elements["opt-results"].innerHTML = `progress:${st.enumerated}:${st.sims_done}`; },
+    updateOptEstimate: () => {},
+    watchOptimizationClocks: () => {},
+    communityTaskCapabilities: null,
+    communityTaskCapable: () => false,
+    api: async (_p, body) => ({ ok: true, request: body.request, aliases: {} }),
+  });
+  vm.runInContext(
+    source + "\n" + centerSource + "\n"
+    + optPresetSource.slice(setBtnStart, setBtnEnd) + "\n"
+    + optTaskSource.slice(renderOptStart, renderOptEnd)
+    + "\nglobalThis.exports = { initUserTasks, USER_TASK_TYPES, scheduleUserTasks };",
+    context,
+  );
+  context.exports.USER_TASK_TYPES.set("optimization", {
+    schema: 1,
+    validate: () => {},
+    execute: async (_task, { report }) => {
+      reportProgress = report;
+      ready.resolve();
+      await finish.promise;
+      return { results: [] };
+    },
+    save: async (task) => task.attempt,
+  });
+  const queue = await context.exports.initUserTasks();
+  // Hold runner initially so task stays queued.
+  const origWake = queue.wake.bind(queue);
+  queue.wake = () => {};
+  await queue.create("optimization", req, { weapon: "torid", preset_name: "Test" });
+
+  // While visible, updates coalesce into rAF and do not flush synchronously before rAF fires.
+  assert.ok(frames.size > 0, "visible update schedules rAF");
+  assert.equal(elements["run-opt"].textContent, "Run Optimizer");
+  flushFrames();
+  assert.equal(elements["run-opt"].textContent, "Waiting");
+  assert.equal(elements["user-tasks-count"].textContent, "01");
+
+  // Hide the tab; rAF is now paused and will never execute while hidden.
+  visibility = "hidden";
+  const rAFBeforeHidden = rAFCalls;
+  const running = queue.runNext("local");
+  await ready.promise;
+
+  // Without running any rAF callbacks, the hidden fallback updates #run-opt from Waiting to Optimizing….
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(rAFCalls, rAFBeforeHidden, "no rAF scheduled while hidden");
+  assert.equal(elements["run-opt"].textContent, "Optimizing…");
+
+  // Progress reported while hidden also updates without waiting for rAF.
+  reportProgress({ phase: "Optimization", done: 0.25, total: 1, status: { phase: "running", enumerated: 12, sims_done: 48 } });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(rAFCalls, rAFBeforeHidden, "progress while hidden does not rely on rAF");
+  assert.equal(elements["opt-results"].innerHTML, "progress:12:48");
+  assert.equal(progressRenders.at(-1).enumerated, 12);
+
+  // Returning visible flushes the latest known state synchronously before timers/rAF or async refresh.
+  reportProgress({ phase: "Optimization", done: 0.75, total: 1, status: { phase: "running", enumerated: 99, sims_done: 400 } });
+  assert.equal(progressRenders.at(-1).enumerated, 12, "not yet flushed before visibilitychange");
+  dispatchVisibility("visible");
+  assert.equal(progressRenders.at(-1).enumerated, 99, "visibilitychange flushed synchronously");
+  assert.equal(elements["opt-results"].innerHTML, "progress:99:400");
+  assert.equal(frames.size, 0, "no stale rAF left queued after synchronous flush");
+
+  finish.resolve();
+  await running;
+  flushFrames();
+  assert.equal(elements["user-tasks-count"].textContent, "00");
+});
 console.log(`\n${passed} user task queue checks passed`);

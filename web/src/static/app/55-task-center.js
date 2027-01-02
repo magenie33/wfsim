@@ -1,7 +1,8 @@
 // Types own their labels, capabilities and result readers; the list owns none of their inputs.
 let userTasks = null, userTasksReady = null, userTaskChannel = null;
 let userTaskPanelOpen = false, userTaskFilter = "all", userTaskDetails = null, userTaskError = "";
-let userTaskFrame = null, userTaskRenderState = false, userTaskDeliveryTimer = null;
+let userTaskFrame = null, userTaskTimer = null, userTaskRenderState = false, userTaskDeliveryTimer = null;
+const isDocumentHidden = () => typeof document !== "undefined" && (document.visibilityState === "hidden" || document.hidden === true);
 const userTaskSources = new Map();
 const userTaskLocks = new Map();
 const userTaskLock = (name, work, options = {}) => {
@@ -22,7 +23,7 @@ async function initUserTasks() {
     if (store.persistent && typeof BroadcastChannel === "function") {
       userTaskChannel = new BroadcastChannel("wfsim-user-tasks");
     }
-    userTasks = new UserTaskQueue({ store, types: USER_TASK_TYPES, engine: ENGINE_ID, lock: userTaskLock, visible: () => !document.hidden,
+    userTasks = new UserTaskQueue({ store, types: USER_TASK_TYPES, engine: ENGINE_ID, lock: userTaskLock, visible: () => !isDocumentHidden(),
       normalize: async (kind, request) => {
         if (!["simulation", "optimization", "appraisal"].includes(kind)) return { request };
         const normalized = await api("/api/computation/input", { kind: kind === "simulation" ? "simulation" : "optimization", request });
@@ -30,12 +31,14 @@ async function initUserTasks() {
         return normalized;
       },
       changed: scheduleUserTasks, retryDelivery: retryUserTaskDelivery, publish: (message) => userTaskChannel?.postMessage(message) });
-    if (store.persistent) {
-      await userTasks.holdTab();
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) userTasks.refresh().then(() => userTasks.wake()).catch(userTaskFailed);
-      });
-    }
+    if (store.persistent) await userTasks.holdTab();
+    document.addEventListener("visibilitychange", () => {
+      if (!isDocumentHidden()) {
+        flushUserTasks();
+        if (executionDockFrame || executionDockTimer != null) flushExecutionDock();
+        if (store.persistent) userTasks.refresh().then(() => userTasks.wake()).catch(userTaskFailed);
+      }
+    });
     initOptimizationBuildUploads(userTasks);
     if (userTaskChannel) userTaskChannel.onmessage = (event) => {
       if (event.data.kind === "progress") userTasks.hearProgress(event.data);
@@ -58,18 +61,30 @@ function userTaskFailed(error) {
   userTaskError = String((error && error.message) || error || "");
   scheduleUserTasks();
 }
+function cancelUserTaskFlush() {
+  if (userTaskFrame != null) { cancelAnimationFrame(userTaskFrame); userTaskFrame = null; }
+  if (userTaskTimer != null) { clearTimeout(userTaskTimer); userTaskTimer = null; }
+}
+function flushUserTasks() {
+  cancelUserTaskFlush();
+  const redraw = userTaskRenderState;
+  userTaskRenderState = false;
+  renderUserTasks();
+  if (typeof renderSimulationTask === "function") renderSimulationTask(redraw);
+  if (typeof renderOptimizationTask === "function") renderOptimizationTask(redraw);
+  if (typeof refreshRivenAnalysis === "function") refreshRivenAnalysis().catch(userTaskFailed);
+  if (typeof refreshOptimizerHistory === "function") refreshOptimizerHistory().catch(userTaskFailed);
+}
 function scheduleUserTasks(kind) {
   if (kind !== "progress") userTaskRenderState = true;
+  if (isDocumentHidden()) {
+    if (userTaskFrame != null) { cancelAnimationFrame(userTaskFrame); userTaskFrame = null; }
+    if (userTaskTimer == null) userTaskTimer = setTimeout(flushUserTasks, 0);
+    return;
+  }
+  if (userTaskTimer != null) { clearTimeout(userTaskTimer); userTaskTimer = null; }
   if (userTaskFrame != null) return;
-  userTaskFrame = requestAnimationFrame(() => {
-    userTaskFrame = null;
-    renderUserTasks();
-    if (typeof renderSimulationTask === "function") renderSimulationTask(userTaskRenderState);
-    if (typeof renderOptimizationTask === "function") renderOptimizationTask(userTaskRenderState);
-    if (typeof refreshRivenAnalysis === "function") refreshRivenAnalysis().catch(userTaskFailed);
-    if (typeof refreshOptimizerHistory === "function") refreshOptimizerHistory().catch(userTaskFailed);
-    userTaskRenderState = false;
-  });
+  userTaskFrame = requestAnimationFrame(flushUserTasks);
 }
 const userTaskLabel = (state) => tr(({ queued: "Waiting", running: "Running", succeeded: "Completed",
   failed: "Failed", cancelled: "Cancelled", interrupted: "Interrupted", ready: "Ready" })[state] || state);
@@ -247,10 +262,21 @@ function wireUserTasks() {
 window.addEventListener("wfsim:ready", wireUserTasks, { once: true });
 
 // Side shortcuts delegate to the page controls and mirror their availability.
-let executionDockFrame = 0;
+let executionDockFrame = 0, executionDockTimer = null;
+function flushExecutionDock() {
+  if (executionDockFrame) { cancelAnimationFrame(executionDockFrame); executionDockFrame = 0; }
+  if (executionDockTimer != null) { clearTimeout(executionDockTimer); executionDockTimer = null; }
+  refreshExecutionDock();
+}
 function scheduleExecutionDock() {
+  if (isDocumentHidden()) {
+    if (executionDockFrame) { cancelAnimationFrame(executionDockFrame); executionDockFrame = 0; }
+    if (executionDockTimer == null) executionDockTimer = setTimeout(flushExecutionDock, 0);
+    return;
+  }
+  if (executionDockTimer != null) { clearTimeout(executionDockTimer); executionDockTimer = null; }
   if (executionDockFrame) return;
-  executionDockFrame = requestAnimationFrame(() => { executionDockFrame = 0; refreshExecutionDock(); });
+  executionDockFrame = requestAnimationFrame(flushExecutionDock);
 }
 function refreshExecutionDock() {
   let dock = $("execution-dock");
