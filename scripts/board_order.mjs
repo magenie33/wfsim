@@ -100,14 +100,15 @@ export async function runCli(argv = process.argv.slice(2)) {
   const base = values.base || process.env.WFSIM_BASE_URL || "https://wfsim.app";
   const token = process.env.FACTORY_TOKEN || "";
   const direct = await openDirectEnv();
+  const orderValidator = direct ? (await import("./board_order_validator.mjs")).createServedOrderValidator() : null;
 
   const invoke = async (action, body) => {
     if (direct) {
       const mod = await import("../worker/board_orders.js");
       const now = Date.now();
       if (action === "list") return { ok: true, ...(await mod.inspectQueueAndOrders(direct.env, now)) };
-      if (action === "preview") return mod.previewBoardOrder(direct.env, body);
-      if (action === "create") return mod.createBoardOrder(direct.env, body, now);
+      if (action === "preview") return mod.previewBoardOrder(direct.env, body, { validateOrder: orderValidator.validate });
+      if (action === "create") return mod.createBoardOrder(direct.env, body, now, { validateOrder: orderValidator.validate });
       if (action === "admit") return mod.admitBoardOrderSlice(direct.env, body, now);
       if (action === "rezone") return mod.rezoneBoardOrder(direct.env, body, now);
       if (action === "reorder") return mod.reorderBoardOrder(direct.env, body, now);

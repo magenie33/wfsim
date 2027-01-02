@@ -253,6 +253,8 @@ async function filterMissingCandidates(db, rawCandidates, {
   mainSlots,
   knownOccupied = null,
   preloadRecords = null,
+  engine = "",
+  validateOrder = null,
 }) {
   const candidates = knownOccupied?.size
     ? rawCandidates.filter((c) => !knownOccupied.has(`${c.identity}|${c.ruler}|${c.mode}`))
@@ -315,6 +317,7 @@ async function filterMissingCandidates(db, rawCandidates, {
     const rMeta = topology.rulerById.get(c.ruler);
     if (!rec || !wMeta || !rMeta) continue;
     if (!admitsBuildForRuler(rec, wMeta, rMeta, stanceMods, mainSlots)) continue;
+    if (typeof validateOrder === "function" && !(await validateOrder(rec, c.ruler, c.mode, c.identity))) continue;
     admitted.push(c);
   }
   if (!admitted.length) return [];
@@ -342,8 +345,12 @@ async function filterMissingCandidates(db, rawCandidates, {
        OR EXISTS (
          SELECT 1 FROM state_compute_effective_open q
          WHERE q.id = x.computation
-       )`
-    ).bind(JSON.stringify(uniqueComputations.slice(i, i + 512))).all();
+       )
+       OR (?2::text <> '' AND EXISTS (
+         SELECT 1 FROM record_refusal_withdrawals w
+         WHERE w.question = x.computation AND w.engine = ?2::text
+       ))`
+    ).bind(JSON.stringify(uniqueComputations.slice(i, i + 512)), engine || "").all();
     for (const r of results) occupied.add(r.computation);
   }
   const pending = [];
@@ -404,6 +411,8 @@ export async function scanAutofillSlice(db, {
   mainSlots,
   maxFloorsPerQuery = DEFAULT_MAX_FLOORS_PER_QUERY,
   knownOccupied = null,
+  engine = "",
+  validateOrder = null,
 }) {
   const sourceRulers = sourceRulersForWave(wave, topology);
   if (!weaponsSlice.length || !sourceRulers.length) return [];
@@ -484,6 +493,8 @@ export async function scanAutofillSlice(db, {
     stanceMods,
     mainSlots,
     knownOccupied,
+    engine,
+    validateOrder,
   });
 }
 
@@ -500,6 +511,8 @@ async function scanDeepWinnersPage(db, {
   stanceMods,
   mainSlots,
   knownOccupied = null,
+  engine = "",
+  validateOrder = null,
 }) {
   const targets = targetRulersForSource(wave, sourceRuler.id, topology);
   if (!targets.length || !weaponMeta.board_calibrated || !weaponMeta.modes.length) {
@@ -578,6 +591,8 @@ async function scanDeepWinnersPage(db, {
     stanceMods,
     mainSlots,
     knownOccupied,
+    engine,
+    validateOrder,
   });
   return { items, nextCursor, exhausted };
 }
@@ -594,6 +609,8 @@ async function scanLibraryBuildsPage(db, {
   stanceMods,
   mainSlots,
   knownOccupied = null,
+  engine = "",
+  validateOrder = null,
 }) {
   const { results } = await db.prepare(
     `SELECT id, at, record
@@ -652,6 +669,8 @@ async function scanLibraryBuildsPage(db, {
     mainSlots,
     knownOccupied,
     preloadRecords,
+    engine,
+    validateOrder,
   });
   return { items, nextAfterId, exhausted };
 }
@@ -717,6 +736,7 @@ export function createBoardCoverageFill({
   recheckMs = DEFAULT_RECHECK_MS,
   baseRescanMs = DEFAULT_BASE_RESCAN_MS,
   popularityTtlMs = DEFAULT_POPULARITY_TTL_MS,
+  validateOrder = null,
 } = {}) {
   const topology = classifyRulers(catalog);
   const stanceMods = new Set(catalog.stance_mods || []);
@@ -1014,6 +1034,8 @@ export function createBoardCoverageFill({
             stanceMods,
             mainSlots,
             knownOccupied,
+            engine: targetEngine,
+            validateOrder,
           });
           pages++;
           exhausted = res.exhausted;
@@ -1088,6 +1110,8 @@ export function createBoardCoverageFill({
             stanceMods,
             mainSlots,
             knownOccupied,
+            engine: targetEngine,
+            validateOrder,
           });
           pages++;
           for (const item of res.items) {
@@ -1177,6 +1201,8 @@ export function createBoardCoverageFill({
           mainSlots,
           maxFloorsPerQuery,
           knownOccupied,
+          engine: targetEngine,
+          validateOrder,
         });
         pages++;
         lastSliceStart = sliceStart;

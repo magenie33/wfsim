@@ -25,6 +25,7 @@ import { KEPT_MS } from "../worker/tasks.js";
 import { BOARD_KINDS } from "../worker/board_kinds.js";
 import { createBoardOrderRefill, createStaleEngineRollover, refreshBoardPending } from "../worker/board_orders.js";
 import { createBoardCoverageFill } from "../worker/board_autofill.js";
+import { createServedOrderValidator } from "./board_order_validator.mjs";
 import { recoverBoardTasks } from "../worker/board_tasks.js";
 import { DEMAND_KEY, DEMAND_CACHE, queueDemandOf, queueFleetOf, tallyOf, tallyBase, scorePace, TALLY_KEY, TALLY_CACHE, TALLY_BASE_MS } from "../worker/contribution.js";
 import { capacity, backgroundLane, paceCache, claimDaemon } from "./factory_capacity.mjs";
@@ -249,7 +250,9 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   const written = { open: true, urgent: true }, edge = { stale: 0, uncached: 0 };
   const boardOrderRefill = createBoardOrderRefill();
   const engineRollover = createStaleEngineRollover();
-  const boardCoverageFill = createBoardCoverageFill();
+  const orderValidator = createServedOrderValidator({ log });
+  if (release.engine) orderValidator.changed(release.engine);
+  const boardCoverageFill = createBoardCoverageFill({ validateOrder: orderValidator.validate });
   let unconfiguredSaid = false, tallyAt = 0, tallyKept = null, forgotAt = 0, admittedAt = 0, boardOrderRefillAt = 0, engineRolloverAt = 0, boardCoverageFillAt = 0, boardPendingAt = 0;
   let refillMode = null, refillLoggedAt = 0, rolloverMode = null, autofillMode = null, autofillLoggedAt = 0;
   let pruneCursor = { factAt: "", factId: "", withdrawnAt: "", withdrawnId: "" };
@@ -296,7 +299,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
     meritStage: () => env.ACCOUNTS ? stagePersonalMerit(meritEnv) : false,
     meritPromote: () => env.ACCOUNTS ? promoteMeritTasks(meritEnv) : false,
     meritSettle: () => env.ACCOUNTS ? settleMeritTasks(meritEnv) : false,
-    release: async () => {const next=await servedNow();if(next.engine!==release.engine){statistics.changed();engineRollover.changed(next.engine);boardCoverageFill.changed(next.engine);}release=next;forgetDials();},
+    release: async () => {const next=await servedNow();if(next.engine!==release.engine){statistics.changed();engineRollover.changed(next.engine);orderValidator.changed(next.engine);boardCoverageFill.changed(next.engine);}release=next;forgetDials();},
     engineRollover: async () => {
       if (!release.engine) return false;
       const now = Date.now();

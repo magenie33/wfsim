@@ -13,6 +13,11 @@ const VALID_CLASSES = new Set(["primary", "secondary", "melee", "archgun", "robo
 const VALID_POLICIES = new Set(["rescore", "rescore_all", "missing", "all"]);
 const VALID_SORTS = new Set(["popularity", "score", "weapon"]);
 const VALID_RIVENS = new Set(["any", "rivenless", "with_riven"]);
+const SEMI_AUTO_CANNONADE_MODS = new Set([
+  "semi_rifle_cannonade",
+  "semi_pistol_cannonade",
+  "semi_shotgun_cannonade",
+]);
 
 function splitTokens(value) {
   if (Array.isArray(value)) return value.flatMap((v) => String(v ?? "").trim().split(/[\s,]+/)).filter(Boolean);
@@ -136,6 +141,18 @@ function matchesRiven(record, rivenFilter) {
 export function admitsBuildForRuler(record, weaponMeta, rulerMeta, stanceMods, mainSlots) {
   if (!weaponMeta || !weaponMeta.board_calibrated) return false;
   const mods = Array.isArray(record.mods) ? record.mods : [];
+  if (weaponMeta.lacks_semi_auto_tag) {
+    for (const id of mods) {
+      if (typeof id === "string" && SEMI_AUTO_CANNONADE_MODS.has(id.split("@")[0])) return false;
+    }
+  }
+  if (Array.isArray(weaponMeta.valence_elements) && weaponMeta.valence_elements.length > 0) {
+    if (typeof record.valence !== "string" || !weaponMeta.valence_elements.includes(record.valence)) {
+      return false;
+    }
+  } else if (Array.isArray(weaponMeta.tags) && weaponMeta.tags.includes("adversary")) {
+    if (typeof record.valence !== "string" || !record.valence.trim()) return false;
+  }
   const mainCount = mods.filter((id) => typeof id === "string" && !stanceMods.has(id.split("@")[0])).length;
   if (rulerMeta.requires_full_mods && mainCount !== mainSlots) return false;
   if (record.exilus && !rulerMeta.allows_exilus) return false;
@@ -171,7 +188,7 @@ export async function readWeaponPopularity(db) {
   return new Map(results.filter((r) => Number(r.n) > 0).map((r) => [r.subject, Number(r.n)]));
 }
 
-export async function planBoardOrder(db, rawSpec, { engine = "", catalog = BOARD_ORDER_CATALOG, previewLimit = 25 } = {}) {
+export async function planBoardOrder(db, rawSpec, { engine = "", catalog = BOARD_ORDER_CATALOG, previewLimit = 25, validateOrder = null } = {}) {
   const specification = normalizeOrderSpecification(rawSpec, catalog);
   const weaponById = new Map(catalog.weapons.map((w) => [w.id, w]));
   const rulerById = new Map(catalog.rulers.map((r) => [r.id, r]));
@@ -243,10 +260,14 @@ export async function planBoardOrder(db, rawSpec, { engine = "", catalog = BOARD
 
     for (const r of rows) {
       const wMeta = weaponById.get(r.weapon);
-      if (!wMeta) continue;
+      const rMeta = rulerById.get(r.ruler);
+      if (!wMeta || !wMeta.board_calibrated || !rMeta) continue;
+      if (!wMeta.modes.includes(r.mode)) continue;
       if (specification.modes.length && !specification.modes.includes(r.mode)) continue;
       const rec = rememberBuild(r.identity, r.record);
       if (!matchesRiven(rec, specification.riven)) continue;
+      if (!admitsBuildForRuler(rec, wMeta, rMeta, stanceMods, mainSlots)) continue;
+      if (typeof validateOrder === "function" && !(await validateOrder(rec, r.ruler, r.mode, r.identity))) continue;
       if (specification.policy === "rescore" && engine
           && (r.measured_by === engine || r.measured_by === `verified:${engine}`)
           && r.review_id == null) {
@@ -308,6 +329,7 @@ export async function planBoardOrder(db, rawSpec, { engine = "", catalog = BOARD
         for (const mode of weaponModes) {
           const had = existing.get(`${b.id}|${rulerId}|${mode}`);
           if (specification.policy === "missing" && had) continue;
+          if (typeof validateOrder === "function" && !(await validateOrder(rec, rulerId, mode, b.id))) continue;
           const rowScore = had && Number.isFinite(Number(had.score))
             ? Number(had.score)
             : (maxScoreByBuild.get(b.id) ?? -1);

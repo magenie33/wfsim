@@ -448,7 +448,10 @@ pub fn board_order_catalog_json() -> Value {
             let evolution_tiers = wfsim_engine::data::evolutions::tier_count(group);
             let is_incarnon = evolution_tiers > 0
                 || forms.iter().any(|f| f.kind == wfsim_engine::model::FormKind::Incarnon);
-            let is_adversary = wfsim_engine::data::weapons::valence_of(&w.id).is_some();
+            let valence = wfsim_engine::data::weapons::valence_of(&w.id);
+            let is_adversary = valence.is_some();
+            let lacks_semi_auto_tag = wfsim_engine::data::weapons::spec(&w.id)
+                .is_some_and(|s| s.lacks_semi_auto_tag);
             let arcane_seats = wfsim_engine::data::weapons::arcane_pools(&w.id).len();
             let board_calibrated = wfsim_engine::data::weapons::spec(&w.id)
                 .is_none_or(|s| s.attack.refire.assumed_interval().is_none());
@@ -473,16 +476,25 @@ pub fn board_order_catalog_json() -> Value {
             if is_aoe {
                 tags.push("aoe");
             }
-            json!({
-                "id": w.id,
-                "name": w.name,
-                "weapon_class": wfsim_engine::build::scenario::class_of(&w.id),
-                "tags": tags,
-                "modes": modes,
-                "evolution_tiers": evolution_tiers,
-                "arcane_seats": arcane_seats,
-                "board_calibrated": board_calibrated,
-            })
+            let mut entry = serde_json::Map::new();
+            entry.insert("id".into(), json!(w.id));
+            entry.insert("name".into(), json!(w.name));
+            entry.insert(
+                "weapon_class".into(),
+                json!(wfsim_engine::build::scenario::class_of(&w.id)),
+            );
+            entry.insert("tags".into(), json!(tags));
+            entry.insert("modes".into(), json!(modes));
+            entry.insert("evolution_tiers".into(), json!(evolution_tiers));
+            entry.insert("arcane_seats".into(), json!(arcane_seats));
+            entry.insert("board_calibrated".into(), json!(board_calibrated));
+            if let Some(v) = valence {
+                entry.insert("valence_elements".into(), json!(v.elements));
+            }
+            if lacks_semi_auto_tag {
+                entry.insert("lacks_semi_auto_tag".into(), json!(true));
+            }
+            Value::Object(entry)
         })
         .collect();
 

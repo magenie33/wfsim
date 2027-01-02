@@ -170,6 +170,7 @@ export async function previewBoardOrder(env, body = {}, options = {}) {
     engine,
     catalog: options.catalog || BOARD_ORDER_CATALOG,
     previewLimit: Number.isInteger(body.preview_limit) ? body.preview_limit : 25,
+    validateOrder: options.validateOrder || null,
   });
   return {
     ok: true,
@@ -684,6 +685,7 @@ export async function createBoardOrder(env, body = {}, now = Date.now(), options
     engine,
     catalog: options.catalog || BOARD_ORDER_CATALOG,
     previewLimit: 10,
+    validateOrder: options.validateOrder || null,
   });
   if (!planned.items.length) {
     return { ok: false, reason: "empty_order", summary: planned.summary };

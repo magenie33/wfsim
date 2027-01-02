@@ -1229,6 +1229,7 @@ $$;
 -- refused by $6 owners is withdrawn and written down at $7. The ids withdrawn.
 CREATE OR REPLACE FUNCTION factory_refuse(text, text, text, text, text, bigint, text) RETURNS SETOF text LANGUAGE plpgsql AS $$
 DECLARE x record;
+  o_id text;
 BEGIN
   INSERT INTO record_engine_refusals (question, device, owner, engine, step, at)
     SELECT r.question, $2, $3, $4, r.step, $7 FROM jsonb_to_recordset($1::jsonb) AS r(question text, step text) ON CONFLICT DO NOTHING;
@@ -1242,6 +1243,20 @@ BEGIN
     UPDATE relation_task_consumers SET state = 'withdrawn' WHERE question = x.question AND state = 'live';
     INSERT INTO record_refusal_withdrawals (question, engine, owners, at) VALUES (x.question, $5, x.owners, $7) ON CONFLICT (question) DO NOTHING;
     PERFORM factory_restate(x.question);
+    FOR o_id IN
+      WITH cancelled AS (
+        UPDATE relation_board_order_items SET state = 'cancelled'
+        WHERE computation = x.question AND state IN ('pending', 'queued')
+        RETURNING order_id
+      )
+      SELECT DISTINCT order_id FROM cancelled ORDER BY order_id
+    LOOP
+      UPDATE entity_board_orders o SET state = 'completed', updated_at = $7
+      WHERE o.id = o_id AND o.state = 'active' AND o.admitted_items >= o.total_items
+        AND (SELECT i.ordinal FROM relation_board_order_items i
+             WHERE i.order_id = o.id AND i.state IN ('pending', 'queued')
+             ORDER BY i.state, i.ordinal LIMIT 1) IS NULL;
+    END LOOP;
     RETURN NEXT x.question;
   END LOOP;
 END $$;

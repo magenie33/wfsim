@@ -11,7 +11,8 @@ import { syncRoute, forgetWitnesses } from "../worker/sync.js";
 import { questionId } from "../worker/tasks.js";
 import { canon } from "../worker/task_contract.js";
 import { BOARD_ORDER_CATALOG } from "../worker/board_order_catalog.js";
-import { planBoardOrder } from "../worker/board_order_planner.js";
+import { admitsBuildForRuler, planBoardOrder } from "../worker/board_order_planner.js";
+import { createServedOrderValidator } from "./board_order_validator.mjs";
 import {
   previewBoardOrder,
   createBoardOrder,
@@ -123,12 +124,12 @@ export async function boardOrderCases(db) {
   // bBraton (150 KPM, old engine, non-beam -> excluded by tags=['beam']).
   const oldAt = iso(baseNow - 86_400_000);
   const seededScores = [
-    [bToridLow, "standard_single_target", "incarnon", "verified:eng-old", 60.0],
-    [bToridTop, "standard_single_target", "incarnon", "verified:eng-old", 120.0],
-    [bToridTop, "standard_multi_target", "incarnon", "verified:eng-old", 340.0],
+    [bToridLow, "standard_single_target", "cycle", "verified:eng-old", 60.0],
+    [bToridTop, "standard_single_target", "cycle", "verified:eng-old", 120.0],
+    [bToridTop, "standard_multi_target", "cycle", "verified:eng-old", 340.0],
     [bGlaxion, "standard_single_target", "base", "verified:eng-old", 95.0],
     [bPhantasma, "standard_single_target", "base", "verified:eng-new", 110.0],
-    [bBraton, "standard_single_target", "incarnon", "verified:eng-old", 150.0],
+    [bBraton, "standard_single_target", "cycle", "verified:eng-old", 150.0],
   ];
   for (const [id, ruler, mode, by, score] of seededScores) {
     await db.run(
@@ -269,7 +270,7 @@ export async function boardOrderCases(db) {
 
   // After only 1 witness, published score on board MUST still be the old baseline (340.0)!
   const midScore = await db.get(
-    "SELECT score, measured_by FROM state_board_measurement_selection WHERE identity = ? AND ruler = 'standard_multi_target' AND mode = 'incarnon'",
+    "SELECT score, measured_by FROM state_board_measurement_selection WHERE identity = ? AND ruler = 'standard_multi_target' AND mode = 'cycle'",
     bToridTop,
   );
   assert.equal(midScore.score, 340.0, "old score stays intact until second independent witness agrees");
@@ -291,7 +292,7 @@ export async function boardOrderCases(db) {
 
   // Now scores overwrite in place, Order C auto-completes (3/3 settled), and Order A is 3/4 settled!
   const newMulti = await db.get(
-    "SELECT score, measured_by, publication_zone FROM state_board_measurement_selection WHERE identity = ? AND ruler = 'standard_multi_target' AND mode = 'incarnon'",
+    "SELECT score, measured_by, publication_zone FROM state_board_measurement_selection WHERE identity = ? AND ruler = 'standard_multi_target' AND mode = 'cycle'",
     bToridTop,
   );
   assert.equal(newMulti.score, 410.5);
@@ -371,7 +372,7 @@ export async function boardOrderCases(db) {
   {
     const refillNow = baseNow + 60_000;
     const extraBuilds = [
-      ["60000000000000000000000000000001", { weapon: "torid", mods: fullMods("serration"), evolutions: ["evo1", "evo2", "evo3", "evo4"], arcanes: ["primary_merciless"] }],
+      ["60000000000000000000000000000001", { weapon: "torid", mods: fullMods("shred"), evolutions: ["evo1", "evo2", "evo3", "evo4"], arcanes: ["primary_merciless"] }],
       ["60000000000000000000000000000002", { weapon: "torid", mods: fullMods("heavy_caliber"), evolutions: ["evo1", "evo2", "evo3", "evo4"], arcanes: ["primary_merciless"] }],
       ["60000000000000000000000000000003", { weapon: "torid", mods: fullMods("galvanized_aptitude"), evolutions: ["evo1", "evo2", "evo3", "evo4"], arcanes: ["primary_merciless"] }],
       ["60000000000000000000000000000004", { weapon: "torid", mods: fullMods("vile_acceleration"), evolutions: ["evo1", "evo2", "evo3", "evo4"], arcanes: ["primary_merciless"] }],
@@ -1299,6 +1300,129 @@ export async function boardOrderCases(db) {
     }, autoNow + 1_310_000);
     assert.ok(promotedPack && promotedPack.questions.some((q) => q.question === promotedComp && Number(q.zone) === 0),
       `promoted Zone 00 task must dispatch immediately ahead of Zone 20..22, got ${JSON.stringify(promotedPack?.questions?.map((q) => [q.question, q.zone]))}`);
+
+    // Regression guard: illegal builds (missing adversary valence, semi_*_cannonade
+    // on lacks_semi_auto_tag weapons, invalid riven shapes caught by served WASM
+    // /api/board/order, and already-refused computations on the active engine)
+    // must never enter board orders, and refusal withdrawal must cancel order items
+    // and complete finished parent orders.
+    const tenetMeta = BOARD_ORDER_CATALOG.weapons.find((w) => w.id === "tenet_exec");
+    const pentaMeta = BOARD_ORDER_CATALOG.weapons.find((w) => w.id === "penta");
+    const stRuler = BOARD_ORDER_CATALOG.rulers.find((r) => r.id === "standard_single_target");
+    const stanceSet = new Set(BOARD_ORDER_CATALOG.stance_mods || []);
+    assert.ok(Array.isArray(tenetMeta?.valence_elements) && tenetMeta.valence_elements.length > 0, "tenet_exec must export valence_elements");
+    assert.equal(pentaMeta?.lacks_semi_auto_tag, true, "penta must export lacks_semi_auto_tag");
+
+    const badTenetRec = {
+      weapon: "tenet_exec",
+      mods: ["primed_pressure_point", "galvanized_steel", "galvanized_reflex", "amalgam_organ_shatter", "gladiator_might", "vicious_frost", "volcanic_edge", "killing_blow", "rending_crane"],
+      arcanes: ["melee_duplicate"],
+      evolutions: [],
+    };
+    const goodTenetRec = { ...badTenetRec, valence: "heat" };
+    assert.equal(admitsBuildForRuler(badTenetRec, tenetMeta, stRuler, stanceSet, 8), false, "adversary build missing valence must be rejected");
+    assert.equal(admitsBuildForRuler(goodTenetRec, tenetMeta, stRuler, stanceSet, 8), true, "adversary build with valid valence must be admitted");
+
+    const badPentaRec = {
+      weapon: "penta",
+      mods: ["primed_cryo_rounds", "high_voltage", "hellfire", "galvanized_chamber", "napalm_grenades", "rifle_elementalist", "semi_rifle_cannonade", "continuous_misery"],
+      arcanes: ["primary_compression"],
+      evolutions: [],
+    };
+    const goodPentaRec = {
+      ...badPentaRec,
+      mods: badPentaRec.mods.map((m) => (m === "semi_rifle_cannonade" ? "serration" : m)),
+    };
+    assert.equal(admitsBuildForRuler(badPentaRec, pentaMeta, stRuler, stanceSet, 8), false, "lacks_semi_auto_tag weapon with semi_rifle_cannonade must be rejected");
+    assert.equal(admitsBuildForRuler(goodPentaRec, pentaMeta, stRuler, stanceSet, 8), true, "valid penta build without cannonade must be admitted");
+
+    const badTenetId = "90000000000000000000000000000001";
+    const goodTenetId = "90000000000000000000000000000002";
+    const badPentaId = "90000000000000000000000000000003";
+    const goodPentaId = "90000000000000000000000000000004";
+    const badRivenGlaiveId = "90000000000000000000000000000005";
+    const badRivenGlaiveRec = {
+      weapon: "glaive_prime",
+      mods: ["primed_fever_strike", "sacrificial_steel", "galvanized_reflex", "amalgam_organ_shatter", "killing_blow", "melee_elementalist", "volatile_quick_return", "riven", "astral_twilight"],
+      riven_pos: ["critical_damage", "melee_damage", "melee_damage_on_heavy_attack"],
+      riven_neg: "impact",
+      riven_rolls: [1.1, 1.1, 1.1, 0.9],
+      arcanes: ["melee_exposure"],
+      evolutions: [],
+    };
+    for (const [id, rec] of [
+      [badTenetId, badTenetRec],
+      [goodTenetId, goodTenetRec],
+      [badPentaId, badPentaRec],
+      [goodPentaId, goodPentaRec],
+      [badRivenGlaiveId, badRivenGlaiveRec],
+    ]) {
+      await db.run("INSERT INTO entity_weapon_builds (id, at, record) VALUES (?, '2026-12-31', ?)", id, JSON.stringify(rec));
+      await db.run(
+        `INSERT INTO state_board_measurement_selection
+           (identity, ruler, mode, measured_by, score, metric, cost_seconds, started_at, finished_at)
+         VALUES (?, 'standard_single_target', 'base', 'verified:eng-old', 50.0, 'kpm', 1.0, ?, ?)`,
+        id, oldAt, oldAt,
+      );
+    }
+
+    // Both `rescore` and `missing` policies must exclude illegal builds.
+    const rescoreFiltered = await planBoardOrder(db, {
+      weapons: ["tenet_exec", "penta"],
+      rulers: ["standard_single_target"],
+      modes: ["base"],
+      policy: "rescore",
+    }, { engine: "eng-new" });
+    assert.deepEqual(
+      rescoreFiltered.items.map((x) => x.identity).sort(),
+      [goodTenetId, goodPentaId].sort(),
+      `rescore must exclude illegal tenet_exec & penta builds, got ${JSON.stringify(rescoreFiltered.items)}`,
+    );
+
+    // Served-engine WASM validator rejects illegal riven shapes that pass structural checks.
+    const wasmValidator = createServedOrderValidator();
+    assert.equal(await wasmValidator.validate(badRivenGlaiveRec, "standard_single_target", "base", badRivenGlaiveId), false,
+      "served WASM validator must reject glaive_prime riven with invalid negative impact");
+    assert.equal(await wasmValidator.validate(goodPentaRec, "standard_single_target", "base", goodPentaId), true,
+      "served WASM validator must accept valid penta build");
+    const rivenFiltered = await planBoardOrder(db, {
+      weapons: ["glaive_prime", "penta"],
+      rulers: ["standard_single_target"],
+      modes: ["base"],
+      policy: "rescore",
+    }, { engine: "eng-new", validateOrder: wasmValidator.validate });
+    assert.deepEqual(
+      rivenFiltered.items.map((x) => x.identity),
+      [goodPentaId],
+      `validateOrder must exclude illegal glaive_prime riven build, got ${JSON.stringify(rivenFiltered.items)}`,
+    );
+
+    // Refusal withdrawal must cancel board order items and complete the parent order.
+    const refuseOrder = await createBoardOrder(env, {
+      order_id: "order-refuse-sync-check",
+      zone: 0,
+      why: "verify refusal withdrawal completes parent order",
+      engine: "eng-refuse",
+      admit_limit: 5,
+      specification: {
+        policy: "rescore_all",
+        builds: "explicit",
+        build_ids: [goodPentaId],
+        weapons: ["penta"],
+        rulers: ["standard_single_target"],
+        modes: ["base"],
+      },
+    }, autoNow + 1_310_000);
+    assert.equal(refuseOrder.ok, true);
+    const refuseItem = await db.get("SELECT computation FROM relation_board_order_items WHERE order_id = ?", "order-refuse-sync-check");
+    for (let k = 1; k <= 3; k++) {
+      await f.refuseRows(env, { device: `dev-ref-${k}`, owner: `own-ref-${k}` }, "eng-refuse", "eng-refuse",
+        [{ question: refuseItem.computation, step: "order" }], 3, autoNow + 1_311_000 + k * 1000);
+    }
+    const afterRefuseItem = await db.get("SELECT state FROM relation_board_order_items WHERE order_id = ?", "order-refuse-sync-check");
+    const afterRefuseOrder = await db.get("SELECT state FROM entity_board_orders WHERE id = ?", "order-refuse-sync-check");
+    assert.equal(afterRefuseItem.state, "cancelled", "refusal withdrawal must cancel relation_board_order_items");
+    assert.equal(afterRefuseOrder.state, "completed", "refusal withdrawal must complete finished parent entity_board_orders");
   }
 
   console.log("board orders: planner, popularity sort, zone merge, in-zone reorder, cross-zone move, lossless cancel rollback, 2-witness rescore overwrite, dual-watermark refill, stale-engine rollover and cross-scenario auto-fill pass");
